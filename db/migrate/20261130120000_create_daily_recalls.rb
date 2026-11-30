@@ -1,5 +1,5 @@
 class CreateDailyRecalls < ActiveRecord::Migration[8.1]
-  def change
+  def up
     create_table :daily_recalls do |t|
       t.references :user, null: false, foreign_key: true, index: false
       t.references :daily_exercise, null: false, foreign_key: true
@@ -19,6 +19,19 @@ class CreateDailyRecalls < ActiveRecord::Migration[8.1]
       t.check_constraint "status IN ('offered', 'answered', 'uncertain', 'skipped', 'invalidated')", name: "daily_recalls_status"
       t.check_constraint "result IS NULL OR result IN ('correct', 'incorrect')", name: "daily_recalls_result"
       t.check_constraint "question_version > 0 AND manifest_revision > 0", name: "daily_recalls_versions"
+    end
+  end
+
+  def down
+    connection.transaction do
+      execute "SET LOCAL lock_timeout = '5s'"
+      execute "LOCK TABLE daily_recalls IN ACCESS EXCLUSIVE MODE"
+      if select_value("SELECT 1 FROM daily_recalls LIMIT 1")
+        raise ActiveRecord::IrreversibleMigration,
+          "daily_recalls holds offers or outcomes; retain the table and account deletion coverage when rolling back web code."
+      end
+
+      drop_table :daily_recalls
     end
   end
 end

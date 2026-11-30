@@ -112,6 +112,8 @@ class DailyRecallSession
 
   def select_question(exercise)
     questions = RecallQuestionBank.all.select { |question| RecallSafety.safe?(question, exercise) }
+    return if questions.empty?
+
     RecallSelection.pick(questions: questions, encounters: encounters, history: history)
   end
 

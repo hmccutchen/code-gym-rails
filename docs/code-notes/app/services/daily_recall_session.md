@@ -8,7 +8,8 @@ user-first order as account deletion. The database unique index also
 protects the one-record-per-date invariant.
 
 The service reads prior answered submitted concept tags and bounded
-recall history under the owner. A question's stored ID and version
+recall history under the owner. If the bank has no safe candidates, it
+omits the offer before reading either history. A question's stored ID and version
 resolve its exact text and choice IDs on completion. A changed exercise
 and the account's current language access are checked again before an
 existing offer is returned or completed, and before feedback is returned. The recorded

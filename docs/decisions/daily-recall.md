@@ -72,8 +72,10 @@ the new web version handles recall or account deletion. Worker jobs have
 no new table dependency. The migration adds a separate table and leaves
 generation and review formats alone. Once the web service records offers,
 retain the table and the account deletion coverage in any web rollback.
-The recall rows' foreign keys require deletion before their accounts or
-exercises.
+The migration refuses database rollback while any recall row remains;
+an empty table can be rolled back and reapplied. It locks the table before
+checking, so concurrent writes cannot bypass the guard. The recall rows'
+foreign keys require deletion before their accounts or exercises.
 
 ## Authoring and reviewing the bank
 

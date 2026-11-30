@@ -63,6 +63,22 @@ RSpec.describe "Daily recall sessions", type: :model do
     end
   end
 
+  [ :empty_bank, :unsafe_bank ].each do |bank|
+    it "omits #{bank} without reading encounter or recall history", :aggregate_failures do
+      encounter
+      allow(RecallQuestionBank).to receive(:all).and_return([]) if bank == :empty_bank
+      allow(RecallSafety).to receive(:safe?).and_return(false) if bank == :unsafe_bank
+      session = DailyRecallSession.new(user.id)
+      allow(session).to receive(:encounters).and_call_original
+      allow(session).to receive(:history).and_call_original
+
+      expect(session.offer(exercise.draft_scope).status).to eq(:omitted)
+      expect(session).not_to have_received(:encounters)
+      expect(session).not_to have_received(:history)
+      expect(user.daily_recalls).to be_empty
+    end
+  end
+
   it "records correct and uncertain outcomes separately and never replaces a completed offer" do
     encounter
     offer
@@ -203,6 +219,23 @@ RSpec.describe "Daily recall sessions", type: :model do
     expect([ user.reload.attributes, exercise.reload.attributes, prior.reload.attributes ]).to eq(before)
     expect(user.concept_masteries).to be_empty
     expect(user.api_usages).to be_empty
+  end
+
+  [ [ "answered", "a" ], [ "answered", "b" ], [ "uncertain", nil ], [ "skipped", nil ] ].each do |status, choice|
+    it "keeps the same plan after recall #{status} with choice #{choice.inspect}" do
+      encounter
+      plan = lambda do
+        random = Random.new(42)
+        allow(WeightedRoll).to receive(:rand) { random.rand }
+        DailyPlan.for(user.reload, language: user.language)
+      end
+      before = plan.call
+
+      offer
+      complete(user.daily_recalls.sole, status: status, choice_id: choice)
+
+      expect(plan.call).to eq(before)
+    end
   end
 
   it "requires the current set scope for offers without carrying a held set" do
