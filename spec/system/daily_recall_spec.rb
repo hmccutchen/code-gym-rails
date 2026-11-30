@@ -150,13 +150,22 @@ RSpec.describe "Optional daily recall", type: :system do
     visit_as(user)
     expect_ready_to_submit
     held = true
-    page.driver.with_playwright_page { |pw| pw.goto(page.current_url, waitUntil: "commit") }
-    wait_for_js_condition("document.documentElement.dataset.jsReady === 'true'", timeout: 3)
-    expect(page).to have_button(I18n.t("dashboard.exercise.submit"), disabled: false, wait: 3)
+    page.driver.with_playwright_page do |pw|
+      # Keep the connection deadline from hiding a recall dependency; normal timers and shared waits still run.
+      pw.add_init_script(script: <<~JS)
+        window.restorePerformanceClock = () => delete performance.now;
+        const started = performance.now();
+        performance.now = () => started;
+      JS
+      pw.goto(page.current_url, waitUntil: "commit")
+    end
+    wait_for_js_condition("document.documentElement.dataset.jsReady === 'true'")
+    expect(page).to have_button(I18n.t("dashboard.exercise.submit"), disabled: false)
     click_button I18n.t("dashboard.exercise.submit")
-    wait_for(3) { exercise.daily_response.reload.submitted_at.present? }
+    wait_for { exercise.daily_response.reload.submitted_at.present? }
   ensure
     held = false
+    page.driver.with_playwright_page { |pw| pw.evaluate("window.restorePerformanceClock?.()") }
   end
 
   it "keeps practice usable when recall cannot be saved" do

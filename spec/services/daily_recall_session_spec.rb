@@ -220,4 +220,32 @@ RSpec.describe "Daily recall sessions", type: :model do
     offer
     expect { AccountDeletion.call(user) }.to change(DailyRecall, :count).by(-1)
   end
+
+  context "with real safety checks" do
+    before do
+      allow(RecallSafety).to receive(:safe?).and_call_original
+      allow(question).to receive_messages(safe_contexts: [ { "kind" => "architecture", "concept" => "build_vs_buy" } ],
+        conflict_concepts: [], conflict_terms: [])
+      exercise.update!(problem_set: { "architecture" => { "concept" => "build_vs_buy",
+        "question" => "Which option meets the team's constraints?", "scenario" => "A team needs an internal tool.",
+        "options" => [ "Build", "Buy" ] } })
+      encounter(tags: { "code_review" => question.concept })
+    end
+
+    %w[answer_key planted_ambiguities].each do |field|
+      it "omits an offer when the current section carries unexpected #{field}" do
+        exercise.update!(problem_set: { "architecture" => exercise.problem_set.fetch("architecture").merge(field => nil) })
+        expect(offer.status).to eq(:omitted)
+        expect(user.daily_recalls).to be_empty
+      end
+
+      it "withholds feedback when #{field} appears after exposure" do
+        expect(offer.status).to eq(:offered)
+        row = user.daily_recalls.sole
+        exercise.update!(problem_set: { "architecture" => exercise.problem_set.fetch("architecture").merge(field => []) })
+        expect(complete(row, status: "uncertain", choice_id: nil).payload).to eq(status: "invalidated", result: nil)
+        expect(row.reload.status).to eq("invalidated")
+      end
+    end
+  end
 end

@@ -5,7 +5,10 @@ whether the current section has enough content to inspect. A question's
 `safe_contexts` must also authorize the exact kind and concept, and its
 conflict metadata must clear every active section. The rule scans the
 section's nested text for reviewed overlap terms. Hidden concepts and
-answer keys take precedence over any bank entry. The initial bank uses
+answer keys take precedence over any bank entry. Kinds declaring answer-key
+fields remain excluded. Actual section keys are also checked against the shared
+`ExerciseSection.all_answer_key_fields` registry: an unexpected key blocks
+recall even when its value is nil or empty. The initial bank uses
 the build-versus-buy architecture context, with review of that context
 and each item's exclusions required before launch.
 

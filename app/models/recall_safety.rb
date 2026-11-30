@@ -6,7 +6,8 @@ class RecallSafety
       kind = ExerciseSection.find(key)
       section = exercise.problem_set[key]
       kind && section.is_a?(Hash) && kind.recall_context?(section) && kind.concept_shown_before_submission?(section) &&
-        kind.answer_key_fields.empty? && question.safe_contexts.include?({ "kind" => key, "concept" => section["concept"] }) &&
+        kind.answer_key_fields.empty? && (section.keys & ExerciseSection.all_answer_key_fields).empty? &&
+        question.safe_contexts.include?({ "kind" => key, "concept" => section["concept"] }) &&
         !question.conflict_concepts.include?(section["concept"]) && !conflicts?(question, section)
     end
   end
