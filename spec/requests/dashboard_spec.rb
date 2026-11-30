@@ -160,6 +160,10 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
     expect(response.body).to include('data-answer-form-stale-reloaded-value')
 
     source = Rails.root.join("app/javascript/controllers/answer_form_controller.js").read
+    readiness = source[/  async confirmReadiness\(.*?(?=\n  cancelRecovery\()/m]
+    expect(readiness).to match(/status === 409 && result\.data\?\.status === "manifest_changed"\) \{\s*this\.refreshAdditions\(\)/)
+    expect(readiness).to match(/status === 409 \|\| result\.status === 404\) \{\s*this\.stopSavingBehindBanner\(\)\s*saveStatus\.report\("readiness", result\.message\)/)
+    source = source.sub(readiness, "")
     carried = source.scan(/saveStatus\.carry\("answers",[^\n]*\n\s*(?:window\.location\.reload\(\)|return this\.reloadWhenOtherSavesLand\(\))/)
     delegated = source.scan(/if \((\w+)\.status === 409\) \{\s*(?:if \(this\.bannerTookStale\(\1\.data[^\n]*\n\s*)?return this\.leaveWhenOtherSavesLand\(\(\) => this\.reloadAfterSubmit\(\1, true\)/)
     retained = source.scan(/if \(result\.status === 409 && \["manifest_changed", "addition_busy"\]\.includes\(result\.data\?\.status\)\) \{([^}]+)\}/).flatten

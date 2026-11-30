@@ -167,3 +167,11 @@ stored copy is the one it owns or sent: `settle()` when the stored answers are
 the ones that save sent, and `clearOwn()`, on a stale refusal, when the stored
 copy carries this tab's token. An old tab therefore cannot delete what a newer
 one wrote. `discard()` clears it whoever wrote it, for a finished day.
+
+A read-only readiness confirmation can also settle a copy after Add expands the
+form. `confirm()` uses the captured full draft that the server confirmed,
+clearing only a stored copy with the same scope and exact canonical contents.
+It adopts the confirmed server draft token and clears the old unconfirmed-send
+list, without inventing an answer save or changing `lastSent`. Different
+local contents remain intact. The caller rejects superseded confirmations
+before invoking it, so later edits cannot be cleared by an earlier check.

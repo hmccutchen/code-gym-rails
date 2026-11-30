@@ -113,6 +113,14 @@ export default class DraftCopy {
     return false
   }
 
+  confirm(replyToken, snapshot) {
+    if (typeof replyToken !== "string") return
+    const confirmed = canonicalDraft(snapshot)
+    clearIf((stored) => stored.scope === this.scope && canonicalDraft(stored) === confirmed)
+    this.token = replyToken
+    this.unconfirmedSaves = []
+  }
+
   clearOwn() {
     clearIf((stored) => stored.token === this.token)
   }

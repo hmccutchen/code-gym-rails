@@ -103,7 +103,7 @@ RSpec.describe "Readiness snapshot integrity", type: :request do
     check(answers: { "parsons_problem" => tokenized })
 
     expect(response.parsed_body).to include("matches_draft" => true, "submit_blocker" => nil)
-    expect(response.parsed_body.keys).to match_array(%w[draft_scope manifest_revision answered_sections submit_blocker section_statuses submitted matches_draft])
+    expect(response.parsed_body.keys).to match_array(%w[draft_scope manifest_revision answered_sections submit_blocker section_statuses submitted matches_draft draft_token])
     expect(response.body).not_to include(answer, "correct_order", "blocks")
     check(answers: { "parsons_problem" => "order:0,1,2" })
     expect(response.parsed_body.fetch("matches_draft")).to be(false)

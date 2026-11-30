@@ -25,7 +25,7 @@ RSpec.describe "Read-only response readiness", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include("matches_draft" => true, "answered_sections" => [ "code_review" ],
       "submit_blocker" => nil, "submitted" => false,
-      "draft_scope" => exercise.draft_scope, "manifest_revision" => 1)
+      "draft_scope" => exercise.draft_scope, "manifest_revision" => 1, "draft_token" => saved.draft_token)
     expect(saved.reload.attributes).to eq(before_attributes)
   end
 

@@ -205,7 +205,7 @@ class ResponsesController < ApplicationController
       next :manifest_changed unless response_params[:manifest_revision].to_s == exercise.manifest_revision.to_s
 
       @response = locked || exercise.build_daily_response(user: current_user, date: exercise.date)
-      { **submit_state, submitted: @response.submitted?,
+      { **submit_state, submitted: @response.submitted?, draft_token: @response.draft_token,
         matches_draft: complete_readiness_payload? && @response.matches_visible_draft?(response_params[:answers].to_h, response_params[:section_ratings].to_h) }
     end
   end

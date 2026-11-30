@@ -13,7 +13,9 @@ RSpec.describe "Autosave replies across an appended exercise", type: :system do
     page.execute_script(<<~JS)
       const originalFetch = window.fetch;
       window.answerSaves = [];
+      window.readinessChecks = [];
       window.fetch = async (url, options) => {
+        if (new URL(url, location.href).pathname === '/responses/readiness') window.readinessChecks.push(JSON.parse(options.body));
         if (!String(url).endsWith('/responses') || options?.method !== 'POST') return originalFetch(url, options);
         window.answerSaves.push(JSON.parse(options.body));
         const result = await originalFetch(url, options);
@@ -48,10 +50,52 @@ RSpec.describe "Autosave replies across an appended exercise", type: :system do
     wait_for_answers_settled
     expect_ready_to_submit
     saves = page.evaluate_script("window.answerSaves")
-    expect(saves.size).to eq(2)
-    expect(saves.last.fetch("response")).to include("manifest_revision" => 2,
+    expect(saves.size).to eq(1)
+    expect(page.evaluate_script("window.readinessChecks").last.fetch("response")).to include("manifest_revision" => 2,
       "answers" => { "pattern" => "Keep the calculation separate from its cache.", "code_review" => "Move the query outside the loop." },
       "section_ratings" => { "pattern" => "right_level", "code_review" => "right_level" })
+  end
+
+  it "preserves a different local copy written while read-only confirmation is in flight" do
+    page.execute_script(<<~JS)
+      const savedFetch = window.fetch;
+      window.fetch = async (url, options) => {
+        const result = await savedFetch(url, options);
+        if (new URL(url, location.href).pathname !== '/responses/readiness') return result;
+        return new Promise(resolve => { window.releaseReadiness = () => resolve(result); });
+      };
+      window.releaseAnswerReply();
+    JS
+    wait_for_js_condition("typeof window.releaseReadiness === 'function'")
+    page.execute_script(<<~JS)
+      const form = document.querySelector('[data-controller~="answer-form"]');
+      const controller = window.Stimulus.getControllerForElementAndIdentifier(form, 'answer-form');
+      const snapshot = controller.onScreen();
+      snapshot.answers.pattern = 'Newer unsaved work from another tab.';
+      controller.draft.store(snapshot);
+      window.releaseReadiness();
+    JS
+    expect_ready_to_submit
+    expect(page.evaluate_script(stored_draft_js).fetch("answers")).to include("pattern" => "Newer unsaved work from another tab.")
+    expect(user.daily_responses.sole.answers).to include("pattern" => "Keep the calculation separate from its cache.")
+    expect(page.evaluate_script("window.answerSaves.length")).to eq(1)
+  end
+
+  it "restores an offline edit made after read-only confirmation of the expanded draft" do
+    page.execute_script("window.releaseAnswerReply()")
+    expect_ready_to_submit
+    break_the_network
+    later = "Keep this offline edit after the card was added."
+    fill_in_answer("pattern", later)
+    wait_for_js_condition("#{stored_draft_js}?.answers?.pattern === #{later.to_json}")
+
+    visit root_path
+    wait_for_js
+
+    expect(find('textarea[data-field="pattern"]').value).to eq(later)
+    wait_for_answers_settled
+    expect(user.daily_responses.sole.answers).to include("pattern" => later,
+      "code_review" => "Move the query outside the loop.")
   end
 
   %w[scheduled queued].each do |pending|

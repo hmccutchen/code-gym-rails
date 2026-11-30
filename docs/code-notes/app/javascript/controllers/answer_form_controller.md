@@ -307,8 +307,10 @@ and offers Check readiness again, with guidance to reload or edit. A
 transient read failure gets one delayed retry before that explicit action
 appears. A changed scope takes the stale-page path. The Add status poll
 provides the cards and owns the busy indicator, including operation expiry.
-Readiness confirmation compares the draft without writing answers or clearing
-the local draft copy. A current successful save or readiness confirmation
+Readiness confirmation compares the draft without writing answers. An eligible
+matching reply clears only a local copy with the same scope and exact captured
+contents, and adopts its server draft token for subsequent offline edits.
+Different local work remains untouched. A current successful save or readiness confirmation
 clears any earlier readiness failure. A readiness reply reporting a submitted
 day clears that failure before waiting to reload, so the old error cannot
 hold navigation.

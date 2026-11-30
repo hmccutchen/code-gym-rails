@@ -233,3 +233,8 @@ responses ignore the entire incoming draft payload, including clears. A clear
 sent with Submit participates in the same `submit_blocker` check and rollback
 as any other proposed answer or rating change. Autosave replies therefore report
 an answered section whose rating was cleared as unrated.
+
+Readiness includes the locked response's `draft_token`. A matching read can
+confirm the expanded visible draft after an older partial autosave reply.
+The browser uses that token for subsequent offline edits, without writing the
+response or changing its timestamps.

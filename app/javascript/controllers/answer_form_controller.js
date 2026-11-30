@@ -211,6 +211,7 @@ export default class extends Controller {
       saveStatus.clear("readiness")
       if (result.data.submitted) return this.reloadWhenOtherSavesLand()
       if (result.data.matches_draft) {
+        this.draft.confirm(result.data.draft_token, this.onScreen(payload))
         this.hideRecovery()
         this.applyServerState(result.data)
       } else {
