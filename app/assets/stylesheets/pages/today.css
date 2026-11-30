@@ -50,7 +50,7 @@ textarea.code-answer { font-family: "Fira Code", "Cascadia Code", monospace; fon
 .daily-recall-heading h2 { margin: 0; font-size: 1rem; }
 .daily-recall .btn { min-height: 44px; }
 .daily-recall-choices { display: grid; gap: .5rem; margin-block: .75rem; }
-.daily-recall-choice { white-space: normal; text-align: left; }
+.daily-recall-choices button { white-space: normal; text-align: left; }
 .daily-recall p { line-height: 1.6; }
 
 @media (max-width: 599.98px) {

@@ -25,6 +25,7 @@ export default class extends Controller {
   alreadyPracticing() {
     const form = document.querySelector('[data-controller~="answer-form"]')
     return Boolean(window.CodeGymEarlyEdit?.dirty || form?.contains(document.activeElement) ||
+      form?.querySelector('button[data-rating-for][aria-pressed="true"]') ||
       [...(form?.querySelectorAll("textarea[data-field]") || [])].some((area) => area.value !== area.defaultValue))
   }
 
@@ -40,7 +41,7 @@ export default class extends Controller {
     this.choicesTarget.replaceChildren(...question.choices.map((choice) => {
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "btn btn-ghost daily-recall-choice"
+      button.className = "btn btn-ghost"
       button.dataset.action = "daily-recall#answer"
       button.dataset.choice = choice.id
       button.textContent = choice.text

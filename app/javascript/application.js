@@ -9,7 +9,7 @@ const CONNECT_POLL_MS = 10
 
 function pageControllers() {
   return [ ...document.querySelectorAll("[data-controller]") ].flatMap((element) =>
-    element.getAttribute("data-controller").split(/\s+/).filter(Boolean)
+    element.getAttribute("data-controller").split(/\s+/).filter((identifier) => identifier && identifier !== "daily-recall")
       .map((identifier) => [ element, identifier ]))
 }
 

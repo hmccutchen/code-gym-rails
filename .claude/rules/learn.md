@@ -5,7 +5,7 @@ paths:
   - "app/services/daily_recall_session.rb"
   - "app/controllers/daily_recalls_controller.rb"
   - "app/javascript/controllers/daily_recall_controller.js"
-  - "app/views/daily_recalls/**"
+  - "app/views/dashboard/_daily_recall.html.erb"
   - "config/recall_questions.yml"
   - "spec/**/*recall*"
   - "app/controllers/{learn,learn_lessons,concept_references,concept_drills,progress}_controller.rb"

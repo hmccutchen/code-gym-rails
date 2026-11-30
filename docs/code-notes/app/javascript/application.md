@@ -2,7 +2,9 @@
 
 The entry point publishes the shared request/save modules, starts Stimulus and
 settles the bootstrap's early-edit record after the page's controllers have
-connected. `controllersConnected` checks registered instances through the
+connected. The optional `daily-recall` controller alone is excluded from this
+practice gate; its delayed or unavailable module must not delay submission.
+All other controller waits remain unchanged. `controllersConnected` checks registered instances through the
 existing Stimulus application, with a ten-second bound. Completion is not a
 promise that missing modules loaded; callers still check their own controls.
 
