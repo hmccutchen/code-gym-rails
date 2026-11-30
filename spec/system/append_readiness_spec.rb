@@ -83,7 +83,7 @@ RSpec.describe "Readiness after appending an exercise", type: :system do
   {
     unchanged: "confirms a saved edit when its newer manifest reply arrives before the appended card",
     rating_clear: "does not confirm a later rating clear with the retained manifest acknowledgment",
-    advanced: "does not confirm a retained acknowledgment after the manifest advances again",
+    advanced: "confirms the visible draft read-only after the manifest advances again",
     wrong_scope: "rejects another scope's structure without consuming the valid retained acknowledgment",
     added_unrated: "keeps a later saved unrated addition blocked when applying the retained acknowledgment"
   }.each do |intervening, description|
@@ -102,6 +102,10 @@ RSpec.describe "Readiness after appending an exercise", type: :system do
         window.holdAdditionReads = true;
         window.fetch = (url, options) => {
           const path = new URL(url, location.href).pathname;
+          if (path === '/responses/readiness') return originalFetch(url, options).then(async result => {
+            window.readinessConfirmation = await result.clone().json();
+            return result;
+          });
           if (path === '/exercise_additions' && options?.method !== 'POST' && window.holdAdditionReads) {
             window.reconcileOtherScope = async () => {
               const data = await (await originalFetch(url, options)).json();
@@ -162,9 +166,13 @@ RSpec.describe "Readiness after appending an exercise", type: :system do
       expect(page).to have_css('[data-section-fold="pattern"]')
       wait_for_js
       aggregate_failures do
-        expect(page).to have_button("Submit answers", disabled: [ :rating_clear, :advanced, :added_unrated ].include?(intervening))
+        expect(page).to have_button("Submit answers", disabled: [ :rating_clear, :added_unrated ].include?(intervening))
         expect(page.evaluate_script("window.answerPosts")).to eq(intervening == :rating_clear ? 2 : 1)
         expect(response.reload.answers.fetch("code_review")).to eq("The latest local explanation.")
+      end
+      if intervening == :advanced
+        confirmation = page.evaluate_script("window.readinessConfirmation")
+        expect(confirmation).to include("matches_draft" => true, "manifest_revision" => 3)
       end
       if intervening == :added_unrated
         expect(page).to have_css('[data-hint-for="pattern"] > details.hint')

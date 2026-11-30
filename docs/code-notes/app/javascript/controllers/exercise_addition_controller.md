@@ -21,12 +21,16 @@ ignores older responses; scope and revision checks reject replies for another
 set or an older structure. Active work keeps polling, and focus or visibility
 can refresh a terminal page. Polling never recovers or changes operations.
 Expiry is displayed as a retryable failure, with recovery left to a mutation.
-Disconnect cancels the timer and listeners.
+When terminal reconciliation remains incomplete, the controller retries the
+status read once at the normal poll interval, then offers Check readiness
+again. Wrong-scope and not-current replies stop polling. Disconnect cancels
+the timer and listeners.
 
 `answer_form#reconcileStructure` inserts only missing cards. The Add controller
 never replaces existing inputs, ratings, folds or duck text. Newly inserted
-cards adopt their server-computed answered state and rendered rating; existing
-live cards keep their own state. The insertion event initializes diagrams and
+cards adopt their rendered ratings. Once the cards are mounted and connected,
+the answer form checks readiness for the visible draft in a separate read.
+The insertion event initializes diagrams and
 code-width observation through their existing controllers.
 
 The controller uses the shared request and save-status modules. A manifest

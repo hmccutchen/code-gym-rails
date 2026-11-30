@@ -9,7 +9,8 @@ export default class extends Controller {
   connect() {
     this.stopped = false
     this.ticket = 0
-    this.refresh = () => this.poll()
+    this.refresh = () => { this.readRetries = 0; this.poll() }
+    this.readRetries = 0
     this.submission = () => this.controls()
     this.formElement = this.element.closest('[data-controller~="answer-form"]')
     this.formElement.addEventListener("answer-form:structure-needed", this.refresh)
@@ -45,9 +46,15 @@ export default class extends Controller {
     const query = new URLSearchParams({ draft_scope: this.form.draftScopeValue, revision: this.form.manifestRevisionValue })
     const result = await request.get(`${this.urlValue}?${query}`, { fallback: this.unreachableValue })
     if (this.stopped || ticket !== this.ticket) return
-    if (result.ok) this.accept(result.data)
-    else this.statusTarget.textContent = result.message
-    if (this.pendingValue && !result.signedOut && ![404, 409].includes(result.status)) this.schedule()
+    const accepted = result.ok && this.accept(result.data)
+    if (!result.ok) this.statusTarget.textContent = result.message
+    if (accepted) this.readRetries = 0
+    if (result.signedOut || [404, 409].includes(result.status)) return
+    if (this.pendingValue) this.schedule()
+    else if (this.form.structureNeeded && !accepted) {
+      if (this.readRetries++ === 0) this.schedule()
+      else this.form.showRecovery("check")
+    }
   }
 
   accept(data) {
@@ -59,7 +66,11 @@ export default class extends Controller {
       this.close(false)
       return
     }
-    if (!this.form.reconcileStructure(data)) return
+    if (!this.form.reconcileStructure(data)) {
+      this.form.structureNeeded = true
+      this.form.invalidateReadiness()
+      return false
+    }
     const operation = data.operation
     if (operation?.request_uuid === this.attempt?.request_uuid) this.attempt = null
     this.pendingValue = Boolean(operation && ["queued", "running"].includes(operation.status) && !operation.expired)
@@ -74,6 +85,7 @@ export default class extends Controller {
       : operation?.expired || operation?.status === "failed" ? this.failedValue
       : operation?.status === "succeeded" ? this.addedValue : ""
     this.controls()
+    return true
   }
 
   open() {

@@ -499,6 +499,9 @@ en:
       review_start_failed: "Your answers were saved, but the review couldn't start. Start it again with the button below your answers."
       leave_held: "Another change on this page hasn't saved, so the page waits for it before moving on. Your answers can't be edited now, since the server already has them or has a newer set. Retry the change above, or reload now."
       reload_now: "Reload now"
+      retry_saving: "Retry saving"
+      retry_checking: "Check readiness again"
+      draft_changed: "This draft differs from the saved work. Your text is unchanged. Reload to see the saved version, or edit to save your version."
       controls_not_ready: "Part of this page didn't finish loading, so your answers weren't submitted. Reload the page and submit again."
   learn:
     title: "Learn"

@@ -562,6 +562,10 @@
 
   <form id="exercise-addition-options" hidden></form>
   <div class="today-day" data-controller="answer-form" data-action="pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft code-gym:stale-practice@window->answer-form#stopSavingBehindBanner"
+       data-answer-form-readiness-url-value="/responses/readiness"
+       data-answer-form-retry-saving-value="Retry saving"
+       data-answer-form-retry-checking-value="Check readiness again"
+       data-answer-form-draft-changed-value="This draft differs from the saved work. Your text is unchanged. Reload to see the saved version, or edit to save your version."
        data-answer-form-answered-sections-value="[]"
        data-answer-form-submit-blocker-value="unanswered"
        data-answer-form-addition-pending-value="false"
@@ -1066,6 +1070,8 @@ What would be easy to get wrong or worth testing:
     <div class="today-side">
       <div class="submit-row" id="submit-row">
         <button name="button" type="button" id="submit-answers" class="btn btn-primary" disabled="disabled" data-answer-form-target="submitButton" data-action="answer-form#submit">Submit answers</button>
+        <button name="button" type="button" class="btn btn-ghost" hidden="hidden" data-answer-form-target="retryButton" data-action="answer-form#retry">Retry saving</button>
+        <p hidden class="hint" role="status" data-answer-form-target="recoveryNotice"></p>
         <span class="auto-saved">Auto-saved as you type</span>
         <p class="progress-label" id="rating-nudge" tabindex="-1" data-unanswered="Answer at least one section to finish up." data-unrated="Rate each section you answered to finish up." data-answer-form-target="nudge" aria-live="polite">Answer at least one section to finish up.</p>
       </div>

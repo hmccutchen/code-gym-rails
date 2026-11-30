@@ -156,9 +156,10 @@ says what a deviation from one requires.
   (`docs/decisions/daily-mastery-reconciliation.md`).
 - **The server decides; the page shows its answer** — when a page needs a
   rule the server owns, the browser holds no copy of it. The server renders its
-  answer onto the page and sends it again in every reply, and the script only
-  displays the latest one (`answered_sections` and `submit_blocker` on the
-  dashboard form and in each autosave reply).
+  answer onto the page and sends it again in replies. The script applies the
+  whole answer from an eligible reply. For Today, `answered_sections` and
+  `submit_blocker` come together from initial rendering, a current autosave
+  or the read-only readiness check after Add.
 - **Page behavior is a Stimulus controller** — a view carries markup and
   `data-action` attributes, never a `<script>` tag or an `on*` handler.
   `config/initializers/content_security_policy.rb` enforces it: a script runs
@@ -176,6 +177,8 @@ says what a deviation from one requires.
   the browser has one rule for what a failure may show. A queue retries only
   when its caller passes `offline:` and only a save that got no reply; the
   dashboard's answers are the one caller, since its endpoint accepts a repeat.
+  The answer form owns the one bounded retry for a transient HTTP failure on
+  a local autosave and sends it through the same queue.
 - **Domain data stays off provider classes** — lists and tables the domain
   owns live in a module of their own (`ConceptVocabulary`), and `AiService`
   and `GenerationPrompt` read them; `AiService` keeps only what is about

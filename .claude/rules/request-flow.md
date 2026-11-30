@@ -136,6 +136,9 @@ User interacts:
        the same click — the dashboard posts the review URL #create hands back —
        which lands back on the submitted-state dashboard either way, with the
        finished review rendered in place when it completed.
+  └→ ResponsesController#readiness   → after Add reconciliation, checks the visible
+       draft against saved answers and ratings for the same scope and manifest.
+       The read-only POST returns one readiness reply and writes no draft.
   └→ ResponsesController#review      → ResponseReview → AiService#review_sections → ai_review saved,
        then redirects to the dashboard, whose submitted state renders the
        finished review in place — every exit from the action lands there, so

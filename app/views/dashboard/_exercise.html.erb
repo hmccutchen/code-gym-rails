@@ -39,6 +39,10 @@
   <% submit_nudges = { unanswered: t("dashboard.exercise.submit_nudges.unanswered"),
                        unrated:    t("dashboard.exercise.submit_nudges.unrated") } %>
   <div class="today-day" data-controller="answer-form" data-action="pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft code-gym:stale-practice@window->answer-form#stopSavingBehindBanner"
+       data-answer-form-readiness-url-value="<%= readiness_responses_path %>"
+       data-answer-form-retry-saving-value="<%= t("dashboard.exercise.retry_saving") %>"
+       data-answer-form-retry-checking-value="<%= t("dashboard.exercise.retry_checking") %>"
+       data-answer-form-draft-changed-value="<%= t("dashboard.exercise.draft_changed") %>"
        data-answer-form-answered-sections-value="<%= response.answered_sections.to_json %>"
        data-answer-form-submit-blocker-value="<%= submit_blocker %>"
        data-answer-form-addition-pending-value="<%= addition_pending %>"
@@ -88,6 +92,9 @@
         <%= button_tag t("dashboard.exercise.submit"), type: "button", id: "submit-answers", class: "btn btn-primary",
               disabled: submit_blocker.present? || addition_pending,
               data: { answer_form_target: "submitButton", action: "answer-form#submit" } %>
+        <%= button_tag t("dashboard.exercise.retry_saving"), type: "button", class: "btn btn-ghost", hidden: true,
+              data: { answer_form_target: "retryButton", action: "answer-form#retry" } %>
+        <p hidden class="hint" role="status" data-answer-form-target="recoveryNotice"></p>
         <span class="auto-saved"><%= t("dashboard.exercise.auto_saved") %></span>
         <%= tag.p submit_nudges[submit_blocker], class: "progress-label", id: "rating-nudge", tabindex: "-1",
                   hidden: submit_blocker.nil?, data: submit_nudges.merge(answer_form_target: "nudge"), aria: { live: "polite" } %>

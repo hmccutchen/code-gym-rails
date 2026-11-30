@@ -8,9 +8,8 @@ edit. The page restores it only when its `DailyResponse#draft_token` equals
 the one the server rendered: the set's draft scope, the response id, and a
 digest of the saved answers and ratings, so another day, a regenerate, a
 Start over or a save from elsewhere deletes it instead, with the one exception
-below. The answers queue
-retries a save that got no reply on the `online` event or a 5 to 30 second
-timer, never a refusal, a 5xx or the signed-out redirect. A confirmed save,
+below. The shared queue retries only saves that got no reply, on the `online`
+event or a 5 to 30 second timer. A confirmed save,
 a submit, a submitted dashboard and every signed-out page clear the copy,
 the last because this app runs on shared devices; a save reply or a stale refusal clears it only when
 the stored copy is the one that tab sent or owns, since every tab shares it,
@@ -29,6 +28,13 @@ tab to edit owns all of it, its list of saves included. The stored draft
 and queued save preserve explicit rating clears as JSON null. The server's
 saved rating map omits cleared keys, so draft recovery compares sent rating
 state with restored state after accounting for those clears.
+
+When the server replies with a transient failure to the current local
+autosave, the answer form schedules one retry after a short delay. It sends
+the current payload through the same serialized queue. A newer edit or a
+stale, held or disconnected form cancels the retry. Authentication failures,
+invalid content and conflicts use their existing refusal paths. If the save
+still fails, the page keeps the draft and offers an explicit retry.
 
 Submit stays manual. Offline edits keep it disabled while the latest answer
 or rating edit awaits server confirmation. The existing save status shows

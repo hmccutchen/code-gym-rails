@@ -101,6 +101,7 @@ Rails.application.routes.draw do
       delete :start_over
     end
     collection do
+      post :readiness
       post :duck_thread
       delete :duck_thread, action: :clear_duck_thread
       post :pseudocode_critique

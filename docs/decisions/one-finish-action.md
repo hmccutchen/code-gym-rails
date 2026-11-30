@@ -11,11 +11,25 @@ At least one section must count as answered, and every answered section must
 have a rating. The form renders the server's initial readiness. Each answer
 or rating edit disables Submit immediately, including edits restored from a
 local draft. A reply enables the action only if it confirms the current edit
-sequence with a nil blocker and there is no pending or failed answer save,
-generation or addition in progress, stale set or manifest, or
-submission already under way. Each autosave reply carries the blocker,
-answered sections, section statuses, draft scope and manifest revision. The
-browser uses the server's answer for the nudge and section state.
+sequence with a nil blocker, all required controls have connected, and there
+is no pending or failed answer save, addition in progress, stale set or
+manifest, or submission already under way. Each autosave reply carries the
+blocker, answered sections, section statuses, draft scope and manifest
+revision. The browser uses that answer as a whole for the nudge and section
+state.
+
+After Add reconciliation, the form sends the visible answers and ratings,
+scope and manifest revision to the read-only `POST /responses/readiness`.
+The server checks whether the visible draft agrees with the saved draft before
+the reply can confirm readiness. This keeps another tab's saved answers from
+enabling Submit for a different draft on screen. An intervening edit or
+structural request supersedes the check. A mismatch keeps local work in place
+and requires explicit recovery. Card and status refreshes get bounded read
+recovery when reconciliation is incomplete. Structural reconciliation only
+reads state and preserves existing inputs.
+
+The form waits up to ten seconds for controllers to connect. If controls are
+still unavailable, Submit stays disabled and the page offers reload guidance.
 
 Typing saves 800 ms after the last keystroke. Selecting or clearing a rating,
 leaving an answer, choosing a comparison option or moving a Parsons block

@@ -11,3 +11,9 @@ The subscription resource is not nested under `account`. A user makes one remind
 ## `responses#pseudocode_critique`
 
 This collection route takes no `:id` because it runs before submission, when today's response may not exist yet.
+
+## `responses#readiness`
+
+`POST /responses/readiness` uses a request body for the visible draft, which
+keeps answer text out of the URL. It checks the current set before submission
+and works when no response row exists.

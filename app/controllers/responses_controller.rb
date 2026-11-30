@@ -33,6 +33,21 @@ class ResponsesController < ApplicationController
     render_save_result(outcome != :failed)
   end
 
+  # POST /responses/readiness
+  def readiness
+    exercise = current_user.todays_or_held_exercise
+    return render_set_not_current unless exercise
+
+    state = readiness_under_lock(exercise)
+    return render_set_not_current if state == :not_current
+    return render_stale_answers(**stale_set_banner(exercise)) if state == :stale
+    return render_addition_conflict(state, exercise) if state == :manifest_changed
+
+    render json: state
+  rescue ActiveRecord::RecordNotFound
+    render_set_not_current
+  end
+
   # POST /responses/:id/review
   def review
     outcome = ResponseReview.new(@response, user: current_user).call
@@ -181,6 +196,26 @@ class ResponsesController < ApplicationController
   def stale_draft_scope?(exercise)
     posted = response_params[:draft_scope]
     posted.present? && posted != exercise.draft_scope
+  end
+
+  def readiness_under_lock(exercise)
+    exercise.with_response_locked do |locked|
+      next :not_current unless current_user.reload.todays_or_held_exercise&.id == exercise.id
+      next :stale unless response_params[:draft_scope].to_s == exercise.draft_scope
+      next :manifest_changed unless response_params[:manifest_revision].to_s == exercise.manifest_revision.to_s
+
+      @response = locked || exercise.build_daily_response(user: current_user, date: exercise.date)
+      { **submit_state, submitted: @response.submitted?,
+        matches_draft: complete_readiness_payload? && @response.matches_visible_draft?(response_params[:answers].to_h, response_params[:section_ratings].to_h) }
+    end
+  end
+
+  def complete_readiness_payload?
+    %i[answers section_ratings].all? do |field|
+      original = params.require(:response)[field]
+      permitted = response_params[field]
+      original.is_a?(ActionController::Parameters) && permitted.is_a?(ActionController::Parameters) && original.keys.sort == permitted.keys.sort
+    end
   end
 
   def save_answers_under_lock(exercise)

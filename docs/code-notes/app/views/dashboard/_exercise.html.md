@@ -47,8 +47,8 @@ own.
 ## Answer completion
 
 The page never judges an answer. It starts from the answered sections and
-submit blocker the server rendered on the form, and replaces both with each
-autosave reply (`applyServerState`). Holding no copy of the rules is the point:
+submit blocker the server rendered on the form, and replaces both with a
+current autosave or readiness reply (`applyServerState`). Holding no copy of the rules is the point:
 the browser and the server can't disagree about what counts, and the rules
 aren't published to the page. The hint lock, the
 status lines and the nudge follow the latest save, not each keystroke.
@@ -119,7 +119,7 @@ controller disables it.
 
 ## Refused submission
 
-Submit starts disabled when the server reports a blocker or generation is
+Submit starts disabled when the server reports a blocker or an addition is
 pending. The controller keeps it disabled until the current draft has a
 successful acknowledgement. Server validation remains authoritative: if a
 submission is no longer ready, `#create` answers with a

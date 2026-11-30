@@ -6,8 +6,10 @@ connected. `controllersConnected` checks registered instances through the
 existing Stimulus application, with a ten-second bound. Completion is not a
 promise that missing modules loaded; callers still check their own controls.
 
-`CodeGymBootstrap.controllersReady` exposes that same bounded wait for newly
-appended exercise cards. The answer form refreshes its readiness gate afterward
+The entry point assigns `CodeGymBootstrap.controllersReady` before calling
+`application.start()`. It exposes the same bounded wait for newly appended
+exercise cards.
+The answer form refreshes its readiness gate afterward
 and uses its existing missing-controls message when a controller is absent.
 There is no recurring observer after the timeout and no additional network
 request in this helper.

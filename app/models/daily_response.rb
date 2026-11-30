@@ -274,6 +274,18 @@ class DailyResponse < ApplicationRecord
     (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_data(section))
   end
 
+  def matches_visible_draft?(visible_answers, visible_ratings)
+    return false unless visible_answers.is_a?(Hash) && visible_ratings.is_a?(Hash)
+    return false unless visible_answers.keys.sort == section_keys.sort && visible_answers.values.all? { |value| value.is_a?(String) }
+    return false unless (visible_ratings.keys - section_keys).empty? && visible_ratings.values.all? { |value| value.nil? || SELF_RATINGS.include?(value) }
+
+    normalized = self.class.normalize_answers(visible_answers, daily_exercise)
+    return false unless normalized.keys.sort == section_keys.sort
+
+    normalized == section_keys.index_with { |key| answers[key].to_s } &&
+      visible_ratings.compact == section_ratings.slice(*section_keys)
+  end
+
   def draft_token
     saved_draft = Digest::SHA256.hexdigest([ answers.sort, section_ratings.sort ].to_json).first(16)
     [ daily_exercise.draft_scope, id || "new", saved_draft ].join(":")

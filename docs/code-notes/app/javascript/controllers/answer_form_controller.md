@@ -15,8 +15,8 @@ is also what `inert` is set on.
 ## The server decides; the page shows its answer
 
 `answeredSections` and `submitBlocker` arrive as Stimulus values and are
-replaced by eligible autosave replies. A reply that predates pending edits
-does not replace the live state. The controller never judges an answer
+replaced together by eligible autosave or readiness replies. A reply that
+predates pending edits does not replace the live state. The controller never judges an answer
 itself. That rule is the project's, not this file's, and it is why the
 hint lock, completion action and nudge all read the same two fields.
 
@@ -43,7 +43,11 @@ confirms it again. The queue resolves reply callbacks before starting its next
 save, so the existing timer and queue checks also reject late acknowledgements.
 A blur only flushes unconfirmed edits, so leaving an already acknowledged
 textarea cannot disable Submit during its click. Structured answer controllers
-emit input when they update their hidden fields. Failed or offline saves leave Submit disabled. No browser rule interprets the
+emit input when they update their hidden fields. Failed or offline saves leave
+Submit disabled. A transient HTTP failure on the current local autosave gets
+one retry after a second through the serialized answers queue. New edits and
+leaving or holding the form cancel the retry. If the failure persists, Retry
+saving sends the visible draft. No browser rule interprets the
 answer or rating content. Initially rendered valid work is confirmed unless
 restoration or early typing needs saving. Submit also requires the existing
 form-controller connection check. The bootstrap-ready callback refreshes that
@@ -103,8 +107,7 @@ that would then leave its hidden field stale. So once `ready` settles,
 it posts nothing, shows `dashboard.exercise.controls_not_ready` in the save
 banner and gives the form back. The check covers every controller in the form,
 not only the ones that write a hidden field, because a module that never
-arrived means the page needs a reload either way. A later click submits once
-the module has connected. `spec/system/deferred_module_spec.rb` answers the
+arrived means the page needs a reload. `spec/system/deferred_module_spec.rb` answers the
 missing comparison module with a 404 and expects the stale pick to stay
 unsubmitted.
 
@@ -291,40 +294,24 @@ finished.
 
 `reconcileStructure` checks scope, revision and submission state before
 inserting missing section cards. It preserves existing nodes, input values,
-ratings, folds and duck drafts. Each newly inserted key adopts only its own
-server-computed answered membership and rendered rating before
-teaching-hint locks are refreshed. It does not replace the answered state of
-existing live inputs with a status poll's older snapshot. An autosave reply
-from an older manifest also cannot replace that state. When no newer save is
-queued or scheduled and the form is still editable, it schedules an autosave
-of the expanded form so the server recomputes answered state. Stale and
-submitted replies keep their existing leave paths before this check.
+ratings, folds and duck drafts. It adopts the rendered ratings on newly
+inserted cards and rescans answer fields before advancing the manifest
+revision. A successful autosave that names a newer manifest requests a
+structure refresh so the form can mount the cards and check readiness.
 
-A current successful local autosave may acknowledge a newer manifest before
-its cards arrive. The form retains that acknowledgement in `pendingSaveState`
-only when its scope matches and no later save, edit, submission or hold is
-pending. After that exact manifest is mounted, it applies the acknowledged
-state to existing sections while retaining the newly inserted cards' newer
-server-derived membership and status. A newer poll's blocker can only tighten
-the acknowledged blocker. No answer POST is needed for this confirmation.
-
-Any later edit or send invalidates the retained acknowledgement. Disconnect,
-hold, submission and discard clear it too, and reconciliation beyond its
-revision discards it. A different-scope structure reply cannot consume it.
-This is one deferred local acknowledgement, not permission for polling to
-confirm an otherwise unconfirmed form.
-
-The controller rescans answer fields and advances the manifest revision only
-after the cards are present. Expansion itself sends no answer save: polling
-must not write old displayed answers over another tab's newer work. The status
-reply carries the existing response authority's submit blocker. It can block
-an already-confirmed valid form, for example when an added card is answered
-but unrated, but it cannot promote an unconfirmed or previously blocked form.
-A valid initial answer with a blank addition remains ready after the new
-controllers connect. Other cross-tab changes need a real edit acknowledgement
-or reload; this is not a cross-device draft merge. The inherited older-revision
-reply refresh above follows an explicit local edit, retaining existing
-last-editor-wins behavior.
+After the cards and controllers are present, `confirmReadiness` posts the
+visible draft to the read-only readiness endpoint. It applies the whole
+server reply only when `matches_draft` is true and there is no superseding
+edit, save, structural change or hold. A mismatch keeps the visible work
+and offers Check readiness again, with guidance to reload or edit. A
+transient read failure gets one delayed retry before that explicit action
+appears. A changed scope takes the stale-page path. The Add status poll
+provides the cards and owns the busy indicator, including operation expiry.
+Readiness confirmation compares the draft without writing answers or clearing
+the local draft copy. A current successful save or readiness confirmation
+clears any earlier readiness failure. A readiness reply reporting a submitted
+day clears that failure before waiting to reload, so the old error cannot
+hold navigation.
 
 `CodeGymBootstrap.controllersReady` reuses the bounded initial connection wait
 for added cards before refreshing the readiness gate. A module still absent

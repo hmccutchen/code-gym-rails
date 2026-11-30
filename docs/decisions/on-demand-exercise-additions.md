@@ -94,9 +94,10 @@ replies render missing cards through existing section helpers. The browser
 inserts only absent cards, rescans new controls, and keeps existing inputs,
 focus, ratings, folds and duck drafts. A manifest conflict refreshes structure
 without clearing drafts or automatically submitting. Submit stays disabled
-during an active addition or stale-manifest reconciliation. Readiness uses
-the latest applicable server state and any outstanding answer edits. Scope
-replacement retains existing stale-page handling. At capacity or after
+during an active addition or stale-manifest reconciliation. Once the cards
+are in place, a read-only readiness check compares the visible draft with
+the latest saved state. Incomplete reconciliation gets bounded read
+recovery. Scope replacement retains existing stale-page handling. At capacity or after
 submission, Add is absent.
 
 ## Rollout and verification

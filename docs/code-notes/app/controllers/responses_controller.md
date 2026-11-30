@@ -207,6 +207,23 @@ or rating. Start over also attempts recovery before its model operation;
 `DailyExercise#start_over!` rechecks pending additions under the destructive
 operation's locks. Recovery never substitutes for the locked refusal checks.
 
+## Read-only readiness after Add
+
+`POST /responses/readiness` accepts the form's complete visible answers and
+ratings, draft scope and manifest revision. It finds the owned today or held
+set without moving it. `#readiness_under_lock` checks that the set is still
+current under `DailyExercise#with_response_locked`, then checks the scope and
+manifest against that same snapshot. With no saved response, it uses an
+unsaved one. The check writes no drafts, recovers no additions and calls no
+provider.
+
+The reply uses `#submit_state` for one coherent view of the saved draft and
+includes whether the visible draft matches it. A reply can confirm this form
+only while `matches_draft` is true and the draft and structure that requested
+it are still current. A changed manifest has its own conflict outcome, so
+the browser can refresh missing cards. A wrong scope takes the stale-page
+path.
+
 ## Explicit draft rating clears
 
 Within the existing response lock, an explicit JSON null in `section_ratings`
