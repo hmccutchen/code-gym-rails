@@ -13,6 +13,11 @@ class ExerciseSection::Architecture < ExerciseSection
     "Tradeoffs you considered:"
   ].freeze
 
+  def self.recall_context?(section)
+    section.is_a?(Hash) && usable_text?(section["question"]) && usable_text?(section["scenario"]) &&
+      section["options"].is_a?(Array) && (2..3).cover?(section["options"].size) && section["options"].all? { |option| usable_text?(option) }
+  end
+
   def self.default_scaffold
     DEFAULT_SCAFFOLD
   end

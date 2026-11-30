@@ -13,7 +13,9 @@ The module owns the copy whole: the key, the stored shape
 restored, rewritten or cleared. Its default export, `DraftCopy`, is what the
 answer form holds, one for the controller's whole life. It takes plain data,
 the answers and ratings as `{answers, ratings}`, and never reads the page; the
-answer form's code note says which page values it hands over.
+answer form's code note says which page values it hands over. For recovery,
+the rendered value also carries `emptyUnratedSections`, a server-rendered
+snapshot from `AnswerScaffoldsHelper.empty_unrated_draft_sections`.
 
 ## Reconnecting
 
@@ -83,7 +85,10 @@ the answers.
 `settle()` runs on an ok save reply. It clears the copy when the reply is for
 exactly the answers on screen, comparing answers and ratings with their keys
 sorted (`canonicalDraft`), like the server's digest, since two tabs can insert
-the same ratings in different orders. Otherwise it tells the caller the
+the same ratings in different orders. Explicit null rating clears are omitted
+from the canonical persisted-state comparison because the server removes those
+keys. The actual stored draft retains null so a reload can replay the clear.
+A competing non-null rating still fails the match. Otherwise it tells the caller the
 screen moved on, and the caller rewrites the copy on the reply's token, so
 later edits stay kept. A submit, a stale refusal and a reload into the
 submitted page all clear it too.
@@ -122,9 +127,21 @@ is out of date when its scope is the page's and the answers and ratings the
 server rendered equal one of those saves. The server holds that save, so the
 copy's later edits go back on top of it. Any other mismatch still deletes the
 copy. The scope check keeps another day's copy out even when both days'
-answers happen to match. Start over keeps the scope, so a copy survives it
-only when one of its saves equals the blank or scaffold page the server
-renders after it.
+answers happen to match. Start over advances the scope, refusing a pre-reset
+copy even when its saved answers match the new form.
+
+After Add expands the form, a saved attempt can match the original fields
+while newly rendered fields are empty and unrated in the server snapshot.
+Every original answer key and value must still match exactly, as must the
+entire ratings map. Only extra answer fields listed in `emptyUnratedSections`
+may be excluded from that comparison. The helper includes a field only when
+its persisted answer is absent or exactly `""`, and its rating key is absent.
+This permits displayed scaffold defaults without parsing scaffolds or
+duplicating the server's answered rules in JavaScript. It proves the current
+snapshot is empty and unrated, not that nobody ever edited and cleared it.
+Missing or changed original fields, additional ratings, another scope and
+malformed saved attempts still refuse recovery. The five-attempt bound is
+unchanged.
 
 The page decides this itself, by comparing what it sent with what the server
 rendered, rather than the server deciding. It works only when the server
@@ -150,3 +167,11 @@ stored copy is the one it owns or sent: `settle()` when the stored answers are
 the ones that save sent, and `clearOwn()`, on a stale refusal, when the stored
 copy carries this tab's token. An old tab therefore cannot delete what a newer
 one wrote. `discard()` clears it whoever wrote it, for a finished day.
+
+A read-only readiness confirmation can also settle a copy after Add expands the
+form. `confirm()` uses the captured full draft that the server confirmed,
+clearing only a stored copy with the same scope and exact canonical contents.
+It adopts the confirmed server draft token and clears the old unconfirmed-send
+list, without inventing an answer save or changing `lastSent`. Different
+local contents remain intact. The caller rejects superseded confirmations
+before invoking it, so later edits cannot be cleared by an earlier check.

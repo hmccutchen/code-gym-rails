@@ -4,6 +4,40 @@ require "rails_helper"
 RSpec.describe DailyExercise, type: :model do
   let(:user) { User.create!(email: "exercise-owner@example.com") }
 
+  describe "#active_section_keys" do
+    let(:exercise) do
+      described_class.new(user: user, date: Date.current, generated_at: Time.current,
+        problem_set: { "code_review" => {}, "design_comparison" => {}, "architecture" => {}, "challenge" => {} })
+    end
+
+    it "keeps the historical slot resolution when the manifest is absent" do
+      expect(exercise.active_section_keys).to eq(%w[code_review design_comparison architecture])
+    end
+
+    it "uses the persisted order and only the manifest keys" do
+      exercise.update!(section_order: %w[challenge code_review])
+
+      expect(exercise.reload.active_section_keys).to eq(%w[challenge code_review])
+    end
+
+    it "raises when a projection leaves out a column the model knows about" do
+      exercise.save!
+      exercise.update!(section_order: %w[challenge])
+      projected = described_class.select(:id, :problem_set, :plan_notes).find(exercise.id)
+
+      expect { projected.active_section_keys }.to raise_error(ActiveModel::MissingAttributeError, /section_order/)
+    end
+
+    [ [], {}, [ "unknown" ], [ "pattern" ], %w[code_review code_review] ].each do |order|
+      it "rejects an invalid manifest of #{order.inspect}" do
+        exercise.section_order = order
+
+        expect(exercise).not_to be_valid
+        expect(exercise.errors[:section_order]).to be_present
+      end
+    end
+  end
+
   it "defaults language to ruby_rails" do
     exercise = DailyExercise.create!(user: user, date: Date.current,
                                      problem_set: { "code_review" => {} }, generated_at: Time.current)
@@ -156,11 +190,10 @@ RSpec.describe DailyExercise, type: :model do
     end
 
     it "keeps the planned pair and its rotated third, in order, after a reload and after the user's pair changes" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: nil, design_comparison: nil)
-      plan = DailyPlan.for(pair_user, language: "ruby_rails")
-      set  = plan.kinds.to_h { |kind| [ kind.key, { "question" => "?" } ] }
+      set = %w[architecture code_review challenge].index_with { { "question" => "?" } }
       exercise = DailyExercise.create!(user: pair_user, date: Date.current, generated_at: Time.current,
-                                       problem_set: set, plan_notes: plan.notes)
+        problem_set: set, section_order: nil,
+        plan_notes: { "daily_kinds" => %w[architecture code_review], "size" => 3, "size_reason" => "gate" })
 
       expect(exercise.reload.active_section_keys).to eq(%w[architecture code_review challenge])
 

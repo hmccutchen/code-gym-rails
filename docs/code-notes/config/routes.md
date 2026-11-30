@@ -11,3 +11,17 @@ The subscription resource is not nested under `account`. A user makes one remind
 ## `responses#pseudocode_critique`
 
 This collection route takes no `:id` because it runs before submission, when today's response may not exist yet.
+
+## `responses#readiness`
+
+`POST /responses/readiness` uses a request body for the visible draft, which
+keeps answer text out of the URL. It checks the current set before submission
+and works when no response row exists.
+
+## Daily recall
+
+`POST /daily_recall/offer` checks the dashboard's exercise scope and may
+record an exposure. `POST /daily_recall` completes the account's recorded
+question for its local date. Both use the signed-in session and standard
+CSRF protection. The recall controller sends these requests independently
+of answer autosave and submission.

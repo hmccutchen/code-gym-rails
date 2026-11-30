@@ -1,0 +1,22 @@
+<%# Locals: exercise. %>
+<section hidden class="daily-recall" data-controller="daily-recall"
+         data-daily-recall-offer-url-value="<%= offer_daily_recall_path %>"
+         data-daily-recall-complete-url-value="<%= daily_recall_path %>"
+         data-daily-recall-draft-scope-value="<%= exercise.draft_scope %>"
+         data-daily-recall-failed-value="<%= t("daily_recall.failed") %>"
+         data-daily-recall-correct-value="<%= t("daily_recall.correct") %>"
+         data-daily-recall-incorrect-value="<%= t("daily_recall.incorrect") %>"
+         aria-labelledby="daily-recall-heading">
+  <div class="daily-recall-heading">
+    <h2 id="daily-recall-heading"><%= t("daily_recall.title") %></h2>
+    <button type="button" class="btn btn-ghost btn-sm" data-daily-recall-target="skip" data-action="daily-recall#dismiss"><%= t("daily_recall.skip") %></button>
+    <button hidden type="button" class="btn btn-ghost btn-sm" data-daily-recall-target="done" data-action="daily-recall#dismiss"><%= t("daily_recall.done") %></button>
+  </div>
+  <div data-daily-recall-target="question">
+    <p id="daily-recall-stem" data-daily-recall-target="stem"></p>
+    <div class="daily-recall-choices" role="group" aria-labelledby="daily-recall-stem" data-daily-recall-target="choices"></div>
+    <button type="button" class="btn btn-ghost" data-action="daily-recall#uncertain"><%= t("daily_recall.uncertain") %></button>
+  </div>
+  <p hidden role="status" tabindex="-1" data-daily-recall-target="feedback"></p>
+  <p hidden role="status" data-daily-recall-target="error"></p>
+</section>

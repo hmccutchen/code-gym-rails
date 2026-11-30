@@ -109,3 +109,10 @@ Scaffold labels are matched against whole stripped lines, so a label the user ed
 ## `.refusal_codes` and `.refuse!`
 
 A kind's `.reject_unusable!` refuses through `.refuse!(code, message)`, which raises `ProviderError::UnusableSectionError` with the code `<kind>.<code>`. `.refuse!` raises `ArgumentError` for a code the kind's `.refusal_codes` doesn't list, so the list is every way the kind can refuse. Ingest keeps the code on its `Unusable` entry, and a retry's prompt maps it to a fixed line (`GenerationPrompt::RetryReasons`, #610). A new check needs a code in the list and a line in that table. `refusal_codes_spec` reads each kind's source and fails on a `refuse!` code the list doesn't hold, a listed code no `refuse!` uses, or a plain `InvalidResponseError` raise, which would reach a retry with no code; `generation_prompt_retry_reasons_spec` then fails until the table has the line.
+
+## `.recall_context?`
+
+The registry default denies a recall context. A kind that opts in checks
+whether the committed section has enough usable text for overlap checks.
+`RecallSafety` also requires the concept to be public before submission,
+the absence of answer-key fields and positive per-question authorization.

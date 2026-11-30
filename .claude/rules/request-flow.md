@@ -126,6 +126,16 @@ User opens dashboard:
        count and rotation fill. A two-section Automatic day can gain one
        optional section under the coverage exception
 
+Editable dashboard renders:
+  └→ daily-recall controller checks the practice draft, then posts the
+       rendered exercise scope to POST /daily_recall/offer independently.
+       The session can record one offer per account-local date. The card
+       stays hidden unless the offer succeeds and practice is untouched.
+  └→ POST /daily_recall can end the offer with an answer, uncertainty or
+       skip. The service checks the current exercise before grading and
+       releasing feedback. Practice interaction hides the card and attempts
+       a skip when an offer is still open.
+
 User interacts:
   └→ ResponsesController#create      → auto-saves answers + difficulty rating
        in one debounced fetch (idempotent). Each section's
@@ -136,6 +146,9 @@ User interacts:
        the same click — the dashboard posts the review URL #create hands back —
        which lands back on the submitted-state dashboard either way, with the
        finished review rendered in place when it completed.
+  └→ ResponsesController#readiness   → after Add reconciliation, checks the visible
+       draft against saved answers and ratings for the same scope and manifest.
+       The read-only POST returns one readiness reply and writes no draft.
   └→ ResponsesController#review      → ResponseReview → AiService#review_sections → ai_review saved,
        then redirects to the dashboard, whose submitted state renders the
        finished review in place — every exit from the action lands there, so

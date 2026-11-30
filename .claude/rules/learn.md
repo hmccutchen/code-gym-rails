@@ -1,5 +1,13 @@
 ---
 paths:
+  - "app/models/recall*.rb"
+  - "app/models/daily_recall.rb"
+  - "app/services/daily_recall_session.rb"
+  - "app/controllers/daily_recalls_controller.rb"
+  - "app/javascript/controllers/daily_recall_controller.js"
+  - "app/views/dashboard/_daily_recall.html.erb"
+  - "config/recall_questions.yml"
+  - "spec/**/*recall*"
   - "app/controllers/{learn,learn_lessons,concept_references,concept_drills,progress}_controller.rb"
   - "app/controllers/concerns/learn_scope.rb"
   - "app/models/{concept_reference,concept_lesson,concept_group,concept_book_sources,learn_lessons,glossary,hand_written_learn_text,section_kind_guide,recognition_guide,featured_concept,rung_ledger,concept_hosts,worked_example,ladder_coverage,concept_exposure_index,learn_search_terms}.rb"
@@ -16,6 +24,14 @@ paths:
 ---
 
 # Learn, Progress and the featured concept
+
+[Daily recall](../../docs/decisions/daily-recall.md) draws from a static,
+versioned bank. Questions and compatible contexts require human review
+before launch. Earlier answered submitted sections within the bounded history establish
+eligibility. Unknown or spoiler-prone contexts omit the offer. Keep the answer key,
+explanation and exercise conflict metadata on the server. Release the
+explanation only after a valid answer or uncertainty and a current
+safety check.
 
 Drill copy follows validated protected-practice enrollment. Enrolled drills
 compete with practice and retention; they promise no extra/next slot and

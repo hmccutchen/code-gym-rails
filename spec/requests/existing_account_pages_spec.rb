@@ -64,10 +64,20 @@ RSpec.describe "Pages for an account that predates the learning track", type: :r
 
   before { login_as(user) }
 
-  it "renders the unsubmitted dashboard unchanged" do
+  it "renders the unsubmitted dashboard with current practice controls" do
     exercise
     get root_path
     expect_snapshot("dashboard_unsubmitted")
+  end
+
+  it "renders only the sections listed in an explicit manifest, in their recorded order" do
+    exercise.update!(section_order: %w[challenge code_review])
+
+    get root_path
+
+    expect(response).to have_http_status(:ok)
+    sections = Nokogiri::HTML(response.body).css("details[data-section-fold]")
+    expect(sections.map { |section| section["data-section-fold"] }).to eq(%w[challenge code_review])
   end
 
   it "renders the submitted, reviewed dashboard unchanged" do
@@ -90,7 +100,7 @@ RSpec.describe "Pages for an account that predates the learning track", type: :r
   context "with LEARNER_NOTES on and the account's setting off" do
     before { stub_env("LEARNER_NOTES" => "1") }
 
-    it "renders the unsubmitted dashboard unchanged" do
+    it "renders the unsubmitted dashboard with current practice controls" do
       exercise
       get root_path
       expect_snapshot("dashboard_unsubmitted")

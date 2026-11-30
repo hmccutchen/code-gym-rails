@@ -20,15 +20,32 @@ class ResponsesController < ApplicationController
     exercise = current_set
     return reply_set_not_current unless exercise
 
+    ExerciseAdditionRequest.recover!(exercise) if submitting?
     outcome = save_answers_under_lock(exercise)
     return redirect_to(login_path, alert: t("flash.application.login_required")) if outcome == :deleted
     return render_stale_answers(**stale_set_banner(exercise)) if outcome == :stale
+    return render_addition_conflict(outcome, exercise) if %i[addition_busy manifest_changed].include?(outcome)
 
     if outcome == :newly_submitted
       GenerateConceptReferenceJob.queue_missing(current_user, exercise.concept_pairs)
       ExtractLearnerItemsJob.queue_for_submitted(current_user, exercise)
     end
     render_save_result(outcome != :failed)
+  end
+
+  # POST /responses/readiness
+  def readiness
+    exercise = current_user.todays_or_held_exercise
+    return render_set_not_current unless exercise
+
+    state = readiness_under_lock(exercise)
+    return render_set_not_current if state == :not_current
+    return render_stale_answers(**stale_set_banner(exercise)) if state == :stale
+    return render_addition_conflict(state, exercise) if state == :manifest_changed
+
+    render json: state
+  rescue ActiveRecord::RecordNotFound
+    render_set_not_current
   end
 
   # POST /responses/:id/review
@@ -56,11 +73,13 @@ class ResponsesController < ApplicationController
   # DELETE /responses/:id/start_over
   def start_over
     carry_held_set_forward_if_named
+    ExerciseAdditionRequest.recover!(@response.daily_exercise)
     outcome = @response.daily_exercise.start_over!(response_id: @response.id)
     case outcome
     when :reviewed then redirect_to root_path, alert: t("flash.responses.start_over_after_review")
     when :not_today then redirect_to root_path, alert: t("flash.responses.start_over_not_today")
     when :reviewing then redirect_to root_path, alert: t("flash.responses.start_over_while_reviewing")
+    when :addition_busy then redirect_to root_path, alert: t("flash.responses.start_over_while_adding")
     when :stale then render_stale_answers(t("flash.responses.start_over_stale"))
     when :cleared then redirect_to root_path, notice: t("flash.responses.answers_cleared")
     else raise ArgumentError, "Unhandled start-over outcome: #{outcome.inspect}"
@@ -179,9 +198,31 @@ class ResponsesController < ApplicationController
     posted.present? && posted != exercise.draft_scope
   end
 
+  def readiness_under_lock(exercise)
+    exercise.with_response_locked do |locked|
+      next :not_current unless current_user.reload.todays_or_held_exercise&.id == exercise.id
+      next :stale unless response_params[:draft_scope].to_s == exercise.draft_scope
+      next :manifest_changed unless response_params[:manifest_revision].to_s == exercise.manifest_revision.to_s
+
+      @response = locked || exercise.build_daily_response(user: current_user, date: exercise.date)
+      { **submit_state, submitted: @response.submitted?, draft_token: @response.draft_token,
+        matches_draft: complete_readiness_payload? && @response.matches_visible_draft?(response_params[:answers].to_h, response_params[:section_ratings].to_h) }
+    end
+  end
+
+  def complete_readiness_payload?
+    %i[answers section_ratings].all? do |field|
+      original = params.require(:response)[field]
+      permitted = response_params[field]
+      original.is_a?(ActionController::Parameters) && permitted.is_a?(ActionController::Parameters) && original.keys.sort == permitted.keys.sort
+    end
+  end
+
   def save_answers_under_lock(exercise)
     exercise.with_response_locked do |locked|
       next :stale if stale_draft_scope?(exercise) || stale_answer_sections(exercise).any?
+      refusal = submission_refusal(exercise, locked)
+      next refusal if refusal
 
       @response = locked || persisted_response_for(exercise).lock!
       newly_submitted = false
@@ -198,6 +239,27 @@ class ResponsesController < ApplicationController
     raise if User.exists?(current_user.id)
 
     :deleted
+  end
+
+  def submitting? = response_params[:submit] == "1"
+
+  def submission_refusal(exercise, response)
+    return unless submitting? && !response&.submitted?
+    return :stale unless response_params[:draft_scope].to_s == exercise.draft_scope
+    return :addition_busy if exercise.addition_pending?
+    :manifest_changed unless response_params[:manifest_revision].to_s == exercise.manifest_revision.to_s
+  end
+
+  def render_addition_conflict(outcome, exercise)
+    message = t("errors.responses.#{outcome}")
+    respond_to do |format|
+      format.json { render_json_error(message, status: :conflict, outcome: outcome.to_s, **manifest_state(exercise)) }
+      format.html { redirect_to root_path, alert: message }
+    end
+  end
+
+  def manifest_state(exercise)
+    { draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision }
   end
 
   def refuse_unsubmittable
@@ -232,15 +294,15 @@ class ResponsesController < ApplicationController
     )
     incoming_ratings = (response_params[:section_ratings] || {})
       .slice(*exercise.active_section_keys)
-      .select { |_, value| DailyResponse::SELF_RATINGS.include?(value) }
-    @response.section_ratings = @response.section_ratings.merge(incoming_ratings)
+      .select { |_, value| value.nil? || DailyResponse::SELF_RATINGS.include?(value) }
+    @response.section_ratings = @response.section_ratings.merge(incoming_ratings).compact
     if response_params[:submit] == "1"
       @response.section_ratings = @response.section_ratings.slice(*@response.answered_sections)
     end
   end
 
   def submit_state
-    { answered_sections: @response.answered_sections, submit_blocker: @response.submit_blocker,
+    { **manifest_state(@response.daily_exercise), answered_sections: @response.answered_sections, submit_blocker: @response.submit_blocker,
       section_statuses: @response.section_keys.index_with { |key| helpers.section_status(@response, key) } }
   end
 
@@ -424,6 +486,7 @@ class ResponsesController < ApplicationController
     @response_params ||= params.require(:response).permit(
       :submit,
       :draft_scope,
+      :manifest_revision,
       answers: ExerciseSection.keys,
       section_ratings: ExerciseSection.keys
     )

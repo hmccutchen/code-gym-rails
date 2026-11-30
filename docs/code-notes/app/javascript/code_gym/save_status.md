@@ -164,8 +164,9 @@ a function, read on every failed attempt, so a retry already waiting shows
 the caller's current wording. Only the
 dashboard's answers pass it. It waits for the browser's `online` event or a
 timer (`RETRY_DELAYS_MS`, 5 to 30 seconds), whichever comes first, then reads
-the body again, so the retry carries the newest answers. A refusal, a 5xx and
-the signed-out redirect all got a reply and are never retried. The line stays
+the body again, so the retry carries the newest answers. The shared queue
+leaves HTTP replies to the caller. The answer form schedules its own one
+retry for a transient HTTP failure through this same queue. The line stays
 busy while it waits, so `pending()` stays true and pull-to-refresh will not
 reload over the unsent save. Every attempt goes through `save()`, so the
 `issued` ticket check still applies to each one.
