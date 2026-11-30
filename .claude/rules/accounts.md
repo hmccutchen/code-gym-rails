@@ -22,6 +22,11 @@ paths:
 
 # Sign-in, trials and preview apps
 
+[Daily recall](../../docs/decisions/daily-recall.md) keeps an account's
+offers and outcomes until account deletion. `AccountData` removes them
+in the deletion transaction. The privacy page states what recall stores
+and how recent records are used.
+
 Each entry states what a change must not break. An entry that names a
 `docs/decisions/` doc has its full reasoning, measurements and history there;
 read it before changing that area.

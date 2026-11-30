@@ -313,3 +313,9 @@ in as `offered:` from `LearnerNotes.offered_to?`, since a model may not read
 key can still stop its notes. It returns `:turned_on`, `:turned_off`,
 `:own_key_needed` or `:deleted`, and `AccountsController#learner_notes` maps
 each to a redirect.
+
+## Daily recall
+
+The association scopes offers and history to their owner. It deletes
+recall rows before exercises when the model is destroyed. Account
+deletion uses its explicit fate map to preserve that foreign-key order.

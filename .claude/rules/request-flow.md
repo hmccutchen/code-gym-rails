@@ -126,6 +126,16 @@ User opens dashboard:
        count and rotation fill. A two-section Automatic day can gain one
        optional section under the coverage exception
 
+Editable dashboard renders:
+  └→ daily-recall controller checks the practice draft, then posts the
+       rendered exercise scope to POST /daily_recall/offer independently.
+       The session can record one offer per account-local date. The card
+       stays hidden unless the offer succeeds and practice is untouched.
+  └→ POST /daily_recall can end the offer with an answer, uncertainty or
+       skip. The service checks the current exercise before grading and
+       releasing feedback. Practice interaction hides the card and attempts
+       a skip when an offer is still open.
+
 User interacts:
   └→ ResponsesController#create      → auto-saves answers + difficulty rating
        in one debounced fetch (idempotent). Each section's

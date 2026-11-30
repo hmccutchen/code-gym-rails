@@ -1,0 +1,223 @@
+require "rails_helper"
+
+RSpec.describe "Daily recall sessions", type: :model do
+  let(:user) { create_fake_provider_user }
+  let!(:exercise) { set_for(Date.current, "architecture", "tradeoffs") }
+  let(:question) do
+    double("question", id: "ruby-example", version: 1, concept: "open_closed", bucket: "ruby_rails",
+      explanation: "Add behavior without rewriting the existing behavior.",
+      public_payload: { id: "ruby-example", version: 1, stem: "Which change preserves existing behavior?",
+        choices: [ { "id" => "a", "text" => "Extend it" }, { "id" => "b", "text" => "Replace everything" }, { "id" => "c", "text" => "Remove it" } ] })
+  end
+
+  around { |example| Time.use_zone(User::DEFAULT_TIME_ZONE) { travel_to(Time.zone.local(2026, 11, 30, 12)) { example.run } } }
+
+  before do
+    allow(RecallQuestionBank).to receive(:all).and_return([ question ])
+    allow(RecallQuestionBank).to receive(:find).with(question.id, question.version).and_return(question)
+    allow(RecallSafety).to receive(:safe?).and_return(true)
+    allow(question).to receive(:choice?) { |choice| %w[a b c].include?(choice) }
+    allow(question).to receive(:correct?) { |choice| choice == "a" }
+  end
+
+  def set_for(date, key = "code_review", concept = "open_closed")
+    user.daily_exercises.create!(date: date, language: "ruby_rails", generated_at: Time.current,
+      section_order: [ key ], problem_set: { key => { "question" => "Explain the choice.", "concept" => concept } })
+  end
+
+  def encounter(answer: "Use an extension point.", submitted: true, tags: { "code_review" => "open_closed" })
+    old = set_for(Date.yesterday)
+    old.create_daily_response!(user: user, date: old.date, answers: { "code_review" => answer },
+      concept_tags: tags, submitted_at: submitted ? 1.day.ago : nil)
+  end
+
+  def offer(scope: exercise.draft_scope)
+    DailyRecallSession.offer(user: user, draft_scope: scope)
+  end
+
+  def complete(row, status: "answered", choice_id: "a", date: row.date.iso8601)
+    DailyRecallSession.complete(user: user, id: row.id, date: date, status: status, choice_id: choice_id)
+  end
+
+  it "offers only previously answered submitted material without exposing the answer" do
+    encounter
+    result = offer
+    expect(result.status).to eq(:offered)
+    expect(result.payload.fetch(:recall).fetch(:question)).to eq(question.public_payload)
+    expect(result.payload.to_json).not_to include("explanation", "correct_choice", "open_closed")
+    row = user.daily_recalls.sole
+    expect(row).to have_attributes(status: "offered", date: Date.current, question_id: question.id, question_version: 1)
+    expect(row.exposed_at).to be_present
+    expect { offer }.not_to change(DailyRecall, :count)
+  end
+
+  [ :unseen, :unsubmitted, :skipped, :malformed ].each do |history|
+    it "omits #{history} history" do
+      case history
+      when :unsubmitted then encounter(submitted: false)
+      when :skipped then encounter(answer: "")
+      when :malformed then encounter(tags: [ "open_closed" ])
+      end
+      expect(offer.status).to eq(:omitted)
+      expect(user.daily_recalls).to be_empty
+    end
+  end
+
+  it "records correct and uncertain outcomes separately and never replaces a completed offer" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    result = complete(row)
+    expect(result.payload).to include(status: "answered", result: "correct", explanation: question.explanation)
+    expect(row.reload.completed_at).to be_present
+    expect(complete(row, status: "uncertain").payload).to include(status: "answered", result: "correct")
+    expect(offer.status).to eq(:completed)
+    expect(user.daily_recalls.count).to eq(1)
+  end
+
+  it "does not return feedback to a skip racing an already recorded answer" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    complete(row)
+    expect(complete(row, status: "skipped", choice_id: nil).payload).to eq(status: "answered", result: "correct")
+  end
+
+  it "validates choices before completing and stores uncertainty without a grade" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    expect(complete(row, choice_id: "forged").status).to eq(:invalid)
+    expect(row.reload.status).to eq("offered")
+    expect(complete(row, status: "uncertain", choice_id: nil).payload).to include(status: "uncertain", result: nil, explanation: question.explanation)
+  end
+
+  it "skips an offered question once practice has a draft" do
+    encounter
+    offer
+    exercise.create_daily_response!(user: user, date: exercise.date, answers: { "architecture" => "Consider demand." })
+    expect(offer.status).to eq(:completed)
+    expect(user.daily_recalls.sole).to have_attributes(status: "skipped", result: nil)
+  end
+
+  it "omits a new offer after practice begins" do
+    encounter
+    exercise.create_daily_response!(user: user, date: exercise.date, section_ratings: { "architecture" => "too_hard" })
+    expect(offer.status).to eq(:omitted)
+    expect(user.daily_recalls).to be_empty
+  end
+
+  it "invalidates an unsafe changed exercise without replacing the exposed question" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    allow(RecallSafety).to receive(:safe?).and_return(false)
+    expect(complete(row).payload).to eq(status: "invalidated", result: nil)
+    expect(row.reload.status).to eq("invalidated")
+    allow(RecallSafety).to receive(:safe?).and_return(true)
+    expect(offer.status).to eq(:completed)
+  end
+
+  it "preserves a completed result but withholds feedback after the set changes" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    complete(row)
+    allow(RecallSafety).to receive(:safe?).and_return(false)
+    expect(complete(row).payload).to eq(status: "answered", result: "correct")
+    expect(row.reload.status).to eq("answered")
+  end
+
+  it "invalidates an existing offer when its language bucket is no longer accessible" do
+    encounter
+    offer
+    user.update!(language: "javascript")
+    expect(offer.status).to eq(:completed)
+    expect(user.daily_recalls.sole.status).to eq("invalidated")
+  end
+
+  it "rechecks language access before recording an answer" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    user.update!(language: "javascript")
+    expect(complete(row).payload).to eq(status: "invalidated", result: nil)
+    expect(row.reload.selected_choice).to be_nil
+  end
+
+  it "preserves completed results but withholds feedback after a language change" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    complete(row)
+    user.update!(language: "javascript")
+    expect(complete(row).payload).to eq(status: "answered", result: "correct")
+  end
+
+  it "rejects yesterday's card without creating today's interaction" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    travel 1.day
+    expect(complete(row).status).to eq(:stale)
+    expect(row.reload.status).to eq("offered")
+    expect(user.daily_recalls.count).to eq(1)
+  end
+
+  it "rejects another account's row" do
+    encounter
+    offer
+    row = user.daily_recalls.sole
+    other = create_fake_provider_user(email: "other@example.com")
+    result = DailyRecallSession.complete(user: other, id: row.id, date: row.date.iso8601, status: "skipped")
+    expect(result.status).to eq(:not_found)
+    expect(row.reload.status).to eq("offered")
+  end
+
+  it "does not make an earlier dated set submitted today eligible" do
+    old = encounter
+    old.update!(submitted_at: Time.current)
+    expect(offer.status).to eq(:omitted)
+  end
+
+  it "uses the account's current zone while keeping prior row dates fixed" do
+    encounter
+    travel_to(Time.utc(2026, 12, 1, 1))
+      user.update!(time_zone: "America/New_York")
+      result = offer
+      expect(result.status).to eq(:offered)
+      row = user.daily_recalls.sole
+      expect(row.date).to eq(Date.new(2026, 11, 30))
+      user.update!(time_zone: "UTC")
+      expect(complete(row).status).to eq(:stale)
+      user.update!(time_zone: "America/New_York")
+      expect(offer.payload.fetch(:recall).fetch(:id)).to eq(row.id)
+  end
+
+  it "keeps recall outcomes out of exercise and assessment state" do
+    prior = encounter
+    before = [ user.attributes, exercise.attributes, prior.attributes ]
+    expect(AiService).not_to receive(:for)
+    offer
+    complete(user.daily_recalls.sole, choice_id: "b")
+    expect([ user.reload.attributes, exercise.reload.attributes, prior.reload.attributes ]).to eq(before)
+    expect(user.concept_masteries).to be_empty
+    expect(user.api_usages).to be_empty
+  end
+
+  it "requires the current set scope for offers without carrying a held set" do
+    encounter
+    expect(offer(scope: "wrong").status).to eq(:stale)
+    exercise.update!(date: 2.days.ago.to_date)
+    user.update!(paused_generation_at: 3.days.ago)
+    before = exercise.attributes
+    expect(offer.status).to eq(:offered)
+    expect(exercise.reload.attributes).to eq(before)
+  end
+
+  it "deletes recall records with their owner" do
+    encounter
+    offer
+    expect { AccountDeletion.call(user) }.to change(DailyRecall, :count).by(-1)
+  end
+end

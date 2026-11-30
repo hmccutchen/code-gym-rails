@@ -21,6 +21,8 @@ module AccountData
       columns: %w[user_id daily_exercise_id], rows: owned(LearnerNote)),
     "exercise_additions" => Fate.of(:delete, "The person's requests for extra exercises on their sets.",
       columns: %w[daily_exercise_id], rows: ->(user) { ExerciseAddition.where(daily_exercise_id: DailyExercise.where(user_id: user.id).select(:id)) }),
+    "daily_recalls" => Fate.of(:delete, "The person's optional recall questions and outcomes.",
+      columns: %w[user_id daily_exercise_id], rows: owned(DailyRecall)),
     "daily_exercises" => Fate.of(:delete, "The sets generated for the person.", columns: %w[user_id], rows: owned(DailyExercise)),
     "push_subscriptions" => Fate.of(:delete, "The person's browser endpoints and push keys.", columns: %w[user_id], rows: owned(PushSubscription)),
     "api_usages" => Fate.of(:delete, "The person's provider calls; spend totals lose these rows.", columns: %w[user_id], rows: owned(ApiUsage)),

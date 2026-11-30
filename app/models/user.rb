@@ -5,6 +5,7 @@ class User < ApplicationRecord
 
   has_many :learner_notes, dependent: :delete_all
   has_many :learner_items, dependent: :delete_all
+  has_many :daily_recalls, dependent: :delete_all
   has_many :daily_exercises, dependent: :destroy
   has_many :daily_responses, dependent: :destroy, inverse_of: :user
   has_many :duck_threads,    dependent: :delete_all

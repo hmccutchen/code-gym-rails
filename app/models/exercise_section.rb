@@ -158,6 +158,8 @@ class ExerciseSection
 
     def concept_hidden_in_plan?(mode:) = !concept_shown_before_submission?(nil)
 
+    def recall_context?(_section) = false
+
     def glossary_shown_before_submission? = true
 
     def duck_concept_examples? = false

@@ -154,3 +154,9 @@ review form: there only the button went stale, while here the whole form has.
 Answers are autosaved, so the reload loses nothing. The `.today-day` root binds
 it as a Stimulus global action, `pageshow@window->answer-form#pageShow`, so
 Stimulus adds and removes the window listener with the controller.
+
+## Daily recall
+
+The editable branch renders a hidden recall shell before the exercise
+form. The separate offer request can finish after the practice form is
+already usable. A submitted dashboard omits the shell.

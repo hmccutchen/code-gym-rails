@@ -91,6 +91,10 @@ Rails.application.routes.draw do
     get :reply_status
   end
 
+  resource :daily_recall, only: :create do
+    post :offer
+  end
+
   resources :responses, only: [ :create ] do
     member do
       post :review

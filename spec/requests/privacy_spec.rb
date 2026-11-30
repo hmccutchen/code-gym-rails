@@ -46,14 +46,27 @@ RSpec.describe "Privacy page", type: :request do
     expect(text).not_to include("%{")
   end
 
-  it "is exactly as before learner notes while the switch is unset" do
+  it "states how daily recall records are used and when they are deleted" do
+    get privacy_path
+    stored = page.at_css("section[aria-labelledby='privacy-stored']").text
+
+    expect(stored).to include(
+      "When daily recall offers a question, Coding Gym stores which question it showed and what happened, " \
+      "including the answer you chose and whether it was correct. Recent recall records help select future " \
+      "recall questions. Coding Gym scores recall using its own question bank and keeps these records until you " \
+      "delete your account."
+    )
+    expect(page.at_css("#deleting").text).to include("recall records")
+  end
+
+  it "omits learner notes while the switch is unset" do
     stub_env("LEARNER_NOTES" => nil)
     get privacy_path
     paragraphs = page.css("section[aria-labelledby='privacy-stored'] p").map(&:text)
 
     expect(paragraphs).to eq([ I18n.t("privacy.show.stored.body"), I18n.t("privacy.show.stored.kept"),
                                I18n.t("privacy.show.stored.retention", duck_days: DuckThread::KEPT_FOR.in_days.to_i),
-                               I18n.t("privacy.show.stored.authenticator") ])
+                               I18n.t("privacy.show.stored.recall"), I18n.t("privacy.show.stored.authenticator") ])
     expect(page.at_css("main").text).not_to match(/learner notes|notes and explanations|short reminders/i)
   end
 

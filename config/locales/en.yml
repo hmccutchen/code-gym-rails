@@ -102,6 +102,7 @@ en:
         body_with_learner_notes: "Your email address, your settings, the exercises generated for you, your answers, the reviews of them, the follow-up questions you ask, your thinking-partner conversations, the notes and explanations you write with each set, the short feedback on each explanation, and the reminders written from them, which later requests sent with your key also read, your progress on each concept, the concept write-ups and guides written for you on Learn, and a record of each request sent with your key: what it was for and how many tokens it used."
         kept: "Your sets, answers, reviews and usage records are kept until you delete your account."
         retention: "Thinking-partner conversations are deleted automatically once their set is more than %{duck_days} days old."
+        recall: "When daily recall offers a question, Coding Gym stores which question it showed and what happened, including the answer you chose and whether it was correct. Recent recall records help select future recall questions. Coding Gym scores recall using its own question bank and keeps these records until you delete your account."
         learner_notes: "If you turn on learner notes in Account, the note you write with each set and your answer to the explain question are stored. After you submit, one request sent with your key reads them, along with your thinking-partner conversation and your answers for that day and your reminders from the last %{item_lookback_days} days, and keeps up to %{open_items} short reminders of what to practise next. Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the last %{listed_closed_days} days, and its Delete all button deletes every note, explanation and reminder, including the ones it no longer lists. Notes are deleted automatically after %{note_days} days, reminders %{item_days} days after they close, and everything is deleted with your account."
         learner_notes_reply: "When you save an explanation, a second short request sent with your key reads only that explanation and the question it answered, and stores a brief reply under it, which is deleted with the explanation."
         authenticator: "If you turn on an authenticator app, its secret is stored encrypted, and your recovery codes are stored only in a scrambled form that can't be turned back into the codes."
@@ -127,7 +128,7 @@ en:
         body: "If you turn on reminders, your browser's push service delivers them without being able to read them. Turning reminders off, or deleting your account, stops them on all your devices."
       deleting:
         heading: "Deleting your account"
-        body: "\"Delete my account\" on the Account page removes your account and everything tied to it: your answers, reviews, conversations, concept write-ups and guides, usage records and keys. It can't be undone."
+        body: "\"Delete my account\" on the Account page removes your account and everything tied to it: your answers, reviews, conversations, recall records, concept write-ups and guides, usage records and keys. It can't be undone."
         leftovers: "Server logs, which don't include your email address, are kept for up to %{log_days} days. Copies held outside Coding Gym, such as emails you were sent and what your AI provider keeps, are not affected."
       log_in: "Log in"
   sessions:
@@ -1308,3 +1309,14 @@ en:
         note_label: "Note"
         save: "Save call"
         called_at: "Last saved %{time}"
+  daily_recall:
+    title: "Quick recall · optional"
+    skip: "Skip recall"
+    done: "Done"
+    uncertain: "I'm not sure"
+    correct: "Correct."
+    incorrect: "Not quite."
+    failed: "Recall couldn't be saved. Try again or continue practicing."
+    stale: "This recall is no longer available today."
+    unavailable: "Recall is unavailable. You can continue practicing."
+    invalid: "Choose one of the available answers."

@@ -30,6 +30,7 @@
     "controllers/concept_alternates_controller": "/assets/controllers/concept_alternates_controller-DIGEST.js",
     "controllers/copy_text_controller": "/assets/controllers/copy_text_controller-DIGEST.js",
     "controllers/daily_kind_swap_controller": "/assets/controllers/daily_kind_swap_controller-DIGEST.js",
+    "controllers/daily_recall_controller": "/assets/controllers/daily_recall_controller-DIGEST.js",
     "controllers/display_preferences_controller": "/assets/controllers/display_preferences_controller-DIGEST.js",
     "controllers/duck_thread_controller": "/assets/controllers/duck_thread_controller-DIGEST.js",
     "controllers/exercise_addition_controller": "/assets/controllers/exercise_addition_controller-DIGEST.js",
@@ -75,6 +76,7 @@
 <link rel="modulepreload" href="/assets/controllers/concept_alternates_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/copy_text_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/daily_kind_swap_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/daily_recall_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/display_preferences_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/duck_thread_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/exercise_addition_controller-DIGEST.js" nonce="NONCE">
@@ -559,6 +561,28 @@
 
   <div id="dashboard-content">
         <form id="daily-kind-swap" hidden></form>
+
+  <section hidden class="daily-recall" data-controller="daily-recall"
+         data-daily-recall-offer-url-value="/daily_recall/offer"
+         data-daily-recall-complete-url-value="/daily_recall"
+         data-daily-recall-draft-scope-value="900002-1790694000000000"
+         data-daily-recall-failed-value="Recall couldn&#39;t be saved. Try again or continue practicing."
+         data-daily-recall-correct-value="Correct."
+         data-daily-recall-incorrect-value="Not quite."
+         aria-labelledby="daily-recall-heading">
+  <div class="daily-recall-heading">
+    <h2 id="daily-recall-heading">Quick recall · optional</h2>
+    <button type="button" class="btn btn-ghost btn-sm" data-daily-recall-target="skip" data-action="daily-recall#dismiss">Skip recall</button>
+    <button hidden type="button" class="btn btn-ghost btn-sm" data-daily-recall-target="done" data-action="daily-recall#dismiss">Done</button>
+  </div>
+  <div data-daily-recall-target="question">
+    <p id="daily-recall-stem" data-daily-recall-target="stem"></p>
+    <div class="daily-recall-choices" role="group" aria-labelledby="daily-recall-stem" data-daily-recall-target="choices"></div>
+    <button type="button" class="btn btn-ghost" data-action="daily-recall#uncertain">I&#39;m not sure</button>
+  </div>
+  <p hidden role="status" tabindex="-1" data-daily-recall-target="feedback"></p>
+  <p hidden role="status" data-daily-recall-target="error"></p>
+</section>
 
   <form id="exercise-addition-options" hidden></form>
   <div class="today-day" data-controller="answer-form" data-action="pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft code-gym:stale-practice@window->answer-form#stopSavingBehindBanner"

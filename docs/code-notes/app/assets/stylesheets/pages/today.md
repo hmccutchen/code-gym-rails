@@ -47,3 +47,9 @@ the Submit row change together.
   takes nothing from the answers' height, unlike the phone bar that was taken
   out.
 - The featured concept card stays below the day.
+
+## Daily recall
+
+The card uses the day page's border and spacing. Its choice buttons
+wrap to fit small screens and keep a 44px minimum height. The hidden
+attribute removes the card from the layout until an offer arrives.

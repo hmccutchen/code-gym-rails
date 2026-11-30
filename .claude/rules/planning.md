@@ -41,6 +41,11 @@ paths:
 
 # Day planning, sizing and mastery
 
+[Daily recall](../../docs/decisions/daily-recall.md) is optional and outside
+the engineering exercise slots. Its outcomes feed only future recall
+selection. Practice scheduling, generation, assignment and mastery use
+their existing evidence and proceed independently of recall.
+
 New sessions start with one selected kind. `DaySize.initial` supplies the
 size without replaying the competency gate. `PracticeSchedule::SingleSlot`
 chooses a host from eligible kinds using generated-language service and

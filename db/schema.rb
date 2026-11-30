@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_120002) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,6 +108,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120002) do
     t.integer "size_setting"
     t.datetime "created_at", null: false
     t.index ["user_id"], name: "index_daily_kind_swaps_on_user_id"
+  end
+
+  create_table "daily_recalls", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "daily_exercise_id", null: false
+    t.date "date", null: false
+    t.string "question_id", null: false
+    t.integer "question_version", null: false
+    t.string "status", default: "offered", null: false
+    t.string "selected_choice"
+    t.string "result"
+    t.string "draft_scope", null: false
+    t.integer "manifest_revision", null: false
+    t.datetime "selected_at", null: false
+    t.datetime "exposed_at", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["daily_exercise_id"], name: "index_daily_recalls_on_daily_exercise_id"
+    t.index ["user_id", "date"], name: "index_daily_recalls_on_user_id_and_date", unique: true
+    t.check_constraint "question_version > 0 AND manifest_revision > 0", name: "daily_recalls_versions"
+    t.check_constraint "result IS NULL OR (result::text = ANY (ARRAY['correct'::character varying, 'incorrect'::character varying]::text[]))", name: "daily_recalls_result"
+    t.check_constraint "status::text = ANY (ARRAY['offered'::character varying, 'answered'::character varying, 'uncertain'::character varying, 'skipped'::character varying, 'invalidated'::character varying]::text[])", name: "daily_recalls_status"
   end
 
   create_table "daily_responses", force: :cascade do |t|
@@ -531,6 +554,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120002) do
   add_foreign_key "concept_references", "users"
   add_foreign_key "daily_exercises", "users"
   add_foreign_key "daily_kind_swaps", "users"
+  add_foreign_key "daily_recalls", "daily_exercises"
+  add_foreign_key "daily_recalls", "users"
   add_foreign_key "daily_responses", "daily_exercises"
   add_foreign_key "daily_responses", "users"
   add_foreign_key "duck_threads", "daily_exercises"

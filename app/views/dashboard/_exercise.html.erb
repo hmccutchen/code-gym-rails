@@ -33,6 +33,7 @@
     </div>
   </div>
 <% else %>
+  <%= render "daily_recalls/card", exercise: exercise %>
   <form id="exercise-addition-options" hidden></form>
   <% submit_blocker = response.submit_blocker %>
   <% addition_pending = exercise.addition_pending? %>

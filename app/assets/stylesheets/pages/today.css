@@ -44,6 +44,15 @@ textarea.code-answer { font-family: "Fira Code", "Cascadia Code", monospace; fon
 .review-heading-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
 .review-heading-row h2 { font-size: 1rem; }
 
+.daily-recall { margin-bottom: 1.5rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }
+.daily-recall[hidden] { display: none; }
+.daily-recall-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.daily-recall-heading h2 { margin: 0; font-size: 1rem; }
+.daily-recall .btn { min-height: 44px; }
+.daily-recall-choices { display: grid; gap: .5rem; margin-block: .75rem; }
+.daily-recall-choice { white-space: normal; text-align: left; }
+.daily-recall p { line-height: 1.6; }
+
 @media (max-width: 599.98px) {
   .today-page .page-header, .today-page .section, .today-page .flash.regeneration-failed { margin-bottom: 16px; }
   .today-page .trial-banner.hint { margin: 0 0 16px; }
