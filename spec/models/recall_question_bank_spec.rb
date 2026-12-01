@@ -51,11 +51,13 @@ RSpec.describe RecallQuestionBank do
     expect { described_class.new([ entry, entry ]) }.to raise_error(ArgumentError)
   end
 
-  it "loads the proposed initial bank without hiding version changes" do
-    expect(described_class.all.map { |question| [ question.id, question.version ] }).to eq([
-      [ "ruby-array-alias", 1 ], [ "ruby-memoization-input", 1 ], [ "javascript-closure-binding", 1 ]
-    ])
+  it "loads a broad bank and fingerprints every version" do
+    questions = described_class.all
+    expect(questions.size).to be_between(20, 30).inclusive
+    expect(questions.map(&:bucket).uniq).to contain_exactly("ruby_rails", "javascript", "architecture")
     fingerprints = YAML.safe_load_file(Rails.root.join("spec/fixtures/recall_question_versions.yml"))
+    entries = YAML.safe_load_file(Rails.root.join("config/recall_questions.yml"))
+    expect(fingerprints.keys).to match_array(entries.map { |entry| "#{entry.fetch('id')}:#{entry.fetch('version')}" })
     fingerprints.each do |identity, fingerprint|
       id, version = identity.split(":")
       question = described_class.find(id, Integer(version))

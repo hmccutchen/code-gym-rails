@@ -31,15 +31,35 @@ Recall scoring and selection use the repository bank.
 
 ## Safety and persistence
 
-Each item lists the exercise contexts that permit it. The initial bank
-permits recall beside build-versus-buy architecture exercises when the
-item also clears its overlap checks. Selection requires a compatible context for every committed
-section and checks direct and related overlap against the question's
-reviewed conflict metadata. Unknown and malformed contexts suppress the
-offer. Keep hidden exercise metadata and the recall answer key on the
-server, and show no topic or explanation for a missing offer. Submit an
-answer or choose uncertainty to see one brief corrective explanation.
-Skipping closes the card.
+Each question lists the exact exercise kind and concept pairs that can
+accompany it. Architecture, Pattern and Challenge can qualify when their
+required fields are usable. The exercise concept must belong to that kind's
+vocabulary in the generated language. Every active section must qualify for
+the same question. Kinds that withhold a concept or carry an answer key
+remain excluded. Parsons also stays excluded because the stored order is
+the solution. An unexpected registered key field blocks recall even when
+its value is empty.
+
+Review a pair by comparing the assessed reasoning with the stem, choices
+and feedback. An API versioning exercise asks about preserving a contract
+across clients, so a question about JavaScript loop bindings can be
+compatible. An invoice query exercise can assess who is allowed to see a
+record, so the invoice authorization question is outside that context.
+Use exclusions for specific assessed mechanisms, including related cues
+in starter code, hints and nested references. The same concept always
+blocks recall. Unknown contexts and malformed sections omit the offer.
+The question's key, explanation and conflict metadata stay server-side.
+An answer or uncertainty can reveal brief corrective feedback. Skip
+closes the card.
+
+The three original questions keep their recorded versions and their
+original contexts. The expanded bank adds Ruby/Rails, JavaScript and
+shared Architecture topics. Pattern and Challenge still need explicit
+per-question pairs. The default Code Review and Design Comparison
+kinds carry keys, so this policy provides no offer beside those kinds.
+Coverage figures from fixtures describe the tested cases. Actual coverage
+depends on the exercise mix, history, generated text and when practice
+begins.
 
 The server checks the open question against the current exercise and
 the account's current language before grading or returning feedback.
@@ -95,14 +115,12 @@ Before enabling an item or a safety rule, have a human technical reviewer
 check the claim and explanation, the plausibility of each distractor, the
 uniqueness of the correct answer, the language scope and possible wording
 ambiguity. Review the entire stem, all choices and the explanation against
-every authorized exercise context, including related reasoning a learner
-could use to infer a hidden answer. Review any new positive allow rule and
+every authorized exercise context, including reasoning a learner could use to infer a decisive answer. Treat tangential topic similarity as a reason to inspect the pair for a concrete cue. Review any new positive allow rule and
 its exclusions. Add fixtures for direct and related overlap, hidden
 kinds, malformed data and a representative safe case. Record approval in
 the content PR. Automated schema and safety fixtures support the review.
 The launch gate requires this human review, two independent implementation
-reviews and full CI. The initial bank and positive safety rule are
-proposed for human review.
+reviews and full CI. Expansions require the same human approval for the new questions and positive contexts.
 
 ## Research and product choices
 

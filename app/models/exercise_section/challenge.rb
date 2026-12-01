@@ -6,6 +6,12 @@ class ExerciseSection::Challenge < ExerciseSection
     "principal_engineer" => "Implement the stated behavior while weighing its system-wide costs; no unstated production features are required."
   }.freeze
 
+  def self.recall_context?(section)
+    return false unless section.is_a?(Hash) && %w[scenario question].all? { |field| usable_text?(section[field]) }
+
+    section["starter_code"].nil? || section["starter_code"].is_a?(String)
+  end
+
   def self.diagrammable?
     true
   end

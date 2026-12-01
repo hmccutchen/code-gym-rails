@@ -14,6 +14,10 @@ class ExerciseSection::Pattern < ExerciseSection
     "What would be easy to get wrong or worth testing:"
   ].freeze
 
+  def self.recall_context?(section)
+    section.is_a?(Hash) && %w[title why scenario question].all? { |field| usable_text?(section[field]) }
+  end
+
   def self.default_scaffold
     DEFAULT_SCAFFOLD
   end

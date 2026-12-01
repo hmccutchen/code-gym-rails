@@ -19,11 +19,87 @@ RSpec.describe RecallSafety do
     end
   end
 
-  it "omits recall beside every kind without an explicit safe-context facet" do
-    (ExerciseSection.keys - [ "architecture" ]).each do |key|
+  it "omits recall beside unsupported kinds even when a question lists their context" do
+    (ExerciseSection.keys - %w[architecture pattern challenge]).each do |key|
+      concept = ConceptVocabulary.for_section(key, exercise.language).first
       exercise.section_order = [ key ]
-      exercise.problem_set = { key => section }
-      expect(described_class.safe?(question, exercise)).to be(false), key
+      exercise.problem_set = { key => section.merge("concept" => concept) }
+      configured = question.with(safe_contexts: [ { "kind" => key, "concept" => concept } ])
+
+      expect(described_class.safe?(configured, exercise)).to be(false), key
+    end
+  end
+
+  describe "pattern and challenge contexts" do
+    let(:contexts) { %w[pattern challenge].map { |kind| { "kind" => kind, "concept" => "open_closed" } } }
+    let(:question) { RecallQuestionBank.all.first.with(safe_contexts: contexts) }
+
+    def set_current(kind, **changes)
+      exercise.section_order = [ kind ]
+      exercise.problem_set = { kind => {
+        "concept" => "open_closed", "title" => "Extension points", "why" => "Keep changes local.",
+        "scenario" => "A studio has a list of booking rules.", "question" => "How would a second booking rule fit?"
+      }.merge(changes.stringify_keys) }
+    end
+
+    it "accepts only configured kind and concept pairs with usable content" do
+      %w[pattern challenge].each do |kind|
+        set_current(kind)
+        expect(described_class.safe?(question, exercise)).to be(true), kind
+        set_current(kind, concept: "dependency_inversion")
+        expect(described_class.safe?(question, exercise)).to be(false), kind
+      end
+    end
+
+    it "requires the fields that describe the task" do
+      { "pattern" => %w[title why scenario question], "challenge" => %w[scenario question] }.each do |kind, fields|
+        fields.each do |field|
+          set_current(kind)
+          exercise.problem_set[kind].delete(field)
+          expect(described_class.safe?(question, exercise)).to be(false), "#{kind} without #{field}"
+        end
+      end
+      set_current("challenge", starter_code: { "body" => "def deliver; end" })
+      expect(described_class.safe?(question, exercise)).to be(false)
+    end
+
+    it "rejects a context concept outside the current section vocabulary" do
+      set_current("pattern", concept: "event_loop_blocking")
+      javascript_context = question.with(safe_contexts: [ { "kind" => "pattern", "concept" => "event_loop_blocking" } ])
+
+      [ "ruby_rails", "unknown", nil ].each do |language|
+        exercise.language = language
+        expect(described_class.safe?(javascript_context, exercise)).to be(false)
+      end
+      exercise.language = "javascript"
+      expect(described_class.safe?(javascript_context, exercise)).to be(true)
+    end
+
+    it "checks exact question concept overlap even when the pair is listed" do
+      set_current("challenge", concept: question.concept)
+      same_concept = question.with(safe_contexts: [ { "kind" => "challenge", "concept" => question.concept } ])
+
+      expect(described_class.safe?(same_concept, exercise)).to be(false)
+    end
+
+    it "requires the same question to clear the hint, starter and all active sections" do
+      set_current("pattern")
+      exercise.section_order << "challenge"
+      exercise.problem_set["challenge"] = exercise.problem_set["pattern"].merge("starter_code" => "")
+      expect(described_class.safe?(question, exercise)).to be(true)
+
+      exercise.problem_set["challenge"]["starter_code"] = "records.sort!"
+      expect(described_class.safe?(question, exercise)).to be(false)
+      exercise.problem_set["challenge"]["starter_code"] = ""
+      exercise.problem_set["pattern"]["teaching_note"] = "Think about aliasing."
+      expect(described_class.safe?(question, exercise)).to be(false)
+    end
+
+    it "refuses an unexpected answer-key field even in an otherwise usable task" do
+      %w[pattern challenge].each do |kind|
+        set_current(kind, answer_key: nil)
+        expect(described_class.safe?(question, exercise)).to be(false), kind
+      end
     end
   end
 

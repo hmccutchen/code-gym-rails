@@ -28,7 +28,9 @@ paths:
 [Daily recall](../../docs/decisions/daily-recall.md) draws from a static,
 versioned bank. Questions and compatible contexts require human review
 before launch. Earlier answered submitted sections within the bounded history establish
-eligibility. Unknown or spoiler-prone contexts omit the offer. Keep the answer key,
+eligibility. Exact reviewed kind and concept pairs can allow well-formed
+Architecture, Pattern and Challenge sections. Every active section must pass
+the vocabulary, hidden-concept, key and overlap checks. Keep the answer key,
 explanation and exercise conflict metadata on the server. Release the
 explanation only after a valid answer or uncertainty and a current
 safety check.

@@ -94,3 +94,927 @@
     - callback
     - snapshot
     - shared state
+
+- id: rails-preload-collection
+  version: 1
+  concept: n_plus_one
+  bucket: ruby_rails
+  stem: A Rails list shows each order's customer name. Rendering the list triggers a separate customer lookup for each order. Which change addresses the repeated database round trips?
+  choices:
+    - id: columns
+      text: Select only the name column in each customer lookup.
+    - id: preload
+      text: Fetch the customers for the list together before rendering it.
+    - id: index
+      text: Add an index on customer names.
+  correct_choice_id: preload
+  explanation: Preloading loads the associations for the collection in bulk. Narrower lookups may move less data, but the loop would still send a query for each order.
+  sources:
+    - app/models/glossary.rb#n+1
+    - app/models/glossary.rb#eager loading
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - n_plus_one
+    - scaling_bottlenecks
+  conflict_terms:
+    - n+1
+    - n plus one
+    - preload
+    - eager load
+    - query for each
+    - queries per
+    - round trip per
+
+- id: rails-atomic-related-writes
+  version: 1
+  concept: transaction_safety
+  bucket: ruby_rails
+  stem: A Rails action records a transfer by updating two balances in the same database. Its first update succeeds and the second fails. What keeps the first update from persisting on its own?
+  choices:
+    - id: precheck
+      text: Validate both new balances before either update.
+    - id: reverse
+      text: Write the destination balance before the source balance.
+    - id: rollback
+      text: Make both updates in one transaction that rolls back on either failure.
+  correct_choice_id: rollback
+  explanation: A rollback discards the first update along with the failed operation. Validation can catch bad input early, but the database can still reject a write.
+  sources:
+    - app/models/glossary.rb#transaction safety
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - transaction_safety
+    - data_consistency_tradeoffs
+    - aggregate_boundaries
+  conflict_terms:
+    - transact
+    - roll back
+    - rollback
+    - atomic
+    - double-entry
+    - partial update
+    - partial write
+
+- id: rails-retry-charge-identity
+  version: 1
+  concept: idempotency
+  bucket: ruby_rails
+  stem: A client sends a charge request and times out before getting a reply. The original request included an operation key that is still valid, and the server might have taken the payment. What should the client send with a retry?
+  choices:
+    - id: same_key
+      text: The same operation key that accompanied the first request.
+    - id: new_key
+      text: A fresh operation key for each send, even for the same charge.
+    - id: timestamp
+      text: A later timestamp so the server knows the retry is newer.
+  correct_choice_id: same_key
+  explanation: The key identifies the intended charge across attempts. A server that honors the key can find the earlier outcome and avoid taking a second payment.
+  sources:
+    - app/models/glossary.rb#idempotency key
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - idempotency
+    - idempotency_at_scale
+    - failure_mode_design
+  conflict_terms:
+    - idempot
+    - deduplicat
+    - duplicate charge
+    - double charge
+    - retry key
+    - retry the charge
+    - retried payment
+    - charge request
+
+- id: rails-document-access-check
+  version: 1
+  concept: authorization
+  bucket: ruby_rails
+  stem: A signed-in user requests an invoice using its number in the URL. Knowing that the session is valid, what else must the server check before returning the invoice?
+  choices:
+    - id: format
+      text: Whether the number uses the expected format and names an existing invoice.
+    - id: visibility
+      text: Whether the invoicing screen would display a link with that number.
+    - id: access
+      text: Whether this user is allowed to view the specific invoice.
+  correct_choice_id: access
+  explanation: Signing in establishes who is making the request. An invoice number identifies a record, so the server must also check the user's permission for that record.
+  sources:
+    - app/models/glossary.rb#authorization
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: sync_vs_async }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - authorization
+    - policy_objects
+    - undefined_permissions_model
+  conflict_terms:
+    - authoriz
+    - access control
+    - permission
+    - signed in
+    - tenant
+    - ownership check
+
+- id: rails-background-export
+  version: 1
+  concept: background_jobs
+  bucket: ruby_rails
+  stem: A Rails export takes two minutes to create. The request must survive a web server restart, and the user needs a quick confirmation. Which design meets both needs?
+  choices:
+    - id: extend
+      text: Increase the request timeout and return when the file is complete.
+    - id: accept
+      text: Save the job in a durable queue and return once the queue accepts it.
+    - id: memory
+      text: Return immediately and keep the export work in the web process’s memory.
+  correct_choice_id: accept
+  explanation: A durable queue records the export for a worker to process. The web server only waits for the queue to accept the job, so work survives a web process restart.
+  sources:
+    - app/models/glossary.rb#background job
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - background_jobs
+    - sync_vs_async
+    - event_driven_vs_request_response
+  conflict_terms:
+    - background job
+    - work queue
+    - queue the
+    - asynchron
+    - request timeout
+    - worker
+    - enqueue
+
+- id: rails-cache-source-update
+  version: 1
+  concept: caching
+  bucket: ruby_rails
+  stem: A Rails endpoint caches a summary under a fixed key for one hour. The underlying record changes and the cached entry remains as stored. What can a cache hit return if the app never invalidates the entry?
+  choices:
+    - id: refresh
+      text: A fresh summary because cache reads recheck the records that built it.
+    - id: previous
+      text: The previous summary until the entry expires or is removed.
+    - id: failure
+      text: A cache miss because the underlying database row has changed.
+  correct_choice_id: previous
+  explanation: A hit reads the stored summary. Since the key stays the same, the record update does not change that cached value on its own.
+  sources:
+    - app/models/glossary.rb#caching
+    - app/models/glossary.rb#cache invalidation
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - caching
+    - caching_strategy
+    - cache_key_completeness
+    - memoization
+    - data_consistency_tradeoffs
+  conflict_terms:
+    - cach
+    - stale data
+    - expires
+    - invalidat
+    - time to live
+
+- id: rails-validation-uniqueness
+  version: 1
+  concept: validations
+  bucket: ruby_rails
+  stem: Two Rails requests try to create accounts with the same unused email. Both pass the application's uniqueness check before either inserts. What can still enforce the rule?
+  choices:
+    - id: unique_constraint
+      text: A database uniqueness constraint on the email column.
+    - id: second_check
+      text: The same model validation repeated immediately before the insert.
+    - id: nonunique_index
+      text: A non-unique index that makes the validation query faster.
+  correct_choice_id: unique_constraint
+  explanation: The database checks the constraint as rows are written. Two application checks can both pass before either write lands, even when those checks run close to the inserts.
+  sources:
+    - app/models/glossary.rb#validations
+    - app/models/glossary.rb#unique index
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: sync_vs_async }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - validations
+    - missing_constraint
+    - concurrency
+    - indexing
+  conflict_terms:
+    - uniqu
+    - database constraint
+    - validation
+    - duplicate email
+    - concurrent insert
+
+- id: rails-index-order-lookup
+  version: 1
+  concept: indexing
+  bucket: ruby_rails
+  stem: A query filters orders by one account and sorts by creation time. Which index can both limit the scan to that account and provide its orders in creation-time order?
+  choices:
+    - id: global_date
+      text: An index only on creation time, which keeps all accounts' orders interleaved.
+    - id: combined
+      text: A B-tree index on account ID first and creation time second.
+    - id: independent
+      text: An index only on order ID, which already identifies each row.
+  correct_choice_id: combined
+  explanation: Start with the account column to narrow the scan. Within that account, the creation-time column supplies the order.
+  sources:
+    - app/models/glossary.rb#composite index
+    - app/models/glossary.rb#query planner
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: service_boundaries }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - indexing
+    - missing_index
+    - scaling_bottlenecks
+  conflict_terms:
+    - index
+    - b-tree
+    - query planner
+    - table scan
+    - order by
+
+- id: rails-lost-counter-update
+  version: 1
+  concept: concurrency
+  bucket: ruby_rails
+  stem: Two Rails workers each read a count of 20 from the same row, add one in Ruby and save 21. Both saves succeed. Which change preserves both increments?
+  choices:
+    - id: separate
+      text: Keep the same read and save, then reload the count after saving.
+    - id: ordering
+      text: Read the count through a scope that sorts by last update time.
+    - id: atomic
+      text: Let each worker increment the value in an atomic database update.
+  correct_choice_id: atomic
+  explanation: A database increment applies to the row's current value. Both workers saved an absolute value from the same earlier read, so the second save lost an increment.
+  sources:
+    - app/models/glossary.rb#race condition
+    - app/models/glossary.rb#atomic operation
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - concurrency
+    - transaction_safety
+    - data_consistency_tradeoffs
+  conflict_terms:
+    - concurren
+    - race condition
+    - atomic
+    - read-modify-write
+    - lost update
+    - increment
+    - row lock
+
+- id: rails-limit-profile-fields
+  version: 1
+  concept: mass_assignment_protection
+  bucket: ruby_rails
+  stem: A Rails profile form lets users edit their display name. The account model also has an admin flag. Where should the app limit which submitted fields can update the model?
+  choices:
+    - id: client
+      text: In the form markup, by leaving the admin field off the page.
+    - id: server
+      text: On the server, by explicitly permitting only the intended editable fields before assigning them.
+    - id: formatting
+      text: On the model, by validating that the admin flag is a boolean.
+  correct_choice_id: server
+  explanation: An HTTP request can contain fields that the form does not display. The server can prevent unexpected updates by assigning only the fields the action permits.
+  sources:
+    - app/models/glossary.rb#mass assignment protection
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: architecture, concept: sync_vs_async }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - mass_assignment_protection
+    - authorization
+    - validations
+    - undefined_permissions_model
+  conflict_terms:
+    - mass assign
+    - strong param
+    - assign_attributes
+    - editable field
+    - permit(
+    - admin flag
+    - is_admin
+
+- id: javascript-promise-return
+  version: 1
+  concept: promise_chaining
+  bucket: javascript
+  stem: A JavaScript then handler starts a second request and returns that request's promise. What happens before the next fulfillment handler runs?
+  choices:
+    - id: start
+      text: It can run as soon as the second request starts, with the pending promise as its value.
+    - id: settle
+      text: The second request must fulfill, and its resolved value is passed to the handler.
+    - id: original
+      text: The first request's value is passed through while the second request finishes separately.
+  correct_choice_id: settle
+  explanation: Returning a promise makes the next step wait for it. Fulfillment passes on its value, while rejection skips the next fulfillment handler.
+  sources:
+    - app/models/glossary.rb#promise chaining
+    - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/then
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - promise_chaining
+    - callback_hell
+    - sync_vs_async
+  conflict_terms:
+    - promise
+    - .then(
+    - async/await
+    - awaits
+    - wait for the second request
+    - fulfillment handler
+    - rejection handler
+
+- id: javascript-timer-blocked-by-loop
+  version: 1
+  concept: event_loop_blocking
+  bucket: javascript
+  stem: A browser page schedules a timer to run in 10 milliseconds. The same JavaScript task then spends 500 milliseconds in a synchronous loop. When can the timer callback first run?
+  choices:
+    - id: deadline
+      text: As soon as the delay has elapsed, even if the loop is still running.
+    - id: between
+      text: Between loop iterations once the delay has elapsed.
+    - id: after
+      text: After the current task gives the event loop control again.
+  correct_choice_id: after
+  explanation: A timer delay is a minimum wait. The callback still needs the current task to finish before it can run on the same thread.
+  sources:
+    - app/models/glossary.rb#event loop blocking
+    - https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - event_loop_blocking
+    - sync_vs_async
+    - scaling_bottlenecks
+  conflict_terms:
+    - event loop
+    - main thread
+    - settimeout
+    - timer callback
+    - synchronous loop
+    - long task
+    - web worker
+
+- id: javascript-prototype-shadow
+  version: 1
+  concept: prototype_chain
+  bucket: javascript
+  stem: In JavaScript, an object has its own label property with the value Draft. Its prototype has a label property with the value Default. What does reading the object's label return?
+  choices:
+    - id: own
+      text: Draft, since lookup checks the object first.
+    - id: parent
+      text: Default, since lookup checks the prototype first.
+    - id: ambiguous
+      text: Undefined, since the same name occurs at two levels.
+  correct_choice_id: own
+  explanation: Reading a property starts on the object. Lookup follows the prototype chain only when the object lacks that property.
+  sources:
+    - app/models/glossary.rb#prototype chain
+    - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: service_boundaries }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - prototype_chain
+    - this_binding
+    - composition_over_inheritance
+  conflict_terms:
+    - prototype
+    - property lookup
+    - own property
+    - inherited property
+    - property shadow
+
+- id: javascript-detached-method-receiver
+  version: 1
+  concept: this_binding
+  bucket: javascript
+  stem: A JavaScript method defined in strict mode reads this.name. You take a reference to it and call that reference on its own, with no receiver. What happens?
+  choices:
+    - id: kept
+      text: It reads name from the object the method came from.
+    - id: global
+      text: It reads name from the global object.
+    - id: throws
+      text: It throws because this is undefined.
+  correct_choice_id: throws
+  explanation: An ordinary strict-mode function called without a receiver gets undefined as this. Reading a property on undefined throws.
+  sources:
+    - app/models/glossary.rb#this binding
+    - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: query_objects }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - this_binding
+    - prototype_chain
+  conflict_terms:
+    - this binding
+    - this.name
+    - strict mode
+    - detached method
+    - arrow function
+    - call site
+    - receiver
+    - .bind(
+
+- id: javascript-search-debounce
+  version: 1
+  concept: debouncing_throttling
+  bucket: javascript
+  stem: A search box should send one request with the final input after typing has paused for 300 milliseconds. How should the delay behave when another keystroke arrives before it expires?
+  choices:
+    - id: keep
+      text: Keep the original deadline and use the latest input when it expires.
+    - id: reset
+      text: Reset the delay so it starts again from the new keystroke.
+    - id: queue
+      text: Keep both deadlines and send each request with its own input.
+  correct_choice_id: reset
+  explanation: Each keystroke restarts the wait. The request runs only after the user has paused for the full delay, which is how a trailing debounce behaves.
+  sources:
+    - app/models/glossary.rb#debouncing
+    - app/models/glossary.rb#debouncing throttling
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - debouncing_throttling
+    - event_loop_blocking
+  conflict_terms:
+    - debounc
+    - throttl
+    - keystroke
+    - search box
+    - wait for a pause
+    - reset the timer
+    - input delay
+
+- id: javascript-loop-let-binding
+  version: 1
+  concept: closures_in_loops
+  bucket: javascript
+  stem: In a JavaScript for loop written as for (let i = 0; i < 3; i++), each iteration stores a function that returns i. What do those functions return after the loop, in the order they were stored?
+  choices:
+    - id: per_iteration
+      text: 0, 1, 2
+    - id: after_loop
+      text: 3, 3, 3
+    - id: last_iteration
+      text: 2, 2, 2
+  correct_choice_id: per_iteration
+  explanation: The let declaration in the loop header gives each iteration its own binding. Each stored function reads the binding from its iteration.
+  sources:
+    - app/models/glossary.rb#closures in loops
+    - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - closures_in_loops
+    - closures
+  conflict_terms:
+    - closur
+    - per iteration
+    - loop variable
+    - for (let
+    - for(let
+    - shared binding
+    - variable binding
+
+- id: javascript-remove-window-listener
+  version: 1
+  concept: memory_leaks_listeners
+  bucket: javascript
+  stem: A page component registers a resize listener on window every time it mounts. The listener closes over component state. What should happen on unmount to release that reference?
+  choices:
+    - id: node
+      text: Remove the component's DOM node and let the browser detach the listener.
+    - id: remove
+      text: Remove the listener from window using the original callback and capture setting.
+    - id: replace
+      text: Remove a newly created callback with the same function body.
+  correct_choice_id: remove
+  explanation: Window keeps the registered callback even after the component's node disappears. Removing that callback releases the listener's reference to component state.
+  sources:
+    - app/models/glossary.rb#memory leaks listeners
+    - https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/removeEventListener
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: query_objects }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - memory_leaks_listeners
+    - closures
+    - closures_in_loops
+  conflict_terms:
+    - event listener
+    - resize listener
+    - removeeventlistener
+    - addeventlistener
+    - unmount
+    - memory leak
+    - component cleanup
+
+- id: javascript-array-sort-copy
+  version: 1
+  concept: array_mutation_pitfalls
+  bucket: javascript
+  stem: In JavaScript, two views share one array of numbers. Only one view needs the numbers sorted. What preserves the order of the array used by the other view?
+  choices:
+    - id: copy
+      text: Copy the array first and sort the copy.
+    - id: result
+      text: Save the return value of sorting the original array in a new variable.
+    - id: alias
+      text: Assign the original array to a second variable and sort through that variable.
+  correct_choice_id: copy
+  explanation: JavaScript's sort method changes the array it is called on and returns the same array. Copying first gives the sorted view its own array.
+  sources:
+    - app/models/glossary.rb#array mutation pitfalls
+    - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: service_boundaries }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - array_mutation_pitfalls
+    - unstated_mutation
+    - data_ownership
+    - ambiguous_ordering
+  conflict_terms:
+    - array
+    - in place
+    - in-place
+    - sort
+    - mutat
+    - shared collection
+    - shallow copy
+
+- id: javascript-react-current-input
+  version: 1
+  concept: controlled_vs_uncontrolled
+  bucket: javascript
+  stem: A React text input gets its value prop from component state. Its change handler runs but never updates that state. After React handles the change, which value will the input show?
+  choices:
+    - id: typed
+      text: The edited value, since the input now manages its own text.
+    - id: initial
+      text: The value from the first render, even if state has changed since then.
+    - id: state
+      text: The current value in component state.
+  correct_choice_id: state
+  explanation: A controlled input displays the value React supplies. Typing changes what stays visible only when the handler updates that value.
+  sources:
+    - app/models/glossary.rb#controlled vs uncontrolled
+    - https://react.dev/reference/react-dom/components/input#controlling-an-input-with-a-state-variable
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - controlled_vs_uncontrolled
+    - state_lifting
+  conflict_terms:
+    - controlled input
+    - uncontrolled input
+    - controlled component
+    - component state
+    - defaultvalue
+    - value prop
+    - onchange
+    - react input
+
+- id: architecture-retry-same-operation
+  version: 1
+  concept: idempotency_at_scale
+  bucket: architecture
+  stem: A client must add two separate credits of the same amount to the same account. The service recognizes repeats by idempotency key. How should the client assign keys?
+  choices:
+    - id: by-account
+      text: Use one key for the account across both credits and all retries.
+    - id: by-operation
+      text: Use a distinct key for each credit and reuse that key when retrying that credit.
+    - id: by-attempt
+      text: Use a new key on each network attempt, including retries.
+  correct_choice_id: by-operation
+  explanation: A key identifies one intended operation. Sharing a key across distinct credits can collapse them into one. Reusing a credit's key on retry lets the service recognize that operation.
+  sources:
+    - app/models/glossary.rb#idempotency at scale
+    - app/models/glossary.rb#idempotency key
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - idempotency_at_scale
+    - idempotency
+    - failure_mode_design
+    - undefined_failure_path
+    - event_driven_vs_request_response
+  conflict_terms:
+    - idempoten
+    - deduplicat
+    - retried
+    - retry
+    - double-appl
+    - duplicate operation
+    - duplicate event
+    - duplicate request
+
+- id: architecture-async-acknowledgement
+  version: 1
+  concept: sync_vs_async
+  bucket: architecture
+  stem: An import endpoint returns an accepted response and a job ID after putting a batch import in a durable queue. What can the caller conclude from that response alone?
+  choices:
+    - id: queued
+      text: The request was accepted for processing, and a later check can tell whether the import finished.
+    - id: produced
+      text: The imported records are available to read.
+    - id: started
+      text: A worker has already started the import. The caller can check whether it has finished.
+  correct_choice_id: queued
+  explanation: The endpoint acknowledges that it queued the job. A later status check can tell the caller whether the import finished or failed.
+  sources:
+    - app/models/glossary.rb#sync vs async
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+  conflict_concepts:
+    - sync_vs_async
+    - event_driven_vs_request_response
+    - failure_mode_design
+  conflict_terms:
+    - async
+    - queue
+    - accepted response
+    - job id
+    - background job
+    - status endpoint
+
+- id: architecture-replica-read
+  version: 1
+  concept: data_consistency_tradeoffs
+  bucket: architecture
+  stem: An update succeeds on the primary database. An immediate read from a replica that receives updates asynchronously shows the old value. What explains the result?
+  choices:
+    - id: lost
+      text: The update must have rolled back on the primary.
+    - id: lag
+      text: The replica can serve a read before applying the update.
+    - id: frozen
+      text: Once a replica has served the old value, it must keep serving it to that caller.
+  correct_choice_id: lag
+  explanation: The primary can confirm the write before the replica receives and applies it. In that interval, a read from the replica can return the previous value.
+  sources:
+    - app/models/glossary.rb#eventual consistency
+    - app/models/glossary.rb#data consistency tradeoffs
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - data_consistency_tradeoffs
+    - caching_strategy
+    - denormalization_tradeoffs
+    - data_ownership
+    - sync_vs_async
+  conflict_terms:
+    - replicat
+    - replica
+    - eventual consistency
+    - stale read
+    - old value
+    - read after write
+    - read-after-write
+
+- id: architecture-api-add-required-field
+  version: 1
+  concept: api_versioning
+  bucket: architecture
+  stem: An API currently accepts requests without a country field. A new client must send a country, and existing clients cannot update yet. Which rollout lets both groups keep using the API?
+  choices:
+    - id: reject
+      text: Require the field on the existing endpoint and send older clients a clear error when it is missing.
+    - id: redirect
+      text: Redirect all requests to a new endpoint that requires the field.
+    - id: version
+      text: Keep accepting the old request on its existing version and require the field on a new version.
+  correct_choice_id: version
+  explanation: A required field changes which requests the API accepts. Keeping the original contract available lets old clients continue sending requests while new clients adopt the new contract.
+  sources:
+    - app/models/glossary.rb#api versioning
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: observability_tradeoffs }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: architecture, concept: sync_vs_async }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - api_versioning
+    - silent_behavior_change
+    - service_boundaries
+  conflict_terms:
+    - backward compatib
+    - breaking change
+    - api version
+    - required field
+    - old client
+    - older client
+    - existing client
+    - request contract
+
+- id: architecture-trace-request-id
+  version: 1
+  concept: observability_tradeoffs
+  bucket: architecture
+  stem: A request passes through three services, each writing timestamped logs. During a traffic spike, engineers need to find the log entries for one failing request. The entries already include an identifier field. What should that field contain?
+  choices:
+    - id: service
+      text: The name of the service that wrote the entry.
+    - id: request
+      text: An identifier unique to the request and carried across the services.
+    - id: minute
+      text: The arrival minute so entries from the same traffic spike can be grouped.
+  correct_choice_id: request
+  explanation: A shared request identifier connects entries from different services. Timestamps can narrow the search, but concurrent requests can share the same time window.
+  sources:
+    - app/models/glossary.rb#observability tradeoffs
+  safe_contexts:
+    - { kind: architecture, concept: build_vs_buy }
+    - { kind: architecture, concept: api_versioning }
+    - { kind: architecture, concept: data_ownership }
+    - { kind: architecture, concept: data_consistency_tradeoffs }
+    - { kind: architecture, concept: sync_vs_async }
+    - { kind: pattern, concept: dependency_inversion }
+    - { kind: pattern, concept: query_objects }
+    - { kind: pattern, concept: state_lifting }
+    - { kind: challenge, concept: deterministic_ordering }
+    - { kind: challenge, concept: semantic_input_validation }
+    - { kind: challenge, concept: debouncing_throttling }
+  conflict_concepts:
+    - observability_tradeoffs
+    - failure_mode_design
+  conflict_terms:
+    - observab
+    - log entr
+    - request id
+    - request identifier
+    - correlation id
+    - trace id
+    - distributed trac
