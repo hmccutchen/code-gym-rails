@@ -95,7 +95,10 @@ retain the table and the account deletion coverage in any web rollback.
 The migration refuses database rollback while any recall row remains;
 an empty table can be rolled back and reapplied. It locks the table before
 checking, so concurrent writes cannot bypass the guard. The recall rows'
-foreign keys require deletion before their accounts or exercises.
+foreign keys require deletion before their accounts or exercises. The expansion needs no
+schema change. A web rollback to the original bank can invalidate an open
+offer for a new question, or refuse its answer from a tab left open.
+Completed outcomes stay recorded. Keep the recall table during rollback.
 
 ## Authoring and reviewing the bank
 

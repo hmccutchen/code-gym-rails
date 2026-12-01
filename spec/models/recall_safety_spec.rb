@@ -103,6 +103,16 @@ RSpec.describe RecallSafety do
     end
   end
 
+  it "keeps controlled-input reasoning out of a React debounce challenge" do
+    current = DailyExercise.new(language: "javascript", section_order: %w[challenge], problem_set: {
+      "challenge" => { "concept" => "debouncing_throttling", "scenario" => "A product catalog shows query suggestions.",
+        "question" => "Build a React search field. Display each edit immediately using useState, then fetch suggestions 300ms after typing stops." }
+    })
+    question = RecallQuestionBank.find("javascript-react-current-input", 1)
+
+    expect(described_class.safe?(question, current)).to be(false)
+  end
+
   it "checks every current section without changing the set" do
     exercise.section_order << "code_review"
     exercise.problem_set["code_review"] = { "concept" => "memoization", "issue" => "A hidden issue" }

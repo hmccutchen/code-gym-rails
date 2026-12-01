@@ -804,7 +804,6 @@
     - { kind: pattern, concept: dependency_inversion }
     - { kind: pattern, concept: query_objects }
     - { kind: challenge, concept: deterministic_ordering }
-    - { kind: challenge, concept: debouncing_throttling }
   conflict_concepts:
     - controlled_vs_uncontrolled
     - state_lifting
