@@ -185,10 +185,12 @@ RSpec.describe LearnerItem do
   end
 
   it "gives the extraction prompt its open items without ids" do
-    item.tap(&:save!)
+    travel_to(Time.utc(2026, 11, 18, 12)) do
+      item.tap(&:save!)
 
-    expect(described_class.open_for_prompt(user)).to eq([ { concept: "open_closed", bucket: "ruby_rails", kind: "concept", term: nil,
-                                                            label: "Reaches for a subclass where a new case only needs a new object." } ])
+      expect(described_class.open_for_prompt(user)).to eq([ { concept: "open_closed", bucket: "ruby_rails", kind: "concept", term: nil,
+                                                              label: "Reaches for a subclass where a new case only needs a new object." } ])
+    end
   end
 
   it "leaves an overdue item out of the extraction prompt, by the owner's local date, as the Account page does" do
