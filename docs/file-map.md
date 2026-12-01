@@ -4,9 +4,11 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 
 - `config/recall_questions.yml` — versioned recall questions, answer keys, sources and safety metadata.
 - `app/models/recall_question_bank.rb` — validates the repository bank, picks current versions for offers and resolves recorded versions for outcomes.
+- `app/models/recall_question.rb` — shared choice scoring and public payload for recall questions.
+- `app/models/recall_generated_question.rb` — decodes a saved generated recall question and its private answer key.
 - `app/models/recall_safety.rb` — checks the bank's explicit contexts and overlap metadata against every active exercise section.
 - `app/models/recall_selection.rb` — ranks safe earlier encounters using recent offers and recall difficulty.
-- `app/models/daily_recall.rb` — one account-local daily offer, its recorded question and exercise revision, and its first terminal outcome.
+- `app/models/daily_recall.rb` — one account-local recall record, its question source, exercise snapshot, first exposure and terminal outcome.
 - `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Projects earlier answered submitted concepts and bounds recall history.
 - `app/controllers/daily_recalls_controller.rb` — maps the results of `POST /daily_recall/offer` and `POST /daily_recall` to JSON for the dashboard.
 - `app/javascript/controllers/daily_recall_controller.js` — requests recall after the exercise renders and keeps the card independent of practice saves and submission.

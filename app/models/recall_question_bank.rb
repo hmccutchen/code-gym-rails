@@ -1,9 +1,7 @@
 class RecallQuestionBank
   FIELDS = %w[id version concept bucket stem choices correct_choice_id explanation sources safe_contexts conflict_concepts conflict_terms].freeze
   Question = Data.define(*FIELDS.map(&:to_sym)) do
-    def public_payload = { id: id, version: version, stem: stem, choices: choices }
-    def choice?(id) = choices.any? { |choice| choice.fetch("id") == id }
-    def correct?(id) = correct_choice_id == id
+    include RecallQuestion
   end
 
   def self.all = bank.all
