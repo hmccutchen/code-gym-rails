@@ -99,11 +99,11 @@ en:
       stored:
         heading: "What's stored"
         body: "Your email address, your settings, the exercises generated for you, your answers, the reviews of them, the follow-up questions you ask, your thinking-partner conversations, your progress on each concept, the concept write-ups and guides written for you on Learn, and a record of each request sent with your key: what it was for and how many tokens it used."
-        body_with_learner_notes: "Your email address, your settings, the exercises generated for you, your answers, the reviews of them, the follow-up questions you ask, your thinking-partner conversations, the notes and explanations you write with each set, the short feedback on each explanation, and the reminders written from them, which later requests sent with your key also read, your progress on each concept, the concept write-ups and guides written for you on Learn, and a record of each request sent with your key: what it was for and how many tokens it used."
+        body_with_learner_notes: "Your email address, your settings, the exercises generated for you, your answers, the reviews of them, the follow-up questions you ask, your thinking-partner conversations, your previously saved notes and your explanations, the short feedback on each explanation, and the reminders written from them, which later requests sent with your key also read, your progress on each concept, the concept write-ups and guides written for you on Learn, and a record of each request sent with your key: what it was for and how many tokens it used."
         kept: "Your sets, answers, reviews and usage records are kept until you delete your account."
         retention: "Thinking-partner conversations are deleted automatically once their set is more than %{duck_days} days old."
         recall: "When daily recall offers a question, Coding Gym stores which question it showed and what happened, including the answer you chose and whether it was correct. Recent recall records help select future recall questions. Coding Gym scores recall using its own question bank and keeps these records until you delete your account."
-        learner_notes: "If you turn on learner notes in Account, the note you write with each set and your answer to the explain question are stored. After you submit, one request sent with your key reads them, along with your thinking-partner conversation and your answers for that day and your reminders from the last %{item_lookback_days} days, and keeps up to %{open_items} short reminders of what to practise next. Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the last %{listed_closed_days} days, and its Delete all button deletes every note, explanation and reminder, including the ones it no longer lists. Notes are deleted automatically after %{note_days} days, reminders %{item_days} days after they close, and everything is deleted with your account."
+        learner_notes: "If you turn on learner notes in Account, your saved explanations are stored. Notes saved before the note box was removed are also kept. After you submit, one request sent with your key reads any saved note or explanation for that set, along with your thinking-partner conversation and your answers for that day and your reminders from the last %{item_lookback_days} days, and keeps up to %{open_items} short reminders of what to practise next. Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the last %{listed_closed_days} days, and its Delete all button deletes every note, explanation and reminder, including the ones it no longer lists. Notes are deleted automatically after %{note_days} days, reminders %{item_days} days after they close, and everything is deleted with your account."
         learner_notes_reply: "When you save an explanation, a second short request sent with your key reads only that explanation and the question it answered, and stores a brief reply under it, which is deleted with the explanation."
         authenticator: "If you turn on an authenticator app, its secret is stored encrypted, and your recovery codes are stored only in a scrambled form that can't be turned back into the codes."
       key:
@@ -896,9 +896,7 @@ en:
       third: "How would you explain %{concept} to a teammate who's new to it?"
   learner_notes:
     note:
-      label: "Note for this set (optional)"
-      hint: "Optional. It saves as you type, and it can't change once you submit."
-      after_submit: "This set is submitted, so its note can't change now."
+      label: "Saved note for this set"
       unavailable: "Learner notes are off for this account."
     explain:
       heading: "Explain it in your own words"
@@ -1056,7 +1054,7 @@ en:
       state_on: "Learner notes: on"
       state_off: "Learner notes: off"
       state_needs_key: "Learner notes: on, but nothing runs until you add your own API key in Setup."
-      about: "With learner notes on, each set offers a note box and, after you submit, one question asking you to explain a concept in your own words."
+      about: "With learner notes on, you can explain a concept in your own words after submitting a set. Your answers, thinking-partner questions and explanations can help build reminders of what to practise next."
       turn_on: "Turn on learner notes"
       turn_off: "Turn off learner notes"
       open_heading: "What to practise next"

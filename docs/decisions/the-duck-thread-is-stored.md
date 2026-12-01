@@ -132,8 +132,7 @@ reader, by that new decision. With learner notes on for an account,
 provider call, sent with the account's own key, to keep short reminders of
 what to practise. `duck_thread_isolation_spec` names the job as the one new
 reader of a thread's text. The dashboard also reads two counts from the
-thread, user turns and clears, to pick the note box's question and the explain
-question's default concept; it sits outside the folders that spec scans, so
+thread, user turns and clears, to pick the explain question's default concept; it sits outside the folders that spec scans, so
 it is named here. The cleared count, which nothing read before, is one of
 those signals. Planning, mastery, review and the judges still never read a
 thread, and the window stays 365 days.

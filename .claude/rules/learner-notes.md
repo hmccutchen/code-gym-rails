@@ -5,12 +5,12 @@ paths:
   - "app/models/learner_item/merge.rb"
   - "app/clients/learner_notes.rb"
   - "app/jobs/{extract_learner_items,sweep_learner_notes}_job.rb"
-  - "app/controllers/{learner_notes,learner_explanations,account_learner_items,account_learner_notes}_controller.rb"
+  - "app/controllers/{learner_explanations,account_learner_items,account_learner_notes}_controller.rb"
   - "app/views/accounts/_learner_notes.html.erb"
   - "app/helpers/learner_notes_helper.rb"
   - "app/controllers/concerns/{learner_notes_gate,learner_note_questions}.rb"
   - "app/views/shared/{_learner_note,_learner_explanation,_learner_explanation_reply}.html.erb"
-  - "app/javascript/controllers/{learner_note,learner_explanation}_controller.js"
+  - "app/javascript/controllers/learner_explanation_controller.js"
   - "spec/**/*learner*"
 ---
 
@@ -34,13 +34,11 @@ this area.
   either, since it deletes a replaced set's note and reads nothing. The prompt class
   and the reply boundary read only `LearnerItem`'s limits, never a row.
   Generation, review, the judges, mastery and planning read neither table.
-- **The boxes are decided from values.** `LearnerDay` (pure, like
-  `NoteQuestion` and `ExplainQuestion`) derives the sections passed over,
-  the note question, the explain default and the explain box from values
-  `LearnerNoteQuestions` reads once a request; a controller only picks a
-  status and a partial. The note box posts the question key it shows, and
-  the first non-blank save stores it when `LearnerDay.shown_note_question`
-  accepts it, else the server's pick.
+- **The explanation is decided from values.** Pure `LearnerDay` and
+  `ExplainQuestion` choose the default and state of the explain box from
+  values `LearnerNoteQuestions` reads once per request. `NoteQuestion`
+  decodes saved question keys for historical notes and extraction.
+  There is no pre-submission note input or save step on Submit.
 - **The extraction prompt is pure.** `LearnerItemsPrompt` takes values the
   job built: each active section through `SectionContext.render` (no answer
   key), the answer cut to 2,000 characters, the duck turns cut to 1,000 each,
@@ -150,13 +148,10 @@ this area.
   transaction as their own change, through `LearnerNote.forget_set!`, which
   deletes every item citing that date's `note` or `explanation`, even one
   with other evidence; regeneration replaces `plan_notes` and Start over
-  drops the ledger's key, so the set's counts start fresh. The note and explanation saves post the page's draft scope
-  and the response it was rendered for, and a replaced set refuses them with
-  the refresh text. Start over keeps the draft scope, so the response id is
-  what refuses a page from before it: the explanation must name the current
-  response, and a note naming a response refuses once it is gone. A note box
-  rendered before any response existed posts none and is not checked, since
-  the first answer save creates the response without telling it. An extraction run
+  drops the ledger's key, so the set's counts start fresh. Explanation
+  saves post the page's draft scope and submitted response id. Start over
+  keeps the draft scope, so the response id refuses a page from before it.
+  An extraction run
   carries the response it was queued for and stops when that response was
   replaced; `LearnerExtraction.count_attempt!` and `.close!` check it again
   under the ledger's locks, so a run never writes the replacement's ledger.

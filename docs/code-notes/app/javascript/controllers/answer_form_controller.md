@@ -61,8 +61,7 @@ A selected rating toggles to an explicit null clear. The payload and local
 draft retain that null; omission continues to mean preserve. Restoring a clear
 unselects the rendered buttons before autosaving it. Editing answer text keeps
 its rating. Submit rechecks its own disabled state, holds, and Add before
-starting the existing note flush and server validation flow. Note failures
-remain retryable through that flow after answer autosaving settles.
+posting the answers and ratings for server validation.
 
 ## Delegated listeners
 
@@ -111,62 +110,16 @@ arrived means the page needs a reload. `spec/system/deferred_module_spec.rb` ans
 missing comparison module with a 404 and expects the stale pick to stay
 unsubmitted.
 
-## Submit waits for the latest note save
-
-The learner-note box sits inside this controller's wrapper but outside
-`formTarget`, so its text never joins the answer payload. Once the modules
-are ready, `flushPendingNote` asks that box's controller to flush any pending
-typing timer and await its latest queued or in-flight save before posting
-Submit. An ordinary autosave that already failed is retried once with the
-latest text, including an empty string. Waiting only at the later leave gate
-would let Submit close the day before the note could save. A missing note
-controller uses the existing controls-not-ready message; no note box means
-no extra save.
-
-`lockForSubmit` makes the note inert too, so a new edit cannot appear while
-the flush is running. A 409 returned by the flush takes the existing
-stale-page path without posting answers: the banner below may take it, and
-otherwise the page reloads. A completed autosave's 409
-is reused without another PATCH only when no new edit is pending; editing
-still schedules a save. The leave gate ignores that note conflict, but
-still waits for unrelated saves and failures; the form stays locked until
-recovery. Other failed flushes call the existing `unlock`,
-restoring both the answer form and the note with its text and error intact.
-A save that fails while Submit waits is not retried by that same click.
-The note controller retains the latest pending promise and its result, so
-an older reply cannot clear a newer failure or lose a pending edit. The next
-explicit Submit retries a failed save; a successful, unchanged note needs
-no new save. The shared queue still owns request ordering and error display.
-An already-submitted refusal from another tab, including one cached from a
-completed autosave, is settled without retrying unchanged text; the server
-keeps the note read-only.
-
-The account's notes setting can change while this page stays open. Its real
-404 follows the failed-flush path: each explicit Submit retries once, keeps
-the note text and error, and leaves answers unsubmitted. `unlock` resumes
-ordinary answer autosaving. A persistent refusal is not bypassed. A manual
-reload reads the new setting and removes the box, losing its unsaved text.
-The missing-exercise 404 takes the same path.
-
-If the note request never settles, neither does the flush: Submit stays
-disabled, both boxes stay inert, and no answer POST begins. `request.send`
-has no application timeout or cancellation; this controller adds none.
-The browser regression holds and releases a request to verify the ordering,
-without measuring browser or network timeouts.
-
 ## A stale refusal under the out-of-date banner
 
-Before an autosave's, a submit's or the submit's note flush's `409 stale`
-reloads the page, the form raises a cancelable `code-gym:stale-save` window
-event carrying the reply's `banner` sentence and the keys to leave out of
-the unsaved check: `answers` for the autosave, `submit` and `learner_note`
-for the note flush. `fresh_day_controller` cancels it under `STALE_SET_BANNER`
+Before a stale autosave or submit reloads the page, the form raises a
+cancelable `code-gym:stale-save` window event carrying the reply's `banner`
+sentence. An autosave asks the banner to ignore that `answers` save when
+checking for unsaved work. `fresh_day_controller` cancels it under `STALE_SET_BANNER`
 when `saveStatus.unsaved()` holds or its banner already shows, and shows the
 banner. The form then clears its own draft copy and stops autosaving
 (`stopSavingBehindBanner`), so unsent duck or explanation text stays on the
-page until the person presses the banner's button. A refused submit, or
-a refused note flush, is reported under `submit` and the form unlocks, as a
-not-current submit is.
+page until the person presses the banner's button. A refused submit is reported under `submit` and the form unlocks.
 When nobody cancels the event, which is always the case with the switch
 off, the reload below runs as before.
 

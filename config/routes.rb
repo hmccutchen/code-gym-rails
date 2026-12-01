@@ -85,7 +85,6 @@ Rails.application.routes.draw do
   get "dashboard/status", to: "dashboard#status", as: :dashboard_status
   get "dashboard/freshness", to: "dashboard#freshness", as: :dashboard_freshness
 
-  resource :learner_note, only: :update
   resource :learner_explanation, only: :create do
     post :reply
     get :reply_status

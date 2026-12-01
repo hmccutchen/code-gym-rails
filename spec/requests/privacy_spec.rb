@@ -80,8 +80,9 @@ RSpec.describe "Privacy page", type: :request do
                                            item_lookback_days: LearnerItem::RECENT_DAYS, open_items: LearnerItem::MAX_OPEN,
                                            listed_closed_days: LearnerItem::RECENT_DAYS)
     expect(text).to include(
-      "If you turn on learner notes in Account, the note you write with each set and your answer to the explain " \
-      "question are stored. After you submit, one request sent with your key reads them, along with your " \
+      "If you turn on learner notes in Account, your saved explanations are stored. Notes saved before the note box " \
+      "was removed are also kept. After you submit, one request sent with your key reads any saved note or " \
+      "explanation for that set, along with your " \
       "thinking-partner conversation and your answers for that day and your reminders from the last " \
       "#{LearnerItem::RECENT_DAYS} days, and keeps up to #{LearnerItem::MAX_OPEN} short reminders of what to practise next. " \
       "Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the " \
@@ -95,7 +96,7 @@ RSpec.describe "Privacy page", type: :request do
                             "deleted with the explanation.")
     expect(text).to include(I18n.t("privacy.show.stored.body_with_learner_notes"))
     expect(I18n.t("privacy.show.stored.body_with_learner_notes"))
-      .to include("the notes and explanations you write with each set, the short feedback on each explanation, and the " \
+      .to include("your previously saved notes and your explanations, the short feedback on each explanation, and the " \
                   "reminders written from them, which later requests sent with your key also read")
   end
 
