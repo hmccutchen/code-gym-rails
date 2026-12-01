@@ -18,6 +18,12 @@ This collection route takes no `:id` because it runs before submission, when tod
 keeps answer text out of the URL. It checks the current set before submission
 and works when no response row exists.
 
+## Learner notes
+
+The explanation endpoint and the Account routes still handle new
+explanations and deletion of saved text and reminders. The pre-submission
+note save route was retired with its Today editor.
+
 ## Daily recall
 
 `POST /daily_recall/offer` checks the dashboard's exercise scope and may

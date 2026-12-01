@@ -4,10 +4,9 @@ module LearnerNoteQuestions
   def learner_day(exercise, response)
     sections = exercise.active_section_keys
     duck = DuckThread.for(exercise)
-    LearnerDay::Signals.new(sections: sections, duck_turns: sections.index_with { |section| duck.user_turn_count(section) },
+    LearnerDay::Signals.new(duck_turns: sections.index_with { |section| duck.user_turn_count(section) },
                             cleared: sections.index_with { |section| duck.cleared_count(section) },
-                            too_hard: sections.select { |section| response&.self_rating_for(section) == "too_hard" },
-                            answered: sections.select { |section| response&.answered?(section) })
+                            too_hard: sections.select { |section| response&.self_rating_for(section) == "too_hard" })
   end
 
   def default_explain_section(exercise, day)

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "When learner items are extracted", type: :request do
-  let(:user) { create_user_with_key(email: "extraction@example.com").tap { |owner| owner.update!(learner_notes_enabled: true) } }
+  let(:user) { create_fake_provider_user(email: "extraction@example.com").tap { |owner| owner.update!(learner_notes_enabled: true) } }
 
   before do
     stub_env("LEARNER_NOTES" => "1")
@@ -32,6 +32,23 @@ RSpec.describe "When learner items are extracted", type: :request do
 
       expect(response.parsed_body).to include("submitted" => true)
       expect(extraction_runs).to eq(%w[fallback])
+    end
+
+    it "extracts learner items from duck activity on a submitted day without a note or explanation" do
+      exercise = todays_set
+      DuckThread.append!(exercise, "code_review", message: "Why is there one query per row?", answer: "Where does the query run?",
+                         expected_version: 0, expected_scope: exercise.draft_scope)
+
+      submit
+      expect(response.parsed_body).to include("submitted" => true)
+      expect(user.api_usages).to be_empty
+
+      travel_to(ExtractLearnerItemsJob.fallback_at(user))
+      perform_enqueued_jobs(only: ExtractLearnerItemsJob, at: Time.current)
+
+      expect(LearnerNote.for_set(exercise)).to be_nil
+      expect(user.api_usages.pluck(:purpose)).to eq([ "extract_learner_items" ])
+      expect(LearnerExtraction.for(exercise.reload)).to have_attributes(attempts: 1, closed?: true)
     end
 
     it "also runs now on a day with no usable concept tag" do
@@ -66,11 +83,24 @@ RSpec.describe "When learner items are extracted", type: :request do
       clear_enqueued_jobs
     end
 
-    it "runs the early extraction once the explanation is saved" do
+    it "extracts from an explanation without a note and returns separate feedback" do
       save_explanation("One query per row.")
 
       expect(response).to have_http_status(:ok)
       expect(extraction_runs).to eq(%w[early])
+      expect(user.api_usages).to be_empty
+      exercise = user.daily_exercises.sole
+      note = LearnerNote.for_set(exercise)
+      expect(note).to have_attributes(body: nil, explanation: "One query per row.")
+
+      perform_enqueued_jobs(only: ExtractLearnerItemsJob)
+      expect(LearnerExtraction.for(exercise.reload)).to have_attributes(attempts: 1, closed?: true)
+
+      post reply_learner_explanation_path, params: { note_id: note.id, explanation_stamp: note.explanation_stamp }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch("html")).to include("You named what the concept does.")
+      expect(user.api_usages.pluck(:purpose)).to contain_exactly("extract_learner_items", "explanation_reply")
     end
 
     it "refuses a second save after a failed early run, enqueues nothing, and leaves the last call to the fallback" do

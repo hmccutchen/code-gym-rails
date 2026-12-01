@@ -1,53 +1,14 @@
 require "rails_helper"
 
 RSpec.describe LearnerDay do
-  def day(sections: %w[code_review design_comparison pattern], duck_turns: {}, cleared: {}, too_hard: [], answered: [])
-    described_class::Signals.new(sections: sections, duck_turns: sections.index_with { |key| duck_turns.fetch(key, 0) },
-                                 cleared: sections.index_with { |key| cleared.fetch(key, 0) }, too_hard: too_hard, answered: answered)
+  def day(sections: %w[code_review design_comparison pattern], duck_turns: {}, cleared: {}, too_hard: [])
+    described_class::Signals.new(duck_turns: sections.index_with { |key| duck_turns.fetch(key, 0) },
+                                 cleared: sections.index_with { |key| cleared.fetch(key, 0) }, too_hard: too_hard)
   end
 
   def history(recent: [], counts: {}) = LearnerNote::ExplainHistory.new(recent: recent, counts: counts)
 
   def tags = [ [ "code_review", "n_plus_one" ], [ "design_comparison", "service_objects" ], [ "pattern", nil ] ]
-
-  describe ".passed_over" do
-    it "counts a section as skipped once a later one is answered" do
-      expect(described_class.passed_over(day(answered: %w[pattern]))).to eq(%w[code_review design_comparison])
-      expect(described_class.passed_over(day(answered: %w[code_review]))).to eq([])
-      expect(described_class.passed_over(day)).to eq([])
-    end
-  end
-
-  describe ".shown_note_question" do
-    it "takes a posted key that names a real question about one of the day's sections" do
-      expect(described_class.shown_note_question(day, posted: "duck_turns:pattern"))
-        .to eq(NoteQuestion::Pick.new(rule: "duck_turns", section: "pattern"))
-      expect(described_class.shown_note_question(day, posted: NoteQuestion::NO_SIGNAL))
-        .to eq(NoteQuestion::Pick.new(rule: NoteQuestion::NO_SIGNAL, section: nil))
-    end
-
-    it "refuses a made-up key, an unknown section and a section the day lacks" do
-      expect(described_class.shown_note_question(day, posted: "made_up")).to be_nil
-      expect(described_class.shown_note_question(day, posted: "duck_turns:nope")).to be_nil
-      expect(described_class.shown_note_question(day, posted: "too_hard:security_review")).to be_nil
-      expect(described_class.shown_note_question(day, posted: "")).to be_nil
-    end
-  end
-
-  describe ".note_question" do
-    it "follows the first signal, in NoteQuestion's order" do
-      expect(described_class.note_question(day(duck_turns: { "pattern" => 2 }, too_hard: %w[code_review])))
-        .to eq(NoteQuestion::Pick.new(rule: "duck_turns", section: "pattern"))
-      expect(described_class.note_question(day(answered: %w[pattern])))
-        .to eq(NoteQuestion::Pick.new(rule: "skipped", section: "code_review"))
-      expect(described_class.note_question(day)).to eq(NoteQuestion::Pick.new(rule: NoteQuestion::NO_SIGNAL, section: nil))
-    end
-
-    it "keeps a stored pick over today's" do
-      expect(described_class.note_question(day(duck_turns: { "pattern" => 2 }), stored: "too_hard:code_review"))
-        .to eq(NoteQuestion::Pick.new(rule: "too_hard", section: "code_review"))
-    end
-  end
 
   describe ".default_section" do
     it "follows the duck and steps aside from a concept explained lately" do

@@ -25,7 +25,9 @@ RSpec.describe "Learner notes on a held set that an autosave moved", type: :requ
 
   it "stamps evidence and came_up_on with the move day, and deleting the note forgets the items citing it" do
     scope = held.draft_scope
-    patch learner_note_path, params: { learner_note: "Lost on where the query runs.", draft_scope: scope }, as: :json
+    LearnerNote.create!(user: user, daily_exercise: held, body: "Lost on where the query runs.", question_key: "hardest")
+    post responses_path, params: { response: { draft_scope: scope, answers: { code_review: "It loads per row." },
+                                               manifest_revision: held.manifest_revision } }, as: :json
     expect(response).to have_http_status(:ok)
     expect(held.reload.date).to eq(Date.current)
 

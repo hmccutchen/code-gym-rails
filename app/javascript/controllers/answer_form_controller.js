@@ -463,12 +463,6 @@ export default class extends Controller {
       saveStatus.report("submit", this.controlsNotReadyValue)
       return this.unlock()
     }
-    const note = await this.flushPendingNote()
-    if (note.status === 409) {
-      if (this.bannerTookStale(note.data, "submit", "learner_note")) return this.showStaleSubmitBehindBanner(note)
-      return this.leaveWhenOtherSavesLand(() => this.reloadAfterSubmit(note, true), "submit", "learner_note")
-    }
-    if (!note.ok) return this.unlock()
 
     const result = await request.send("POST", this.formTarget.action, this.payload({ submit: "1" }), { fallback: this.submitFailedValue })
     if (result.status === 409 && ["manifest_changed", "addition_busy"].includes(result.data?.status)) {
@@ -511,15 +505,6 @@ export default class extends Controller {
         this.application.getControllerForElementAndIdentifier(element, identifier)))
   }
 
-  async flushPendingNote() {
-    const element = this.element.querySelector('[data-controller~="learner-note"]')
-    if (!element) return { ok: true }
-    const note = this.application.getControllerForElementAndIdentifier(element, "learner-note")
-    if (note) return note.flush()
-    saveStatus.report("submit", this.controlsNotReadyValue)
-    return { ok: false }
-  }
-
   lockForSubmit() {
     this.readinessEpoch++
     this.cancelRecovery()
@@ -527,7 +512,6 @@ export default class extends Controller {
     this.saveTimer = null
     this.formTarget.inert = true
     this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
-    this.element.querySelector("#learner-note")?.toggleAttribute("inert", true)
     this.submitButtonTarget.disabled = true
     this.setReplaceButtonsDisabled(true)
     this.submitButtonTarget.classList.add("btn-loading")
@@ -598,7 +582,6 @@ export default class extends Controller {
   unlock() {
     this.formTarget.inert = false
     this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
-    this.element.querySelector("#learner-note")?.toggleAttribute("inert", false)
     this.submitButtonTarget.classList.remove("btn-loading")
     this.submitButtonTarget.textContent = this.submitLabelValue
     this.invalidateReadiness()

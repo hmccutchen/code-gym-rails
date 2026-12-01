@@ -34,6 +34,13 @@ memory, a moment later than the stored one, and nothing on the page reads it. It
 page was shown, which is the fact the pause rule needs, and `#load_todays_set`
 already writes on this action when it carries a held set forward.
 
+## Submitted learner notes
+
+When a submitted day has learner notes enabled, the controller builds the
+explain box and shows any previously saved note as read-only text under its
+stored question. Before submission the controller skips both reads, so
+answering the exercise does not need a learner-note lookup.
+
 ## `#freshness`
 
 An open dashboard asks this whether to reload

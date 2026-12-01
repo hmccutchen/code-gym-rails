@@ -84,9 +84,6 @@
           <p class="hint"><%= t("dashboard.shared_concept", sections: exercise.shared_pair.map { |kind| t("sections.#{kind.key}.name") }.to_sentence) %></p>
         <% end %>
       <% end %>
-      <% if @note_box %>
-        <%= render "shared/learner_note", **@note_box %>
-      <% end %>
     </div>
     <div class="today-side">
       <div class="submit-row" id="submit-row">
