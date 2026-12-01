@@ -57,8 +57,7 @@ read it before changing that area.
   server-driven section statuses and hint locks in the quota-free form.
   Explicit JSON null clears a draft rating, missing keys preserve ratings,
   and invalid tokens are ignored. A second click on a selected rating clears
-  it. Submitted ratings are immutable. Submit waits for a pending note before
-  posting. `ResponsesController#create` revalidates under lock and refuses a
+  it. Submitted ratings are immutable. `ResponsesController#create` revalidates under lock and refuses a
   blocked submit with a 422 and saves nothing. It slices ratings to
   `answered_sections` when accepting a submission and the same click starts
   exactly one review. A refused or dropped submission restarts the draft

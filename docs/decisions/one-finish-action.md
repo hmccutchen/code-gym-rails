@@ -40,8 +40,7 @@ explicitly cleared. Partial answer payloads merge into the draft, and
 explicit empty strings clear answers. Submit keeps ratings only for counted
 answers, and submitted ratings are immutable.
 
-Pending answer saves keep Submit disabled. After a click, the form flushes
-and awaits a pending note before posting the submission. The server
+Pending answer saves keep Submit disabled. When the form submits, the server
 revalidates the draft scope, manifest revision and readiness under lock. `ResponsesController#create` refuses an invalid
 submission with a 422 carrying the nudge sentence, answered sections and the
 blocker. Nothing from the refused request is saved. The page shows that
