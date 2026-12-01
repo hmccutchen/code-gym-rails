@@ -254,6 +254,33 @@ RSpec.describe "Daily recall sessions", type: :model do
     expect { AccountDeletion.call(user) }.to change(DailyRecall, :count).by(-1)
   end
 
+  it "uses only exposed static and generated questions in recall history" do
+    encounter
+    static, generated, pending = [ Date.yesterday, Date.current - 2, Date.current - 3 ].map do |date|
+      prior = user.daily_exercises.find_by(date: date) || set_for(date)
+      { date: date, daily_exercise: prior, draft_scope: prior.draft_scope, manifest_revision: prior.manifest_revision,
+        question_version: 1 }
+    end
+    user.daily_recalls.create!(**static, question_id: question.id, selected_at: 1.day.ago, exposed_at: 1.day.ago)
+    question_id = SecureRandom.uuid
+    payload = {
+      "schema_version" => 1, "concept" => "open_closed", "bucket" => "ruby_rails", "purpose" => "retention",
+      "stem" => "Which change keeps the public contract?", "explanation" => "An additive change preserves old callers.",
+      "choices" => [ { "id" => "a", "text" => "Add an option" }, { "id" => "b", "text" => "Rename the method" },
+        { "id" => "c", "text" => "Require another argument" } ], "correct_choice_id" => "a"
+    }
+    user.daily_recalls.create!(**generated, source: "dynamic", question_id: question_id, question_payload: payload,
+      selected_at: 2.days.ago, exposed_at: 2.days.ago, completed_at: 2.days.ago, status: "uncertain")
+    user.daily_recalls.create!(**pending, source: "dynamic", question_id: SecureRandom.uuid, status: "pending")
+    allow(RecallSelection).to receive(:pick).and_call_original
+
+    expect(offer.status).to eq(:offered)
+    expect(RecallSelection).to have_received(:pick).with(hash_including(history: [
+      a_hash_including(question_id: question.id, concept: question.concept, bucket: question.bucket),
+      a_hash_including(question_id: question_id, status: "uncertain", concept: "open_closed", bucket: "ruby_rails")
+    ]))
+  end
+
   context "with real safety checks" do
     before do
       allow(RecallSafety).to receive(:safe?).and_call_original
