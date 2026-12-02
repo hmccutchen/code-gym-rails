@@ -27,7 +27,8 @@ uncertainty on at least two distinct dates for the same concept and
 bucket. The selector scans up to 180 earlier recall records. Only future
 recall selection reads these outcomes. Engineering exercises, assignments,
 mastery, retention and difficulty continue to use their existing evidence.
-Recall scoring and selection use the repository bank.
+The compatibility release still selects new offers from the repository
+bank. A later activation release switches new offers to dynamic generation.
 
 ## Safety and persistence
 
@@ -63,6 +64,15 @@ which they were created, so a return to a previously used date reuses the
 record. Retain outcomes under the account data lifecycle and delete them
 transactionally with the account.
 
+The compatible reader resolves legacy rows from the exact bank version.
+It can also resolve a generated row from its immutable question payload.
+Generated questions can be reserved and prepared before exposure. Only a
+ready row for the same exercise ID, local date, draft scope and manifest
+revision can become offered. A browser cannot complete a row before
+delivery. A malformed payload or changed exercise suppresses its offer
+or feedback. A completed outcome remains recorded. An attempt without
+exposure does not count toward recall history.
+
 ## Deployment
 
 Daily recall builds on the first three daily-practice changes and their
@@ -76,6 +86,17 @@ The migration refuses database rollback while any recall row remains;
 an empty table can be rolled back and reapplied. It locks the table before
 checking, so concurrent writes cannot bypass the guard. The recall rows'
 foreign keys require deletion before their accounts or exercises.
+
+Ship dynamic recall in two releases. The compatibility release adds the
+source and payload columns, relaxes selection and exposure timestamp
+nullability for preparation, and accepts both record formats. Static
+inserts still work with the database default during the web rollout.
+The worker has no new dependency on these columns in this release.
+Verify the migration and compatible web and worker processes before
+shipping a writer. Once dynamic rows exist, keep this release or a
+compatible descendant on rollback. Older readers cannot resolve dynamic
+question IDs. The migration refuses rollback while any dynamic row
+remains. Keep the existing account deletion fate for both sources.
 
 ## Authoring and reviewing the bank
 

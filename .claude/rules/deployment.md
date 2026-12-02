@@ -78,6 +78,12 @@ paths:
   that commit is the rollback floor: older code's `AccountDeletion` does not
   delete the new tables, so their foreign keys would stop an account
   deletion.
+- Dynamic recall ships the additive columns and compatibility reader first.
+  Web pre-deploy applies the migration. The compatibility release adds
+  no worker reads or writes of the new columns. Verify compatible web and
+  worker processes before activating the dynamic writer. Keep the reader
+  and schema on any activation rollback. See
+  `docs/decisions/daily-recall.md`.
 - Never rename a migration that has been pushed: the PR app has already run
   it under its old version (see "The preview migration version is
   reconciled" in `docs/decisions/tracks.md`).

@@ -66,4 +66,28 @@ RSpec.describe "Daily recall concurrency", type: :request do
     expect(row.completed_at).to be_present
     expect(user.daily_recalls.count).to eq(1)
   end
+
+  it "publishes one prepared question and keeps the first completion across tabs" do
+    choices = %w[a b c].map { |id| { "id" => id, "text" => "Choice #{id}" } }
+    payload = { "schema_version" => 1, "purpose" => "retention", "concept" => "open_closed", "bucket" => "ruby_rails",
+      "stem" => "Which choice extends an existing formatter?", "choices" => choices, "correct_choice_id" => "a", "explanation" => "A registry supports extension." }
+    row = user.daily_recalls.create!(daily_exercise: exercise, date: exercise.date, source: "dynamic", status: "ready",
+      question_id: SecureRandom.uuid, question_version: 1, question_payload: payload, selected_at: Time.current,
+      draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision)
+    first, second = another_tab, another_tab
+
+    race(*[ first, second ].map { |tab| -> { tab.post offer_daily_recall_path, params: { draft_scope: exercise.draft_scope }, as: :json } })
+    expect([ first.response.status, second.response.status ]).to eq([ 200, 200 ])
+    expect(first.response.parsed_body.fetch("recall").dig("question", "id")).to eq(row.question_id)
+    expect(second.response.parsed_body).to eq(first.response.parsed_body)
+    expect(row.reload).to have_attributes(status: "offered", exposed_at: be_present)
+
+    completion = { id: row.id, date: row.date.iso8601 }
+    race(-> { first.post daily_recall_path, params: completion.merge(status: "answered", choice_id: "a"), as: :json },
+      -> { second.post daily_recall_path, params: completion.merge(status: "skipped"), as: :json })
+    expect([ first.response.status, second.response.status ]).to eq([ 200, 200 ])
+    expect(%w[answered skipped]).to include(row.reload.status)
+    expect([ first, second ].map { |tab| tab.response.parsed_body.fetch("status") }).to eq([ row.status, row.status ])
+    expect(user.daily_recalls.sole).to eq(row)
+  end
 end
