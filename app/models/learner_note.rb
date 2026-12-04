@@ -46,17 +46,6 @@ class LearnerNote < ApplicationRecord
     end
   end
 
-  # Each writer returns the saved row, or :deleted, :submitted or :stale for what moved while it waited.
-  def self.save_body!(exercise, text, question_key:, expected_scope:, expected_response_id:)
-    body = UserText.clean(text, limit: MAX_TEXT_LENGTH)
-    under_draft_locks(exercise, expected_scope, expected_response_id) do
-      write(row_for(exercise)) do |note|
-        note.body = body
-        note.question_key ||= question_key if body.strip.present?
-      end
-    end
-  end
-
   def self.for_set(exercise) = find_by(daily_exercise_id: exercise.id)
 
   FORGOTTEN_COLUMNS = {
@@ -94,25 +83,6 @@ class LearnerNote < ApplicationRecord
   def self.forget_set!(exercise)
     for_set(exercise)&.forget!(*FORGOTTEN_COLUMNS.keys)
   end
-
-  # A page rendered before any response existed posts none, and its first answer save creates one it never hears about.
-  def self.under_draft_locks(exercise, expected_scope, expected_response_id)
-    transaction do
-      owner = User.lock("FOR SHARE").find_by(id: exercise.user_id)
-      next :deleted if owner.nil? || owner.anonymized?
-
-      exercise.with_response_locked do |response|
-        next :stale if expected_response_id.present? && response&.id.to_s != expected_response_id
-        next :submitted if response&.submitted?
-        next :stale if exercise.draft_scope != expected_scope
-
-        yield
-      end
-    end
-  rescue ActiveRecord::RecordNotFound
-    :stale
-  end
-  private_class_method :under_draft_locks
 
   def self.row_for(exercise)
     transaction(requires_new: true) do

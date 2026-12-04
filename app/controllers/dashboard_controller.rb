@@ -29,7 +29,7 @@ class DashboardController < ApplicationController
     return @content_state = :generating if @exercise&.regenerating?
 
     @exercise&.mark_opened!
-    load_learner_note_boxes if @exercise && learner_notes_on?
+    load_learner_note_boxes if @response&.submitted? && learner_notes_on?
     @regeneration_failed = @exercise.present? && current_user.generation_failed_today?
     @content_state = settle_missing_set if @exercise.nil?
   end
@@ -78,17 +78,14 @@ class DashboardController < ApplicationController
     return unless @response&.submitted?
 
     @level_suggestion = LevelSuggestion.for(current_user) if current_user.suggests_level_moves?
-    @size_change = SizeForecast.for(current_user, @exercise)
   end
 
   def load_learner_note_boxes
     note = @exercise.learner_note
-    day = learner_day(@exercise, @response)
-    question = LearnerDay.note_question(day, stored: note&.question_key)
-    @note_box = { question: NoteQuestion.text(question), question_key: question.key, body: note&.body,
-                  editable: !@response.submitted?, response_id: @response.id }
-    @note_box = nil unless @note_box[:editable] || note&.body.present?
-    @explain_box = explain_box_for(@exercise, day, note) if @response.submitted?
+    if note&.body.present?
+      @note_box = { question: NoteQuestion.saved_text(note.question_key), body: note.body }
+    end
+    @explain_box = explain_box_for(@exercise, learner_day(@exercise, @response), note)
   end
 
   def settle_missing_set

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -93,6 +93,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
     t.bigint "user_id", null: false
     t.jsonb "plan_notes", default: {}, null: false
     t.datetime "opened_at"
+    t.jsonb "section_order"
     t.index ["user_id", "date"], name: "index_daily_exercises_on_user_id_and_date", unique: true
     t.index ["user_id"], name: "index_daily_exercises_on_user_id"
   end
@@ -107,6 +108,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
     t.integer "size_setting"
     t.datetime "created_at", null: false
     t.index ["user_id"], name: "index_daily_kind_swaps_on_user_id"
+  end
+
+  create_table "daily_recalls", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "daily_exercise_id", null: false
+    t.date "date", null: false
+    t.string "question_id", null: false
+    t.integer "question_version", null: false
+    t.string "status", default: "offered", null: false
+    t.string "selected_choice"
+    t.string "result"
+    t.string "draft_scope", null: false
+    t.integer "manifest_revision", null: false
+    t.datetime "selected_at"
+    t.datetime "exposed_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "source", default: "static", null: false
+    t.jsonb "question_payload"
+    t.index ["daily_exercise_id"], name: "index_daily_recalls_on_daily_exercise_id"
+    t.index ["user_id", "date"], name: "index_daily_recalls_on_user_id_and_date", unique: true
+    t.check_constraint "\nCASE source\n    WHEN 'static'::text THEN (status::text = ANY (ARRAY['offered'::character varying::text, 'answered'::character varying::text, 'uncertain'::character varying::text, 'skipped'::character varying::text, 'invalidated'::character varying::text])) AND selected_at IS NOT NULL AND exposed_at IS NOT NULL AND question_payload IS NULL\n    WHEN 'dynamic'::text THEN\n    CASE status\n        WHEN 'pending'::text THEN selected_at IS NULL AND exposed_at IS NULL AND completed_at IS NULL AND question_payload IS NULL\n        WHEN 'running'::text THEN exposed_at IS NULL AND completed_at IS NULL AND question_payload IS NULL\n        WHEN 'ready'::text THEN selected_at IS NOT NULL AND exposed_at IS NULL AND completed_at IS NULL AND jsonb_typeof(question_payload) = 'object'::text\n        WHEN 'unavailable'::text THEN exposed_at IS NULL AND completed_at IS NOT NULL AND (question_payload IS NULL OR selected_at IS NOT NULL AND jsonb_typeof(question_payload) = 'object'::text)\n        ELSE (status::text = ANY (ARRAY['offered'::character varying::text, 'answered'::character varying::text, 'uncertain'::character varying::text, 'skipped'::character varying::text, 'invalidated'::character varying::text])) AND selected_at IS NOT NULL AND exposed_at IS NOT NULL AND jsonb_typeof(question_payload) = 'object'::text AND (status::text = 'offered'::text) = (completed_at IS NULL)\n    END AND\n    CASE status\n        WHEN 'answered'::text THEN selected_choice IS NOT NULL AND result IS NOT NULL\n        ELSE selected_choice IS NULL AND result IS NULL\n    END\n    ELSE false\nEND IS TRUE", name: "daily_recalls_record_shape"
+    t.check_constraint "question_version > 0 AND manifest_revision > 0", name: "daily_recalls_versions"
+    t.check_constraint "result IS NULL OR (result::text = ANY (ARRAY['correct'::character varying, 'incorrect'::character varying]::text[]))", name: "daily_recalls_result"
   end
 
   create_table "daily_responses", force: :cascade do |t|
@@ -140,6 +166,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
     t.datetime "updated_at", null: false
     t.index ["daily_exercise_id"], name: "index_duck_threads_on_daily_exercise_id", unique: true
     t.index ["user_id"], name: "index_duck_threads_on_user_id"
+  end
+
+  create_table "exercise_additions", force: :cascade do |t|
+    t.bigint "daily_exercise_id", null: false
+    t.uuid "request_uuid", null: false
+    t.string "kind", null: false
+    t.string "draft_scope", null: false
+    t.date "date", null: false
+    t.string "status", default: "queued", null: false
+    t.datetime "claimed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["daily_exercise_id", "request_uuid"], name: "index_exercise_additions_on_daily_exercise_id_and_request_uuid", unique: true
+    t.index ["daily_exercise_id"], name: "index_exercise_additions_one_active_per_exercise", unique: true, where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "exercise_additions_status"
   end
 
   create_table "featured_concepts", force: :cascade do |t|
@@ -515,10 +556,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_120000) do
   add_foreign_key "concept_references", "users"
   add_foreign_key "daily_exercises", "users"
   add_foreign_key "daily_kind_swaps", "users"
+  add_foreign_key "daily_recalls", "daily_exercises"
+  add_foreign_key "daily_recalls", "users"
   add_foreign_key "daily_responses", "daily_exercises"
   add_foreign_key "daily_responses", "users"
   add_foreign_key "duck_threads", "daily_exercises"
   add_foreign_key "duck_threads", "users"
+  add_foreign_key "exercise_additions", "daily_exercises"
   add_foreign_key "featured_concepts", "users"
   add_foreign_key "judge_solves", "daily_exercises"
   add_foreign_key "judge_solves", "users"

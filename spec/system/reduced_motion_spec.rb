@@ -48,18 +48,9 @@ RSpec.describe "Reduced motion", type: :system do
     expect(computed("getComputedStyle(document.getElementById('t-content')).transitionDuration")).not_to eq("0s")
   end
 
-  it "fills the dashboard progress bar without sliding" do
-    travel_to(a_weekday) do
-      prefer_reduced_motion
-      visit_with_todays_set(user)
-
-      expect(computed("getComputedStyle(document.querySelector('.progress-fill')).transitionDuration")).to eq("0s")
-    end
-  end
-
   def sheet_animation_name
     travel_to(a_weekday + 12.hours) do
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       within("#daily-kind-swap-panel-1") { find("button.daily-kind-trigger").click }
       expect(page).to have_css("#daily-kind-1-sheet[open]")
       computed("getComputedStyle(document.getElementById('daily-kind-1-sheet')).animationName")

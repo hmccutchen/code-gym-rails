@@ -24,3 +24,9 @@ overrides them with `%-d`, as every other format does.
 
 `ProviderFailureText` and `PushNudgePlan` still call `strftime` for an hour or
 a weekday on its own.
+
+## Daily recall
+
+`daily_recall` holds controls and status copy. The versioned question
+text, choices and explanations live in the repository bank. The privacy
+keys describe recall storage and account deletion.

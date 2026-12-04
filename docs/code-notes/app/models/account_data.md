@@ -8,8 +8,11 @@ that returns the person's rows.
 
 The hash order is the deletion order: a row goes before the row its
 foreign key points at, so `review_follow_ups` comes before
-`daily_responses`, the three tables pointing at `daily_exercises` come
+`daily_responses`, the tables pointing at `daily_exercises` come
 before it, and `users` is last.
+
+`daily_recalls` precedes `daily_exercises` so the account deletion
+transaction removes the recall history before deleting its sets.
 
 `AccountDeletion` acts on the kinds; `spec/conventions/user_data_coverage_spec.rb`
 reads `columns` and fails when the schema has a reference with no entry.

@@ -30,9 +30,10 @@
     "controllers/concept_alternates_controller": "/assets/controllers/concept_alternates_controller-DIGEST.js",
     "controllers/copy_text_controller": "/assets/controllers/copy_text_controller-DIGEST.js",
     "controllers/daily_kind_swap_controller": "/assets/controllers/daily_kind_swap_controller-DIGEST.js",
-    "controllers/daily_sections_controller": "/assets/controllers/daily_sections_controller-DIGEST.js",
+    "controllers/daily_recall_controller": "/assets/controllers/daily_recall_controller-DIGEST.js",
     "controllers/display_preferences_controller": "/assets/controllers/display_preferences_controller-DIGEST.js",
     "controllers/duck_thread_controller": "/assets/controllers/duck_thread_controller-DIGEST.js",
+    "controllers/exercise_addition_controller": "/assets/controllers/exercise_addition_controller-DIGEST.js",
     "controllers/exercise_mix_controller": "/assets/controllers/exercise_mix_controller-DIGEST.js",
     "controllers/follow_ups_controller": "/assets/controllers/follow_ups_controller-DIGEST.js",
     "controllers/fresh_day_controller": "/assets/controllers/fresh_day_controller-DIGEST.js",
@@ -41,7 +42,6 @@
     "controllers": "/assets/controllers/index-DIGEST.js",
     "controllers/learn_filter_controller": "/assets/controllers/learn_filter_controller-DIGEST.js",
     "controllers/learner_explanation_controller": "/assets/controllers/learner_explanation_controller-DIGEST.js",
-    "controllers/learner_note_controller": "/assets/controllers/learner_note_controller-DIGEST.js",
     "controllers/level_suggestion_controller": "/assets/controllers/level_suggestion_controller-DIGEST.js",
     "controllers/loading_form_controller": "/assets/controllers/loading_form_controller-DIGEST.js",
     "controllers/mermaid_controller": "/assets/controllers/mermaid_controller-DIGEST.js",
@@ -75,9 +75,10 @@
 <link rel="modulepreload" href="/assets/controllers/concept_alternates_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/copy_text_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/daily_kind_swap_controller-DIGEST.js" nonce="NONCE">
-<link rel="modulepreload" href="/assets/controllers/daily_sections_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/daily_recall_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/display_preferences_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/duck_thread_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/exercise_addition_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/exercise_mix_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/follow_ups_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/fresh_day_controller-DIGEST.js" nonce="NONCE">
@@ -86,7 +87,6 @@
 <link rel="modulepreload" href="/assets/controllers/index-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/learn_filter_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/learner_explanation_controller-DIGEST.js" nonce="NONCE">
-<link rel="modulepreload" href="/assets/controllers/learner_note_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/level_suggestion_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/loading_form_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/mermaid_controller-DIGEST.js" nonce="NONCE">
@@ -506,11 +506,12 @@
   </style>
   <link rel="stylesheet" href="/assets/phone_cards-DIGEST.css" />
   <link rel="stylesheet" href="/assets/desktop-DIGEST.css" />
+  <link rel="stylesheet" href="/assets/components/exercise_addition-DIGEST.css" />
   <link rel="stylesheet" href="/assets/pages/today-DIGEST.css" />
 </head>
 <body data-signed-out-text="Your session expired, so that didn&#39;t go through. Reload the page and sign in again." data-save-failed-text="Couldn&#39;t save your last change. It hasn&#39;t reached the server — check your connection and try again."
       data-controller="glossary code-lines mermaid"
-      data-action="click->glossary#click keydown->glossary#key focusin->glossary#reposition pointerover->glossary#reposition resize@window->glossary#repositionOpen">
+      data-action="click->glossary#click keydown->glossary#key focusin->glossary#reposition pointerover->glossary#reposition resize@window->glossary#repositionOpen code-gym:sections-added->mermaid#renderPending code-gym:sections-added->code-lines#registerBlocks">
     <div id="background-pattern" aria-hidden="true"></div>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <nav data-controller="nav-menu"
@@ -559,13 +560,41 @@
   <div id="dashboard-content">
         <form id="daily-kind-swap" hidden></form>
 
-  <div class="today-day" data-controller="answer-form" data-action="pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft"
+  <section hidden class="daily-recall" data-controller="daily-recall"
+         data-daily-recall-offer-url-value="/daily_recall/offer"
+         data-daily-recall-complete-url-value="/daily_recall"
+         data-daily-recall-draft-scope-value="900002-1790694000000000"
+         data-daily-recall-failed-value="Recall couldn&#39;t be saved. Try again or continue practicing."
+         data-daily-recall-correct-value="Correct."
+         data-daily-recall-incorrect-value="Not quite."
+         aria-labelledby="daily-recall-heading">
+  <div class="daily-recall-heading">
+    <h2 id="daily-recall-heading">Quick recall · optional</h2>
+    <button type="button" class="btn btn-ghost btn-sm" data-daily-recall-target="skip" data-action="daily-recall#dismiss">Skip recall</button>
+    <button hidden type="button" class="btn btn-ghost btn-sm" data-daily-recall-target="done" data-action="daily-recall#dismiss">Done</button>
+  </div>
+  <div data-daily-recall-target="question">
+    <p id="daily-recall-stem" data-daily-recall-target="stem"></p>
+    <div class="daily-recall-choices" role="group" aria-labelledby="daily-recall-stem" data-daily-recall-target="choices"></div>
+    <button type="button" class="btn btn-ghost" data-action="daily-recall#uncertain">I&#39;m not sure</button>
+  </div>
+  <p hidden role="status" tabindex="-1" data-daily-recall-target="feedback"></p>
+  <p hidden role="status" data-daily-recall-target="error"></p>
+</section>
+
+  <form id="exercise-addition-options" hidden></form>
+  <div class="today-day" data-controller="answer-form" data-action="pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft code-gym:stale-practice@window->answer-form#stopSavingBehindBanner"
+       data-answer-form-readiness-url-value="/responses/readiness"
+       data-answer-form-retry-saving-value="Retry saving"
+       data-answer-form-retry-checking-value="Check readiness again"
+       data-answer-form-draft-changed-value="This draft differs from the saved work. Your text is unchanged. Reload to see the saved version, or edit to save your version."
        data-answer-form-answered-sections-value="[]"
        data-answer-form-submit-blocker-value="unanswered"
+       data-answer-form-addition-pending-value="false"
        data-answer-form-draft-scope-value="900002-1790694000000000"
+       data-answer-form-manifest-revision-value="2"
+       data-answer-form-empty-unrated-sections-value="[&quot;architecture&quot;,&quot;design_comparison&quot;]"
        data-answer-form-draft-token-value="900002-1790694000000000:new:643d5437104296e2"
-       data-answer-form-answered-count-value="%{answered} of %{total} answered"
-       data-answer-form-all-answered-value="✓ All answered"
        data-answer-form-stale-reloaded-value="The set changed, so that last change wasn&#39;t saved. This is the current set — your saved work is still there."
        data-answer-form-submitting-value="Submitting…"
        data-answer-form-submit-label-value="Submit answers"
@@ -578,16 +607,10 @@
        data-answer-form-leave-held-value="Another change on this page hasn&#39;t saved, so the page waits for it before moving on. Your answers can&#39;t be edited now, since the server already has them or has a newer set. Retry the change above, or reload now."
        data-answer-form-reload-now-value="Reload now">
     <div class="today-main">
-      <div class="progress-sticky">
-        <div class="progress-bar">
-          <div class="progress-fill" id="progress-fill" data-answer-form-target="progressFill"></div>
-        </div>
-        <div class="progress-label" id="progress-label" data-answer-form-target="progressLabel">0 of 2 answered</div>
-      </div>
-
       <form id="gym-form" data-turbo="false" data-answer-form-target="form" data-action="submit-&gt;answer-form#submit input-&gt;answer-form#input change-&gt;answer-form#change click-&gt;answer-form#rate" action="/responses" accept-charset="UTF-8" method="post">
-          <details class="section" open data-slot="1" data-section-fold="architecture">
-  <summary class="section-label"><h2 class="section-title">  1 — Architecture Decision: Queue
+        <div data-answer-form-target="sections">
+            <details class="section" open data-slot="1" data-section-fold="architecture">
+  <summary class="section-label"><h2 class="section-title">  Architecture Decision: Queue
 </h2>
     <span class="section-status" data-status-for="architecture"></span>
   </summary>
@@ -610,7 +633,7 @@
         </button>
       </div>
       <div class="daily-kind-choosing" data-daily-kind-swap-target="choosing">
-        <p class="daily-kind-note" id="daily-kind-0-next-set">Your current set keeps its sections. This starts with your next set.</p>
+        <p class="daily-kind-note" id="daily-kind-0-next-set">Your current set keeps its sections. This changes your preferences for future recommendations.</p>
           <div class="daily-kind-list">
             <fieldset id="daily-kind-0-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
                       data-action="change->daily-kind-swap#choose">
@@ -628,7 +651,7 @@
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-design_comparison" value="design_comparison" disabled="disabled" aria-labelledby="daily-kind-0-design_comparison-name daily-kind-0-design_comparison-badge-0" aria-describedby="daily-kind-0-design_comparison-short daily-kind-0-design_comparison-guide" data-daily-kind-swap-target="option" data-state="disabled">
     <span class="daily-kind-name" id="daily-kind-0-design_comparison-name">Design Comparison</span>
-      <span class="daily-kind-badge" id="daily-kind-0-design_comparison-badge-0">Already daily</span>
+      <span class="daily-kind-badge" id="daily-kind-0-design_comparison-badge-0">Already regular</span>
   </span>
   <span class="daily-kind-line" id="daily-kind-0-design_comparison-short">Both work — pick the one that suits the system.</span>
   <span id="daily-kind-0-design_comparison-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="design_comparison"><strong>Example:</strong> A grocery list app will add new kinds of items later. Piece A and Piece B both save an item today, built two different ways. You choose one and point to the sentence that settles it.</span>
@@ -716,26 +739,26 @@
       </div>
       <div class="daily-kind-sheet-footer">
     <div id="daily-kind-0-code_review-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="code_review">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-0-pattern-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="pattern">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-0-challenge-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="challenge">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>You set Coding Challenge to appear more often in Exercise mix. That setting does nothing while Coding Challenge is a daily section, and applies again if you swap it out.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
+        <p>You set Coding Challenge to appear more often in Exercise mix. That setting does nothing while Coding Challenge is a regular preference, and applies again if you swap it out.</p>
 </div>    <div id="daily-kind-0-security_review-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="security_review">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-0-parsons_problem-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="parsons_problem">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
         <p>You skip Parsons Problem in Exercise mix. Skip does not remove it from your regular sections. The setting applies again if you swap it out.</p>
 </div>    <div id="daily-kind-0-plan_review-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="plan_review">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>Ambiguity Hunt and Pseudocode to Code won&#39;t appear on their own while Plan Review is a daily section. Swap one of them in to get it back.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
+        <p>Ambiguity Hunt and Pseudocode to Code stay outside the recommendation pool while Plan Review is a regular preference. Swap one of them in to get it back.</p>
 </div>    <div id="daily-kind-0-ambiguity_hunt-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="ambiguity_hunt">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>Plan Review and Pseudocode to Code won&#39;t appear on their own while Ambiguity Hunt is a daily section. Swap one of them in to get it back.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
+        <p>Plan Review and Pseudocode to Code stay outside the recommendation pool while Ambiguity Hunt is a regular preference. Swap one of them in to get it back.</p>
 </div>    <div id="daily-kind-0-pseudocode_to_code-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="pseudocode_to_code">
-        <p class="daily-kind-warning">Architecture Decision can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>Plan Review and Ambiguity Hunt won&#39;t appear on their own while Pseudocode to Code is a daily section. Swap one of them in to get it back.</p>
+        <p class="daily-kind-warning">Architecture Decision remains eligible for future recommendations when your preferences allow it.</p>
+        <p>Plan Review and Ambiguity Hunt stay outside the recommendation pool while Pseudocode to Code is a regular preference. Swap one of them in to get it back.</p>
 </div>  <p class="daily-kind-error" id="daily-kind-0-error" role="status" data-daily-kind-swap-target="error"></p>
   <div class="daily-kind-actions">
     <button type="button" class="btn btn-primary" disabled data-label="Swap"
@@ -814,7 +837,7 @@ Tradeoffs you considered:
 </details>
 
   <details class="section" open data-slot="2" data-section-fold="design_comparison">
-  <summary class="section-label"><h2 class="section-title">  2 — Design Comparison: 
+  <summary class="section-label"><h2 class="section-title">  Design Comparison: 
 </h2>
     <span class="section-status" data-status-for="design_comparison"></span>
   </summary>
@@ -836,7 +859,7 @@ Tradeoffs you considered:
         </button>
       </div>
       <div class="daily-kind-choosing" data-daily-kind-swap-target="choosing">
-        <p class="daily-kind-note" id="daily-kind-1-next-set">Your current set keeps its sections. This starts with your next set.</p>
+        <p class="daily-kind-note" id="daily-kind-1-next-set">Your current set keeps its sections. This changes your preferences for future recommendations.</p>
           <div class="daily-kind-list">
             <fieldset id="daily-kind-1-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
                       data-action="change->daily-kind-swap#choose">
@@ -882,7 +905,7 @@ Tradeoffs you considered:
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-architecture" value="architecture" disabled="disabled" aria-labelledby="daily-kind-1-architecture-name daily-kind-1-architecture-badge-0" aria-describedby="daily-kind-1-architecture-short daily-kind-1-architecture-guide" data-daily-kind-swap-target="option" data-state="disabled">
     <span class="daily-kind-name" id="daily-kind-1-architecture-name">Architecture Decision</span>
-      <span class="daily-kind-badge" id="daily-kind-1-architecture-badge-0">Already daily</span>
+      <span class="daily-kind-badge" id="daily-kind-1-architecture-badge-0">Already regular</span>
   </span>
   <span class="daily-kind-line" id="daily-kind-1-architecture-short">Choose an approach and name what it costs.</span>
   <span id="daily-kind-1-architecture-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="architecture"><strong>Example:</strong> A library app has to tell members when a book they reserved comes back. One option checks every few minutes, and another reacts the moment the book is returned. You pick one for the situation described and say what you&#39;d give up.</span>
@@ -942,26 +965,26 @@ Tradeoffs you considered:
       </div>
       <div class="daily-kind-sheet-footer">
     <div id="daily-kind-1-code_review-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="code_review">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-1-pattern-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="pattern">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-1-challenge-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="challenge">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>You set Coding Challenge to appear more often in Exercise mix. That setting does nothing while Coding Challenge is a daily section, and applies again if you swap it out.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
+        <p>You set Coding Challenge to appear more often in Exercise mix. That setting does nothing while Coding Challenge is a regular preference, and applies again if you swap it out.</p>
 </div>    <div id="daily-kind-1-security_review-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="security_review">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-1-parsons_problem-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="parsons_problem">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
         <p>You skip Parsons Problem in Exercise mix. Skip does not remove it from your regular sections. The setting applies again if you swap it out.</p>
 </div>    <div id="daily-kind-1-plan_review-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="plan_review">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>Ambiguity Hunt and Pseudocode to Code won&#39;t appear on their own while Plan Review is a daily section. Swap one of them in to get it back.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
+        <p>Ambiguity Hunt and Pseudocode to Code stay outside the recommendation pool while Plan Review is a regular preference. Swap one of them in to get it back.</p>
 </div>    <div id="daily-kind-1-ambiguity_hunt-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="ambiguity_hunt">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>Plan Review and Pseudocode to Code won&#39;t appear on their own while Ambiguity Hunt is a daily section. Swap one of them in to get it back.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
+        <p>Plan Review and Pseudocode to Code stay outside the recommendation pool while Ambiguity Hunt is a regular preference. Swap one of them in to get it back.</p>
 </div>    <div id="daily-kind-1-pseudocode_to_code-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="pseudocode_to_code">
-        <p class="daily-kind-warning">Design Comparison can return through an eligible variety place. Automatic two-section sets rotate a variety place, then show the regular pair twice; fixed or larger sets pause this cycle.</p>
-        <p>Plan Review and Ambiguity Hunt won&#39;t appear on their own while Pseudocode to Code is a daily section. Swap one of them in to get it back.</p>
+        <p class="daily-kind-warning">Design Comparison remains eligible for future recommendations when your preferences allow it.</p>
+        <p>Plan Review and Ambiguity Hunt stay outside the recommendation pool while Pseudocode to Code is a regular preference. Swap one of them in to get it back.</p>
 </div>  <p class="daily-kind-error" id="daily-kind-1-error" role="status" data-daily-kind-swap-target="error"></p>
   <div class="daily-kind-actions">
     <button type="button" class="btn btn-primary" disabled data-label="Swap"
@@ -1067,11 +1090,138 @@ Tradeoffs you considered:
 </details>
 
 
+        </div>
+        <div data-controller="exercise-addition"
+     data-action="focus@window->exercise-addition#present visibilitychange@document->exercise-addition#present"
+     data-exercise-addition-url-value="/exercise_additions"
+     data-exercise-addition-pending-value="false"
+     data-exercise-addition-working-value="Preparing %{kind}…"
+     data-exercise-addition-failed-value="The exercise wasn&#39;t added. Choose Add exercise to try again."
+     data-exercise-addition-added-value="Exercise added."
+     data-exercise-addition-unreachable-value="Couldn&#39;t check your exercise. Try again when you&#39;re connected.">
+  <button type="button" class="btn btn-secondary" data-exercise-addition-target="trigger"
+          data-action="exercise-addition#open" aria-haspopup="dialog" >+ Add exercise</button>
+  <p role="status" aria-live="polite" data-exercise-addition-target="status"></p>
+  <dialog class="daily-kind-sheet" aria-labelledby="exercise-addition-title" data-exercise-addition-target="sheet"
+          data-action="cancel->exercise-addition#escape click->exercise-addition#backdrop pointerdown->exercise-addition#press">
+    <div class="daily-kind-sheet-body">
+      <div class="daily-kind-sheet-header">
+        <h2 id="exercise-addition-title">Choose an exercise</h2>
+        <button type="button" class="daily-kind-close" aria-label="Close"
+                data-action="exercise-addition#close">×</button>
+      </div>
+      <div class="daily-kind-choosing"><div class="daily-kind-list">
+      <fieldset class="daily-kind-picker" data-action="change->exercise-addition#choose">
+        <legend class="visually-hidden">Choose an exercise</legend>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="code_review"
+                 data-name="Code Review" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="code_review" form="exercise-addition-options"
+                     aria-describedby="addition-code_review-description">
+              <span class="daily-kind-name">Code Review</span>
+            </span>
+            <span class="daily-kind-line" id="addition-code_review-description">Find the one problem in a short piece of code.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="design_comparison"
+                 data-name="Design Comparison" hidden>
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="design_comparison" form="exercise-addition-options"
+                     aria-describedby="addition-design_comparison-description">
+              <span class="daily-kind-name">Design Comparison</span>
+            </span>
+            <span class="daily-kind-line" id="addition-design_comparison-description">Both work — pick the one that suits the system.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pattern"
+                 data-name="Pattern of the Month" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="pattern" form="exercise-addition-options"
+                     aria-describedby="addition-pattern-description">
+              <span class="daily-kind-name">Pattern of the Month</span>
+            </span>
+            <span class="daily-kind-line" id="addition-pattern-description">Apply a named pattern to a real problem.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="challenge"
+                 data-name="Coding Challenge" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="challenge" form="exercise-addition-options"
+                     aria-describedby="addition-challenge-description">
+              <span class="daily-kind-name">Coding Challenge</span>
+            </span>
+            <span class="daily-kind-line" id="addition-challenge-description">Write code for a small, self-contained task.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="architecture"
+                 data-name="Architecture Decision" hidden>
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="architecture" form="exercise-addition-options"
+                     aria-describedby="addition-architecture-description">
+              <span class="daily-kind-name">Architecture Decision</span>
+            </span>
+            <span class="daily-kind-line" id="addition-architecture-description">Choose an approach and name what it costs.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="security_review"
+                 data-name="Security Review" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="security_review" form="exercise-addition-options"
+                     aria-describedby="addition-security_review-description">
+              <span class="daily-kind-name">Security Review</span>
+            </span>
+            <span class="daily-kind-line" id="addition-security_review-description">Find the weakness an attacker could use.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="parsons_problem"
+                 data-name="Parsons Problem" hidden>
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="parsons_problem" form="exercise-addition-options"
+                     aria-describedby="addition-parsons_problem-description">
+              <span class="daily-kind-name">Parsons Problem</span>
+            </span>
+            <span class="daily-kind-line" id="addition-parsons_problem-description">Put shuffled pieces of code back in order.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="plan_review"
+                 data-name="Plan Review" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="plan_review" form="exercise-addition-options"
+                     aria-describedby="addition-plan_review-description">
+              <span class="daily-kind-name">Plan Review</span>
+            </span>
+            <span class="daily-kind-line" id="addition-plan_review-description">Find the flaws in a plan before any code.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="ambiguity_hunt"
+                 data-name="Ambiguity Hunt" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="ambiguity_hunt" form="exercise-addition-options"
+                     aria-describedby="addition-ambiguity_hunt-description">
+              <span class="daily-kind-name">Ambiguity Hunt</span>
+            </span>
+            <span class="daily-kind-line" id="addition-ambiguity_hunt-description">Find what a request leaves undecided.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pseudocode_to_code"
+                 data-name="Pseudocode to Code" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="pseudocode_to_code" form="exercise-addition-options"
+                     aria-describedby="addition-pseudocode_to_code-description">
+              <span class="daily-kind-name">Pseudocode to Code</span>
+            </span>
+            <span class="daily-kind-line" id="addition-pseudocode_to_code-description">Write steps in plain words, then see the code.</span>
+          </label>
+      </fieldset>
+      </div></div>
+      <p role="status" data-exercise-addition-target="error"></p>
+      <div class="daily-kind-sheet-footer">
+        <button type="button" class="btn btn-secondary" data-action="exercise-addition#close">Close</button>
+        <button type="button" class="btn btn-primary" disabled data-exercise-addition-target="confirm"
+                data-action="exercise-addition#confirm">Add exercise</button>
+      </div>
+    </div>
+  </dialog>
+</div>
+
 
 </form>    </div>
     <div class="today-side">
       <div class="submit-row" id="submit-row">
-        <button name="button" type="button" id="submit-answers" class="btn btn-primary" data-answer-form-target="submitButton" data-action="answer-form#submit">Submit answers</button>
+        <button name="button" type="button" id="submit-answers" class="btn btn-primary" disabled="disabled" data-answer-form-target="submitButton" data-action="answer-form#submit">Submit answers</button>
+        <button name="button" type="button" class="btn btn-ghost" hidden="hidden" data-answer-form-target="retryButton" data-action="answer-form#retry">Retry saving</button>
+        <p hidden class="hint" role="status" data-answer-form-target="recoveryNotice"></p>
         <span class="auto-saved">Auto-saved as you type</span>
         <p class="progress-label" id="rating-nudge" tabindex="-1" data-unanswered="Answer at least one section to finish up." data-unrated="Rate each section you answered to finish up." data-answer-form-target="nudge" aria-live="polite">Answer at least one section to finish up.</p>
       </div>

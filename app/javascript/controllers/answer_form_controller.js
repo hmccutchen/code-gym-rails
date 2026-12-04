@@ -5,17 +5,24 @@ import saveStatus from "code_gym/save_status"
 import DraftCopy from "code_gym/draft_store"
 
 const AUTOSAVE_DELAY_MS = 800
+const RECOVERY_DELAY_MS = 1000
+const TRANSIENT_FAILURES = [429, 500, 502, 503, 504]
 
 export default class extends Controller {
-  static targets = ["form", "progressFill", "progressLabel", "submitButton", "nudge", "replaceButton"]
+  static targets = ["form", "sections", "submitButton", "nudge", "replaceButton", "retryButton", "recoveryNotice"]
 
   static values = {
+    readinessUrl: String,
+    retrySaving: String,
+    retryChecking: String,
+    draftChanged: String,
     answeredSections: Array,
     submitBlocker: String,
     draftScope: String,
+    manifestRevision: Number,
+    additionPending: Boolean,
+    emptyUnratedSections: Array,
     draftToken: String,
-    answeredCount: String,
-    allAnswered: String,
     staleReloaded: String,
     submitting: String,
     submitLabel: String,
@@ -31,11 +38,17 @@ export default class extends Controller {
 
   connect() {
     this.textareas = [...this.formTarget.querySelectorAll("textarea[data-field]")]
-    this.sectionFields = this.textareas.map((area) => area.dataset.field)
     this.answered = new Set(this.answeredSectionsValue)
     this.blocker = this.submitBlockerValue || null
     this.saveTimer = null
     this.reviewRequested = false
+    this.answersConfirmed = true
+    this.readinessEpoch = (this.readinessEpoch || 0) + 1
+    this.cancelRecovery()
+    this.saveRequests ||= 0
+    this.structureNeeded = false
+    this.heldEdits = false
+    this.additionPending = this.additionPendingValue
 
     this.ratings = {}
     this.formTarget.querySelectorAll("button.rating-btn.active").forEach((button) => {
@@ -47,13 +60,24 @@ export default class extends Controller {
     this.offlineSubmit = false
     const restored = this.restoreDraft()
 
-    saveStatus.watch(() => this.saveTimer !== null)
+    saveStatus.watch(() => this.element.isConnected && (this.saveTimer !== null || this.recoveryTimer != null))
+    saveStatus.watchUnsent(() => this.element.isConnected && this.heldEdits)
     if (restored || this.textareas.some((area) => area.value !== area.defaultValue)) this.autoSave()
 
-    this.updateProgress()
+    this.updateHints()
+    this.updateSubmit()
+    window.CodeGymBootstrap?.ready?.then(() => this.refreshConnectedControls())
+  }
+
+  refreshConnectedControls() {
+    if (!this.element.isConnected) return
+    if (!this.formControllersConnected()) saveStatus.report("submit", this.controlsNotReadyValue)
+    this.updateSubmit()
   }
 
   disconnect() {
+    this.readinessEpoch++
+    this.cancelRecovery()
     clearTimeout(this.saveTimer)
     this.saveTimer = null
   }
@@ -85,7 +109,7 @@ export default class extends Controller {
   rendered() {
     const answers = {}
     this.textareas.forEach((area) => answers[area.dataset.field] = area.defaultValue)
-    return { answers: answers, ratings: this.ratings }
+    return { answers: answers, ratings: this.ratings, emptyUnratedSections: this.emptyUnratedSectionsValue }
   }
 
   onScreen(save = this.payload()) {
@@ -102,7 +126,7 @@ export default class extends Controller {
   }
 
   nextSave() {
-    if (this.formTarget.inert) return null
+    if (!this.element.isConnected || this.formTarget.inert || this.submitHeld) return null
     const save = this.payload()
     this.draft.recordSend(this.onScreen(save))
     return save
@@ -116,7 +140,9 @@ export default class extends Controller {
     if (!Array.isArray(data?.answered_sections)) return
     this.answered = new Set(data.answered_sections)
     this.blocker = data.submit_blocker || null
-    this.updateProgress()
+    this.answersConfirmed = true
+    this.updateSubmit()
+    this.updateHints()
     this.refreshNudge()
     Object.entries(data.section_statuses || {}).forEach(([section, text]) => {
       const status = this.formTarget.querySelector(`.section-status[data-status-for="${section}"]`)
@@ -129,13 +155,7 @@ export default class extends Controller {
     if (this.blocker) this.nudgeTarget.textContent = this.nudgeTarget.dataset[this.blocker]
   }
 
-  updateProgress() {
-    const total = this.sectionFields.length
-    const filled = this.textareas.filter((area) => this.isAnswered(area)).length
-    this.progressFillTarget.style.width = (filled / total * 100) + "%"
-    this.progressLabelTarget.textContent = filled === total
-      ? this.allAnsweredValue
-      : this.answeredCountValue.replace("%{answered}", filled).replace("%{total}", total)
+  updateHints() {
     this.formTarget.querySelectorAll(".hint-slot[data-hint-for]").forEach((slot) => {
       const area = this.formTarget.querySelector(`textarea[data-field="${slot.dataset.hintFor}"]`)
       if (area) this.setHintLocked(slot, !this.isAnswered(area))
@@ -152,17 +172,142 @@ export default class extends Controller {
   payload(extra) {
     const answers = {}
     this.textareas.forEach((area) => answers[area.dataset.field] = area.value)
-    return { response: Object.assign({ answers: answers, section_ratings: { ...this.ratings }, draft_scope: this.draftScopeValue }, extra || {}) }
+    return { response: Object.assign({ answers: answers, section_ratings: { ...this.ratings }, draft_scope: this.draftScopeValue,
+      manifest_revision: this.manifestRevisionValue }, extra || {}) }
   }
 
-  sendSave() {
+  reconcileStructure(data) {
+    if (data.draft_scope !== this.draftScopeValue || data.manifest_revision < this.manifestRevisionValue || this.formTarget.inert) return false
+    const missing = data.section_keys.filter((key) => !this.sectionsTarget.querySelector(`[data-section-fold="${key}"]`))
+    if (missing.some((key) => !data.cards?.[key])) return false
+    for (const key of missing) {
+      this.sectionsTarget.insertAdjacentHTML("beforeend", data.cards[key])
+      this.element.dispatchEvent(new CustomEvent("code-gym:sections-added", { bubbles: true }))
+      this.formTarget.querySelectorAll(`button.rating-btn.active[data-rating-for="${key}"]`).forEach((button) => {
+        this.ratings[key] = button.dataset.rating
+      })
+    }
+    this.textareas = [...this.formTarget.querySelectorAll("textarea[data-field]")]
+    const expanded = this.manifestRevisionValue !== data.manifest_revision
+    this.manifestRevisionValue = data.manifest_revision
+    if (expanded || this.structureNeeded) {
+      this.structureNeeded = false
+      this.invalidateReadiness()
+      window.CodeGymBootstrap.controllersReady().then(() => {
+        this.refreshConnectedControls()
+        this.confirmReadiness()
+      })
+    }
+    return true
+  }
+
+  async confirmReadiness(retrying = false) {
+    if (!this.saveStateEligible() || !this.formControllersConnected() || !this.element.isConnected) return
+    const epoch = ++this.readinessEpoch
+    const payload = this.payload()
+    const result = await request.send("POST", this.readinessUrlValue, payload, { fallback: this.submitFailedValue })
+    if (epoch !== this.readinessEpoch || !this.saveStateEligible() || !this.element.isConnected) return
+    if (result.ok && result.data?.draft_scope === this.draftScopeValue && result.data?.manifest_revision === this.manifestRevisionValue) {
+      saveStatus.clear("readiness")
+      if (result.data.submitted) return this.reloadWhenOtherSavesLand()
+      if (result.data.matches_draft) {
+        this.draft.confirm(result.data.draft_token, this.onScreen(payload))
+        this.hideRecovery()
+        this.applyServerState(result.data)
+      } else {
+        this.showRecovery("check", this.draftChangedValue)
+      }
+    } else if (result.status === 409 && result.data?.status === "manifest_changed") {
+      this.refreshAdditions()
+    } else if (result.status === 409 || result.status === 404) {
+      this.stopSavingBehindBanner()
+      saveStatus.report("readiness", result.message)
+    } else if (!result.signedOut) {
+      saveStatus.report("readiness", result.message)
+      if (!retrying && (result.status === 0 || TRANSIENT_FAILURES.includes(result.status))) {
+        this.scheduleRecovery(() => this.confirmReadiness(true))
+      } else this.showRecovery("check")
+    }
+  }
+
+  cancelRecovery() {
+    clearTimeout(this.recoveryTimer)
+    this.recoveryTimer = null
+  }
+
+  scheduleRecovery(recover) {
+    this.cancelRecovery()
+    this.recoveryTimer = setTimeout(() => {
+      this.recoveryTimer = null
+      if (this.element.isConnected && !this.submitHeld && !this.formTarget.inert) recover()
+    }, RECOVERY_DELAY_MS)
+  }
+
+  hideRecovery() {
+    this.retryButtonTarget.hidden = true
+    this.recoveryNoticeTarget.hidden = true
+  }
+
+  showRecovery(mode, message = "") {
+    this.recoveryMode = mode
+    this.retryButtonTarget.textContent = mode === "save" ? this.retrySavingValue : this.retryCheckingValue
+    this.retryButtonTarget.hidden = false
+    this.recoveryNoticeTarget.textContent = message
+    this.recoveryNoticeTarget.hidden = !message
+  }
+
+  retry() {
+    if (this.submitHeld || this.formTarget.inert) return
+    this.hideRecovery()
+    if (this.recoveryMode === "save") this.sendSave()
+    else if (this.structureNeeded) this.refreshAdditions()
+    else this.confirmReadiness()
+  }
+
+  saveStateEligible() {
+    return this.saveRequests === 0 && this.saveTimer === null && !saveStatus.queued("answers") && !this.formTarget.inert && !this.submitHeld
+  }
+
+  additionState(pending) {
+    this.additionPending = pending
+    this.updateSubmit()
+    this.setReplaceButtonsDisabled(pending || this.formTarget.inert)
+  }
+
+  updateSubmit() {
+    this.submitButtonTarget.disabled = !this.answersConfirmed || this.blocker !== null ||
+      Boolean(this.additionPending || this.submitHeld || this.formTarget.inert) || !this.formControllersConnected()
+  }
+
+  invalidateReadiness() {
+    this.readinessEpoch++
+    this.cancelRecovery()
+    this.answersConfirmed = false
+    this.updateSubmit()
+  }
+
+  refreshAdditions() {
+    this.structureNeeded = true
+    this.invalidateReadiness()
+    this.element.dispatchEvent(new CustomEvent("answer-form:structure-needed"))
+  }
+
+  sendSave(retrying = false) {
     clearTimeout(this.saveTimer)
     this.saveTimer = null
-    if (this.formTarget.inert || this.submitHeld) return
+    if (this.formTarget.inert) return
+    this.invalidateReadiness()
+    this.hideRecovery()
     this.storeDraft()
+    if (this.submitHeld) {
+      this.heldEdits = true
+      return
+    }
+    this.saveRequests++
     saveStatus.queue("answers", "POST", this.formTarget.action, () => this.nextSave(), { latest: true, offline: () => this.offlineSentence() })
       .then(({ ok, status, data, skipped }) => {
-        if (skipped || this.submitHeld) return
+        this.saveRequests--
+        if (skipped || this.submitHeld || !this.element.isConnected) return
         if (ok) this.settleSubmitFailure()
         if (ok) this.settleDraft(data)
         if (!ok && status === 409 && data?.status === "stale") {
@@ -172,10 +317,25 @@ export default class extends Controller {
           return this.reloadWhenOtherSavesLand()
         }
         if (ok && data?.submitted && !this.formTarget.inert && !this.reviewRequested) {
+          saveStatus.clear("readiness")
           this.draft.discard()
           return this.reloadWhenOtherSavesLand()
         }
-        if (ok && this.saveTimer === null && !saveStatus.queued("answers") && !this.formTarget.inert) this.applyServerState(data)
+        if (ok && data?.manifest_revision > this.manifestRevisionValue) {
+          this.refreshAdditions()
+        }
+        if (ok && this.saveStateEligible()) {
+          if (data?.manifest_revision < this.manifestRevisionValue) this.confirmReadiness()
+          else if (data?.manifest_revision === this.manifestRevisionValue) {
+            saveStatus.clear("readiness")
+            this.hideRecovery()
+            this.applyServerState(data)
+          }
+        }
+        if (!ok && this.saveStateEligible()) {
+          if (!retrying && TRANSIENT_FAILURES.includes(status)) this.scheduleRecovery(() => this.sendSave(true))
+          else this.showRecovery("save")
+        }
       })
   }
 
@@ -184,6 +344,8 @@ export default class extends Controller {
   }
 
   leaveWhenOtherSavesLand(leave, ...ignored) {
+    this.readinessEpoch++
+    this.cancelRecovery()
     this.submitHeld = true
     clearTimeout(this.saveTimer)
     this.saveTimer = null
@@ -197,14 +359,19 @@ export default class extends Controller {
   }
 
   stopSavingBehindBanner() {
+    this.readinessEpoch++
+    this.cancelRecovery()
+    this.heldEdits ||= !this.answersConfirmed
     this.submitHeld = true
     clearTimeout(this.saveTimer)
     this.saveTimer = null
+    this.updateSubmit()
   }
 
   discardDraft() {
     this.stopSavingBehindBanner()
     this.draft.clearOwn()
+    this.heldEdits = false
   }
 
   showStaleSubmitBehindBanner(result) {
@@ -217,6 +384,7 @@ export default class extends Controller {
   relockAndLeave(leave) {
     this.formTarget.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close())
     this.formTarget.inert = true
+    this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
     leave()
   }
 
@@ -225,20 +393,25 @@ export default class extends Controller {
   }
 
   autoSave() {
-    if (this.submitHeld) return
-    clearTimeout(this.saveTimer)
+    this.invalidateReadiness()
+    this.hideRecovery()
     this.storeDraft()
+    if (this.submitHeld) {
+      this.heldEdits = true
+      return
+    }
+    clearTimeout(this.saveTimer)
     this.saveTimer = this.formTarget.inert ? null : setTimeout(() => this.sendSave(), AUTOSAVE_DELAY_MS)
   }
 
   change(event) {
-    if (event.target.closest("[data-field], [data-comparison-answer]")) this.sendSave()
+    if (!this.answersConfirmed && event.target.closest("[data-field], [data-comparison-answer]")) this.sendSave()
   }
 
   input(event) {
-    const field = event.target.closest("textarea[data-field]")
+    const field = event.target.closest("textarea[data-field], [data-comparison-answer]")
     if (!field) return
-    this.reopenIfRated(field.dataset.field)
+    if (field.dataset.field) this.reopenIfRated(field.dataset.field)
     this.autoSave()
   }
 
@@ -250,14 +423,15 @@ export default class extends Controller {
   rate(event) {
     const button = event.target.closest("button[data-rating-for]")
     if (!button) return
-    this.showRating(button.dataset.ratingFor, button.dataset.rating)
+    const rating = this.ratings[button.dataset.ratingFor] === button.dataset.rating ? null : button.dataset.rating
+    this.showRating(button.dataset.ratingFor, rating)
     this.sendSave()
   }
 
   showRating(section, rating) {
     const buttons = [...this.formTarget.querySelectorAll(`button[data-rating-for="${section}"]`)]
     const chosen = buttons.find((button) => button.dataset.rating === rating)
-    if (!chosen) return
+    if (rating !== null && !chosen) return
     this.ratings[section] = rating
     buttons.forEach((other) => {
       other.classList.toggle("active", other === chosen)
@@ -280,7 +454,7 @@ export default class extends Controller {
 
   async submit(event) {
     event.preventDefault()
-    if (this.formTarget.inert) return
+    if (this.submitButtonTarget.disabled || this.formTarget.inert || this.additionPending || this.submitHeld) return
     this.lockForSubmit()
 
     // A kind whose answer only reaches the hidden field through its own controller would otherwise submit the stale one.
@@ -289,14 +463,14 @@ export default class extends Controller {
       saveStatus.report("submit", this.controlsNotReadyValue)
       return this.unlock()
     }
-    const note = await this.flushPendingNote()
-    if (note.status === 409) {
-      if (this.bannerTookStale(note.data, "submit", "learner_note")) return this.showStaleSubmitBehindBanner(note)
-      return this.leaveWhenOtherSavesLand(() => this.reloadAfterSubmit(note, true), "submit", "learner_note")
-    }
-    if (!note.ok) return this.unlock()
 
     const result = await request.send("POST", this.formTarget.action, this.payload({ submit: "1" }), { fallback: this.submitFailedValue })
+    if (result.status === 409 && ["manifest_changed", "addition_busy"].includes(result.data?.status)) {
+      this.unlock()
+      this.refreshAdditions()
+      saveStatus.report("submit", result.message)
+      return
+    }
     if (result.ok) saveStatus.clear("submit")
     if (result.ok) this.draft.discard()
     const stale = result.status === 409
@@ -331,20 +505,13 @@ export default class extends Controller {
         this.application.getControllerForElementAndIdentifier(element, identifier)))
   }
 
-  async flushPendingNote() {
-    const element = this.element.querySelector('[data-controller~="learner-note"]')
-    if (!element) return { ok: true }
-    const note = this.application.getControllerForElementAndIdentifier(element, "learner-note")
-    if (note) return note.flush()
-    saveStatus.report("submit", this.controlsNotReadyValue)
-    return { ok: false }
-  }
-
   lockForSubmit() {
+    this.readinessEpoch++
+    this.cancelRecovery()
     clearTimeout(this.saveTimer)
     this.saveTimer = null
     this.formTarget.inert = true
-    this.element.querySelector("#learner-note")?.toggleAttribute("inert", true)
+    this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
     this.submitButtonTarget.disabled = true
     this.setReplaceButtonsDisabled(true)
     this.submitButtonTarget.classList.add("btn-loading")
@@ -378,7 +545,7 @@ export default class extends Controller {
   freezeAnswers() {
     this.formTarget.inert = false
     this.formTarget.querySelectorAll(":scope > *, details.section > *").forEach((element) => {
-      if (!element.matches("details.section, summary, .daily-kind-swap")) element.inert = true
+      if (element !== this.sectionsTarget && !element.matches("details.section, summary, .daily-kind-swap")) element.inert = true
     })
     this.submitButtonTarget.disabled = true
     this.setReplaceButtonsDisabled(true)
@@ -414,11 +581,11 @@ export default class extends Controller {
 
   unlock() {
     this.formTarget.inert = false
-    this.element.querySelector("#learner-note")?.toggleAttribute("inert", false)
+    this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
     this.submitButtonTarget.classList.remove("btn-loading")
     this.submitButtonTarget.textContent = this.submitLabelValue
-    this.submitButtonTarget.disabled = false
-    this.setReplaceButtonsDisabled(false)
+    this.invalidateReadiness()
+    this.setReplaceButtonsDisabled(Boolean(this.additionPending))
     this.autoSave()
   }
 }

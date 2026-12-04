@@ -228,12 +228,14 @@ scenario strings, without a response requirement, raw answers or answer keys.
 ## `#recent_exercise_history`
 
 Rotation reads delivered plus dropped scheduled kinds, never responses.
-`before:` defaults to today.
+`before:` defaults to today. The optional `language:` filter runs before the
+history limit; single-exercise planning uses it to seed service for the generated
+language. Other callers retain the unfiltered projection.
 
 The old separate completion reader is retired. `CompetencyGate::Evidence`
 projects basic core completion independently of strict results, without drop
-credit. Planning reads earlier than today; `SizeForecast` passes the
-exercise date's next day so today's eligible evidence can enter.
+credit. Planning reads earlier than today. The submitted dashboard no longer
+forecasts adaptive set sizes; each new practice day starts with one exercise.
 
 ## `#concepts_needing_reinforcement`
 
@@ -311,3 +313,9 @@ in as `offered:` from `LearnerNotes.offered_to?`, since a model may not read
 key can still stop its notes. It returns `:turned_on`, `:turned_off`,
 `:own_key_needed` or `:deleted`, and `AccountsController#learner_notes` maps
 each to a redirect.
+
+## Daily recall
+
+The association scopes offers and history to their owner. It deletes
+recall rows before exercises when the model is destroyed. Account
+deletion uses its explicit fate map to preserve that foreign-key order.

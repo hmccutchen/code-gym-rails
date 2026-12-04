@@ -1,0 +1,96 @@
+- id: ruby-array-alias
+  version: 1
+  concept: array_mutation_pitfalls
+  bucket: ruby_rails
+  stem: Two Ruby variables refer to the same array. One variable is used to sort the array in place. What does the other variable refer to afterward?
+  choices:
+    - id: original
+      text: A separate copy in the original order.
+    - id: sorted
+      text: The same array, now in sorted order.
+    - id: empty
+      text: An empty array, because the first variable took ownership.
+  correct_choice_id: sorted
+  explanation: Both variables refer to one array object. Sorting it in place changes that object, so both references observe the sorted order.
+  sources:
+    - app/models/glossary.rb#array mutation
+  safe_contexts:
+    - kind: architecture
+      concept: build_vs_buy
+  conflict_concepts:
+    - array_mutation_pitfalls
+    - unstated_mutation
+    - data_ownership
+  conflict_terms:
+    - array
+    - mutat
+    - alias
+    - sort
+    - shared data
+    - ownership
+    - copy
+- id: ruby-memoization-input
+  version: 1
+  concept: memoization
+  bucket: ruby_rails
+  stem: A calculation always returns the same result for the same inputs and unchanged dependencies. What does memoization reuse when those inputs recur?
+  choices:
+    - id: result
+      text: A previously computed return value for those inputs.
+    - id: instructions
+      text: Compiled instructions, while performing the calculation again.
+    - id: latest
+      text: The most recent return value, regardless of its inputs.
+  correct_choice_id: result
+  explanation: Memoization stores a calculation's result for its inputs. Reusing that result avoids repeating the work; a result from different inputs is not interchangeable.
+  sources:
+    - app/models/glossary.rb#memoization
+  safe_contexts:
+    - kind: architecture
+      concept: build_vs_buy
+  conflict_concepts:
+    - memoization
+    - caching
+    - caching_strategy
+    - cache_key_completeness
+    - scaling_bottlenecks
+  conflict_terms:
+    - memoiz
+    - cach
+    - repeated calculation
+    - reuse
+    - stale
+    - invalidat
+    - performance
+- id: javascript-closure-binding
+  version: 1
+  concept: closures
+  bucket: javascript
+  stem: A JavaScript closure reads a let variable from its outer scope. That same variable is reassigned before the closure runs. Which value does the closure read?
+  choices:
+    - id: creation
+      text: The value the variable held when the closure was created.
+    - id: undefined
+      text: Undefined, because the outer scope has already returned.
+    - id: current
+      text: The value the captured variable holds when the closure runs.
+  correct_choice_id: current
+  explanation: The closure retains access to the outer variable's binding, rather than a snapshot of its earlier value. Reassigning that binding changes what the closure later reads.
+  sources:
+    - app/models/glossary.rb#closure
+    - app/models/glossary.rb#closures in loops
+  safe_contexts:
+    - kind: architecture
+      concept: build_vs_buy
+  conflict_concepts:
+    - closures
+    - closures_in_loops
+    - data_ownership
+  conflict_terms:
+    - closur
+    - capture
+    - bind
+    - variable
+    - callback
+    - snapshot
+    - shared state
