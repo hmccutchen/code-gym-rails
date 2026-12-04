@@ -1,6 +1,6 @@
 {
   "model": "claude-sonnet-5-5",
-  "max_tokens": 500,
+  "max_tokens": 1500,
   "system": "SYSTEM TEXT",
   "messages": [
     {
