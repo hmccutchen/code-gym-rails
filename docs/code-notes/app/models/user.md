@@ -292,7 +292,8 @@ first needs no pause and the second needs one, so their order does not
 matter. `#overrun_exercise` reads only the newest set, so a newer set,
 submitted or not, ends every older one. It returns that set while it is
 unsubmitted or was submitted today in the user's zone, which keeps a set
-finished late on the dashboard with its review. Nothing moves it. The rule
+finished late on the dashboard with its review. Nothing moves it. It is
+private, since `#current_exercise` is the one public answer. The rule
 is the "A running account's set left open past midnight" section of
 `docs/decisions/pausing-generation.md`.
 

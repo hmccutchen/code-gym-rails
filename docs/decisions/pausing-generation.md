@@ -46,9 +46,12 @@ response's date:
   (`docs/decisions/daily-mastery-reconciliation.md`).
 - Learner items extracted from it cite the set's date.
 
-The paused path differs on purpose and is unchanged: a held set is moved to
-today, so its submission counts for the day it was finished (the "Accepted
-consequence" above).
+**Paused and running accounts date late work differently, on purpose.** A
+paused account's held set is re-dated to the day it is carried forward, the
+resume day or the day the dashboard shows it, so its submission counts for
+that day (the "Accepted consequence" above). A running account's late work
+counts for the set's own date. The owner kept the difference on 2026-12-04;
+an issue tracks whether to date the held set by its own date too.
 
 **Until the hand-out.** `DashboardController#show` shows the overrun set
 instead of starting on-demand generation for today, until
@@ -57,7 +60,11 @@ on a dashboard load that would otherwise start generation does so, and the
 new set ends the old one; the hourly hand-out does the same on its own.
 When the dashboard would not start generation (today's generation failed,
 an ended trial, a weekend), it keeps showing the overrun set, since nothing
-newer exists. So a set left open on Friday stays on the dashboard over the
+newer exists. An account with no usable key is the exception: it never
+reaches the dashboard, because `ApplicationController#require_provider` sends
+it to the key screen first, and that screen wins over an overrun set. While
+the dashboard shows a set dated before today, its header shows that set's
+date in place of today's. So a set left open on Friday stays on the dashboard over the
 weekend until Monday's set is made or someone asks for one. `#freshness`
 reads `#current_exercise` too and stays write-free, so a tab on the overrun
 set gets `current` until a newer set exists and `stale` after it.

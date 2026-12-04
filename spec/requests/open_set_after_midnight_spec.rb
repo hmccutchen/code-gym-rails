@@ -138,6 +138,33 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
       expect(enqueued_jobs.map { |job| job["job_class"] }).not_to include("GenerateDailyExercisesJob")
     end
 
+    it "keeps showing the open set over a weekend, when nothing would generate" do
+      travel_to(Time.utc(2026, 11, 21, ScheduledGeneration::START_HOUR + 2))
+      login_as(user)
+
+      get root_path
+
+      expect(response.body).to include(shown_scope)
+      expect(enqueued_jobs.map { |job| job["job_class"] }).not_to include("GenerateDailyExercisesJob")
+    end
+
+    it "sends an account with no key to the key screen instead of the open set" do
+      user.remove_api_key("anthropic")
+      user.save!
+
+      get root_path
+
+      expect(response).to redirect_to(setup_path)
+    end
+
+    it "dates the header with the open set's own day" do
+      get root_path
+
+      header = Nokogiri::HTML(response.body).at_css(".page-header .date").text
+      expect(header).to include(I18n.l(yesterday, format: :weekday))
+      expect(header).not_to include(I18n.l(Date.current, format: :weekday))
+    end
+
     it "answers freshness as current for the open set's scope" do
       stub_env("STALE_SET_BANNER" => "1")
 

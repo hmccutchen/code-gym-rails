@@ -6,6 +6,13 @@ The page's styles live in `pages/today.css`
 (`docs/code-notes/app/assets/stylesheets/pages/today.md`), including the
 sticky progress bar's fixed height.
 
+## Header date
+
+The header shows the date of the set on the page, so a set left open past
+midnight is labelled with its own day; with no set it shows today. The rule
+is the "A running account's set left open past midnight" section of
+`docs/decisions/pausing-generation.md`.
+
 ## Featured concept callout
 
 The callout sits below the day's set, not above it. The set is what this page

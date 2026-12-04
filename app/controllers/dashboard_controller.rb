@@ -76,8 +76,11 @@ class DashboardController < ApplicationController
   end
 
   def handed_out_over?(exercise)
-    exercise.date < Date.current && ScheduledGeneration.due?(current_user) &&
-      missing_set_state(manual_trigger: flash[:generating].present?) == :start_generation
+    exercise.date < Date.current && ScheduledGeneration.due?(current_user) && todays_missing_set_state == :start_generation
+  end
+
+  def todays_missing_set_state
+    @todays_missing_set_state ||= missing_set_state(manual_trigger: flash[:generating].present?)
   end
 
   def load_submitted_day_notes
@@ -95,7 +98,7 @@ class DashboardController < ApplicationController
   end
 
   def settle_missing_set
-    state = missing_set_state(manual_trigger: flash[:generating].present?)
+    state = todays_missing_set_state
     return state unless state == :start_generation
 
     GenerateDailyExercisesJob.perform_later(user_id: current_user.id)

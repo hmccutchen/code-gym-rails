@@ -527,16 +527,6 @@ class User < ApplicationRecord
 
   def current_exercise(todays = todays_exercise, held: true) = todays || overrun_exercise || (held_exercise if held)
 
-  def overrun_exercise
-    return nil if paused_generation_at?
-
-    latest = daily_exercises.includes(:daily_response).order(date: :desc).first
-    return nil unless latest && latest.date < Date.current
-
-    submitted_at = latest.daily_response&.submitted_at
-    latest if submitted_at.nil? || submitted_at >= Date.current.beginning_of_day
-  end
-
   def held_exercise
     return nil unless paused_generation_at?
 
@@ -550,6 +540,16 @@ class User < ApplicationRecord
   end
 
   private
+
+  def overrun_exercise
+    return nil if paused_generation_at?
+
+    latest = daily_exercises.includes(:daily_response).order(date: :desc).first
+    return nil unless latest && latest.date < Date.current
+
+    submitted_at = latest.daily_response&.submitted_at
+    latest if submitted_at.nil? || submitted_at >= Date.current.beginning_of_day
+  end
 
   def put_key_in_use(name)
     self.provider = name

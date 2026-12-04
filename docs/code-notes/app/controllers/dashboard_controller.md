@@ -89,9 +89,14 @@ which the reload runs.
 the scheduled hand-out is due and the day's missing-set state would start
 generation, so `#settle_missing_set` then starts today's set. Before 8am,
 or when nothing would start (a failure today, an ended trial, a weekend),
-the overrun set stays on the page. The new response for an overrun set is
-dated with the set. The rule is the "A running account's set left open past
-midnight" section of `docs/decisions/pausing-generation.md`.
+the overrun set stays on the page. An account with no usable key never
+gets here: `ApplicationController#require_provider` sends it to the key
+screen first, so that screen wins over an overrun set. `#show` asks for the
+missing-set state once (`#todays_missing_set_state`), and this check and
+`#settle_missing_set` share the answer. The new response for an overrun set
+is dated with the set, and the page header shows the set's date. The rule
+is the "A running account's set left open past midnight" section of
+`docs/decisions/pausing-generation.md`.
 
 ## `#settle_missing_set`
 
