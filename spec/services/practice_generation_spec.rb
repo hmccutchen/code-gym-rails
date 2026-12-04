@@ -357,9 +357,8 @@ RSpec.describe PracticeGeneration do
 
   it "rolls back destruction of an active draft and its full continuation when replacement persistence fails" do
     first = described_class.capture(user, date: Date.current)
-    exercise = described_class.commit_new(user, context: first, judged: active_judged(first),
+    exercise = described_class.commit_new(user, context: first, judged: active_judged(first, kind: "code_review"),
       language: "ruby_rails", drafted_by: service).exercise
-    exercise.update!(section_order: %w[code_review])
     draft = user.daily_responses.create!(date: exercise.date, daily_exercise: exercise, answers: { "code_review" => "Keep this draft" })
     JudgeSolve.record!(exercise, [ live_solve ])
     before_solves = JudgeSolve.where(daily_exercise_id: exercise.id).map(&:attributes)
