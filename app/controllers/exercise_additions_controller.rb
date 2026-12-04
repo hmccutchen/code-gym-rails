@@ -6,7 +6,7 @@ class ExerciseAdditionsController < ApplicationController
   rescue_from ActiveRecord::RecordNotFound, with: :render_set_not_current
 
   def index
-    @exercise = current_user.todays_or_held_exercise
+    @exercise = current_user.current_exercise
     return render_set_not_current unless @exercise
     return stale_reply unless @exercise.draft_scope == params[:draft_scope].to_s
     return invalid_reply unless revision

@@ -178,7 +178,8 @@ read it before changing that area.
   a concept reference or featured marker before submission, and the
   dashboard's featured callout is left off when it features one
   (`featured_callout_shown?`), and so is Learn's featured block
-  (`featured_shown_beside_todays_set?`, today's set or a held one). A
+  (`featured_shown_beside_todays_set?`, the current set from
+  `User#current_exercise`). A
   `bug_hunt` goal line is plain text, never
   glossary-wrapped. A request spec fails if the concept's name appears
   anywhere on the unsubmitted dashboard. Generation also leaves the week's

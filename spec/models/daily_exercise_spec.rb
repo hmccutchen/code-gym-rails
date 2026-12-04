@@ -84,6 +84,12 @@ RSpec.describe DailyExercise, type: :model do
       expect(exercise.regeneration_offered?(nil)).to be(false)
     end
 
+    it "never offers one for a set dated before today, which regeneration cannot replace" do
+      exercise.update!(date: Date.current - 1)
+
+      expect(exercise.regeneration_offered?(nil)).to be(false)
+    end
+
     it "never offers one to an ended trial" do
       allow(user).to receive(:trial_ended?).and_return(true)
 

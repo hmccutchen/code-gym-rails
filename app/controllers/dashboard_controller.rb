@@ -51,7 +51,7 @@ class DashboardController < ApplicationController
 
   # GET /dashboard/freshness
   def freshness
-    exercise = HeldSetLookup.enabled? ? current_user.todays_or_held_exercise : current_user.todays_exercise
+    exercise = current_user.current_exercise(held: HeldSetLookup.enabled?)
     outcome = exercise&.freshness_against(params[:shown]) || :current
     outcome = :out_of_date if StaleSetBanner.enabled? && exercise.nil? && params[:shown].present?
 
@@ -70,8 +70,14 @@ class DashboardController < ApplicationController
 
   def load_todays_set
     @exercise = current_user.current_exercise!(carry: true)
+    @exercise = nil if @exercise && handed_out_over?(@exercise)
     @response = @exercise&.daily_response&.tap { |stored| stored.user = current_user } ||
-                @exercise && DailyResponse.new(user: current_user, daily_exercise: @exercise, date: Date.current)
+                @exercise && DailyResponse.new(user: current_user, daily_exercise: @exercise, date: @exercise.date)
+  end
+
+  def handed_out_over?(exercise)
+    exercise.date < Date.current && ScheduledGeneration.due?(current_user) &&
+      missing_set_state(manual_trigger: flash[:generating].present?) == :start_generation
   end
 
   def load_submitted_day_notes

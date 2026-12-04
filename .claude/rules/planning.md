@@ -211,6 +211,10 @@ read it before changing that area.
   submitted response ends the move, and it is skipped when today already has a
   set. At most one set carries forward, so an older stray still breaks
   `#current_streak`, and re-pausing never moves the `#held_exercise` floor.
+  A running account's open set is never moved: it stays current where it
+  sits until submitted or replaced, and the dashboard waits for
+  `ScheduledGeneration.due?` before generating past it (the "A running
+  account's set left open past midnight" section of the same doc).
 - **Personalization loop** (`docs/decisions/personalization-loop.md`):
   `DailyResponse#assessed_sections` requires submitted, answered, validly
   graded sections; valid partial reviews contribute immediately.
