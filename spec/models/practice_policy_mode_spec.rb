@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe PracticePolicyMode do
   include AuthHelpers
+  include LegacyPracticeNotes
 
   let(:user) { create_user_with_key }
 
@@ -87,10 +88,7 @@ RSpec.describe PracticePolicyMode do
 
   %i[assignment service].each do |field|
     it "refuses an incompatible kind/bucket #{field} as the only persisted signal with initiation off" do
-      selected = PracticeSchedule.plan(context: nil, count: DailyKinds::COUNT, setting: DailyKinds::COUNT, daily: DailyKinds::DEFAULT,
-        preferences: KindPreferences.none, evidence: { initial_reviewed_sets: 0, pending: [], struggle: {} },
-        hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [])
-      note = selected.notes
+      note = format_one_note
       identity = { "concept" => "sync_vs_async", "bucket" => "architecture" }
       if field == :assignment
         note["assignments"] = { "code_review" => identity.merge("reason" => "support", "adjustment" => "support") }
@@ -101,7 +99,7 @@ RSpec.describe PracticePolicyMode do
         } }
       end
       exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current,
-        problem_set: selected.kinds.to_h { |kind| [ kind.key, { "question" => "Explain the decision." } ] },
+        problem_set: note.fetch("selected_kinds").index_with { { "question" => "Explain the decision." } },
         plan_notes: { "practice_schedule" => note })
 
       expect(user.daily_responses).to be_empty
@@ -114,14 +112,12 @@ RSpec.describe PracticePolicyMode do
   end
 
   it "honors schedule-only enrollment and rejects a later malformed note" do
-    selected = PracticeSchedule.plan(context: nil, count: DailyKinds::COUNT, setting: nil, daily: DailyKinds::DEFAULT,
-      preferences: KindPreferences.none, evidence: { initial_reviewed_sets: 0, pending: [], struggle: {} },
-      hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [])
+    note = format_one_note
     exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current,
-      problem_set: selected.kinds.to_h { |kind| [ kind.key, { "question" => "Explain the decision." } ] },
-      plan_notes: { "practice_schedule" => selected.notes })
+      problem_set: note.fetch("selected_kinds").index_with { { "question" => "Explain the decision." } },
+      plan_notes: { "practice_schedule" => note })
     user.with_lock { expect(described_class.active?(user, initiate: false)).to be(true) }
-    exercise.update_columns(plan_notes: { "practice_schedule" => selected.notes.merge("version" => 1.0) })
+    exercise.update_columns(plan_notes: { "practice_schedule" => note.merge("version" => 1.0) })
     expect(exercise.reload.plan_notes.dig("practice_schedule", "version")).to eql(1.0)
     user.with_lock { expect { described_class.active?(user, initiate: true) }.to raise_error(ArgumentError) }
   end

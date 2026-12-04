@@ -78,6 +78,13 @@ are settled. A missing verdict still requires a full scan, and an old weak
 verdict survives intervening neutral or eased work without a row/date cap.
 Pending requests load separately. Mandatory durable-mode scans remain.
 
+The next three paragraphs record the format-1 turn algorithm, which wrote
+historical schedule notes. #862 removed it (`PracticeSchedule::Turns.plan`
+and the format-1 replacement turn); `PracticeSchedule::Note` still decodes
+those notes, and `PracticeSchedule::SingleSlot` translates their service
+into format 3. New sets follow
+[Single initial exercise](single-initial-exercise.md).
+
 Once ready, a newly inserted Automatic two-section set repeats variety,
 pair, pair. Variety replaces one place; it never adds workload. Other sizes,
 fixed settings and one new-pair acknowledgement pause the phase without
@@ -127,7 +134,7 @@ coverage and featured-concept reads still use their live clocks. Capture is
 not an all-read historical snapshot.
 
 Replacement locks user, exercise, then response and checks the original
-claim token and replace blocker. It reuses the original optional turn where
+claim token and replace blocker. It reuses the original selected kind where
 settings still permit it. It may change displayed kinds and assignments,
 but preserves original sequence, phase, regular-pair acknowledgement and
 the entire continuation. Start over uses the same path. Moving a held set
@@ -214,9 +221,9 @@ After P-A, verify both services and removal of older instances again before
 closing #712, #714 or #716. PRs reference those issues without closing them.
 
 CI specs cover mixed-policy corrections, real PostgreSQL locking,
-opportunity bounds, weekday proposal dates, and actual rendered prompt
-measurements. `PRACTICE_MEASUREMENT` lines report bounded results, including
-first/fifth dates, realized pools/gaps and ladder/practice-block characters.
+opportunity bounds, and actual rendered prompt measurements.
+`PRACTICE_MEASUREMENT` lines report bounded results, including realized
+pools/waits and ladder/practice-block characters.
 Token estimates use characters divided by four; they are estimates, not
 provider billing. The existing ladder ceiling is unchanged. No local
 behavioral execution or measurements were authorized for P-C development;

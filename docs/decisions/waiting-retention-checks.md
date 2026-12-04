@@ -13,8 +13,8 @@ is the one statement of what "due" means. A check is selected, and a slot
 reserved for an overdue one, only when some section today can tag it, by
 the same `DayHosts` test the waiting classification uses: on a
 schema-review two-section day a core Ruby check that neither fixed section
-can tag waits as `no_host`, where the coverage exception can bring it a
-host, rather than being selected and then left out of the prompt. Each
+can tag waits as `no_host` (the coverage exception that once brought it a
+host was retired in #862), rather than being selected and then left out of the prompt. Each
 check the plan did not offer and reinforcement does not carry lands on
 `Result#waiting_checks` with a reason: `no_slot` when a section today
 could tag it but the hosts went elsewhere, `no_host` when none could.

@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe "Practice generation additions" do
   include AuthHelpers
   include LiveSolveHelpers
+  include LegacyPracticeNotes
 
   let(:user) { create_fake_provider_user }
   let(:service) { FakeService.new("fake-key") }
@@ -110,9 +111,7 @@ RSpec.describe "Practice generation additions" do
 
   [ nil, 1, 2 ].each do |version|
     it "preserves a two-section historical envelope with note version #{version.inspect}" do
-      schedule = PracticeSchedule.plan(context: {}, count: 2, setting: nil, daily: DailyKinds::DEFAULT,
-        preferences: KindPreferences.none, evidence: { pending: [], struggle: {}, initial_reviewed_sets: 0 },
-        hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: []).notes
+      schedule = format_one_note
       if version == 2
         schedule = schedule.except("phase", "omitted_kind").merge("version" => 2,
           "continuation" => { "kind_service" => {}, "service" => {} })

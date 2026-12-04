@@ -4,7 +4,6 @@ class DaySize
 
     def reduction? = automatic? && gate.reduction?
 
-    # Coverage must not bypass either an isolated skip or workload recovery.
     def brake? = automatic? && gate.safety_hold
 
     def diagnostics

@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe "Practice addition schedule history" do
   include AuthHelpers
   include LiveSolveHelpers
+  include LegacyPracticeNotes
 
   let(:user) { create_fake_provider_user }
   let(:service) { FakeService.new("fake-key") }
@@ -11,7 +12,7 @@ RSpec.describe "Practice addition schedule history" do
     options = { context: {}, daily: DailyKinds::DEFAULT,
       preferences: KindPreferences.none, evidence: { pending: [], struggle: {}, initial_reviewed_sets: 0 },
       hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [] }
-    version == 1 ? PracticeSchedule.plan(**options, count: 2, setting: nil).notes : PracticeSchedule.single_plan(**options).notes
+    version == 1 ? format_one_note : PracticeSchedule.single_plan(**options).notes
   end
 
   def append(exercise, kind:)
