@@ -388,6 +388,37 @@ RSpec.describe AiService do
         expect(line).not_to include("SECRET REPLY TEXT", "sk-ant-secret-key")
       end
 
+      describe "for a reply the app cannot read" do
+        let(:reference) do
+          ConceptReference.create!(user: user, concept: "n_plus_one", language: "ruby_rails",
+                                   tagline: "t", explanation: "e", code_example: "c", senior_lens: "s")
+        end
+
+        {
+          "blank text (text_or_raise)" => [ "  ", ->(svc, user, reference) { svc.explain_concept_differently(user, reference) } ],
+          "unparsable JSON (parse_json_response)" => [ "SECRET REPLY {not json", ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ],
+          "a JSON array (parse_json_object)" => [ '["SECRET REPLY"]', ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ]
+        }.each do |shape, (text, invoke)|
+          it "writes an invalid_response line for #{shape} without its text or the key" do
+            svc = ClaudeService.new("sk-ant-secret-key")
+            allow(svc).to receive(:call).and_return(text: text, input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-sonnet-5-5")
+
+            expect { invoke.call(svc, user, reference) }.to raise_error(ProviderError::InvalidResponseError)
+            line = logged.find { |message| message.include?("[provider_failure]") }
+            expect(line).to match(/\[provider_failure\].*failure=invalid_response/)
+            expect(line).not_to include("SECRET REPLY", "sk-ant-secret-key")
+          end
+        end
+
+        it "leaves the usage row without a failure code" do
+          svc = ClaudeService.new("test-key")
+          allow(svc).to receive(:call).and_return(text: "  ", input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-sonnet-5-5")
+
+          expect { svc.explain_concept_differently(user, reference) }.to raise_error(ProviderError::InvalidResponseError)
+          expect(ApiUsage.last.failure).to be_nil
+        end
+      end
+
       it "logs nothing for a successful call" do
         svc = ClaudeService.new("test-key")
         allow(svc).to receive(:call).and_return(text: "{}", input_tokens: 1, output_tokens: 1, truncated: false, model: "claude-sonnet-5-5")
