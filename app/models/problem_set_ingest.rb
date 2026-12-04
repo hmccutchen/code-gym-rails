@@ -57,6 +57,7 @@ class ProblemSetIngest
     clean_planted_keys!
     normalize_concepts!
     normalize_answer_scaffolds!
+    drop_unusable_teaching_notes!
     normalize_diagrams!
     normalize_reference_prose!
     arrange_sections!
@@ -249,6 +250,22 @@ class ProblemSetIngest
       labels = kind.normalize_scaffold(section_data["answer_scaffold"])
       labels.any? ? section_data["answer_scaffold"] = labels : section_data.delete("answer_scaffold")
     end
+  end
+
+  def drop_unusable_teaching_notes!
+    @problem_set.each do |section_key, section_data|
+      next unless section_data.is_a?(Hash) && section_data.key?("teaching_note")
+
+      note = section_data["teaching_note"]
+      next if ExerciseSection.usable_teaching_note?(note)
+
+      Rails.logger.warn("[teaching_note_dropped] section=#{section_key.to_json} #{teaching_note_drop_reason(note)}")
+      section_data.delete("teaching_note")
+    end
+  end
+
+  def teaching_note_drop_reason(note)
+    note.is_a?(String) ? "reason=too_long length=#{note.length}" : "reason=not_text"
   end
 
   def normalize_diagrams!
