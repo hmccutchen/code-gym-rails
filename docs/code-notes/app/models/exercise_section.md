@@ -1,5 +1,16 @@
 # app/models/exercise_section.rb
 
+## `MAX_TEACHING_NOTE_LENGTH` and `.usable_teaching_note?`
+
+The prompt asks for a hint of one or two sentences. A provider once returned a
+note that ran on for hundreds of words and ended in repeated "Done. . . . End.",
+and it reached the page because nothing bounded the field. The limit is several
+times the longest hint the prompt asks for, so it catches a runaway reply
+without touching a real hint. `ProblemSetIngest` drops a note past it, because
+a hint is optional and a cut-off runaway is still not a hint, and
+`JudgeVerdict` refuses an edit that rewrites the note past it, because an edit
+is applied after ingest.
+
 ## `.all`
 
 This list sets the enumeration order. Anything that derives a Hash or an Array from it keeps the order it already had, so append new kinds rather than reordering.

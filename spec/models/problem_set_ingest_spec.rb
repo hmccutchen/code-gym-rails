@@ -566,6 +566,28 @@ RSpec.describe ProblemSetIngest do
       end
     end
 
+    describe "teaching notes" do
+      let(:limit) { ExerciseSection::MAX_TEACHING_NOTE_LENGTH }
+
+      it "keeps a note at the length limit" do
+        set = { "pattern" => { "question" => "q", "teaching_note" => "x" * limit } }
+
+        expect(step(set)["pattern"]["teaching_note"].length).to eq(limit)
+      end
+
+      it "drops a note past the length limit, since a runaway reply is not a hint" do
+        set = { "pattern" => { "question" => "q", "teaching_note" => "Done. . . . End. " * limit } }
+
+        expect(step(set)["pattern"]).not_to have_key("teaching_note")
+      end
+
+      it "drops a note that is not text" do
+        set = { "pattern" => { "question" => "q", "teaching_note" => [ "a list" ] } }
+
+        expect(step(set)["pattern"]).not_to have_key("teaching_note")
+      end
+    end
+
     describe "answer scaffolds" do
       it "keeps a usable scaffold on a scaffolded section" do
         set = { "pattern" => { "answer_scaffold" => [ "  Your approach:  ", "What breaks:" ] } }

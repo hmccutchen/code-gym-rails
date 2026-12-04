@@ -59,6 +59,7 @@ class JudgeVerdict
     fields.each do |name, value|
       raise Invalid, "#{name} is not a prose field of #{kind.key}" unless kind.prose_fields.include?(name)
       raise Invalid, "#{name} rewritten to blank" unless value.is_a?(String) && value.strip.present?
+      raise Invalid, "teaching_note rewritten past its length limit" if name == "teaching_note" && !ExerciseSection.usable_teaching_note?(value)
     end
     { issues: issues, fields: fields }
   end

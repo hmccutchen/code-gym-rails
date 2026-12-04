@@ -5,6 +5,8 @@ class ExerciseSection
   MAX_SCAFFOLD_LABELS       = 4
   MAX_SCAFFOLD_LABEL_LENGTH = 80
 
+  MAX_TEACHING_NOTE_LENGTH = 600
+
   # Its own fact rather than the slot count: a second daily kind adds a slot without making a day longer.
   MAX_SECTIONS = 4
 
@@ -12,6 +14,10 @@ class ExerciseSection
     def standard = KindDifficulty::LEVEL_DEFINITIONS.fetch(rung)
 
     def to_s = "#{standard} #{expectation}"
+  end
+
+  def self.usable_teaching_note?(note)
+    note.is_a?(String) && note.length <= MAX_TEACHING_NOTE_LENGTH
   end
 
   def self.all

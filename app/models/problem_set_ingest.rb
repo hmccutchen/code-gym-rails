@@ -57,6 +57,7 @@ class ProblemSetIngest
     clean_planted_keys!
     normalize_concepts!
     normalize_answer_scaffolds!
+    drop_unusable_teaching_notes!
     normalize_diagrams!
     normalize_reference_prose!
     arrange_sections!
@@ -248,6 +249,18 @@ class ProblemSetIngest
 
       labels = kind.normalize_scaffold(section_data["answer_scaffold"])
       labels.any? ? section_data["answer_scaffold"] = labels : section_data.delete("answer_scaffold")
+    end
+  end
+
+  def drop_unusable_teaching_notes!
+    @problem_set.each do |section_key, section_data|
+      next unless section_data.is_a?(Hash) && section_data.key?("teaching_note")
+
+      note = section_data["teaching_note"]
+      next if ExerciseSection.usable_teaching_note?(note)
+
+      Rails.logger.warn("[ingest] dropped an unusable teaching_note from #{section_key} (#{note.to_s.length} characters)")
+      section_data.delete("teaching_note")
     end
   end
 

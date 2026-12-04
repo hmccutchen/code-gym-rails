@@ -28,6 +28,14 @@ RSpec.describe JudgeVerdict do
     end
   end
 
+  it "rejects an edit whose teaching_note runs past the limit, and keeps one at the limit" do
+    edit = ->(note) { { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "x" } ], "fields" => { "teaching_note" => note } } }
+    limit = ExerciseSection::MAX_TEACHING_NOTE_LENGTH
+
+    expect { described_class.parse(edit.call("x" * (limit + 1)), kind: kind) }.to raise_error(described_class::Invalid, /teaching_note/)
+    expect(described_class.parse(edit.call("x" * limit), kind: kind).fields["teaching_note"].length).to eq(limit)
+  end
+
   it "rejects an unknown issue type, an unknown principle, and a blank evidence" do
     expect { described_class.parse({ "status" => "edit", "issues" => [ { "type" => "vibes", "evidence" => "x" } ], "fields" => { "question" => "q" } }, kind: kind) }
       .to raise_error(described_class::Invalid, /vibes/)
