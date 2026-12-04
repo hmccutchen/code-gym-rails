@@ -1,27 +1,9 @@
 # Design notes: docs/code-notes/app/models/learner_day.md
 module LearnerDay
-  Signals = Data.define(:sections, :duck_turns, :cleared, :too_hard, :answered)
+  Signals = Data.define(:duck_turns, :cleared, :too_hard)
   ExplainBox = Data.define(:state, :question, :choices, :default_section, :text, :reply, :note_id, :stamp)
   ReplyView = Data.define(:state, :sound, :correction, :ask)
   ExplainChoice = Data.define(:section, :concept, :question)
-
-  def self.note_question(day, stored: nil)
-    NoteQuestion.parse(stored) || NoteQuestion.pick(sections: day.sections, cleared: signalled(day.cleared),
-                                                    duck_turns: signalled(day.duck_turns), too_hard: day.too_hard,
-                                                    skipped: passed_over(day))
-  end
-
-  # The page posts the key it showed, so the note keeps that question even after a later signal would pick another.
-  def self.shown_note_question(day, posted:)
-    pick = NoteQuestion.parse(posted)
-    pick if pick && (pick.section.nil? || day.sections.include?(pick.section))
-  end
-
-  # Fold state is never stored, so a section counts as skipped only once a later one is answered.
-  def self.passed_over(day)
-    last_answered = day.sections.rindex { |section| day.answered.include?(section) }
-    last_answered ? day.sections.first(last_answered) - day.answered : []
-  end
 
   def self.default_section(day, tags:, recent:)
     options = ExplainQuestion.options(tags: tags)
@@ -43,8 +25,6 @@ module LearnerDay
                    text: text, reply: reply, note_id: note_id, stamp: stamp)
   end
 
-  def self.signalled(counts) = counts.select { |_, count| count.positive? }.keys
-
   def self.default_option(day, options, recent)
     return if options.empty?
 
@@ -55,5 +35,5 @@ module LearnerDay
     phrasing = ExplainQuestion.phrasing(history.counts.fetch(option.concept, 0))
     ExplainChoice.new(section: option.section, concept: option.concept, question: ExplainQuestion.text(phrasing, option.concept))
   end
-  private_class_method :signalled, :default_option, :choice
+  private_class_method :default_option, :choice
 end

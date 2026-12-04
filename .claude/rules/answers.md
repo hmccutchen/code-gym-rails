@@ -57,8 +57,7 @@ read it before changing that area.
   server-driven section statuses and hint locks in the quota-free form.
   Explicit JSON null clears a draft rating, missing keys preserve ratings,
   and invalid tokens are ignored. A second click on a selected rating clears
-  it. Submitted ratings are immutable. Submit waits for a pending note before
-  posting. `ResponsesController#create` revalidates under lock and refuses a
+  it. Submitted ratings are immutable. `ResponsesController#create` revalidates under lock and refuses a
   blocked submit with a 422 and saves nothing. It slices ratings to
   `answered_sections` when accepting a submission and the same click starts
   exactly one review. A refused or dropped submission restarts the draft
@@ -147,8 +146,7 @@ read it before changing that area.
   `code_gym/request` turns that reply into one `code-gym:set-not-current`
   event, and `fresh_day_controller` shows the banner. The page reloads by
   itself on `stale`, from freshness or an answer save's 409, only while
-  `saveStatus.unsaved()` is false. A 409 from an answer save, or from the
-  note save Submit sends first, carries the freshness reply's sentence. Reload and discard changes clears the tab's draft copy first.
+  `saveStatus.unsaved()` is false. A 409 from an answer save carries the freshness reply's sentence. Reload and discard changes clears the tab's draft copy first.
   Unsent duck or explanation text counts through `watchUnsent`, never
   `watch`, so it never holds a reload gate. Yesterday's unsubmitted set stays lost from
   view after a reload without a pause, by the owner's decision of

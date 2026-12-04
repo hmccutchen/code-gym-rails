@@ -21,16 +21,13 @@ class DailyRecallSession
       next outcome(:stale) unless exercise.draft_scope == draft_scope.to_s
 
       recall = @user.daily_recalls.lock.find_by(date: Date.current)
-      next outcome(:completed) if recall && !recall.offered?
-      if practice_started?(exercise)
-        recall&.finish!(status: "skipped")
-        next outcome(recall ? :completed : :omitted)
-      end
-      question = recall ? RecallQuestionBank.find(recall.question_id, recall.question_version) : select_question(exercise)
-      next omitted_offer(recall) unless question && safe_now?(question, exercise, recall)
+      next existing_offer(recall, exercise) if recall
+      next outcome(:omitted) if practice_started?(exercise)
 
-      recall ||= record_offer(question, exercise)
-      outcome(:offered, recall: { id: recall.id, date: recall.date.iso8601, question: question.public_payload })
+      question = select_question(exercise)
+      next outcome(:omitted) unless safe_now?(question, exercise, nil)
+
+      offered_outcome(record_offer(question, exercise), question)
     end
   end
 
@@ -40,9 +37,9 @@ class DailyRecallSession
 
       exercise = current_exercise
       recall = @user.daily_recalls.lock.find_by(id: id, date: Date.current)
-      next outcome(:not_found) unless recall
+      next outcome(:not_found) unless recall&.exposed_at
 
-      question = RecallQuestionBank.find(recall.question_id, recall.question_version)
+      question = recall.question
       next outcome(:invalid) unless valid_completion?(status, choice_id, question)
 
       if recall.offered?
@@ -68,6 +65,19 @@ class DailyRecallSession
     @user.todays_or_held_exercise&.tap(&:lock!)
   end
 
+  def existing_offer(recall, exercise)
+    return outcome(:omitted) if recall.unavailable?
+    return outcome(:completed) unless recall.offered? || recall.ready? || recall.preparing?
+    return close_offer(recall, "skipped") if practice_started?(exercise)
+    return outcome(:omitted) if recall.preparing?
+
+    question = recall.question
+    return close_offer(recall, "invalidated") unless safe_now?(question, exercise, recall)
+
+    recall.offer! if recall.ready?
+    offered_outcome(recall, question)
+  end
+
   def practice_started?(exercise)
     response = exercise.daily_response
     response && (response.submitted? || response.answers.values.any?(&:present?) || response.section_ratings.present?)
@@ -86,14 +96,25 @@ class DailyRecallSession
   end
 
   def safe_now?(question, exercise, recall)
-    question && exercise && !exercise.regenerating? &&
-      ConceptBucket.slice_for(@user.language).include?(question.bucket) &&
-      (!recall || recall.daily_exercise_id == exercise.id) && RecallSafety.safe?(question, exercise)
+    return false unless question && exercise && !exercise.regenerating? &&
+      ConceptBucket.slice_for(@user.language).include?(question.bucket)
+    return recall.snapshot_matches?(exercise) && recall.date == exercise.date if recall&.dynamic?
+
+    (!recall || recall.daily_exercise_id == exercise.id) && RecallSafety.safe?(question, exercise)
   end
 
-  def omitted_offer(recall)
-    recall&.finish!(status: "invalidated")
-    outcome(recall ? :completed : :omitted)
+  def close_offer(recall, status)
+    if recall.offered?
+      recall.finish!(status: status)
+      outcome(:completed)
+    else
+      recall.withdraw!
+      outcome(:omitted)
+    end
+  end
+
+  def offered_outcome(recall, question)
+    outcome(:offered, recall: { id: recall.id, date: recall.date.iso8601, question: question.public_payload })
   end
 
   def record_offer(question, exercise)
@@ -135,12 +156,11 @@ class DailyRecallSession
   end
 
   def history
-    fields = %i[question_id question_version date status result]
-    @user.daily_recalls.where("date < ?", Date.current).order(date: :desc).limit(HISTORY_LIMIT)
-      .pluck(*fields).map do |values|
-        row = fields.zip(values).to_h
-        question = RecallQuestionBank.find(row[:question_id], row[:question_version])
-        row.merge(concept: question&.concept, bucket: question&.bucket)
+    @user.daily_recalls.where("date < ?", Date.current).where.not(exposed_at: nil).order(date: :desc).limit(HISTORY_LIMIT)
+      .select(:question_id, :question_version, :date, :status, :result, :source, :question_payload).map do |recall|
+        question = recall.question
+        { question_id: recall.question_id, date: recall.date, status: recall.status, result: recall.result,
+          concept: question&.concept, bucket: question&.bucket }
       end
   end
 

@@ -42,8 +42,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     "an autosave" => ->(scope) { post responses_path, params: { response: { draft_scope: scope, answers: { code_review: "Per row." } } }, as: :json },
     "a duck send" => ->(scope) { post duck_thread_responses_path, params: { section: "code_review", message: "hi", version: 0, draft_scope: scope }, as: :json },
     "a duck Clear" => ->(scope) { delete duck_thread_responses_path, params: { section: "code_review", draft_scope: scope }, as: :json },
-    "the pseudocode critique" => ->(scope) { post pseudocode_critique_responses_path, params: { section: "pseudocode_to_code", pseudocode: "sort then walk", draft_scope: scope }, as: :json },
-    "a learner note save" => ->(scope) { patch learner_note_path, params: { learner_note: "Lost on the loop.", draft_scope: scope }, as: :json }
+    "the pseudocode critique" => ->(scope) { post pseudocode_critique_responses_path, params: { section: "pseudocode_to_code", pseudocode: "sort then walk", draft_scope: scope }, as: :json }
   }.freeze
 
   HELD_SET_CALLERS.each do |name, send_request|

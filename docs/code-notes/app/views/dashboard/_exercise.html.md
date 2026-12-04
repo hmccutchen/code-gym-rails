@@ -18,7 +18,8 @@ is `dashboard/_regenerate_row`, rendered once in either state.
 The form has no numbered quota or progress bar. Each exercise retains its
 heading, disclosure, saved status and hint lock. Add follows the exercises;
 Submit is the single completion action. Submitted and History headings keep
-their existing numbering.
+their existing numbering. The submitted view can still show a historical
+learner note as read-only text and offer the concept explanation.
 
 ## Answer form
 

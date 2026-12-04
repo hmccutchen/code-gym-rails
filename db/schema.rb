@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -121,16 +121,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.string "result"
     t.string "draft_scope", null: false
     t.integer "manifest_revision", null: false
-    t.datetime "selected_at", null: false
-    t.datetime "exposed_at", null: false
+    t.datetime "selected_at"
+    t.datetime "exposed_at"
     t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "source", default: "static", null: false
+    t.jsonb "question_payload"
     t.index ["daily_exercise_id"], name: "index_daily_recalls_on_daily_exercise_id"
     t.index ["user_id", "date"], name: "index_daily_recalls_on_user_id_and_date", unique: true
+    t.check_constraint "\nCASE source\n    WHEN 'static'::text THEN (status::text = ANY (ARRAY['offered'::character varying::text, 'answered'::character varying::text, 'uncertain'::character varying::text, 'skipped'::character varying::text, 'invalidated'::character varying::text])) AND selected_at IS NOT NULL AND exposed_at IS NOT NULL AND question_payload IS NULL\n    WHEN 'dynamic'::text THEN\n    CASE status\n        WHEN 'pending'::text THEN selected_at IS NULL AND exposed_at IS NULL AND completed_at IS NULL AND question_payload IS NULL\n        WHEN 'running'::text THEN exposed_at IS NULL AND completed_at IS NULL AND question_payload IS NULL\n        WHEN 'ready'::text THEN selected_at IS NOT NULL AND exposed_at IS NULL AND completed_at IS NULL AND jsonb_typeof(question_payload) = 'object'::text\n        WHEN 'unavailable'::text THEN exposed_at IS NULL AND completed_at IS NOT NULL AND (question_payload IS NULL OR selected_at IS NOT NULL AND jsonb_typeof(question_payload) = 'object'::text)\n        ELSE (status::text = ANY (ARRAY['offered'::character varying::text, 'answered'::character varying::text, 'uncertain'::character varying::text, 'skipped'::character varying::text, 'invalidated'::character varying::text])) AND selected_at IS NOT NULL AND exposed_at IS NOT NULL AND jsonb_typeof(question_payload) = 'object'::text AND (status::text = 'offered'::text) = (completed_at IS NULL)\n    END AND\n    CASE status\n        WHEN 'answered'::text THEN selected_choice IS NOT NULL AND result IS NOT NULL\n        ELSE selected_choice IS NULL AND result IS NULL\n    END\n    ELSE false\nEND IS TRUE", name: "daily_recalls_record_shape"
     t.check_constraint "question_version > 0 AND manifest_revision > 0", name: "daily_recalls_versions"
     t.check_constraint "result IS NULL OR (result::text = ANY (ARRAY['correct'::character varying, 'incorrect'::character varying]::text[]))", name: "daily_recalls_result"
-    t.check_constraint "status::text = ANY (ARRAY['offered'::character varying, 'answered'::character varying, 'uncertain'::character varying, 'skipped'::character varying, 'invalidated'::character varying]::text[])", name: "daily_recalls_status"
   end
 
   create_table "daily_responses", force: :cascade do |t|

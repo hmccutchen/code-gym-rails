@@ -9,9 +9,11 @@ protects the one-record-per-date invariant.
 
 The service reads prior answered submitted concept tags and bounded
 recall history under the owner. If the bank has no safe candidates, it
-omits the offer before reading either history. A question's stored ID and version
-resolve its exact text and choice IDs on completion. A changed exercise
-and the account's current language access are checked again before an
-existing offer is returned or completed, and before feedback is returned. The recorded
-`draft_scope` and `manifest_revision` describe the original offer.
+omits the offer before reading either history. The row resolves a static
+question by exact bank version or a generated question from its saved
+payload. The service stamps a ready question's first exposure under the
+same lock. The generated question must still match the original exercise
+ID, local date, draft scope and manifest revision before delivery or
+feedback. An unexposed reservation cannot be completed. Static questions
+continue to use the bank's existing safety checks.
 See the [daily recall decision](../../../decisions/daily-recall.md).
