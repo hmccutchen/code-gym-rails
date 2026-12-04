@@ -129,25 +129,25 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
     expect(response.body).to include('data-rating="too_hard"')
   end
 
-  it "keeps Submit clickable and asks for ratings on answered sections that have none" do
+  it "disables Submit and asks for ratings on answered sections that have none" do
     exercise = create_exercise
     create_response(exercise, submitted: false)
 
     get root_path
 
-    expect(response.body).to match(/id="submit-answers"(?![^>]*disabled)/)
+    expect(Nokogiri::HTML(response.body).at_css("#submit-answers")["disabled"]).to be_present
     expect(response.body).to include('data-answer-form-submit-blocker-value="unrated"')
     expect(response.body).to match(/id="rating-nudge"(?![^>]*hidden)/)
     expect(response.body).to include("Rate each section you answered to finish up.")
   end
 
-  it "keeps Submit clickable and asks for an answer when nothing is answered yet" do
+  it "disables Submit and asks for an answer when nothing is answered yet" do
     exercise = create_exercise
     create_response(exercise, submitted: false).update!(answers: {})
 
     get root_path
 
-    expect(response.body).to match(/id="submit-answers"(?![^>]*disabled)/)
+    expect(Nokogiri::HTML(response.body).at_css("#submit-answers")["disabled"]).to be_present
     expect(response.body).to include('data-answer-form-answered-sections-value="[]"')
     expect(response.body).to include("Answer at least one section to finish up.")
   end
@@ -160,9 +160,18 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
     expect(response.body).to include('data-answer-form-stale-reloaded-value')
 
     source = Rails.root.join("app/javascript/controllers/answer_form_controller.js").read
+    readiness = source[/  async confirmReadiness\(.*?(?=\n  cancelRecovery\()/m]
+    expect(readiness).to match(/status === 409 && result\.data\?\.status === "manifest_changed"\) \{\s*this\.refreshAdditions\(\)/)
+    expect(readiness).to match(/status === 409 \|\| result\.status === 404\) \{\s*this\.stopSavingBehindBanner\(\)\s*saveStatus\.report\("readiness", result\.message\)/)
+    source = source.sub(readiness, "")
     carried = source.scan(/saveStatus\.carry\("answers",[^\n]*\n\s*(?:window\.location\.reload\(\)|return this\.reloadWhenOtherSavesLand\(\))/)
     delegated = source.scan(/if \((\w+)\.status === 409\) \{\s*(?:if \(this\.bannerTookStale\(\1\.data[^\n]*\n\s*)?return this\.leaveWhenOtherSavesLand\(\(\) => this\.reloadAfterSubmit\(\1, true\)/)
-    expect(carried.length + delegated.length).to eq(source.scan(/status === 409/).length)
+    retained = source.scan(/if \(result\.status === 409 && \["manifest_changed", "addition_busy"\]\.includes\(result\.data\?\.status\)\) \{([^}]+)\}/).flatten
+    expect(retained.size).to eq(1)
+    expect(retained.sole).to match(/this\.unlock\(\).*this\.refreshAdditions\(\).*saveStatus\.report\("submit", result\.message\).*return\s*\z/m)
+    expect(retained.sole).not_to match(/reload|draft\.discard|leaveWhenOtherSavesLand/)
+    expect(source.index(retained.sole)).to be < source.index("const stale = result.status === 409")
+    expect(carried.length + delegated.length + retained.length).to eq(source.scan(/status === 409/).length)
     expect(carried).not_to be_empty
   end
 
@@ -215,13 +224,34 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
     expect(response.body).to include('data-rating-for="code_review" data-rating="right_level">Just right</button>')
   end
 
-  it "keeps the submit button visible and clickable before anything is answered" do
+  it "keeps the submit button visible and disabled before anything is answered" do
     create_exercise
 
     get root_path
 
-    expect(response.body).to match(/id="submit-answers"(?![^>]*disabled)/)
+    expect(Nokogiri::HTML(response.body).at_css("#submit-answers")["disabled"]).to be_present
     expect(response.body).not_to match(/id="submit-row"[^>]*style="display:none"/)
+  end
+
+  it "keeps a ready draft disabled while an addition is pending" do
+    exercise = create_exercise
+    create_response(exercise, submitted: false).update!(answers: { "code_review" => "Load once." },
+      section_ratings: { "code_review" => "right_level" })
+    allow_any_instance_of(DailyExercise).to receive(:addition_pending?).and_return(true)
+
+    get root_path
+
+    expect(Nokogiri::HTML(response.body).at_css("#submit-answers")["disabled"]).to be_present
+  end
+
+  it "presents unsubmitted exercise headings without a numbered workload" do
+    create_exercise
+
+    get root_path
+
+    headings = Nokogiri::HTML(response.body).css(".section-title").map { |heading| heading.text.strip }
+    expect(headings).to include("Code Review", "Pattern of the Month: Service Objects")
+    expect(headings).not_to include(match(/\A\d+ — /))
   end
 
   describe "the day's two columns" do
@@ -234,7 +264,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
       day = page_html.at_css(".today-day[data-controller='answer-form']")
       expect(day.element_children.map { |child| child["class"] }).to eq(%w[today-main today-side])
       expect(day.at_css(".today-main #gym-form")).to be_present
-      expect(day.at_css(".today-main .progress-sticky")).to be_present
+      expect(day.css(".progress-sticky, #progress-label, #progress-fill")).to be_empty
       expect(day.at_css(".today-side").element_children.map { |child| child["class"] }).to eq([ "submit-row", "regenerate-row" ])
       expect(page_html.at_css("#gym-form #submit-row")).to be_nil
       expect(page_html.css(".regenerate-row").size).to eq(1)
@@ -245,7 +275,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
       get root_path
 
       expect(page_html.at_css(".today-day")["data-action"])
-        .to eq("pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft")
+        .to eq("pageshow@window->answer-form#pageShow code-gym:discard-draft@window->answer-form#discardDraft code-gym:stale-practice@window->answer-form#stopSavingBehindBanner")
     end
 
     it "drives the review button on a submitted day with the loading-form controller" do
@@ -1322,7 +1352,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
 
       get root_path
 
-      expect(response.body).not_to include("4 —")
+      expect(Nokogiri::HTML(response.body).css("details.section").size).to eq(3)
     end
 
     it "renders a plan_review fourth section on the dashboard form" do
@@ -1335,7 +1365,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
 
       get root_path
 
-      expect(response.body).to include("4 — Plan Review")
+      expect(Nokogiri::HTML(response.body).at_css('[data-section-fold="plan_review"] .section-title').text.strip).to eq("Plan Review: Cache plan")
       expect(response.body).to include(%(<div class="plan-excerpt">Cache for 300 seconds))
       expect(response.body).to include('data-rating-for="plan_review"')
     end
@@ -1369,7 +1399,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
 
       get root_path
 
-      expect(response.body).to include("4 — Ambiguity Hunt")
+      expect(Nokogiri::HTML(response.body).at_css('[data-section-fold="ambiguity_hunt"] .section-title').text.strip).to eq("Ambiguity Hunt: Leaderboard ask")
       expect(response.body).to include(%(<div class="plan-excerpt">Add a leaderboard to the dashboard.))
       expect(response.body).not_to include("Which metric ranks users is unstated")
       expect(response.body).not_to include("Tie-breaking is unstated")
@@ -2003,7 +2033,7 @@ RSpec.describe "Dashboard section folding", type: :request do
 
     body = response.body
     expect(body.scan(/<details class="section"[^>]*\bopen\b/).size).to eq(2)
-    expect(body).to match(%r{<summary[^>]*><h2 class="section-title">\s*1 — Code Review\s*</h2>}m)
+    expect(body).to match(%r{<summary[^>]*><h2 class="section-title">\s*Code Review\s*</h2>}m)
     expect(body).to match(%r{data-status-for="code_review"})
   end
 
@@ -2209,163 +2239,27 @@ RSpec.describe "Dashboard lines about what the plan did", type: :request do
   end
 end
 
-RSpec.describe "Dashboard lines about tomorrow's size", type: :request do
+RSpec.describe "Submitted dashboard workload", type: :request do
   let(:user) { create_user_with_key }
-  let(:larger_line) { I18n.t("dashboard.size_change.larger") }
-  let(:smaller_line) { I18n.t("dashboard.size_change.smaller", count: CompetencyGate::FLOOR) }
-
-  let(:problem_set) do
-    { "code_review" => { "question" => "Find the bug", "snippet" => "def a; end", "concept" => "n_plus_one" },
-      "design_comparison" => { "title" => "Rates", "scenario" => "S", "question" => "Which fits?",
-                               "piece_a" => "class A\nend", "piece_b" => "class B\nend", "concept" => "n_plus_one",
-                               "answer_key" => { "better" => "b", "deciding_fact" => "f", "principle" => "p",
-                                                 "why_other_fails" => "w" } } }
-  end
-
-  def day(date, planned:, answered: { "code_review" => "a" * 20 }, submitted: true, notes: {}, assessed: false)
-    plan_notes = planned ? { "size" => planned, "size_reason" => "gate" }.merge(notes) : {}
-    exercise = DailyExercise.create!(user: user, date: date, generated_at: Time.current, language: "ruby_rails",
-                                     problem_set: problem_set, plan_notes: plan_notes)
-    DailyResponse.create!(user: user, daily_exercise: exercise, date: date, answers: answered,
-                          section_ratings: answered.transform_values { "right_level" },
-                          ai_review: (answered.transform_values { { "rating" => "solid" } } if assessed),
-                          submitted_at: (Time.current if submitted))
-  end
-
-  def stub_gate(count, reason)
-    allow(CompetencyGate).to receive(:for).and_return(CompetencyGate::Plan.new(count: count, reason: reason, safety_hold: reason == :brake, evidence: {}))
-  end
 
   before { login_as(user) }
 
-  it "says tomorrow's set is larger when the gate and completion both allow it" do
-    stub_gate(3, :grew)
-    day(Date.current, planned: 2)
+  [ nil, 2, 4 ].each do |historical_size|
+    it "renders a submitted historical set of #{historical_size.inspect} without forecasting future workload" do
+      exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current,
+        language: "ruby_rails", problem_set: { "code_review" => { "question" => "Find the bug", "snippet" => "def a; end" } },
+        plan_notes: historical_size ? { "size" => historical_size, "size_reason" => "gate" } : {})
+      DailyResponse.create!(user: user, daily_exercise: exercise, date: exercise.date,
+        answers: { "code_review" => "An answered engineering exercise" },
+        section_ratings: { "code_review" => "right_level" }, submitted_at: Time.current)
+      expect(DailyPlan).not_to receive(:size_for)
+      expect(CompetencyGate).not_to receive(:for)
 
-    get root_path
+      get root_path
 
-    expect(response.body).to include(larger_line)
-    expect(response.body).not_to include(CGI.escapeHTML(smaller_line))
-  end
-
-  it "says nothing when completion still holds tomorrow at today's size" do
-    day(Date.current - 2, planned: 2, assessed: true)
-    day(Date.current - 1, planned: 2, assessed: true)
-    day(Date.current, planned: 2, assessed: true)
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "says tomorrow's set is smaller when the brake lowers it" do
-    stub_gate(CompetencyGate::FLOOR, :brake)
-    day(Date.current, planned: 3)
-
-    get root_path
-
-    expect(response.body).to include(CGI.escapeHTML(smaller_line))
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "names tomorrow's count, not the floor, in the smaller line" do
-    stub_gate(3, :brake)
-    day(Date.current, planned: 4)
-
-    get root_path
-
-    expect(response.body).to include(CGI.escapeHTML(I18n.t("dashboard.size_change.smaller", count: 3)))
-  end
-
-  it "says nothing when today's size came from a fixed setting" do
-    stub_gate(3, :grew)
-    day(Date.current, planned: 2, notes: { "size_reason" => "setting" })
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "does not promise a larger set of the size today already showed with a coverage section" do
-    stub_gate(3, :grew)
-    today = day(Date.current, planned: 2, notes: { "coverage" => "pattern", "coverage_reason" => "gap" })
-    today.daily_exercise.update!(problem_set: problem_set.merge("pattern" => { "question" => "q", "concept" => "memoization" }))
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "does not promise a larger set of the size today showed through an extra section" do
-    stub_gate(3, :grew)
-    today = day(Date.current, planned: 2)
-    today.daily_exercise.update!(problem_set: problem_set.merge(
-      "pattern" => { "title" => "t", "why" => "w", "question" => "q", "concept" => "memoization" }
-    ))
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "says nothing about size under a fixed setting" do
-    user.update!(daily_section_count: 2)
-    stub_gate(3, :grew)
-    day(Date.current, planned: 2)
-    expect(CompetencyGate).not_to receive(:for)
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "says nothing before the day is submitted" do
-    stub_gate(3, :grew)
-    day(Date.current, planned: 2, submitted: false)
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "says nothing for a day planned before sizes were recorded" do
-    stub_gate(3, :grew)
-    day(Date.current, planned: nil)
-
-    get root_path
-
-    expect(response.body).not_to include(larger_line)
-  end
-
-  it "counts today's completion only once all its answered sections are assessed" do
-    both = { "code_review" => "answer", "design_comparison" => "\nreason" }
-    5.times do |n|
-      prior = day(Date.current - 6 + n, planned: 2, answered: both, assessed: true)
-      prior.daily_exercise.update!(problem_set: problem_set.transform_values { |section| section.merge("pitched_at" => "junior") })
-      prior.update!(ai_review: both.transform_values { { "rating" => "solid", "rubric" => ReviewedSectionResults::RUBRIC_VERSION } })
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include("Your recent answers qualify you for a larger set.")
+      expect(response.body).not_to include("Your next automatic set will have")
     end
-    today = day(Date.current, planned: 3, answered: both.merge("pattern" => "answer"), assessed: false)
-    today.daily_exercise.update!(problem_set: problem_set.merge("pattern" => { "question" => "q", "concept" => "memoization" }))
-    yesterday = day(Date.yesterday, planned: 3, answered: both.merge("pattern" => "answer"), assessed: true)
-    yesterday.daily_exercise.update!(problem_set: problem_set.merge("pattern" => { "question" => "q" }))
-    get root_path
-    expect(response.body).not_to include(larger_line)
-    today.update!(ai_review: today.answers.transform_values { { "rating" => "solid" } })
-    get root_path
-    expect(response.body).to include(larger_line)
-  end
-
-  it "explains completion reductions and never calls an unchanged floor smaller" do
-    stub_gate(2, :completion)
-    today = day(Date.current, planned: 3)
-    get root_path
-    expect(response.body).to include(CGI.escapeHTML(smaller_line))
-    today.daily_exercise.update!(plan_notes: { "size" => 2 })
-    get root_path
-    expect(response.body).not_to include(CGI.escapeHTML(smaller_line))
-  end
-
-  it "keeps both lines free of any score, tier or badge" do
-    expect([ larger_line, smaller_line ]).to all(satisfy { |line| line !~ /tier|score|badge|level|reduced|%/i })
   end
 end

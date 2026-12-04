@@ -2,22 +2,23 @@
 
 ## What it owns
 
-The dashboard's answer form: autosave, the progress bar, the hint lock, the
+The dashboard's answer form: autosave, the hint lock, the
 self-rating buttons, the submit nudge, and the submit-then-review chain.
 
 ## The controller wraps the form, not the form alone
 
-The progress bar sits above the form in the markup, outside it, so the
-controller's element is a wrapper around both and the form itself is a target.
+The completion action sits outside the form in the markup, so the
+controller's element wraps both and the form itself is a target.
 Everything that reads the form's own contents goes through `formTarget`, which
 is also what `inert` is set on.
 
 ## The server decides; the page shows its answer
 
 `answeredSections` and `submitBlocker` arrive as Stimulus values and are
-replaced by every autosave reply. The controller never judges an answer
+replaced together by eligible autosave or readiness replies. A reply that
+predates pending edits does not replace the live state. The controller never judges an answer
 itself. That rule is the project's, not this file's, and it is why the
-progress count, the hint lock and the nudge all read the same two fields.
+hint lock, completion action and nudge all read the same two fields.
 
 ## The submit button is not a submit button
 
@@ -34,9 +35,33 @@ The form still carries `submit->answer-form#submit`. Nothing dispatches that
 event today, and the action exists so a field added later cannot post the day
 around this controller.
 
-The "One finish action" decision (`docs/decisions/one-finish-action.md`) says the Submit button is always clickable,
-and it still is. A click before the module loads is lost the same way a rating
-click is, and clicking again works.
+The "One finish action" decision (`docs/decisions/one-finish-action.md`)
+uses the server's blocker to render and update the disabled state. Each answer
+or rating edit invalidates readiness synchronously. Only a successful reply
+for the mounted manifest, with no later scheduled or queued answer save,
+confirms it again. The queue resolves reply callbacks before starting its next
+save, so the existing timer and queue checks also reject late acknowledgements.
+A blur only flushes unconfirmed edits, so leaving an already acknowledged
+textarea cannot disable Submit during its click. Structured answer controllers
+emit input when they update their hidden fields. Failed or offline saves leave
+Submit disabled. A transient HTTP failure on the current local autosave gets
+one retry after a second through the serialized answers queue. New edits and
+leaving or holding the form cancel the retry. If the failure persists, Retry
+saving sends the visible draft. No browser rule interprets the
+answer or rating content. Initially rendered valid work is confirmed unless
+restoration or early typing needs saving. Submit also requires the existing
+form-controller connection check. The bootstrap-ready callback refreshes that
+gate and reports the existing controls-not-ready message if a module never
+connected. Raw comparison-control input invalidates readiness even before its
+controller can compose the hidden answer; connection then composes and saves
+the actual pick before Submit can enable. The rendered addition-pending value
+keeps Submit disabled before the Add controller's first poll.
+
+A selected rating toggles to an explicit null clear. The payload and local
+draft retain that null; omission continues to mean preserve. Restoring a clear
+unselects the rendered buttons before autosaving it. Editing answer text keeps
+its rating. Submit rechecks its own disabled state, holds, and Add before
+posting the answers and ratings for server validation.
 
 ## Delegated listeners
 
@@ -66,8 +91,7 @@ scheduled, so the example times out.
 
 ## Submit waits for the page's controllers
 
-Submit is always clickable, and the payload reads each section's hidden
-field. A kind whose answer only reaches that field through its own controller
+A permitted Submit click reads each section's hidden field. A kind whose answer only reaches that field through its own controller
 — the design comparison's pick and reason — would post the previous answer if
 the click landed before that controller connected. So `submit()` awaits
 `CodeGymBootstrap.ready`, which resolves once every controller on the page
@@ -82,69 +106,30 @@ that would then leave its hidden field stale. So once `ready` settles,
 it posts nothing, shows `dashboard.exercise.controls_not_ready` in the save
 banner and gives the form back. The check covers every controller in the form,
 not only the ones that write a hidden field, because a module that never
-arrived means the page needs a reload either way. A later click submits once
-the module has connected. `spec/system/deferred_module_spec.rb` answers the
+arrived means the page needs a reload. `spec/system/deferred_module_spec.rb` answers the
 missing comparison module with a 404 and expects the stale pick to stay
 unsubmitted.
 
-## Submit waits for the latest note save
-
-The learner-note box sits inside this controller's wrapper but outside
-`formTarget`, so its text never joins the answer payload. Once the modules
-are ready, `flushPendingNote` asks that box's controller to flush any pending
-typing timer and await its latest queued or in-flight save before posting
-Submit. An ordinary autosave that already failed is retried once with the
-latest text, including an empty string. Waiting only at the later leave gate
-would let Submit close the day before the note could save. A missing note
-controller uses the existing controls-not-ready message; no note box means
-no extra save.
-
-`lockForSubmit` makes the note inert too, so a new edit cannot appear while
-the flush is running. A 409 returned by the flush takes the existing
-stale-page path without posting answers: the banner below may take it, and
-otherwise the page reloads. A completed autosave's 409
-is reused without another PATCH only when no new edit is pending; editing
-still schedules a save. The leave gate ignores that note conflict, but
-still waits for unrelated saves and failures; the form stays locked until
-recovery. Other failed flushes call the existing `unlock`,
-restoring both the answer form and the note with its text and error intact.
-A save that fails while Submit waits is not retried by that same click.
-The note controller retains the latest pending promise and its result, so
-an older reply cannot clear a newer failure or lose a pending edit. The next
-explicit Submit retries a failed save; a successful, unchanged note needs
-no new save. The shared queue still owns request ordering and error display.
-An already-submitted refusal from another tab, including one cached from a
-completed autosave, is settled without retrying unchanged text; the server
-keeps the note read-only.
-
-The account's notes setting can change while this page stays open. Its real
-404 follows the failed-flush path: each explicit Submit retries once, keeps
-the note text and error, and leaves answers unsubmitted. `unlock` resumes
-ordinary answer autosaving. A persistent refusal is not bypassed. A manual
-reload reads the new setting and removes the box, losing its unsaved text.
-The missing-exercise 404 takes the same path.
-
-If the note request never settles, neither does the flush: Submit stays
-disabled, both boxes stay inert, and no answer POST begins. `request.send`
-has no application timeout or cancellation; this controller adds none.
-The browser regression holds and releases a request to verify the ordering,
-without measuring browser or network timeouts.
-
 ## A stale refusal under the out-of-date banner
 
-Before an autosave's, a submit's or the submit's note flush's `409 stale`
-reloads the page, the form raises a cancelable `code-gym:stale-save` window
-event carrying the reply's `banner` sentence and the keys to leave out of
-the unsaved check: `answers` for the autosave, `submit` and `learner_note`
-for the note flush. `fresh_day_controller` cancels it under `STALE_SET_BANNER`
+Before a stale autosave or submit reloads the page, the form raises a
+cancelable `code-gym:stale-save` window event carrying the reply's `banner`
+sentence. An autosave asks the banner to ignore that `answers` save when
+checking for unsaved work. `fresh_day_controller` cancels it under `STALE_SET_BANNER`
 when `saveStatus.unsaved()` holds or its banner already shows, and shows the
 banner. The form then clears its own draft copy and stops autosaving
 (`stopSavingBehindBanner`), so unsent duck or explanation text stays on the
-page until the person presses the banner's button. A refused submit, or
-a refused note flush, is reported under `submit` and the form unlocks, as a
-not-current submit is.
+page until the person presses the banner's button. A refused submit is reported under `submit` and the form unlocks.
 When nobody cancels the event, which is always the case with the switch
 off, the reload below runs as before.
+
+A passive freshness banner also stops sending answers and disables Submit.
+An unconfirmed edit whose timer is canceled remains marked by `heldEdits`.
+Further editable answer or rating changes still update the local draft and
+that marker. The existing `watchUnsent` hook reports these edits without a
+pending timer, so Reload warns before discarding them and does not wait for a
+save that cannot run. Queued answer work checks the hold before sending;
+explicit discard clears the marker as well as the owned draft.
 
 The banner's "Reload and discard changes" raises `code-gym:discard-draft`
 right before it reloads, and `#discardDraft` clears the copy this tab owns.
@@ -202,7 +187,10 @@ note has them. The controller builds one on its first connect and calls
 draft scope the server rendered, and hands it plain data: the answers and
 ratings on screen (`onScreen()`) on every edit and every save attempt, and
 the ones the server rendered (`rendered()`, the textareas' `defaultValue`)
-when it connects. The controller keeps the parts that touch the page.
+when it connects. The rendered values also carry the server-computed empty,
+unrated persisted baseline used for appended-field recovery; display scaffolds
+do not become a client-side answered rule. The controller keeps the parts
+that touch the page.
 
 `restoreDraft()` asks the copy for the stored answers and ratings it may
 restore and puts them into the fields. A restored field is skipped when its value already differs from
@@ -254,3 +242,45 @@ ok save reply clears it inside `settle`; `draft_store.md` says why both leave
 a newer tab's copy alone. A successful submit, and a reply saying the day is
 already submitted, clear it whoever wrote it (`discard`), since the day is
 finished.
+
+## Incremental additions
+
+`reconcileStructure` checks scope, revision and submission state before
+inserting missing section cards. It preserves existing nodes, input values,
+ratings, folds and duck drafts. It adopts the rendered ratings on newly
+inserted cards and rescans answer fields before advancing the manifest
+revision. A successful autosave that names a newer manifest requests a
+structure refresh so the form can mount the cards and check readiness.
+
+After the cards and controllers are present, `confirmReadiness` posts the
+visible draft to the read-only readiness endpoint. It applies the whole
+server reply only when `matches_draft` is true and there is no superseding
+edit, save, structural change or hold. A mismatch keeps the visible work
+and offers Check readiness again, with guidance to reload or edit. A
+transient read failure gets one delayed retry before that explicit action
+appears. A changed scope takes the stale-page path. The Add status poll
+provides the cards and owns the busy indicator, including operation expiry.
+Readiness confirmation compares the draft without writing answers. An eligible
+matching reply clears only a local copy with the same scope and exact captured
+contents, and adopts its server draft token for subsequent offline edits.
+Different local work remains untouched. A current successful save or readiness confirmation
+clears any earlier readiness failure. A readiness reply reporting a submitted
+day clears that failure before waiting to reload, so the old error cannot
+hold navigation.
+
+`CodeGymBootstrap.controllersReady` reuses the bounded initial connection wait
+for added cards before refreshing the readiness gate. A module still absent
+after that wait leaves Submit disabled with reload guidance, without an ongoing
+observer. `code-gym:sections-added` lets the existing
+Mermaid and code-lines controllers initialize their new descendants. Add
+requests and new submissions carry the current revision as well as scope.
+A `manifest_changed` or `addition_busy` submit reply unlocks the form,
+refreshes additions and shows the refusal without discarding drafts,
+reloading or submitting again.
+
+`additionState` disables Submit and replacement controls while generation is
+pending. A held submit keeps the sections wrapper itself non-inert so Swap
+recovery controls remain reachable; the existing traversal still makes each
+section's answer content inert. The sibling Add picker remains locked during
+that hold. Reconciliation never reconnects the whole form or replaces its
+DraftCopy.

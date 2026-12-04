@@ -22,7 +22,8 @@ when the reply token cap was raised.
 
 ## `#explain_differently`
 
-Synchronous: the caller posts through `fetch` and appends the reply in place.
+Synchronous: the caller uses the shared request module and appends the reply
+in place.
 
 ## `#explain_differently` and `#follow_ups`
 
@@ -128,8 +129,10 @@ unchanged.
 
 
 Runs under the exercise lock, after `lock!` has re-read the row, so a
-regeneration cannot land between the check and the save. A post that names no
-scope still saves, so a page loaded before the scope existed keeps working.
+regeneration cannot land between the check and the save. A partial autosave that names no
+scope retains its legacy behavior. A new submission must carry the exact
+current scope and manifest revision; this compatibility path cannot submit
+an unseen addition.
 
 ## `#save_answers_under_lock`
 
@@ -188,3 +191,50 @@ engineer never saw neither enters concept history nor bills a reference.
 
 The `exists?` check only skips obvious no-ops. The job checks again, so a
 duplicate enqueue from a race is harmless.
+
+## Submission and Add coordination
+
+A new submit tries expired-addition recovery before taking row locks, then
+checks scope, `DailyExercise#addition_pending?` and manifest revision under
+`with_response_locked` before assigning any request data. Busy or unseen-card
+refusals write nothing and return distinct conflict outcomes. The browser
+refreshes missing cards while retaining drafts. Already-submitted retries
+remain idempotent and do not reapply the new payload.
+
+Partial autosaves merge the submitted keys into the current locked response.
+An old tab that lacks an added section therefore cannot erase its saved answer
+or rating. Start over also attempts recovery before its model operation;
+`DailyExercise#start_over!` rechecks pending additions under the destructive
+operation's locks. Recovery never substitutes for the locked refusal checks.
+
+## Read-only readiness after Add
+
+`POST /responses/readiness` accepts the form's complete visible answers and
+ratings, draft scope and manifest revision. It finds the owned today or held
+set without moving it. `#readiness_under_lock` checks that the set is still
+current under `DailyExercise#with_response_locked`, then checks the scope and
+manifest against that same snapshot. With no saved response, it uses an
+unsaved one. The check writes no drafts, recovers no additions and calls no
+provider.
+
+The reply uses `#submit_state` for one coherent view of the saved draft and
+includes whether the visible draft matches it. A reply can confirm this form
+only while `matches_draft` is true and the draft and structure that requested
+it are still current. A changed manifest has its own conflict outcome, so
+the browser can refresh missing cards. A wrong scope takes the stale-page
+path.
+
+## Explicit draft rating clears
+
+Within the existing response lock, an explicit JSON null in `section_ratings`
+removes that active section's draft rating. Omitted keys preserve saved ratings,
+and invalid non-null values are ignored without clearing anything. Submitted
+responses ignore the entire incoming draft payload, including clears. A clear
+sent with Submit participates in the same `submit_blocker` check and rollback
+as any other proposed answer or rating change. Autosave replies therefore report
+an answered section whose rating was cleared as unrated.
+
+Readiness includes the locked response's `draft_token`. A matching read can
+confirm the expanded visible draft after an older partial autosave reply.
+The browser uses that token for subsequent offline edits, without writing the
+response or changing its timestamps.

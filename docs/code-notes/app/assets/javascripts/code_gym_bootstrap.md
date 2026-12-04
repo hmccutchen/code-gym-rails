@@ -100,6 +100,11 @@ exposes the result as `window.CodeGymBootstrap.ready`. A controller whose
 module never arrives would hold the edit pending for the rest of the page's
 life, so the wait gives up after ten seconds and settles anyway.
 
+`application.js` assigns `window.CodeGymBootstrap.controllersReady` before
+calling `application.start()`. The answer form calls that helper after
+appending cards to run the same bounded wait again. If a control is still
+missing after ten seconds, the form offers reload guidance.
+
 Settling removes the two listeners as well as clearing the flag. Leaving them
 bound would set `dirty` again on the next keystroke with nothing left to clear
 it, so `pending()` would answer true for the rest of the page's life and every

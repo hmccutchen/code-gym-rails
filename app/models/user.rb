@@ -5,6 +5,7 @@ class User < ApplicationRecord
 
   has_many :learner_notes, dependent: :delete_all
   has_many :learner_items, dependent: :delete_all
+  has_many :daily_recalls, dependent: :delete_all
   has_many :daily_exercises, dependent: :destroy
   has_many :daily_responses, dependent: :destroy, inverse_of: :user
   has_many :duck_threads,    dependent: :delete_all
@@ -398,8 +399,9 @@ class User < ApplicationRecord
   end
   private :history_concept
 
-  def recent_exercise_history(limit:, before: Date.current)
-    daily_exercises
+  def recent_exercise_history(limit:, before: Date.current, language: nil)
+    exercises = language ? daily_exercises.where(language: language) : daily_exercises
+    exercises
       .where(date: ...before)
       .order(date: :desc)
       .limit(limit)
@@ -408,7 +410,9 @@ class User < ApplicationRecord
         ExerciseHistoryEntry.new(
           section_keys:           delivered + exercise.dropped_sections,
           delivered_section_keys: delivered,
-          dropped:                exercise.dropped_sections.size
+          dropped:                exercise.dropped_sections.size,
+          planning_host_keys:     delivered.select { |key| ExerciseSection.for(key).mastery_evidence?(exercise.problem_set[key]) },
+          schedule_sequence:      exercise.practice_schedule["sequence"]
         )
       end
   end

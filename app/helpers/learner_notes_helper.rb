@@ -13,5 +13,5 @@ module LearnerNotesHelper
     t("accounts.learner_notes.returned", closed: learner_day(item.returned_after), again: learner_day(item.came_up_dates.first))
   end
 
-  def learner_note_question(note) = NoteQuestion.text(NoteQuestion.parse(note.question_key) || NoteQuestion.parse(NoteQuestion::NO_SIGNAL))
+  def learner_note_question(note) = NoteQuestion.saved_text(note.question_key)
 end

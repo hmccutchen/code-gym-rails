@@ -1,5 +1,9 @@
 ---
 paths:
+  - "app/controllers/exercise_additions_controller.rb"
+  - "app/views/exercise_additions/**"
+  - "app/javascript/controllers/exercise_addition_controller.js"
+  - "spec/**/*exercise_addition*"
   - "app/controllers/{responses,dashboard,daily_exercises}_controller.rb"
   - "app/controllers/concerns/current_set_lookup.rb"
   - "app/models/stale_set_notice.rb"
@@ -29,8 +33,8 @@ read it before changing that area.
   prose needs any text left after scaffold labels are removed, a design
   comparison needs a pick or a reason, and Parsons needs a saved complete
   permutation. The browser holds no copy of the rule; it shows the
-  `answered_sections` and `submit_blocker` from each reply. History, mastery
-  and generation ask the same authority. A short answer is an answer: the old
+  `answered_sections` and `submit_blocker` together from an eligible server
+  reply. History, mastery and generation ask the same authority. The old
   10-character floor was removed on 2026-10-27.
 - **Answer scaffolds**: `pattern` and `architecture` ask for multi-part
   reasoning, so the generator returns an `answer_scaffold` — a short list of
@@ -45,21 +49,36 @@ read it before changing that area.
   offers the scaffold again without storing its labels as the user's work.
   Other draft text remains intact; grading and read-only displays use
   `answer_for` (`docs/decisions/one-answered-authority.md`).
-- **One finish action** (`docs/decisions/one-finish-action.md`): Submit is
-  always clickable and the server decides via `DailyResponse#submit_blocker`;
-  the browser keeps no copy of the rule. `ResponsesController#create` refuses
-  a blocked submit with a 422 and saves nothing, slices ratings to
-  `answered_sections` at submission, and a successful submit fires exactly one
-  review from the same click. A refused or dropped submission restarts the
-  draft autosave.
+- **One finish action** (`docs/decisions/one-finish-action.md`): Today has one
+  Submit button in normal flow. `DailyResponse#submit_blocker` owns validity.
+  Answer or rating edits disable Submit immediately. It enables only when
+  the server confirms the visible draft with no blocker and the save, addition,
+  stale-page, controls and submission guards allow it. Keep
+  server-driven section statuses and hint locks in the quota-free form.
+  Explicit JSON null clears a draft rating, missing keys preserve ratings,
+  and invalid tokens are ignored. A second click on a selected rating clears
+  it. Submitted ratings are immutable. `ResponsesController#create` revalidates under lock and refuses a
+  blocked submit with a 422 and saves nothing. It slices ratings to
+  `answered_sections` when accepting a submission and the same click starts
+  exactly one review. A refused or dropped submission restarts the draft
+  autosave. After Add, `POST /responses/readiness` checks whether the visible
+  draft matches stored state and provides a whole readiness reply. Incomplete
+  reconciliation gets bounded read recovery. Keep structural reads free of
+  draft writes and require explicit recovery when the drafts differ.
 - **Offline answer saving** (`docs/decisions/offline-answer-saving.md`): The
   dashboard keeps unsent answers in `code_gym/draft_store` and restores them
   only when the stored `DailyResponse#draft_token` matches the rendered one,
   or when the copy's draft scope matches and the rendered answers equal one
-  of the unconfirmed saves the copy lists. The last tab to edit owns the copy.
-  The answers queue retries only saves that got no reply, never a refusal or
-  5xx. Confirmed saves, submits, submitted dashboards and every signed-out
-  page clear the copy, and submit always stays manual.
+  of the unconfirmed saves the copy lists. After Add, only extra fields the
+  server snapshot declares exactly empty and unrated may be omitted from
+  that comparison; original answers and the whole ratings map must match.
+  The last tab to edit owns the copy.
+  The shared queue retries only saves that got no reply. The answer form
+  schedules one bounded retry for a transient HTTP failure on the current
+  local autosave, through the same queue. A persistent failure keeps the
+  draft and offers an explicit retry. Confirmed saves, submits, submitted
+  dashboards and every signed-out page clear the copy. Submit stays manual
+  and awaits server confirmation after offline edits.
 - **Folding a section** (`docs/decisions/folding-a-section.md`): Each
   section is a native `<details>` the user folds by hand. It starts open on
   the answer form and folded on the submitted dashboard, so the review is
@@ -127,8 +146,7 @@ read it before changing that area.
   `code_gym/request` turns that reply into one `code-gym:set-not-current`
   event, and `fresh_day_controller` shows the banner. The page reloads by
   itself on `stale`, from freshness or an answer save's 409, only while
-  `saveStatus.unsaved()` is false. A 409 from an answer save, or from the
-  note save Submit sends first, carries the freshness reply's sentence. Reload and discard changes clears the tab's draft copy first.
+  `saveStatus.unsaved()` is false. A 409 from an answer save carries the freshness reply's sentence. Reload and discard changes clears the tab's draft copy first.
   Unsent duck or explanation text counts through `watchUnsent`, never
   `watch`, so it never holds a reload gate. Yesterday's unsubmitted set stays lost from
   view after a reload without a pause, by the owner's decision of
@@ -145,3 +163,9 @@ read it before changing that area.
   reorderable with Ctrl+↑/↓ (bare ↑/↓ moves focus), with an `aria-live` status
   line announcing each move — that keyboard path, not the arrows, is what keeps
   the section answerable without a mouse.
+
+Add preserves draft scope and increases the manifest revision. New submits
+require both; old-tab partial autosaves remain valid. Active additions block
+submit/reset/regeneration, with advisory-locked recovery before row locks.
+Missing cards are inserted without replacing existing inputs. See
+[On-demand additions](../../docs/decisions/on-demand-exercise-additions.md).

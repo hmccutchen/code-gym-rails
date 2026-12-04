@@ -73,6 +73,7 @@ Rails.application.routes.draw do
   patch "profile", to: "profile#update", as: :profile
   post "profile/track_preview", to: "profile#track_preview", as: :profile_track_preview
   patch "daily_kinds/:place", to: "daily_kinds#update", as: :daily_kind
+  resources :exercise_additions, only: [ :index, :create ]
 
   post "level_suggestion/dismissal", to: "level_suggestion_dismissals#create", as: :level_suggestion_dismissal
   post "level_suggestion/answer", to: "level_suggestion_answers#create", as: :level_suggestion_answer
@@ -84,10 +85,13 @@ Rails.application.routes.draw do
   get "dashboard/status", to: "dashboard#status", as: :dashboard_status
   get "dashboard/freshness", to: "dashboard#freshness", as: :dashboard_freshness
 
-  resource :learner_note, only: :update
   resource :learner_explanation, only: :create do
     post :reply
     get :reply_status
+  end
+
+  resource :daily_recall, only: :create do
+    post :offer
   end
 
   resources :responses, only: [ :create ] do
@@ -100,6 +104,7 @@ Rails.application.routes.draw do
       delete :start_over
     end
     collection do
+      post :readiness
       post :duck_thread
       delete :duck_thread, action: :clear_duck_thread
       post :pseudocode_critique

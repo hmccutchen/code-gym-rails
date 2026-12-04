@@ -103,55 +103,10 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
   end
 
   describe "a page rendered before Start over" do
-    def save_note(response_id)
-      patch learner_note_path, params: { learner_note: "The old tab's note.", draft_scope: user.daily_exercises.sole.draft_scope,
-                                         response_id: response_id }, as: :json
-    end
-
-    it "has its note save refused with the refresh text, since the set keeps its draft scope" do
-      exercise = todays_set(submitted: false)
-      old_response = exercise.daily_response
-      login_as(user)
-      delete start_over_response_path(old_response)
-      DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, answers: { "code_review" => "new" })
-
-      save_note(old_response.id)
-
-      expect(response).to have_http_status(:conflict)
-      expect(JSON.parse(response.body)["error"]).to eq(I18n.t("flash.responses.stale_answers"))
-      expect(LearnerNote.where(daily_exercise: exercise)).to be_empty
-    end
-
-    it "has its note save refused when Start over left no response at all" do
-      exercise = todays_set(submitted: false)
-      old_response = exercise.daily_response
-      login_as(user)
-      delete start_over_response_path(old_response)
-
-      save_note(old_response.id)
-
-      expect(response).to have_http_status(:conflict)
-      expect(LearnerNote.where(daily_exercise: exercise)).to be_empty
-    end
-
-    it "still saves a note from the page showing the current response, or rendered before any response existed" do
-      exercise = todays_set(submitted: false)
-      login_as(user)
-
-      save_note(exercise.daily_response.id)
-      expect(response).to have_http_status(:ok)
-
-      save_note("")
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "renders on each box the response it was rendered for, or none" do
+    it "renders the explanation for the submitted response" do
       exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: 1.hour.ago, language: "ruby_rails",
                                        problem_set: problem_set)
       login_as(user)
-
-      get root_path
-      expect(Nokogiri::HTML(response.body).at_css("#learner-note")["data-learner-note-response-id-value"]).to eq("")
 
       submitted = DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, answers: { "code_review" => "a" * 20 },
                                         section_ratings: { "code_review" => "right_level" }, submitted_at: Time.current)
@@ -182,7 +137,7 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       service = instance_double(ClaudeService)
       allow(AiService).to receive(:for).with(user).and_return(service)
       allow(service).to receive(:generate_judged_exercise) do |caller, language:, schedule_context:, **|
-        judged = AiService::JudgedSet.new(problem_set: problem_set("A new bug"), dropped_sections: [], outcomes: {}, plan_notes: {})
+        judged = AiService::JudgedSet.new(problem_set: problem_set("A new bug").slice("code_review"), dropped_sections: [], outcomes: {}, plan_notes: {})
         with_practice_context(judged, user: caller, language: language, schedule_context: schedule_context)
       end
       allow(service).to receive(:model_for).and_return("model")
@@ -197,6 +152,7 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       RegenerateExerciseJob.new.perform(user_id: user.id)
 
       expect(exercise.reload.problem_set.dig("code_review", "question")).to eq("A new bug")
+      expect(exercise.active_section_keys).to eq([ "code_review" ])
       expect_the_days_note_forgotten(exercise, items)
     end
 
@@ -214,16 +170,12 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       expect(items[:only_note].reload.evidence.size).to eq(2)
     end
 
-    it "gives a page still showing the old set the refresh refusal for the note and the explanation" do
+    it "gives a page still showing the old set the refresh refusal for the explanation" do
       exercise = todays_set(submitted: false, regenerating_since: Time.current)
       old_scope = exercise.draft_scope
       stub_new_set
       RegenerateExerciseJob.new.perform(user_id: user.id)
       login_as(user)
-
-      patch learner_note_path, params: { learner_note: "Written on the old page.", draft_scope: old_scope }, as: :json
-      expect(response).to have_http_status(:conflict)
-      expect(JSON.parse(response.body)["error"]).to eq(I18n.t("flash.responses.stale_answers"))
 
       exercise.reload.create_daily_response!(user: user, date: Date.current, submitted_at: Time.current,
                                              answers: { "code_review" => "a" * 20 })

@@ -2,18 +2,9 @@ module NoteQuestion
   SIGNALLED_RULES = %w[cleared duck_turns too_hard skipped].freeze
   NO_SIGNAL = "hardest".freeze
 
-  Pick = Data.define(:rule, :section) do
-    def key = section ? "#{rule}:#{section}" : rule
-  end
+  Pick = Data.define(:rule, :section)
 
-  def self.pick(sections:, cleared:, duck_turns:, too_hard:, skipped:)
-    signals = SIGNALLED_RULES.zip([ cleared, duck_turns, too_hard, skipped ])
-    signals.each do |rule, signalled|
-      section = sections.find { |key| signalled.include?(key) }
-      return Pick.new(rule: rule, section: section) if section
-    end
-    Pick.new(rule: NO_SIGNAL, section: nil)
-  end
+  def self.saved_text(stored) = text(parse(stored) || parse(NO_SIGNAL))
 
   def self.parse(stored)
     return Pick.new(rule: NO_SIGNAL, section: nil) if stored == NO_SIGNAL

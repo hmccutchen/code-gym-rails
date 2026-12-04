@@ -131,10 +131,10 @@ With it on, the controller shows the banner in four cases:
   all;
 - the `code-gym:set-not-current` window event, which `code_gym/request`
   raises for any reply whose `status` is `not_current`. The partial binds it
-  with `data-action`, so the duck, autosave, submit, the critique, the note
-  and the explanation need no handling of their own;
+  with `data-action`, so the duck, autosave, submit, the critique and the
+  explanation need no handling of their own;
 - the cancelable `code-gym:stale-save` window event the answer form raises
-  before an autosave's, submit's or note flush's `409 stale` would reload, while
+  before a stale autosave or submit would reload, while
   `saveStatus.unsaved()` holds (leaving out the keys the event names) or the
   banner already shows. The controller cancels it, and the form stays. With
   nothing unsaved the event is left alone and the form reloads as before
@@ -144,7 +144,9 @@ The sentence always comes from the server, in the reply or the event's
 `detail.banner`, so the script holds no copy of `StaleSetNotice`. A later
 sentence replaces an earlier one. Once the banner shows, `stopped` is set and
 no further freshness check runs: the page has its answer, and the banner
-stays until the page reloads.
+stays until the page reloads. Showing it also dispatches
+`code-gym:stale-practice`, so the answer form disables Submit and stops sending
+answers behind a known stale page.
 
 ### Where it sits
 

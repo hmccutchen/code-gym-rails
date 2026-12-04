@@ -71,7 +71,12 @@ since a reply type the client declares can't be trusted.
 ## `CONCEPT_ALTERNATE_MAX_TOKENS`
 
 Free prose has no largest valid reply to derive a cap from. Passing any
-`max_tokens` also turns extended thinking off.
+`max_tokens` also turns extended thinking off, which is why the call keeps a
+cap at all. The cap was 500 until a reference with a long code example failed
+three times in a row in production, each about five seconds in, which fits a
+reply cut off at the cap: two short paragraphs with a code fragment can pass
+500 tokens. The cap now leaves three times that room, and the prompt's "two
+short paragraphs" stays the real bound.
 
 ## `PSEUDOCODE_CRITIQUE_JSON_OVERHEAD_TOKENS`
 

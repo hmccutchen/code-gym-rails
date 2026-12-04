@@ -9,7 +9,7 @@ const CONNECT_POLL_MS = 10
 
 function pageControllers() {
   return [ ...document.querySelectorAll("[data-controller]") ].flatMap((element) =>
-    element.getAttribute("data-controller").split(/\s+/).filter(Boolean)
+    element.getAttribute("data-controller").split(/\s+/).filter((identifier) => identifier && identifier !== "daily-recall")
       .map((identifier) => [ element, identifier ]))
 }
 
@@ -36,6 +36,7 @@ function controllersConnected() {
 window.CodeGymRequest = request
 window.CodeGymSaveStatus = saveStatus
 window.CodeGymBootstrap.flush()
+window.CodeGymBootstrap.controllersReady = controllersConnected
 // Stimulus imports each controller on its own, so start() resolving says nothing about any of them having connected.
 window.CodeGymBootstrap.ready = application.start()
   .then(controllersConnected)

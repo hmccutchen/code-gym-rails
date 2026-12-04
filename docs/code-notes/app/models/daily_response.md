@@ -63,6 +63,16 @@ Older reviews stored a single string instead of a list, so a non-array value is 
 
 The value is a literal rather than derived from the review chain's timeouts, because deriving it would couple load order between this model and `AiService`. `ai_service_spec` checks that it outlasts the longest review chain.
 
+## `#matches_visible_draft?`
+
+The readiness check compares the complete visible draft for the active
+sections with saved state. It reuses answer normalization so scaffold-only
+text and an empty saved answer compare equal. An explicit null rating
+compares equal to an absent saved rating. Missing answers and invalid input
+cannot confirm the form. The check compares content because scope and
+manifest identify the set and its structure, while the draft token is a
+digest with no ordering between different values.
+
 ## `#replace_blocker`
 
 What stops start over and regeneration from destroying this response. A

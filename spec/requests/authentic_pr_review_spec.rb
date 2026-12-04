@@ -6,6 +6,8 @@ RSpec.describe "Authentic PR Review", type: :request do
   it "generates, submits, grades, and replays an ordinary progression-eligible review" do
     user.update!(skill_level: "mid_level")
     pin_code_review_mode(:application_code)
+    allow(WeightedRoll).to receive(:pick).with(DailyKinds::DEFAULT.index_with { KindPreferences::DEFAULT_MULTIPLIER })
+      .and_return(ExerciseSection::CodeReview)
     allow(WeightedRoll).to receive(:pick)
       .with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("acceptable")
 
@@ -23,7 +25,7 @@ RSpec.describe "Authentic PR Review", type: :request do
     expect(response.body).not_to include(section.dig("answer_key", "reason"))
     post responses_path, params: { response: {
       answers: { code_review: "Approve. The caller forwards the service outcome, including an unavailable result." },
-      section_ratings: { code_review: "right_level" }, submit: "1"
+      section_ratings: { code_review: "right_level" }, draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision, submit: "1"
     } }, as: :json
     saved = exercise.daily_response
     expect(saved).to be_submitted

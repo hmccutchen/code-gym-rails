@@ -5,6 +5,9 @@
 `config/locales/en.yml` under `privacy.show`, never carries a number of its
 own. `.facts` is the one list the controller hands the view.
 
+The recall paragraph uses the account deletion policy as its retention
+rule. Recall selection reads recent outcomes from that retained history.
+
 ## Numbers read from the code that sets them
 
 - `duck_days`: `DuckThread::KEPT_FOR`, which `SweepDuckThreadsJob` enforces.

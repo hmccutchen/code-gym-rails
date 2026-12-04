@@ -59,7 +59,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
 
   it "waits for a page that arrives in parts to finish parsing before checking the modules have not run" do
     travel_to(a_weekday) do
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       deliver_html_in_two_parts
 
       reload_with_modules_stalled do |pw|
@@ -71,7 +71,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
   it "drops a Submit click made while the modules are still loading rather than posting the day" do
     travel_to(a_weekday) do
       watch_page_errors
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       expect(page).to have_content(/Code Review/i)
       fields = rating_row_fields
       fields.each { |field| fill_in_answer(field, "A substantive answer for #{field} that clears the length floor.") }
@@ -119,7 +119,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
 
     travel_to(a_weekday) do
       watch_page_errors
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       expect(page).to have_content(/Code Review/i)
 
       reload_with_modules_stalled do |pw|
@@ -145,7 +145,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
 
     travel_to(a_weekday) do
       watch_page_errors
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       expect(page).to have_css(%([data-comparison-answer="design_comparison"]))
       fill_in_answer("design_comparison", reason)
       rate_section("design_comparison")
@@ -164,9 +164,13 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
         JS
         wait_for { pw.evaluate(connected_js("answer-form")) }
         expect(pw.evaluate(connected_js("comparison-answer"))).to be(false)
-        pw.evaluate("[...document.querySelectorAll('button')].find((b) => /Submit answers/i.test(b.textContent)).click()")
+        expect(pw.evaluate("document.querySelector('#submit-answers').disabled")).to be(true)
+        pw.evaluate("document.querySelector('#submit-answers').click()")
+        expect(user.daily_responses.sole).not_to be_submitted
       end
       stalled[:held] = nil
+      expect_ready_to_submit
+      click_button "Submit answers"
 
       wait_for { user.daily_responses.reload.first&.submitted? }
       expect(user.daily_responses.sole.answers["design_comparison"]).to eq("pick:b\n#{reason}")
@@ -186,7 +190,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
     end
 
     travel_to(a_weekday) do
-      visit_with_todays_set(many)
+      visit_with_existing_set(many, keys: %w[code_review design_comparison pattern challenge])
       expect(page).to have_content(/Code Review/i)
       url = page.current_url
       stalled[:held] = "answer_form_controller"
@@ -231,7 +235,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
     reason = "Piece A keeps the retry bounded, which the stated requirement asks for here."
 
     travel_to(a_weekday) do
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       expect(page).to have_css(%([data-comparison-answer="design_comparison"]))
       fill_in_answer("design_comparison", reason)
       rate_section("design_comparison")
@@ -241,10 +245,10 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
       visit current_path
       wait_for { answer_form_connected? }
       within(%([data-comparison-answer="design_comparison"])) { all('input[type="radio"]')[1].click }
-      click_button "Submit answers"
+      expect(page).to have_button("Submit answers", disabled: true)
 
       expect(page).to have_css("#save-status", text: I18n.t("dashboard.exercise.controls_not_ready"))
-      expect(page).to have_button("Submit answers", disabled: false)
+      expect(page).to have_button("Submit answers", disabled: true)
       expect(user.daily_responses.sole.reload).not_to be_submitted
       expect(user.daily_responses.sole.answers["design_comparison"]).to eq("pick:a\n#{reason}")
     end
@@ -255,7 +259,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
 
     travel_to(a_weekday) do
       watch_page_errors
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       expect(page).to have_content(/Code Review/i)
 
       url = page.current_url
@@ -286,35 +290,6 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
       wait_for { user.daily_responses.reload.first&.answers&.dig("code_review") == answer }
       expect(user.daily_responses.sole.answers["code_review"]).to eq(answer)
       expect(errors).to be_empty
-    end
-  end
-
-  it "saves a learner note typed before the note's controller connected" do
-    stub_env("LEARNER_NOTES" => "1")
-    user.update!(learner_notes_enabled: true)
-    note = "Typed before the note controller connected."
-
-    travel_to(a_weekday) do
-      visit_with_todays_set(user)
-      expect(page).to have_css("#learner-note textarea")
-      url = page.current_url
-      stalled[:held] = "learner_note_controller"
-
-      page.driver.with_playwright_page do |pw|
-        goto_once_parsed(pw, url)
-        pw.evaluate(<<~JS)
-          (() => {
-            const box = document.querySelector("#learner-note textarea");
-            box.value = #{note.to_json};
-            box.dispatchEvent(new Event("input", { bubbles: true }));
-          })()
-        JS
-      end
-      stalled[:held] = nil
-
-      wait_for_js
-      wait_for { LearnerNote.find_by(user: user)&.body == note }
-      expect(page.evaluate_script("document.querySelector('#learner-note textarea').value")).to eq(note)
     end
   end
 
@@ -536,7 +511,7 @@ RSpec.describe "Interaction before the deferred modules run", type: :system, wit
 
     travel_to(a_weekday) do
       watch_page_errors
-      visit_with_todays_set(user)
+      visit_with_existing_set(user)
       expect(page).to have_css(%([data-comparison-answer="design_comparison"]))
 
       reload_with_modules_stalled do |pw|

@@ -3,8 +3,19 @@
 <% concept_shown = submitted || exercise.concepts_withheld_before_submission.exclude?(data["concept"]) %>
 <% presentation = kind.presentation_key(data) %>
 <% name = t("sections.#{presentation || key}.name") %>
+<% label_text = if submitted
+     if kind.titled_label?
+       t("responses.section.titled_label", slot: slot, name: name, title: data["title"])
+     else
+       t("responses.section.label", slot: slot, name: name)
+     end
+   elsif kind.titled_label?
+     t("responses.section.practice_titled_label", name: name, title: data["title"])
+   else
+     t("responses.section.practice_label", name: name)
+   end %>
 <% label = capture do %>
-  <% if kind.titled_label? %><%= t("responses.section.titled_label", slot: slot, name: name, title: data["title"]) %><% else %><%= t("responses.section.label", slot: slot, name: name) %><% end %>
+  <%= label_text %>
 <% end %>
 <details class="section"<%= " open".html_safe unless local_assigns[:folded] %> data-slot="<%= slot %>" data-section-fold="<%= key %>">
   <%# No glossary terms in the summary (a control nested in a control), and never role="button": it erases the <h2>. %>
