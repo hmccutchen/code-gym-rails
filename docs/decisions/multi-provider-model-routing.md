@@ -26,9 +26,14 @@ row. The table has no application model or writer in the compatibility release.
 1. The web pre-deploy runs the additive migration. Verify it has completed
    and the database exposes the new fields and constraints before deploying
    the resolver. The worker startup check only verifies schema existence.
+   Upgrade and downgrade acquire the affected existing table locks with
+   `NOWAIT` before changing schema. A busy table aborts the migration.
+   Retry in a quiet window so the migration never holds `users` while
+   waiting for a usage insert that needs to check its user foreign key.
 2. Deploy the routing and attribution code to web and worker after the
-   schema release. Before catalog work relies on credential revisions,
-   retire binaries that can change a key without updating its revision.
+   schema release. Before the resolver relies on credential revisions for
+   dispatch or retries, drain or fence any process that can change a key
+   without updating its revision.
 3. Verify the catalog and explicit-route readers on all web and worker
    processes before shipping settings writes. Drain or fence older
    processes and in-flight work that could ignore explicit preferences.

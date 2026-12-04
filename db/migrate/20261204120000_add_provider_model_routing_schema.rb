@@ -1,6 +1,7 @@
 class AddProviderModelRoutingSchema < ActiveRecord::Migration[8.1]
   def up
     execute "SET LOCAL lock_timeout = '5s'"
+    execute "LOCK TABLE users, api_usages IN ACCESS EXCLUSIVE MODE NOWAIT"
     change_table :users, bulk: true do |t|
       t.jsonb :ai_model_preferences
       t.jsonb :provider_credential_revisions
@@ -24,7 +25,7 @@ class AddProviderModelRoutingSchema < ActiveRecord::Migration[8.1]
 
   def down
     execute "SET LOCAL lock_timeout = '5s'"
-    execute "LOCK TABLE users, api_usages, provider_model_catalogs IN ACCESS EXCLUSIVE MODE"
+    execute "LOCK TABLE users, api_usages, provider_model_catalogs IN ACCESS EXCLUSIVE MODE NOWAIT"
     if routing_data_present?
       raise ActiveRecord::IrreversibleMigration, "Model routing data exists. Keep the additive routing schema."
     end
