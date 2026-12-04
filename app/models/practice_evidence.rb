@@ -1,24 +1,37 @@
 class PracticeEvidence
   GAP_LIMIT = 300
+  FIRST_BATCH_SIZE = 10
 
   def self.for(user, before:, kinds: ExerciseSection.keys, initial_ready: false)
-    struggle = {}
     required = PracticeSchedule::Turns::INITIAL_REVIEWED_SETS
-    reviewed = initial_ready ? required : 0
-    history = initial_ready && kinds.empty? ? [] : AdaptationHistory.each(user, before: before)
-    history.each do |response|
-      reviewed += 1 if reviewed < PracticeSchedule::Turns::INITIAL_REVIEWED_SETS &&
-        response.completion_evidence?(sections: response.adaptation_section_keys)
-      response.assessed_adaptation_sections.each do |key|
-        next if !kinds.include?(key) || struggle.key?(key)
+    found = { reviewed: initial_ready ? required : 0, struggle: {}, last: nil }
+    loop do
+      remaining = kinds - found[:struggle].keys
+      break if found[:reviewed] >= required && remaining.empty?
+      break unless read_until_narrower(user, before, kinds, found)
+    end
+    { initial_reviewed_sets: found[:reviewed], struggle: found[:struggle], pending: pending_for(user) }
+  end
+
+  def self.read_until_narrower(user, before, kinds, found)
+    required = PracticeSchedule::Turns::INITIAL_REVIEWED_SETS
+    ready = found[:reviewed] >= required
+    remaining = kinds - found[:struggle].keys
+    AdaptationHistory.each(user, before: before, older_than: found[:last], graded_in: (remaining if ready),
+      batch_size: found[:last] ? AdaptationHistory::BATCH_SIZE : FIRST_BATCH_SIZE).each do |response|
+      found[:last] = response
+      found[:reviewed] += 1 if !ready && response.completion_evidence?(sections: response.adaptation_section_keys)
+      (response.assessed_adaptation_sections & remaining).each do |key|
+        next if found[:struggle].key?(key)
 
         value = informative(response, key)
-        struggle[key] = value unless value.nil?
+        found[:struggle][key] = value unless value.nil?
       end
-      break if reviewed >= required && (kinds - struggle.keys).empty?
+      return true if found[:reviewed] >= required && (!ready || (kinds - found[:struggle].keys) != remaining)
     end
-    { initial_reviewed_sets: reviewed, struggle: struggle, pending: pending_for(user) }
+    false
   end
+  private_class_method :read_until_narrower
 
   def self.pending_for(user)
     requests = user.concept_masteries.in_buckets(ConceptBucket.slice_for(user.language))

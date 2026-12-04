@@ -72,11 +72,30 @@ plus restorable drill intent; scheduling sees only active drills.
 answered core section and no unanswered assessment for an answered core
 section. Fixed sets count. Skips need no walkthrough; supplementary bug
 hunts do not count. This readiness check has no rubric/rung requirement.
-Capture carries validated readiness and asks only for the current regular
-kinds' latest informative verdicts. The history reader stops when both needs
+Capture carries validated readiness and asks for the latest informative
+verdict of every offered kind. The history reader stops when both needs
 are settled. A missing verdict still requires a full scan, and an old weak
 verdict survives intervening neutral or eased work without a row/date cap.
 Pending requests load separately. Mandatory durable-mode scans remain.
+
+The scan for missing verdicts runs in the database (#861). Until readiness
+is settled, `PracticeEvidence` reads every reviewed day, starting with a
+batch of `FIRST_BATCH_SIZE` (10), since two complete days and the regular
+kinds usually settle within it. Once readiness is settled, it asks
+`AdaptationHistory.each` only for days whose review gives one of the
+unsettled kinds a known grade (`graded_in:`), and asks again from the last
+day it read (`older_than:`) whenever a kind settles, so a kind that was
+never assessed costs no loaded rows. The filter is coarse: it skips only
+days that `DailyResponse#assessed_sections` could not count for those
+kinds, and that method still decides each loaded day, so the verdicts do
+not change. Measured locally on seeded histories of 60 and 250 reviewed
+days, with two regular kinds assessed daily and eight offered kinds never
+assessed, the read went from every day (60 and 250 rows, about 12-17 ms
+and 49-64 ms) to 10 rows (about 5-13 ms) at both depths, and the whole
+locked capture from about 17-21 ms and 69-73 ms to 11-16 ms. An old weak
+verdict behind daily eased work still reads every day in between, plus
+up to nine rows from the first batch and the filter's cost, and was about
+5-20 ms slower at 250 days in the same runs.
 
 Once ready, a newly inserted Automatic two-section set repeats variety,
 pair, pair. Variety replaces one place; it never adds workload. Other sizes,

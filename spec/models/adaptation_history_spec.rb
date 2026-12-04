@@ -105,6 +105,32 @@ RSpec.describe "AdaptationHistory", type: :model do
     expect(strict.map(&:date)).to eq(%i[float_stamp valid partial_pending partial_failed].map { |label| Date.current - cases.keys.index(label) })
   end
 
+  it "prefilters to a graded kind without dropping an assessed day, and resumes strictly after a response" do
+    reviews = {
+      graded: { "pattern" => { "rating" => "developing" } },
+      other_kind: { "challenge" => { "rating" => "solid" } },
+      bad_grade: { "pattern" => { "rating" => "excellent" } },
+      scalar: { "pattern" => "developing" },
+      array_grade: { "pattern" => { "rating" => [ "solid" ] } },
+      ungraded: { "pattern" => { "missed" => [ "x" ] } },
+      unanswered: { "pattern" => { "rating" => "solid" } }
+    }
+    ids = reviews.each_with_index.to_h do |(label, review), index|
+      response = response_on(Date.current - index)
+      response.daily_exercise.update!(problem_set: { "pattern" => { "concept" => "memoization" }, "challenge" => { "concept" => "memoization" } })
+      response.update!(ai_review: review, answers: label == :unanswered ? {} : { "pattern" => "a", "challenge" => "b" })
+      [ label, response.id ]
+    end
+    assessed = AdaptationHistory.each(user).select { |response| response.assessed_sections.include?("pattern") }.map(&:id)
+
+    counts = materialized { expect(AdaptationHistory.each(user, graded_in: %w[pattern]).map(&:id)).to eq(assessed) }
+    expect(assessed).to eq([ ids.fetch(:graded) ])
+    expect(counts).to eq("DailyResponse" => 2, "DailyExercise" => 2)
+    newest = DailyResponse.find(ids.fetch(:graded))
+    expect(AdaptationHistory.each(user, older_than: newest).map(&:id)).to eq([ ids.fetch(:other_kind) ])
+    expect(AdaptationHistory.each(user, graded_in: %w[pattern], older_than: newest).to_a).to be_empty
+  end
+
   it "filters basic and consumer eligibility before limiting, with an exclusive date bound and user isolation" do
     oldest = response_on(Date.current - 80)
     newer = response_on(Date.current - 79)
