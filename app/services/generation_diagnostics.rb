@@ -39,7 +39,6 @@ class GenerationDiagnostics
     end
     waiting_retention(plan.waiting_checks, featured_concept: plan.featured_concept)
     shared_concept(plan, problem_set)
-    coverage(plan.coverage)
     difficulty(language, draft, problem_set, judge: judge, unhosted: unhosted)
   end
 
@@ -71,12 +70,6 @@ class GenerationDiagnostics
           problem_set.dig(key, "concept") == row.concept
       end
     end
-  end
-
-  def coverage(coverage)
-    return if coverage.nil?
-
-    Rails.logger.info("[coverage] user=#{@user.id} kind=#{coverage.kind.key} reason=#{coverage.reason}")
   end
 
   def shared_concept(plan, problem_set)
@@ -128,7 +121,6 @@ class GenerationDiagnostics
       due_checks: plan.due_checks.map(&:concept),
       established: plan.established.map(&:concept),
       shared_concept: plan.shared_concept,
-      coverage: plan.coverage && { kind: plan.coverage.kind.key, reason: plan.coverage.reason },
       size: plan.size.diagnostics,
       recent_performance: draft.history
     }.merge(kind_difficulty(language, draft, problem_set)).merge(practice_details(draft))

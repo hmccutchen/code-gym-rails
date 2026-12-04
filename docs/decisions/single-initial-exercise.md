@@ -5,8 +5,10 @@ supplies a count of one without consulting the competency gate. The Daily
 sections control is retired. Stored counts, profile validation and historical
 record readers remain for compatibility. Historical sets use their stored
 layout and schedule notes use the format-specific decoders described below.
-Cleanup of obsolete planning algorithms is tracked separately in
-[#862](https://github.com/hmccutchen/code-gym-rails/issues/862).
+[#862](https://github.com/hmccutchen/code-gym-rails/issues/862) removed the
+obsolete multi-section turn algorithm and the coverage exception. The
+inactive `DailyPlan` branch stays: the measurement scripts plan without a
+captured schedule context.
 
 The planner requests one kind from the provider and runs the existing judging
 and retry pipeline for it. A successful save writes one active key to

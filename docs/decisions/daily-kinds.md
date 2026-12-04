@@ -189,8 +189,8 @@ slots. Every reader takes the pair:
   after an unusable section from the plan's layout.
 - `SectionRotation.for(..., daily:)` counts `daily.size` mandatory slots
   and rotates `optional_slots`.
-- `CoverageException.for(..., daily:)` picks from `optional_slots`, and a
-  two-section day is `count <= DailyKinds::COUNT`.
+- The retired coverage exception (removed in #862) picked from
+  `optional_slots`, and treated a two-section day as `count <= DailyKinds::COUNT`.
 - `SharedConcept.pick(..., daily:)` shares a concept across the pair. A
   fourth kind cannot tag a language concept, so a pair holding one never
   shares.

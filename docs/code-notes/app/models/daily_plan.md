@@ -22,9 +22,14 @@ The captured work date controls weekday mode. Kind selection uses delivered
 history and keeps it separate from assessed performance. The history window
 covers at least two eligible-kind rotations so overdue planning-host
 opportunities survive supplementary Bug Hunt deliveries. `.size_for` returns
-`DaySize.initial` for every new plan. The initial count is one, independent of the competency gate and coverage
-exception. Historical records retain their stored layout; obsolete planning
-algorithm cleanup is tracked in #862.
+`DaySize.initial` for every new plan. The initial count is one, independent of the competency gate.
+Historical records retain their stored layout.
+
+The inactive branch (no `schedule_context`) serves callers that plan without
+a captured context: `script/model_comparison.rb`,
+`script/forced_concept_drafts.rb` and `script/gemini_capacity_probe.rb`
+(through `ExerciseDraft.call`). It uses the concept tracks and writes no
+schedule note.
 `Result#notes(kind_rungs:)` records the draft's captured rung map without
 querying difficulty. The plan also lets retention diagnostics compare the
 concepts offered with those the provider used.

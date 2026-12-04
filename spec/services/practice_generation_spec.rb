@@ -78,10 +78,12 @@ RSpec.describe PracticeGeneration do
       plan_notes: { "daily_kinds" => DailyKinds::DEFAULT.map(&:key) })
   end
 
-  def active_judged(context)
-    selection = PracticeSchedule.plan(context: context[:note], count: DailyKinds::COUNT, setting: nil, daily: DailyKinds::DEFAULT,
-      preferences: KindPreferences.none, evidence: context[:evidence], hosts: DayHosts.new("ruby_rails", mode: :application_code),
-      rotation_history: [], due: [], drills: [], replacing: context[:replacing_id].present?)
+  def active_judged(context, kind: nil)
+    options = { context: context[:note], daily: DailyKinds::DEFAULT, preferences: KindPreferences.none, evidence: context[:evidence],
+      hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [],
+      replacing: context[:replacing_id].present? }
+    turn = PracticeSchedule.single_turn(**options, requested_kind: kind) if kind
+    selection = PracticeSchedule.single_plan(**options, turn: turn)
     judged(context).with(problem_set: selection.kinds.to_h { |kind| [ kind.key, { "question" => "A generated task" } ] },
       plan_notes: { "daily_kinds" => DailyKinds::DEFAULT.map(&:key), "practice_schedule" => selection.notes })
   end
@@ -343,12 +345,13 @@ RSpec.describe PracticeGeneration do
       claim = exercise.claim_regenerating!
       context = described_class.capture(user, date: exercise.date, replacing: exercise)
 
+      new_key = (%w[pattern code_review] - [ old_key ]).sole
       result = described_class.commit_replacement(user, exercise: exercise, claim: claim, context: context,
-        judged: active_judged(context), drafted_by: service)
+        judged: active_judged(context, kind: new_key), drafted_by: service)
 
       expect(result.status).to eq(:saved)
-      expect(exercise.reload.section_order).to eq(%w[code_review design_comparison])
-      expect(exercise.active_section_keys).to eq(%w[code_review design_comparison])
+      expect(exercise.reload.section_order).to eq([ new_key ])
+      expect(exercise.active_section_keys).to eq([ new_key ])
     end
   end
 
