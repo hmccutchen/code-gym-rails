@@ -83,7 +83,9 @@ read as a clear. A row already stored as submitted keeps its ratings: the
 check reads `submitted_at_in_database`, because the submitting save assigns
 `submitted_at` before its ratings and must still accept them. The controller
 calls it under the response row lock, so the lock that guarded the old code
-still guards it. `.draft_rating_value?` is shared with
+still guards it, and converts the permitted params to a plain Hash before
+the call, so the model never handles `ActionController::Parameters`.
+`.draft_rating_value?` is shared with
 `#matches_visible_draft?`, so the save and the readiness check accept the
 same values.
 

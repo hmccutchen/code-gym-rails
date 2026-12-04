@@ -277,7 +277,7 @@ class DailyResponse < ApplicationRecord
   def self.draft_rating_value?(value) = value.nil? || SELF_RATINGS.include?(value)
 
   def assign_draft_ratings(incoming)
-    accepted = (incoming || {}).to_h.slice(*section_keys).select { |_, value| self.class.draft_rating_value?(value) }
+    accepted = (incoming || {}).slice(*section_keys).select { |_, value| self.class.draft_rating_value?(value) }
     self.section_ratings = section_ratings.merge(accepted).compact if submitted_at_in_database.nil?
   end
 

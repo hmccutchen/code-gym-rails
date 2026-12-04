@@ -51,6 +51,7 @@ export default class extends Controller {
     this.structureNeeded = false
     this.heldEdits = false
     this.additionPending = this.additionPendingValue
+    this.announcedReadiness = undefined
 
     this.ratings = {}
     this.formTarget.querySelectorAll("button.rating-btn.active").forEach((button) => {
@@ -68,8 +69,13 @@ export default class extends Controller {
 
     this.updateHints()
     this.updateSubmit()
+    const modulesReady = window.CodeGymBootstrap?.ready ?? Promise.resolve()
+    modulesReady.then(() => this.startAnnouncingReadiness())
+  }
+
+  startAnnouncingReadiness() {
+    this.refreshConnectedControls()
     this.announcedReadiness = this.readinessState()
-    window.CodeGymBootstrap?.ready?.then(() => this.refreshConnectedControls())
   }
 
   refreshConnectedControls() {
@@ -278,16 +284,24 @@ export default class extends Controller {
     this.setReplaceButtonsDisabled(pending || this.formTarget.inert)
   }
 
+  submitBlockedBy() {
+    if (this.submitHeld) return "held"
+    if (this.formTarget.inert) return "inert"
+    if (!this.answersConfirmed) return "checking"
+    if (this.blocker !== null) return "blocker"
+    if (this.additionPending) return "addition"
+    if (!this.formControllersConnected()) return "controls"
+    return null
+  }
+
   updateSubmit() {
-    this.submitButtonTarget.disabled = !this.answersConfirmed || this.blocker !== null ||
-      Boolean(this.additionPending || this.submitHeld || this.formTarget.inert) || !this.formControllersConnected()
+    this.submitButtonTarget.disabled = this.submitBlockedBy() !== null
     this.announceReadiness()
   }
 
   readinessState() {
     if (!this.submitButtonTarget.disabled) return "ready"
-    const checking = !this.answersConfirmed && this.retryButtonTarget.hidden && !this.submitHeld && !this.formTarget.inert
-    return checking ? "saving" : "quiet"
+    return this.submitBlockedBy() === "checking" && this.retryButtonTarget.hidden ? "saving" : "quiet"
   }
 
   announceReadiness() {

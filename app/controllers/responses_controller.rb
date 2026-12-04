@@ -292,7 +292,7 @@ class ResponsesController < ApplicationController
       submitted_at: response_params[:submit] == "1" ? Time.current : nil,
       concept_tags: exercise_concept_tags(exercise)
     )
-    @response.assign_draft_ratings(response_params[:section_ratings])
+    @response.assign_draft_ratings(response_params[:section_ratings]&.to_h)
     if response_params[:submit] == "1"
       @response.section_ratings = @response.section_ratings.slice(*@response.answered_sections)
     end
