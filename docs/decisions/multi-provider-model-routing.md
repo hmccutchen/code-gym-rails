@@ -1,0 +1,41 @@
+# Multi-provider model routing
+
+## Schema compatibility release
+
+Keep the existing encrypted `users.api_keys` map, its timestamps and its
+selected provider. The first release adds nullable columns with no runtime
+consumer or backfill. Existing provider defaults, holds, routes, and
+historical usage still follow their existing rules.
+
+| Storage | Reserved use |
+| --- | --- |
+| `users.ai_model_preferences` | Explicit default and optional responsibility overrides. SQL NULL preserves the existing provider defaults. |
+| `users.provider_credential_revisions` | Server-generated, opaque per-provider revisions, independent of keys and their save times. |
+| `users.generation_failure_route` | Nonsecret route identity to associate a generation hold with the affected route. Existing hold fields stay in place. |
+| `api_usages.requested_model` | Model identifier sent with a call. Existing `model` rows remain as recorded. |
+| `provider_model_catalogs` | One row per owner and provider, a credential revision, nullable last-good entries, and refresh claim, timing and status. Stored values exclude keys, provider error bodies and prompts. |
+
+The catalog's unique `(user_id, provider)` index also supports owner deletion.
+The database cascades deletion and the account fate map records it. That lets
+older processes delete an account against the new schema during a rolling
+release. Later catalog writers must lock the owner before touching a catalog
+row. The table has no application model or writer in the compatibility release.
+
+## Release order and rollback
+
+1. The web pre-deploy runs the additive migration. Verify it has completed
+   and the database exposes the new fields and constraints before deploying
+   the resolver. The worker startup check only verifies schema existence.
+2. Deploy the routing and attribution code to web and worker after the
+   schema release. Before catalog work relies on credential revisions,
+   retire binaries that can change a key without updating its revision.
+3. Verify the catalog and explicit-route readers on all web and worker
+   processes before shipping settings writes. Drain or fence older
+   processes and in-flight work that could ignore explicit preferences.
+
+The migration can be reversed while the added fields are unused and the
+catalog is empty. Its rollback refuses to drop stored data in any new
+field or catalog row. If already in use, keep the schema and use compatible
+application code. Once learners save explicit preferences, the minimum
+application rollback version must honor those routes in web and worker.
+Any rollout or rollback against production requires separate authorization.

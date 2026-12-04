@@ -44,6 +44,7 @@ module AccountData
     "solid_queue_blocked_executions" => Fate.of(:cascades, "Goes with its job row through the foreign key's cascade."),
     "solid_queue_failed_executions" => Fate.of(:cascades, "Goes with its job row through the foreign key's cascade."),
     "solid_queue_claimed_executions" => Fate.of(:cascades, "A running job is left to finish; the cleanup task clears it after a day."),
+    "provider_model_catalogs" => Fate.of(:cascades, "The person's discovered models go with the user row through the foreign key's cascade.", columns: %w[user_id]),
     "users" => Fate.of(:delete, "The account itself, last, once nothing points at it.", columns: %w[email], rows: ->(user) { User.where(id: user.id) })
   }.freeze
 end
