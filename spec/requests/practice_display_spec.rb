@@ -47,6 +47,14 @@ RSpec.describe "Protected-practice display", type: :request do
     expect(response.body).to include(ERB::Util.h(I18n.t("exercise_mix.exclude_body_strong")))
   end
 
+  it "words inactive Setup frequency help for single-exercise planning and keeps Skip distinct" do
+    stub_const("PracticePolicyMode::INITIATE_PRACTICE_POLICY", false)
+    get setup_path
+    expect(response.body).to include("A slider at Much less lowers", "does not guarantee how often the kind appears",
+      "removes an optional kind from recommendations", "regular sections stay eligible")
+    expect(response.body).not_to include("means rarely", "shorter days", "in a long while")
+  end
+
   it "keeps Setup, dashboard and Learn available without either policy's promises on invalid historical receipts" do
     old = exercise_on(Date.yesterday)
     receipt = { "version" => 99, "secret" => "PRIVATE-GAP-ANSWER" }
