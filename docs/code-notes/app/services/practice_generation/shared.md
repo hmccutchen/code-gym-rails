@@ -15,6 +15,17 @@ The module carries no locking. Each commit still takes its own locks in the
 order the callers document, and calls `#current?` and `#record_judge_solves`
 inside them.
 
+## Context shape
+
+`Shared#current?` reads these `@context` keys: `:user_id`, `:settings`,
+`:active`, `:latest_id` and `:predecessor`. Only `PracticeGeneration.capture`
+writes them, which is why `Addition.capture` builds on it and does not make
+its own context. A change to the keys changes both classes.
+
+`Shared` also names `PracticeGeneration::Outcome` and
+`PracticeGeneration::SETTINGS`, which stay on `PracticeGeneration`. Both
+classes share one namespace, so moving them would only add a lookup.
+
 ## `#record_judge_solves`
 
 New, replacement and append commits call it inside the transaction that
