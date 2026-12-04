@@ -221,9 +221,9 @@ After P-A, verify both services and removal of older instances again before
 closing #712, #714 or #716. PRs reference those issues without closing them.
 
 CI specs cover mixed-policy corrections, real PostgreSQL locking,
-opportunity bounds, weekday proposal dates, and actual rendered prompt
-measurements. `PRACTICE_MEASUREMENT` lines report bounded results, including
-first/fifth dates, realized pools/gaps and ladder/practice-block characters.
+opportunity bounds, and actual rendered prompt measurements.
+`PRACTICE_MEASUREMENT` lines report bounded results, including realized
+pools/waits and ladder/practice-block characters.
 Token estimates use characters divided by four; they are estimates, not
 provider billing. The existing ladder ceiling is unchanged. No local
 behavioral execution or measurements were authorized for P-C development;

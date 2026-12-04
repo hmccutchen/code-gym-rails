@@ -123,8 +123,8 @@ User opens dashboard:
        (Coding Challenge / Architecture Decision / Security Review / Parsons
        Problem), and a rotating fourth (Plan Review / Ambiguity Hunt /
        Pseudocode to Code) compete for the remaining slots, which today's
-       count and rotation fill. A two-section Automatic day can gain one
-       optional section under the coverage exception
+       count and rotation fill. (The coverage exception that once added an
+       optional section to a two-section day was retired in #862.)
 
 Editable dashboard renders:
   └→ daily-recall controller checks the practice draft, then posts the

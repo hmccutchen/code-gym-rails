@@ -4,7 +4,8 @@ For enrolled protected-practice users, the pair is the regular pair rather
 than a promise of both kinds in every set: Automatic two-section variety
 replaces one place, then the next two eligible sets show the pair.
 Fixed/large settings and pair acknowledgement pause that cycle. The
-additive-coverage warnings below describe inactive users only. See
+coverage-addition wording below describes sets from before #862 and the
+swap consequences line. See
 `protected-practice-opportunities.md`; daily-fourth sibling exclusions
 continue even when that daily kind is omitted.
 
@@ -425,7 +426,8 @@ or `Consequences`.
   appear at all, a braked day (the row's `plan_notes["brake"]`) gets "will
   rarely appear until your sets grow" with no figure, since the brake blocks
   coverage, and any other kind appears about once every N weeks as a
-  coverage addition, followed by "Your sets grow based on your reviewed
+  coverage addition (retired in #862, so only a user who still has the old
+  wording sees it), followed by "Your sets grow based on your reviewed
   answers and the sections you finish." N counts the new pair's optional kinds the user hasn't
   excluded; `docs/code-notes/app/models/daily_kind_swap/consequences.md` has
   the formula.
