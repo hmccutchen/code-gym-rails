@@ -70,6 +70,11 @@ class DailyResponse < ApplicationRecord
     Arel::Nodes::NamedFunction.new("jsonb_typeof", [ review ]).eq("object")
   end
 
+  # A coarse prefilter: #assessed_sections still decides which graded kinds count.
+  scope :rated_in, ->(kinds) { where(<<~SQL.squish, kinds: kinds, field: AI_RATING_FIELD, ratings: ConceptMastery::AI_RATING_RANK.keys) }
+    EXISTS (SELECT 1 FROM unnest(ARRAY[:kinds]::text[]) AS kind WHERE daily_responses.ai_review -> kind ->> :field IN (:ratings))
+  SQL
+
   def self.review_points(value)
     case value
     when Array then value.map { |v| v.to_s.strip }.reject(&:blank?)

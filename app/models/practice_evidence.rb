@@ -17,8 +17,9 @@ class PracticeEvidence
     required = PracticeSchedule::Turns::INITIAL_REVIEWED_SETS
     ready = found[:reviewed] >= required
     remaining = kinds - found[:struggle].keys
+    batch_size = found[:last] ? AdaptationHistory::BATCH_SIZE : FIRST_BATCH_SIZE
     AdaptationHistory.each(user, before: before, older_than: found[:last], graded_in: (remaining if ready),
-      batch_size: found[:last] ? AdaptationHistory::BATCH_SIZE : FIRST_BATCH_SIZE).each do |response|
+      batch_size: batch_size).each.with_index(1) do |response, read|
       found[:last] = response
       found[:reviewed] += 1 if !ready && response.completion_evidence?(sections: response.adaptation_section_keys)
       (response.assessed_adaptation_sections & remaining).each do |key|
@@ -27,7 +28,8 @@ class PracticeEvidence
         value = informative(response, key)
         found[:struggle][key] = value unless value.nil?
       end
-      return true if found[:reviewed] >= required && (!ready || (kinds - found[:struggle].keys) != remaining)
+      return true if read == batch_size ||
+        (found[:reviewed] >= required && (!ready || (kinds - found[:struggle].keys) != remaining))
     end
     false
   end

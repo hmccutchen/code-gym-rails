@@ -49,15 +49,37 @@ RSpec.describe PracticeEvidence do
     end
     expect(facts).to include(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: { "pattern" => true })
     expect(facts[:pending].sole).to include(kind: "pattern", mode: "support")
-    expect(counts.fetch("DailyResponse")).to be >= depth
-    expect(queries).to be > 2
+    pending_rows = 1
+    expect(counts.fetch("DailyResponse")).to eq(depth + pending_rows)
+    history_queries = 2 * 2
+    pending_queries = 2
+    expect(queries).to eq(history_queries + pending_queries)
     puts "PRACTICE_MEASUREMENT deep_weak_history=#{counts.to_json} queries=#{queries}"
     current = response_on(Date.current, rating: "solid")
     current.daily_exercise.update!(problem_set: { "code_review" => { "question" => "q" } })
     current.update!(answers: { "code_review" => "answer" }, ai_review: { "code_review" => { "rating" => "solid" } },
       section_ratings: { "code_review" => "right_level" })
-    changed = described_class.for(user, before: Date.tomorrow, kinds: %w[code_review pattern], initial_ready: true)
+    changed, counts, queries = materialized do
+      described_class.for(user, before: Date.tomorrow, kinds: %w[code_review pattern], initial_ready: true)
+    end
     expect(changed[:struggle]).to eq("code_review" => false, "pattern" => true)
+    expect(counts.fetch("DailyResponse")).to eq(described_class::FIRST_BATCH_SIZE + depth + pending_rows)
+    expect(queries).to eq(3 * 2 + pending_queries)
+  end
+
+  it "keeps only the opening batch small however deep the old weak verdict sits" do
+    first = described_class::FIRST_BATCH_SIZE
+    batch = AdaptationHistory::BATCH_SIZE
+    [ first, first + 1, first + batch, first + batch + 5 ].each do |depth|
+      user.daily_responses.destroy_all
+      user.daily_exercises.destroy_all
+      response_on(Date.current - depth, rating: "developing")
+      (depth - 1).times { |index| response_on(Date.current - index - 1, rating: "solid", eased: true) }
+      facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern], initial_ready: true) }
+      expect(facts[:struggle]).to eq("pattern" => true)
+      expect(counts).to eq("DailyResponse" => depth, "DailyExercise" => depth)
+      expect(queries).to eq(2 * (1 + ((depth - first) / batch.to_f).ceil)), "depth #{depth}"
+    end
   end
 
   it "needs no history read when carried readiness and the requested verdict scope are already settled" do
