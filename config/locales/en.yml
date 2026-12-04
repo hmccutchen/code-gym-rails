@@ -678,7 +678,7 @@ en:
     rotating_group: "Other eligible kinds: %{kinds}"
     frequency_heading: "How often (groups with several kinds)"
     exclude_body_weak: "Skipping is a stronger, different action than turning a slider down. A slider at Much less lowers a kind's chance when eligible kinds have similar practice needs and recent use. It does not guarantee how often the kind appears, and the kind stays eligible."
-    exclude_body_strong: "Skip means never. The section is removed from rotation entirely and will not appear again until you turn Skip off."
+    exclude_body_strong: "Skip removes an optional kind from rotation until you turn Skip off. It does not affect your regular sections."
     exclude_body_frequency: "Skipping removes an optional kind from recommendations. With fewer optional kinds left, the ones that remain can come up more often. Your regular sections stay eligible even if you skip them here."
     exclude_label: "Skip this kind"
     last_in_slot: "At least one section in this group has to stay in rotation."
