@@ -292,7 +292,9 @@ first needs no pause and the second needs one, so their order does not
 matter. `#overrun_exercise` reads only the newest set, so a newer set,
 submitted or not, ends every older one. It returns that set while it is
 unsubmitted or was submitted today in the user's zone, which keeps a set
-finished late on the dashboard with its review. Nothing moves it. It is
+finished late on the dashboard with its review. Nothing moves it while the
+account runs; a manual pause re-dates an unsubmitted one to the pause day
+(`GenerationPause#hold_overrun_set`) so the pause holds it. It is
 private, since `#current_exercise` is the one public answer. The rule
 is the "A running account's set left open past midnight" section of
 `docs/decisions/pausing-generation.md`.
@@ -300,7 +302,9 @@ is the "A running account's set left open past midnight" section of
 ## `#recover_held_set`
 
 It must run under `#with_lock` and in the user's zone. Both callers,
-`#resume_generation!` and `#carry_held_set_forward!`, provide both.
+`#resume_generation!` and `#carry_held_set_forward!`, provide both. The same
+holds for `#carry_forward`, which `GenerationPause#hold_overrun_set` also
+calls from inside `#pause_generation!`.
 
 ## `#held_exercise`
 

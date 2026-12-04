@@ -204,4 +204,39 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
       expect(DailyResponse.where(id: response_id)).to exist
     end
   end
+
+  describe "pausing while the open set is current" do
+    def pause = patch toggle_generation_account_path, params: { paused: "1" }
+    def resume = patch toggle_generation_account_path, params: { paused: "0" }
+
+    it "holds the open set and its draft, and shows it after a resume days later" do
+      save
+      pause
+
+      travel 2.days
+      login_as(user)
+      resume
+      get root_path
+
+      expect(open_set.reload.date).to eq(Date.current)
+      expect(response.body).to include(open_set.draft_scope)
+      expect(user.daily_responses.sole.answers).to eq("code_review" => "It loads per row.")
+    end
+
+    it "holds Friday's set when the pause comes after midnight on Monday" do
+      friday_set = set_on(Date.new(2026, 11, 20))
+      travel_to(Time.utc(2026, 11, 23, 1))
+      login_as(user)
+      pause
+
+      travel 1.day
+      login_as(user)
+      resume
+      get root_path
+
+      expect(friday_set.reload.date).to eq(Date.new(2026, 11, 24))
+      expect(response.body).to include(friday_set.draft_scope)
+      expect(open_set.reload.date).to eq(yesterday)
+    end
+  end
 end

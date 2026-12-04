@@ -161,8 +161,10 @@ read it before changing that area.
   switch. `User#current_exercise` is the one answer for paused and running
   accounts: today's set, else `#overrun_exercise` (a running account's
   newest set, dated before today, unsubmitted or submitted today), else the
-  held set. The overrun set is never moved, and its response is dated with
-  it, so a late submission counts for the set's own day. The dashboard
+  held set. The overrun set is not moved while the account runs, and its
+  response is dated with it, so a late submission counts for the set's own
+  day. A manual pause re-dates an unsubmitted overrun set to the pause day,
+  so the pause holds it; an automatic pause moves nothing. The dashboard
   shows it instead of starting generation until `ScheduledGeneration.due?`.
   Start over treats it as current; Regenerate is not offered on it.
 - **Parsons input**: drag (SortableJS, CDN) is the primary reorder mechanism;

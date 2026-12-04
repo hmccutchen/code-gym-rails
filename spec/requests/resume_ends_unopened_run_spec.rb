@@ -66,7 +66,7 @@ RSpec.describe "Resuming ends the run of unopened sets", type: :request do
 
   it "does not pause a manually paused account at the first hand-out after it resumes, though its last three sets went unopened" do
     [ today - 3, today - 2, today - 1 ].each { |date| set_on(date) }
-    travel_to(thursday_morning - 2.hours) do
+    travel_to(thursday_morning - 23.hours) do
       login_as(user)
       patch toggle_generation_account_path, params: { paused: "1" }
       patch toggle_generation_account_path, params: { paused: "0" }

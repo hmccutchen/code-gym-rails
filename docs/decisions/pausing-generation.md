@@ -30,7 +30,7 @@ before. So the overrun set needs no `HELD_SET_LOOKUP`, and with that switch
 off a paused account's held set is still refused until a dashboard load
 moves it.
 
-**The overrun set is never moved.** It keeps its date, and so does its
+**The overrun set is not moved while the account runs.** It keeps its date, and so does its
 response: a response saved against it is dated with the set
 (`ResponsesController#persisted_response_for`, the dashboard's unsaved
 response), never `Date.current`. That is what makes a late submission count
@@ -52,6 +52,37 @@ resume day or the day the dashboard shows it, so its submission counts for
 that day (the "Accepted consequence" above). A running account's late work
 counts for the set's own date. The owner kept the difference on 2026-12-04;
 an issue tracks whether to date the held set by its own date too.
+
+**Pausing while the overrun set is current.** Decided by the owner on
+2026-12-04, in review of #889: the pause remembers the set that was current
+when it began. A manual pause (`User#pause_generation!` with source
+`manual`) reads `#overrun_exercise` under the user row lock it already
+holds and, when there is one, re-dates it and its draft response to the
+pause day through the same `#carry_forward` a resume uses, user, then
+exercise, then response. The pause day is then the set's day, so
+`#held_exercise`, which searches from the pause day, finds it on later days
+and a resume carries it forward as before. Without the move the set would
+vanish: `#overrun_exercise` answers nothing once the account is paused, and
+the held-set search starts after the set's date. This covers Friday's set
+paused at 1am Monday as well as yesterday's. The unique `[user_id, date]`
+index holds, since an overrun set exists only while today has no set.
+Searching one day further back instead was tried and rejected: it revived
+sets an automatic pause leaves behind and sets a newer set had replaced,
+and still missed the weekend.
+
+What the move leaves alone:
+
+- An automatic pause moves nothing, so "Nothing is carried forward on
+  resume" stays true for it.
+- A set a newer set replaced is never the overrun set, so it stays where it
+  is, submitted or not.
+- A set submitted late, after midnight, is still the overrun set but is not
+  moved, since `#carry_forward` ends on a submitted response. The pause then
+  hides it, as it hides any finished set.
+- A repeated pause moves nothing, since the account is already paused.
+
+Like any held set, the moved set counts for the day it was moved to (the
+"Accepted consequence" above), here the pause day.
 
 **Until the hand-out.** `DashboardController#show` shows the overrun set
 instead of starting on-demand generation for today, until
