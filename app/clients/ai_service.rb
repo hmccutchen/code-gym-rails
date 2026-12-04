@@ -685,6 +685,7 @@ class AiService
   end
 
   def log_usage(user, result, purpose:)
+    log_failure(result, purpose)
     ApiUsage.create!(
       user:       user,
       house_key:  house_key?,
@@ -706,6 +707,15 @@ class AiService
       "[usage] ApiUsage log failed for purpose=#{purpose} user_id=#{user&.id} " \
       "tokens_in=#{result[:input_tokens].to_i} tokens_out=#{result[:output_tokens].to_i}: " \
       "#{e.class}: #{e.message}"
+    )
+  end
+
+  def log_failure(result, purpose)
+    return unless result[:failure]
+
+    Rails.logger.warn(
+      "[provider_failure] purpose=#{purpose} provider=#{self.class.provider_key} model=#{result[:model].inspect} " \
+      "http_status=#{result[:http_status].inspect} failure=#{result[:failure]}"
     )
   end
 

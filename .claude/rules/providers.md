@@ -203,7 +203,7 @@ read it before changing that area.
   check is the one exception and writes none. `model` is the
   routed model; `tokens_in` is uncached input, with cache reads and writes in their own
   columns, so each provider subclass subtracts what its API counts inside
-  input. `failure` comes from `AiService.failure_code_for`. `cost_usd` is
+  input. `failure` comes from `AiService.failure_code_for`, and `AiService#log_usage` also writes it to a `[provider_failure]` log line with the purpose, provider, model and HTTP status, never text. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay
   null, and older rows stay null (no backfill). A timeout, or a reply whose

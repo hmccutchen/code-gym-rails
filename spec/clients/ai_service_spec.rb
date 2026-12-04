@@ -364,6 +364,39 @@ RSpec.describe AiService do
       expect(Rails.logger).not_to have_received(:warn).with(/no price/)
     end
 
+    describe "failure log line" do
+      let(:request) { AiService::Request.build(purpose: "duck_thread", system: "s", prompt: "p") }
+      let(:logged) { [] }
+
+      before { allow(Rails.logger).to receive(:warn) { |message| logged << message } }
+
+      it "names the purpose, provider, model, status and code of a timeout" do
+        svc = ClaudeService.new("test-key")
+        allow(svc).to receive(:call).and_raise(ProviderError::TimeoutError, "slow")
+
+        expect { svc.send(:call_and_log, user, request) }.to raise_error(ProviderError::TimeoutError)
+        expect(logged).to include(a_string_matching(/\[provider_failure\] purpose=duck_thread provider=\w+ model=.* http_status=nil failure=timeout/))
+      end
+
+      it "names a cut-off reply without logging its text or the key" do
+        svc = ClaudeService.new("sk-ant-secret-key")
+        allow(svc).to receive(:call).and_return(text: "SECRET REPLY TEXT", input_tokens: 5, output_tokens: 9, truncated: true, model: "claude-sonnet-5-5")
+
+        expect { svc.send(:call_and_log, user, request) }.to raise_error(ProviderError::TruncatedResponseError)
+        line = logged.find { |message| message.include?("[provider_failure]") }
+        expect(line).to include("failure=truncated")
+        expect(line).not_to include("SECRET REPLY TEXT", "sk-ant-secret-key")
+      end
+
+      it "logs nothing for a successful call" do
+        svc = ClaudeService.new("test-key")
+        allow(svc).to receive(:call).and_return(text: "{}", input_tokens: 1, output_tokens: 1, truncated: false, model: "claude-sonnet-5-5")
+
+        svc.send(:call_and_log, user, request)
+        expect(logged).not_to include(a_string_matching(/provider_failure/))
+      end
+    end
+
     [ GeminiService, OpenaiService ].each do |service_class|
       it "leaves the cost unknown for #{service_class}, which isn't priced, without a warning" do
         svc = service_class.new("test-key")

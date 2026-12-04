@@ -170,6 +170,15 @@ keeps the cases that are not about a `ProviderError` class: a verdict the
 judge's reply failed (`invalid_output`), a Ruby `Timeout::Error`, and a bare
 `ProviderError` with a status, which reads as `http_<status>`.
 
+## `#log_failure`
+
+`#log_usage` calls it first, so every provider call, whether it raised before a
+reply or returned a refused, errored or cut-off one, writes one
+`[provider_failure]` warning beside its usage row. The line holds the purpose,
+provider, routed model, HTTP status and `failure` code, so three 503s from one
+endpoint can be told apart in the request logs. It never holds the key, prompt,
+reply text or an answer-key field.
+
 ## `#judged_generation_provider`
 
 Hands over callables, so neither `judge_section` nor `retry_section` has to
