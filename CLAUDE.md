@@ -85,9 +85,9 @@ Copilot alike.
 - **Match the model to the task.** Give mechanical edits and documentation to
   a faster model. Keep the stronger model for architecture and for the
   high-risk changes Git Workflow names.
-- **Required behavior and regressions come first.** Record an optional
-  refactor or an unrelated discovery separately, as a GitHub issue. It joins
-  the batch in progress only when the owner says so.
+- **Required behavior and regressions come first.** An optional refactor or
+  an unrelated discovery joins the batch in progress only when the owner says
+  so.
 - **Batch related corrections before pushing.** One push carries the whole
   batch, so CI runs the full suites once, on the final commit. Never skip a
   hook or a merge gate.
