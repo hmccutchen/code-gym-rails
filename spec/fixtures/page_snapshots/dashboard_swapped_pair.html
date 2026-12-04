@@ -598,6 +598,8 @@
        data-answer-form-stale-reloaded-value="The set changed, so that last change wasn&#39;t saved. This is the current set — your saved work is still there."
        data-answer-form-submitting-value="Submitting…"
        data-answer-form-submit-label-value="Submit answers"
+       data-answer-form-saving-status-value="Saving your answers."
+       data-answer-form-ready-status-value="Ready to submit."
        data-answer-form-generating-review-value="Generating review…"
        data-answer-form-submit-failed-value="Couldn&#39;t submit your answers — please try again."
        data-answer-form-saving-offline-value="Couldn&#39;t reach the server. Your answers are kept on this device and will save when the connection returns."
@@ -1222,6 +1224,7 @@ Tradeoffs you considered:
         <button name="button" type="button" id="submit-answers" class="btn btn-primary" disabled="disabled" data-answer-form-target="submitButton" data-action="answer-form#submit">Submit answers</button>
         <button name="button" type="button" class="btn btn-ghost" hidden="hidden" data-answer-form-target="retryButton" data-action="answer-form#retry">Retry saving</button>
         <p hidden class="hint" role="status" data-answer-form-target="recoveryNotice"></p>
+        <p class="visually-hidden" id="submit-readiness" aria-live="polite" data-answer-form-target="readinessStatus"></p>
         <span class="auto-saved">Auto-saved as you type</span>
         <p class="progress-label" id="rating-nudge" tabindex="-1" data-unanswered="Answer at least one section to finish up." data-unrated="Rate each section you answered to finish up." data-answer-form-target="nudge" aria-live="polite">Answer at least one section to finish up.</p>
       </div>

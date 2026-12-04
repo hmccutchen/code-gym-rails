@@ -39,6 +39,14 @@ selected rating again clears it. Answer edits preserve ratings unless
 explicitly cleared. Partial answer payloads merge into the draft, and
 explicit empty strings clear answers. Submit keeps ratings only for counted
 answers, and submitted ratings are immutable.
+`DailyResponse#assign_draft_ratings` states the rating rule once (#872), and
+`DailyResponse.draft_rating_value?` is the one test for an acceptable value,
+shared with the readiness check's visible-draft comparison.
+
+A polite live region beside Submit says "Saving your answers." when an edit
+leaves the draft unconfirmed and "Ready to submit." when the server confirms
+it, each once per change of state (#871). Submit keeps native `disabled`, so
+it stays out of the tab order until it can be used.
 
 Pending answer saves keep Submit disabled. When the form submits, the server
 revalidates the draft scope, manifest revision and readiness under lock. `ResponsesController#create` refuses an invalid

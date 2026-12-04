@@ -9,7 +9,7 @@ const RECOVERY_DELAY_MS = 1000
 const TRANSIENT_FAILURES = [429, 500, 502, 503, 504]
 
 export default class extends Controller {
-  static targets = ["form", "sections", "submitButton", "nudge", "replaceButton", "retryButton", "recoveryNotice"]
+  static targets = ["form", "sections", "submitButton", "nudge", "replaceButton", "retryButton", "recoveryNotice", "readinessStatus"]
 
   static values = {
     readinessUrl: String,
@@ -26,6 +26,8 @@ export default class extends Controller {
     staleReloaded: String,
     submitting: String,
     submitLabel: String,
+    savingStatus: String,
+    readyStatus: String,
     generatingReview: String,
     submitFailed: String,
     savingOffline: String,
@@ -66,6 +68,7 @@ export default class extends Controller {
 
     this.updateHints()
     this.updateSubmit()
+    this.announcedReadiness = this.readinessState()
     window.CodeGymBootstrap?.ready?.then(() => this.refreshConnectedControls())
   }
 
@@ -254,6 +257,7 @@ export default class extends Controller {
     this.retryButtonTarget.hidden = false
     this.recoveryNoticeTarget.textContent = message
     this.recoveryNoticeTarget.hidden = !message
+    this.announceReadiness()
   }
 
   retry() {
@@ -277,6 +281,21 @@ export default class extends Controller {
   updateSubmit() {
     this.submitButtonTarget.disabled = !this.answersConfirmed || this.blocker !== null ||
       Boolean(this.additionPending || this.submitHeld || this.formTarget.inert) || !this.formControllersConnected()
+    this.announceReadiness()
+  }
+
+  readinessState() {
+    if (!this.submitButtonTarget.disabled) return "ready"
+    const checking = !this.answersConfirmed && this.retryButtonTarget.hidden && !this.submitHeld && !this.formTarget.inert
+    return checking ? "saving" : "quiet"
+  }
+
+  announceReadiness() {
+    if (this.announcedReadiness === undefined) return
+    const state = this.readinessState()
+    if (state === this.announcedReadiness) return
+    this.announcedReadiness = state
+    this.readinessStatusTarget.textContent = { ready: this.readyStatusValue, saving: this.savingStatusValue, quiet: "" }[state]
   }
 
   invalidateReadiness() {
@@ -513,6 +532,7 @@ export default class extends Controller {
     this.formTarget.inert = true
     this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
     this.submitButtonTarget.disabled = true
+    this.announceReadiness()
     this.setReplaceButtonsDisabled(true)
     this.submitButtonTarget.classList.add("btn-loading")
     this.submitButtonTarget.textContent = this.submittingValue
@@ -548,6 +568,7 @@ export default class extends Controller {
       if (element !== this.sectionsTarget && !element.matches("details.section, summary, .daily-kind-swap")) element.inert = true
     })
     this.submitButtonTarget.disabled = true
+    this.announceReadiness()
     this.setReplaceButtonsDisabled(true)
   }
 

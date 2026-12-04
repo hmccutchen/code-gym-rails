@@ -63,6 +63,32 @@ unselects the rendered buttons before autosaving it. Editing answer text keeps
 its rating. Submit rechecks its own disabled state, holds, and Add before
 posting the answers and ratings for server validation.
 
+## Readiness announcement
+
+`readinessStatus` is a visually hidden polite live region beside Submit.
+`announceReadiness` writes it only when the state changes, so a run of
+keystrokes says "Saving your answers." once and the confirming reply says
+"Ready to submit." once. The state is read from what the controller already
+decided: Submit enabled is ready; unconfirmed edits with no Retry button
+showing, no hold and an editable form is saving; anything else empties the
+region, because the nudge, the recovery notice and the save banner already
+speak for blockers, failures, holds and stale pages. The page load writes
+nothing, so opening Today is silent. Nothing here decides readiness: it only
+reads the result of `updateSubmit` and the recovery controls.
+
+Submit keeps native `disabled` rather than `aria-disabled`. A disabled button
+leaves the tab order, and Enter or Space cannot reach the click handler, so a
+keyboard user cannot press a Submit that would be refused. The live region
+now says when the button becomes usable, which was the reason to consider
+`aria-disabled`. Switching would also need a second readiness guard in
+`submit` and would change what more than fifty system-spec assertions check.
+
+Readiness coordination stays in this controller (#872). It reads and writes
+the save timer, the queue count, the recovery timer, the hold flags, the
+draft copy and the form's inert state, so a separate module would need all
+of them passed in and handed back, which spreads one state machine over two
+files without removing any of it.
+
 ## Delegated listeners
 
 Input, change and rating clicks are Stimulus actions on the form rather than

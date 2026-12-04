@@ -274,10 +274,17 @@ class DailyResponse < ApplicationRecord
     (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_data(section))
   end
 
+  def self.draft_rating_value?(value) = value.nil? || SELF_RATINGS.include?(value)
+
+  def assign_draft_ratings(incoming)
+    accepted = (incoming || {}).to_h.slice(*section_keys).select { |_, value| self.class.draft_rating_value?(value) }
+    self.section_ratings = section_ratings.merge(accepted).compact if submitted_at_in_database.nil?
+  end
+
   def matches_visible_draft?(visible_answers, visible_ratings)
     return false unless visible_answers.is_a?(Hash) && visible_ratings.is_a?(Hash)
     return false unless visible_answers.keys.sort == section_keys.sort && visible_answers.values.all? { |value| value.is_a?(String) }
-    return false unless (visible_ratings.keys - section_keys).empty? && visible_ratings.values.all? { |value| value.nil? || SELF_RATINGS.include?(value) }
+    return false unless (visible_ratings.keys - section_keys).empty? && visible_ratings.values.all? { |value| self.class.draft_rating_value?(value) }
 
     normalized = self.class.normalize_answers(visible_answers, daily_exercise)
     return false unless normalized.keys.sort == section_keys.sort
