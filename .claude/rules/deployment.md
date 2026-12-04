@@ -84,6 +84,12 @@ paths:
   worker processes before activating the dynamic writer. Keep the reader
   and schema on any activation rollback. See
   `docs/decisions/daily-recall.md`.
+- Multi-provider model routing ships its schema one release before the
+  resolver depends on it. Verify the web pre-deploy migration and schema
+  availability before deploying the resolver. Keep the schema once any
+  reserved data is written. Install compatible web and worker route readers
+  before exposing preference writes. See
+  `docs/decisions/multi-provider-model-routing.md`.
 - Never rename a migration that has been pushed: the PR app has already run
   it under its old version (see "The preview migration version is
   reconciled" in `docs/decisions/tracks.md`).
