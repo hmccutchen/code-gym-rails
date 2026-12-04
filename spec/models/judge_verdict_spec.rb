@@ -28,12 +28,24 @@ RSpec.describe JudgeVerdict do
     end
   end
 
-  it "rejects an edit whose teaching_note runs past the limit, and keeps one at the limit" do
-    edit = ->(note) { { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "x" } ], "fields" => { "teaching_note" => note } } }
-    limit = ExerciseSection::MAX_TEACHING_NOTE_LENGTH
+  describe "a rewritten teaching_note" do
+    let(:limit) { ExerciseSection::MAX_TEACHING_NOTE_LENGTH }
+    let(:edit) { ->(fields) { { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "x" } ], "fields" => fields } } }
 
-    expect { described_class.parse(edit.call("x" * (limit + 1)), kind: kind) }.to raise_error(described_class::Invalid, /teaching_note/)
-    expect(described_class.parse(edit.call("x" * limit), kind: kind).fields["teaching_note"].length).to eq(limit)
+    it "discards a note past the limit and keeps the other rewrites" do
+      verdict = described_class.parse(edit.call("teaching_note" => "x" * (limit + 1), "question" => "q"), kind: kind)
+
+      expect(verdict.fields).to eq("question" => "q")
+    end
+
+    it "rejects an edit whose only rewrite is a note past the limit" do
+      expect { described_class.parse(edit.call("teaching_note" => "x" * (limit + 1)), kind: kind) }
+        .to raise_error(described_class::Invalid, /teaching_note/)
+    end
+
+    it "keeps a note at the limit" do
+      expect(described_class.parse(edit.call("teaching_note" => "x" * limit), kind: kind).fields["teaching_note"].length).to eq(limit)
+    end
   end
 
   it "rejects an unknown issue type, an unknown principle, and a blank evidence" do

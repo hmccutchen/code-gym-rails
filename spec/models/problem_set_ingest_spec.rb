@@ -581,10 +581,40 @@ RSpec.describe ProblemSetIngest do
         expect(step(set)["pattern"]).not_to have_key("teaching_note")
       end
 
-      it "drops a note that is not text" do
-        set = { "pattern" => { "question" => "q", "teaching_note" => [ "a list" ] } }
+      def dropped_note_warnings(set, expected_keys: set.keys)
+        warnings = []
+        allow(Rails.logger).to receive(:warn) { |message| warnings << message }
+        result = described_class.call(set, language: "ruby_rails", daily: DailyKinds::DEFAULT, expected_keys: expected_keys)
+        [ result.problem_set, warnings.grep(/\[teaching_note_dropped\]/) ]
+      end
 
-        expect(step(set)["pattern"]).not_to have_key("teaching_note")
+      [ [ "a list" ], { "a" => "hash" }, 42, nil ].each do |note|
+        it "drops a #{note.class} note, since it is not text, and logs the reason without a length" do
+          problem_set, warnings = dropped_note_warnings({ "pattern" => { "question" => "q", "teaching_note" => note } })
+
+          expect(problem_set["pattern"]).not_to have_key("teaching_note")
+          expect(warnings.size).to eq(1)
+          expect(warnings.first).to include("not_text")
+          expect(warnings.first).not_to match(/\d/)
+        end
+      end
+
+      it "logs the length of a note dropped for running long" do
+        _, warnings = dropped_note_warnings({ "pattern" => { "question" => "q", "teaching_note" => "x" * (limit + 1) } })
+
+        expect(warnings).to contain_exactly(a_string_including("too_long", (limit + 1).to_s))
+      end
+
+      it "logs a provider-chosen section key without a raw newline" do
+        set = { "code_review" => { "snippet" => "x = 1", "concept" => "n_plus_one" }, "pattern" => { "concept" => "memoization" },
+                "odd\nkey" => { "question" => "q", "teaching_note" => [ "a list" ] } }
+
+        problem_set, warnings = dropped_note_warnings(set, expected_keys: %w[code_review pattern])
+
+        expect(problem_set).to have_key("odd\nkey")
+        expect(warnings.size).to eq(1)
+        expect(warnings.first).to include('"odd\\nkey"')
+        expect(warnings.first).not_to include("\n")
       end
     end
 

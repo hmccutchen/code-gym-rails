@@ -8,8 +8,11 @@ and it reached the page because nothing bounded the field. The limit is several
 times the longest hint the prompt asks for, so it catches a runaway reply
 without touching a real hint. `ProblemSetIngest` drops a note past it, because
 a hint is optional and a cut-off runaway is still not a hint, and
-`JudgeVerdict` refuses an edit that rewrites the note past it, because an edit
-is applied after ingest.
+`JudgeVerdict` checks a rewritten note too, because an edit is applied after
+ingest. It discards a rewritten note past the limit and keeps the rest of the
+edit. Refusing the whole edit would count as a judge failure, which loses the
+judge's other rewrites and drops the whole section for a kind that cannot ship
+unjudged.
 
 ## `.all`
 

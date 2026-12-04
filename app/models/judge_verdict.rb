@@ -59,11 +59,17 @@ class JudgeVerdict
     fields.each do |name, value|
       raise Invalid, "#{name} is not a prose field of #{kind.key}" unless kind.prose_fields.include?(name)
       raise Invalid, "#{name} rewritten to blank" unless value.is_a?(String) && value.strip.present?
-      raise Invalid, "teaching_note rewritten past its length limit" if name == "teaching_note" && !ExerciseSection.usable_teaching_note?(value)
     end
-    { issues: issues, fields: fields }
+    { issues: issues, fields: without_unusable_teaching_note(fields) }
   end
   private_class_method :parse_edit
+
+  def self.without_unusable_teaching_note(fields)
+    kept = fields.reject { |name, value| name == "teaching_note" && !ExerciseSection.usable_teaching_note?(value) }
+    raise Invalid, "the only rewrite left was a teaching_note past its length limit" if kept.empty?
+    kept
+  end
+  private_class_method :without_unusable_teaching_note
 
   def self.parse_issue(issue)
     raise Invalid, "issue must be an object" unless issue.is_a?(Hash)

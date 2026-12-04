@@ -223,6 +223,10 @@ read it before changing that area.
   (`ExerciseSection.shown_lines`). Ruby uses whitespace-only RuboCop
   `Layout` cops so a planted defect survives; JavaScript uses Prettier. Unparseable code or a formatter that cannot run
   comes back unchanged, and Parsons blocks are never formatted.
+- **A hint is bounded** (`ExerciseSection::MAX_TEACHING_NOTE_LENGTH`, via
+  `.usable_teaching_note?`): ingest drops a `teaching_note` that is past it or
+  not text, and `JudgeVerdict` discards a rewritten one past it and keeps the
+  rest of the edit. Reasoning in `docs/code-notes/app/models/exercise_section.md`.
 - **Stored answer keys** (`docs/decisions/stored-answer-keys.md`):
   `code_review`, `security_review`, `plan_review` and `pseudocode_to_code`
   plant a key under `answer_key` (`.planted_key?`), each in its own shape,

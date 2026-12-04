@@ -259,9 +259,13 @@ class ProblemSetIngest
       note = section_data["teaching_note"]
       next if ExerciseSection.usable_teaching_note?(note)
 
-      Rails.logger.warn("[ingest] dropped an unusable teaching_note from #{section_key} (#{note.to_s.length} characters)")
+      Rails.logger.warn("[teaching_note_dropped] section=#{section_key.to_json} #{teaching_note_drop_reason(note)}")
       section_data.delete("teaching_note")
     end
+  end
+
+  def teaching_note_drop_reason(note)
+    note.is_a?(String) ? "reason=too_long length=#{note.length}" : "reason=not_text"
   end
 
   def normalize_diagrams!
