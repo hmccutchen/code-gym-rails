@@ -72,7 +72,10 @@ class AiService
     ProviderRoute.build_service(user)
   end
 
-  attr_writer :provider_route
+  def bind_provider_route(route, operation)
+    @provider_route, @provider_operation = route, operation
+    self.house_key = route.house_key
+  end
 
   def self.quota_day_zone = "UTC"
 
@@ -141,8 +144,9 @@ class AiService
     key_check_unanswered(e, :error)
   end
 
-  JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity) do
-    def initialize(solves: [], schedule_context: nil, credential_identity: nil, **) = super
+  JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity,
+                         :generation_credentials) do
+    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], **) = super
   end
 
   def model_for(purpose) = routed_model(purpose)
@@ -155,7 +159,8 @@ class AiService
       user: user, draft: draft,
       providers: -> { fresh_service.judged_generation_provider(deadline) },
       finish: ->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) }
-    ).with(credential_identity: @provider_route&.credential_identity)
+    ).with(credential_identity: @provider_route&.credential_identity,
+           generation_credentials: @provider_operation&.credentials_for("generate_exercise", "retry_section", "judge_section") || [])
   end
 
   def review_sections(user, exercise, daily_response, sections:)
@@ -169,7 +174,7 @@ class AiService
     ReviewGrading::Provider.new(
       grade: method(:grade_review), judge_prose: method(:judge_review_prose), assess_difficulty: method(:assess_difficulty),
       translate: method(:translate_pseudocode), day_context: method(:build_review_day_context),
-      provider_key: self.class.provider_key, judges_prose: self.class.judges_review_prose?
+      provider_key: provider_for("review_response").provider_key, judges_prose: provider_for("judge_review").judges_review_prose?
     )
   end
 
@@ -357,11 +362,23 @@ class AiService
 
   protected
 
+  attr_reader :last_model
+
+  def execute_bound_request(user, request, deadline:)
+    @provider_route&.check_owner!(user)
+    @last_model = nil
+    deadline.ensure_fits!(request)
+    TrialAllowance.check!(user, provider: self.class) if house_key?
+    result = tracked_call(user, request)
+    raise_for_reply!(result, request.allow_truncated)
+    result
+  end
+
   def judged_generation_provider(deadline = GenerationDeadline::NONE)
     JudgedGeneration::Provider.new(
       judge_section: ->(*args, **options) { judge_section(*args, **options, deadline: deadline) },
       retry_section: ->(draft, kind, concept, cause) { retry_with_model(draft, kind, concept, cause, deadline: deadline) },
-      judge_identity: -> { { judge_provider: self.class.provider_key, judge_model: @last_model || model_for("judge_section") } }
+      judge_identity: -> { { judge_provider: provider_for("judge_section").provider_key, judge_model: @last_model || model_for("judge_section") } }
     )
   end
 
@@ -688,7 +705,7 @@ class AiService
   def fresh_service
     self.class.new(@api_key).tap do |service|
       service.house_key = house_key?
-      service.provider_route = @provider_route
+      service.bind_provider_route(@provider_route, @provider_operation) if @provider_route
     end
   end
 
@@ -730,14 +747,13 @@ class AiService
   end
 
   def call_and_log(user, request, deadline: GenerationDeadline::NONE)
-    @provider_route&.check_owner!(user)
-    @last_model = nil
-    deadline.ensure_fits!(request)
-    TrialAllowance.check!(user, provider: self.class) if house_key?
-    result = tracked_call(user, request)
-    raise_for_reply!(result, request.allow_truncated)
-    result
+    client = @provider_operation&.alternative_for(request.purpose, @provider_route) || self
+    client.execute_bound_request(user, request, deadline: deadline)
+  ensure
+    @last_model = client.last_model || client.model_for(request.purpose) if client
   end
+
+  def provider_for(purpose) = @provider_operation&.provider_for(purpose) || self.class
 
   def tracked_call(user, request)
     begin

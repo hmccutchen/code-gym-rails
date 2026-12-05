@@ -289,6 +289,21 @@ RSpec.describe PracticeGeneration do
     expect(user.daily_exercises).to be_empty
   end
 
+  it "discards a generated result if its separately bound judge credential rotates" do
+    user.update!(api_keys: user.api_keys.merge("anthropic" => "sk-ant-planned-judge"))
+    context = described_class.capture(user, date: Date.current)
+    result = single_judged(context).with(generation_credentials: [ user.provider_credential_identity("anthropic") ])
+    active = user.provider
+    user.store_api_key("sk-ant-new-judge", provider: "anthropic")
+    user.use_provider(active)
+    user.save!
+
+    outcome = described_class.commit_new(user, context: context, judged: result, language: "ruby_rails", drafted_by: service)
+
+    expect(outcome.status).to eq(:superseded)
+    expect(user.daily_exercises).to be_empty
+  end
+
   it "keeps the original exercise when its replacement credential was removed" do
     previous = { "pattern" => { "question" => "Existing exercise" } }
     exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current, problem_set: previous)

@@ -245,6 +245,13 @@ RSpec.describe OpenaiService do
       end
     end
 
+    it "omits a reported model containing the active credential with a prefix" do
+      _, result = call_with(hello.merge("model" => "ft:sk-proj-TestKey"))
+
+      expect(result).to include(model: described_class::DEFAULT_ROUTE.fetch(:model), text: "hello")
+      expect(result).not_to have_key(:reported_model)
+    end
+
     it "posts a Responses API body at the default route's effort and reads the message text" do
       body, result = call_with(hello)
 

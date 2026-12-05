@@ -1093,6 +1093,58 @@ RSpec.describe ResponseReview do
       expect(user.last_generation_error_date).to be_nil
     end
 
+    %w[anthropic openai].each do |provider|
+      it "preserves a newer #{provider} key failure reported while a review is running" do
+        resp = submitted_response
+        earlier = ProviderError::AuthenticationError.new("Earlier failure")
+        earlier.provider = "anthropic"
+        user.record_generation_failure!(earlier)
+        reported_at = 1.second.from_now.change(usec: 0)
+        stub_reviewer do
+          later = ProviderError::AuthenticationError.new("Later failure")
+          later.provider = provider
+          travel_to(reported_at) { User.find(user.id).record_generation_failure!(later) }
+          { "code_review" => review_result("solid") }
+        end
+
+        expect(review_through_provider(resp).status).to eq(:ready)
+
+        expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: provider,
+          last_generation_failed_at: reported_at, generation_account_failures: 2)
+      end
+    end
+
+    it "preserves a generation message issued again while a review is running" do
+      resp = submitted_response
+      user.record_generation_message!("Couldn't regenerate")
+      reported_at = 1.second.from_now.change(usec: 0)
+      stub_reviewer do
+        travel_to(reported_at) { User.find(user.id).record_generation_message!("Couldn't regenerate") }
+        { "code_review" => review_result("solid") }
+      end
+
+      expect(review_through_provider(resp).status).to eq(:ready)
+
+      expect(user.reload).to have_attributes(last_generation_error: "Couldn't regenerate", last_generation_failed_at: reported_at)
+    end
+
+    it "keeps a failure message if the credential changed while the review was running" do
+      resp = submitted_response
+      user.record_generation_message!("Couldn't regenerate")
+      stub_reviewer do
+        owner = User.find(user.id)
+        owner.with_lock do
+          owner.store_api_key("sk-ant-replacement", provider: "anthropic")
+          owner.save!
+        end
+        { "code_review" => review_result("solid") }
+      end
+
+      expect(review_through_provider(resp).status).to eq(:ready)
+
+      expect(user.reload.last_generation_error).to eq("Couldn't regenerate")
+    end
+
     it "leaves it standing when no section could be reviewed" do
       resp = submitted_response
       user.update!(last_generation_error_date: Date.current, last_generation_error: "boom")

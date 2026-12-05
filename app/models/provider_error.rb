@@ -23,15 +23,23 @@ class ProviderError < StandardError
 
   def record_usage? = true
 
-  class CredentialChangedError < ProviderError
-    def initialize(previous_attempt:)
-      super("The provider credential changed. Try again with the current settings.")
+  class CredentialCheckError < ProviderError
+    def initialize(message = "The provider credential could not be checked. Try again.", previous_attempt:)
+      super(message)
       @previous_attempt = previous_attempt
     end
 
-    def self.failure_kind = "setup"
+    def self.failure_kind = "outage"
     def self.leaves_tokens_unknown? = true
     def record_usage? = @previous_attempt == true
+  end
+
+  class CredentialChangedError < CredentialCheckError
+    def initialize(previous_attempt:)
+      super("The provider credential changed. Try again with the current settings.", previous_attempt:)
+    end
+
+    def self.failure_kind = "setup"
   end
 
   class AuthenticationError < ProviderError

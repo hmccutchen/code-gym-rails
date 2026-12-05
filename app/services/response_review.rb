@@ -37,11 +37,12 @@ class ResponseReview
   end
 
   def review(missing)
+    previous_failure = @user.generation_failure_snapshot
     results     = reviewer.review_sections(@user, @response.daily_exercise, @response, sections: missing)
     successes   = results.select { |_, result| result[:ok] }
     failures    = results.reject { |_, result| result[:ok] }
 
-    return Outcome.of(:busy) unless store(successes, failures)
+    return Outcome.of(:busy) unless store(successes, failures, previous_failure: previous_failure)
 
     @response.release_reviewing!(@claim)
     after_review(successes.keys) if successes.any?
@@ -52,13 +53,16 @@ class ResponseReview
 
   def missing_sections = @response.section_keys - Array(@response.ai_review&.keys)
 
-  def store(successes, failures)
+  def store(successes, failures, previous_failure:)
     ActiveRecord::Base.transaction do
-      User.lock.find(@response.user_id)
+      owner = User.lock.find(@response.user_id)
       @response.lock!
       next false unless @response.reviewing_since == @claim
 
-      store_successes(successes) if successes.any?
+      if successes.any?
+        store_successes(successes)
+        owner.clear_generation_failure! if previous_failure && owner.generation_failure_snapshot == previous_failure
+      end
       @response.review_errors = @response.review_errors.except(*successes.keys)
                                          .merge(failures.transform_values { |result| stored_failure(result) })
       @response.save!
@@ -88,7 +92,6 @@ class ResponseReview
   end
 
   def after_review(sections)
-    @user.clear_stale_generation_error!
     log_diagnostics(sections)
     log_pseudocode_diagnostics(sections)
   end

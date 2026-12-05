@@ -154,6 +154,13 @@ class User < ApplicationRecord
   NO_GENERATION_FAILURE = { last_generation_failure: nil, last_generation_failure_provider: nil,
                             last_generation_failed_at: nil, last_generation_retry_after: nil }.freeze
 
+  def generation_failure_snapshot
+    return unless generation_failed_today?
+
+    status = slice(:last_generation_error_date, :last_generation_error, :generation_failure_route, *NO_GENERATION_FAILURE.keys)
+    [ status, provider_credential_identity ]
+  end
+
   def record_generation_failure!(error, counts_toward_key_hold: true)
     kind = ProviderFailure.classify(error)
     failed_provider = error.try(:provider) || provider
@@ -174,7 +181,7 @@ class User < ApplicationRecord
 
   def record_generation_message!(message, provider: nil)
     write_generation_status!(last_generation_error_date: Date.current, last_generation_error: message,
-                             **NO_GENERATION_FAILURE, last_generation_failure_provider: provider)
+                             **NO_GENERATION_FAILURE, last_generation_failure_provider: provider, last_generation_failed_at: Time.current)
   end
 
   def provider_credential_identity(name = provider)

@@ -102,7 +102,10 @@ class PracticeGeneration
 
   def credential_current?(fresh)
     captured = @context.fetch(:credential_identity)
-    fresh.provider_credential_identity == captured && (@judged.credential_identity.nil? || @judged.credential_identity == captured)
+    return false unless fresh.provider_credential_identity == captured
+    return false if @judged.credential_identity && @judged.credential_identity != captured
+
+    @judged.generation_credentials.all? { |identity| fresh.provider_credential_identity(identity.first) == identity }
   end
 
   def content

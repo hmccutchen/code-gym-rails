@@ -92,4 +92,35 @@ RSpec.describe "Learner provider routes" do
     expect(requests).to be_empty
     expect(ApiUsage.where(user_id: user.id)).to be_empty
   end
+
+  it "withholds a failed owner lookup before the first send and writes no usage" do
+    service = transport(AiService.for(user))
+    detail = "Private connection details"
+    allow(User).to receive(:uncached).and_raise(ActiveRecord::ConnectionNotEstablished, detail)
+
+    expect { perform(service) }.to raise_error(ProviderError::CredentialCheckError) do |error|
+      expect(error.message).not_to include(detail)
+      expect(error.cause).to be_nil
+    end
+    expect(requests).to be_empty
+    expect(user.api_usages).to be_empty
+  end
+
+  it "keeps one unknown-usage row when the owner lookup fails before a retry" do
+    allow_any_instance_of(Faraday::Retry::Middleware).to receive(:sleep)
+    detail = "Private checkout details"
+    service = transport(AiService.for(user)) do
+      allow(User).to receive(:uncached).and_raise(ActiveRecord::ConnectionTimeoutError, detail)
+      [ 503, {}, "{}" ]
+    end
+
+    expect { perform(service) }.to raise_error(ProviderError::CredentialCheckError) do |error|
+      expect(error.message).not_to include(detail)
+      expect(error.cause).to be_nil
+      expect(error.class.leaves_tokens_unknown?).to be(true)
+    end
+    expect(requests).to eq([ "Bearer sk-proj-routing-test" ])
+    expect(user.api_usages.sole).to have_attributes(provider: "openai", requested_model: service.model_for("duck_thread"),
+                                                    tokens_in: 0, tokens_out: 0, cost_usd: nil)
+  end
 end

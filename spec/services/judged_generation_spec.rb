@@ -357,6 +357,22 @@ RSpec.describe JudgedGeneration do
     expect(Rails.logger).to have_received(:warn).with(/\[judge_retry_failed\] user=42 section=challenge/)
   end
 
+  it "cancels the set if a credential change prevented the judge from running" do
+    verdicts["pattern"] = [ ProviderError::CredentialChangedError.new(previous_attempt: false) ]
+
+    expect { run }.to raise_error(ProviderError::CredentialChangedError)
+    expect(finished).to be_empty
+    expect(retry_calls).to be_empty
+  end
+
+  it "cancels the set if a credential change prevented regenerating a rejected section" do
+    verdicts["challenge"] = [ reject ]
+    retried_sections["challenge"] = ProviderError::CredentialChangedError.new(previous_attempt: false)
+
+    expect { run }.to raise_error(ProviderError::CredentialChangedError)
+    expect(finished).to be_empty
+  end
+
   describe "the cause each retry is handed" do
     let(:daily_kinds) { [ ExerciseSection::Pattern, ExerciseSection::CodeReview ] }
 

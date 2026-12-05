@@ -1,5 +1,9 @@
 # app/services/practice_generation.rb
 
+The commit guard compares all captured generation and judging credentials
+under the owner lock. A credential rotated during the operation supersedes
+the result even if a provider already sent a valid reply.
+
 ## Capture and commit
 
 `.capture` freezes the owner's settings, date, and schedule context under

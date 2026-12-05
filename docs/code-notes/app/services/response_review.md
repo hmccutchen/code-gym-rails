@@ -1,5 +1,11 @@
 # app/services/response_review.rb
 
+The successful merge clears a same-day generation failure only when the
+locked owner still has the exact failure and credential the review observed
+before dispatch. A late review preserves a newer outcome, even when the
+newer message has the same text. The grade can still be saved while its
+review claim is current.
+
 Applies a review to a submitted response: takes the review claim, asks the
 provider for the sections still missing, stores the results and failures,
 records mastery, and reports what happened as an `Outcome`. It knows nothing
