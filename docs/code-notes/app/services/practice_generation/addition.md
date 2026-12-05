@@ -1,7 +1,8 @@
 # PracticeGeneration::Addition
 
-Reuses the parent's capture validation and judge-solve persistence. Capture
-and commit use the addition service's owner-first lock wrapper. A requested
+Reuses `PracticeGeneration.capture`, and includes `PracticeGeneration::Shared`
+for the recheck and judge-solve recording, so it never inherits the set
+commits. Capture and commit use the addition service's owner-first lock wrapper. A requested
 kind travels in the immutable context, so the ordinary provider pipeline asks
 for exactly that kind without a separate generation API.
 

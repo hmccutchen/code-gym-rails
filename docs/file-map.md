@@ -22,7 +22,8 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/practice_schedule/single_slot.rb` — ranks eligible hosts for the single exercise by prior service within its generated language, learning needs and preferences. See [Single initial exercise](decisions/single-initial-exercise.md).
 - `app/models/practice_schedule/assignments.rb` — distinct-host practice/maintenance matching and fair-service metadata.
 - `app/models/practice_adjustment.rb` — resolved per-kind mode/easing with explicit-lock suppression.
-- `app/services/practice_generation.rb` — captures under the user lock, commits against current inputs, and replaces under the original claim, deleting the replaced set's learner note in the same transaction; writes the judged set's solves in a savepoint, so a refused record never costs the set
+- `app/services/practice_generation.rb` — captures under the user lock, commits against current inputs, and replaces under the original claim, deleting the replaced set's learner note in the same transaction; writes the judged set's solves in a savepoint through `PracticeGeneration::Shared`, so a refused record never costs the set
+- `app/services/practice_generation/shared.rb` — `PracticeGeneration::Shared`: the context freezing, captured-input recheck and judge-solve recording that the set commits and the append commit share, without giving the append class the set commits
 - `app/prompts/generation_prompt/practice_guidance.rb` — explicit assigned practice instructions and quoted bounded gap data.
 
 - `app/models/track_change.rb` — `TrackChange`: pure consequence preview through `KindDifficulty`, listing changed effective rungs and retained explicit targets with their locks.
