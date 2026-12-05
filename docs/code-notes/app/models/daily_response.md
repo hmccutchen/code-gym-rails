@@ -73,6 +73,22 @@ cannot confirm the form. The check compares content because scope and
 manifest identify the set and its structure, while the draft token is a
 digest with no ordering between different values.
 
+## `#assign_draft_ratings` and `.draft_rating_value?`
+
+The one statement of how a draft save changes ratings (#872), moved out of
+`ResponsesController#assign_draft_response`. Only the set's active sections
+are read. A self rating sets its section, an explicit `nil` clears it, a
+missing key keeps what is stored, and any other value is ignored rather than
+read as a clear. A row already stored as submitted keeps its ratings: the
+check reads `submitted_at_in_database`, because the submitting save assigns
+`submitted_at` before its ratings and must still accept them. The controller
+calls it under the response row lock, so the lock that guarded the old code
+still guards it, and converts the permitted params to a plain Hash before
+the call, so the model never handles `ActionController::Parameters`.
+`.draft_rating_value?` is shared with
+`#matches_visible_draft?`, so the save and the readiness check accept the
+same values.
+
 ## `#replace_blocker`
 
 What stops start over and regeneration from destroying this response. A

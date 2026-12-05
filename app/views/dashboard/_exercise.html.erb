@@ -54,6 +54,8 @@
        data-answer-form-stale-reloaded-value="<%= t("dashboard.exercise.stale_reloaded") %>"
        data-answer-form-submitting-value="<%= t("dashboard.exercise.submitting") %>"
        data-answer-form-submit-label-value="<%= t("dashboard.exercise.submit") %>"
+       data-answer-form-saving-status-value="<%= t("dashboard.exercise.readiness_status.saving") %>"
+       data-answer-form-ready-status-value="<%= t("dashboard.exercise.readiness_status.ready") %>"
        data-answer-form-generating-review-value="<%= t("review.generating_label") %>"
        data-answer-form-submit-failed-value="<%= t("dashboard.exercise.submit_failed") %>"
        data-answer-form-saving-offline-value="<%= t("dashboard.exercise.saving_offline") %>"
@@ -93,6 +95,7 @@
         <%= button_tag t("dashboard.exercise.retry_saving"), type: "button", class: "btn btn-ghost", hidden: true,
               data: { answer_form_target: "retryButton", action: "answer-form#retry" } %>
         <p hidden class="hint" role="status" data-answer-form-target="recoveryNotice"></p>
+        <p class="visually-hidden" id="submit-readiness" aria-live="polite" data-answer-form-target="readinessStatus"></p>
         <span class="auto-saved"><%= t("dashboard.exercise.auto_saved") %></span>
         <%= tag.p submit_nudges[submit_blocker], class: "progress-label", id: "rating-nudge", tabindex: "-1",
                   hidden: submit_blocker.nil?, data: submit_nudges.merge(answer_form_target: "nudge"), aria: { live: "polite" } %>

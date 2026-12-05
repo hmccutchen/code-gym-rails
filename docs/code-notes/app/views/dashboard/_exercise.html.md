@@ -109,7 +109,9 @@ the submission is saved and confirmed before the review is requested.
 
 ## The submit row
 
-The submit row holds the button, the "saves as you type" note and the
+The submit row holds the button, the "saves as you type" note, the hidden
+`#submit-readiness` live region that says when answers are saving and when
+Submit is ready, and the
 nudge (`docs/code-notes/app/assets/stylesheets/pages/today.md`). The nudge
 takes the row's full width, so it reads as a line under the button. The row
 sits outside `#gym-form`: the controller builds the payload from the answer
