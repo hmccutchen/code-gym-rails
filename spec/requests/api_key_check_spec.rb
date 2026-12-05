@@ -352,30 +352,6 @@ RSpec.describe "Checking a key when it is saved", :real_key_check, type: :reques
     end
   end
 
-  describe "a trial account pasting a key of its own" do
-    let(:user) { create_trial_user(provider: "gemini", house_key: "AIzaHouseKey") }
-
-    it "is checked with the pasted key, outside the trial's allowance and its usage count" do
-      requests = stub_key_check(GeminiService)
-      allow(TrialAllowance).to receive(:check!)
-
-      expect { patch setup_path, params: { api_key: "AIzaSyPastedSecret12345" } }.not_to change(ApiUsage, :count)
-
-      expect(requests.first.request_headers["x-goog-api-key"]).to eq("AIzaSyPastedSecret12345")
-      expect(TrialAllowance).not_to have_received(:check!)
-      expect(user.reload.api_key).to eq("AIzaSyPastedSecret12345")
-    end
-
-    it "words a rejection as a problem with the pasted key, not the trial's" do
-      stub_key_check(GeminiService, status: 400, body: key_check_fixture("gemini_400_api_key_invalid.json"))
-
-      patch setup_path, params: { api_key: "AIzaSyPastedSecret12345" }
-
-      expect(Nokogiri::HTML(response.body).at_css("#flash-alert").text).to start_with("Gemini didn't accept your API key")
-      expect(user.reload).to be_on_trial
-    end
-  end
-
   describe "where a refused save says so" do
     let(:key) { "sk-ant-api03-PastedSecret" }
 

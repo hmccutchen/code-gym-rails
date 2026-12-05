@@ -36,7 +36,7 @@ RSpec.describe "The reply to an explanation", type: :request do
   def ask(identity = shown) = post(reply_learner_explanation_path, params: identity, as: :json)
   def failure_text(error)
     ProviderFailureText.new(ProviderFailure.classify(error), provider: user.provider, surface: :explanation_reply,
-                            failed_at: Time.current, zone: user.effective_time_zone, variant: ProviderFailureText.variant_for(user))
+                            failed_at: Time.current, zone: user.effective_time_zone)
   end
   def reply_attempts = LearnerExtraction.for(exercise.reload).reply_attempts
   def spend_reply_attempts(count) = count.times { LearnerExtraction.count_reply_attempt!(exercise) { Time.current } }

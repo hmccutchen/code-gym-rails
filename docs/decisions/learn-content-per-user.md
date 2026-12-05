@@ -23,8 +23,9 @@ The owner decided:
 - **`script/junior_ladder_preparation.rb` is retired**, with
   `script/prepare_junior_ladders.rb`, the runner that loads it. Per-user
   writing replaces what it prepared for everyone.
-- **Trial accounts get no Learn content generation.** Trials are paused, so
-  no trial account writes a reference or guide on the house key.
+- **Trial accounts got no Learn content generation** while the free trial
+  existed, so no trial account wrote a reference or guide on the house key.
+  The free trial has since been removed, and every account writes its own.
 - **`SuggestedConcept` stays shared.** It is an admin queue of concept tags,
   not text a user reads.
 
@@ -151,8 +152,9 @@ ships one release before any code reads it for Learn
   delay a teammate's daily set. It leaves out a
   concept the set hides until it is submitted, so Learn never gains a
   write-up that hints at a hidden answer. Submitting still queues the rest.
-- `User#writes_learn_content?` (it replaced `#prepares_ladders?`) gates
-  every enqueue path and the job itself, so a trial account writes nothing.
+- `User#writes_learn_content?` (it replaced `#prepares_ladders?`) gated
+  every enqueue path and the job itself, so a trial account wrote nothing.
+  It went with the free trial.
 - The preview seed writes the preview user's own row, never a shared one,
   so nothing writes a shared row after L2.
 - Which pairs still lack a write-up is `ConceptReference.missing_for(user,
@@ -174,8 +176,7 @@ ships one release before any code reads it for Learn
   or the shared one; guides are never rewritten. It calls the provider
   outside any lock, then writes the user's own row inside a transaction that
   share-locks the user, and writes nothing once the account is gone. It
-  never writes a shared row, and a trial account writes nothing
-  (`User#writes_learn_content?`).
+  never writes a shared row.
 - Learn's `prepare_cost` copy no longer says the guides are shared.
 - The recognition guide prompt is unchanged: it still takes only the group,
   and no exercise, response or history.
@@ -312,10 +313,10 @@ ships one release before any code reads it for Learn
   step" below says how.
 - It runs the copy a third time because L5's catch-up reads the list of
   active accounts once, before its loop, so an account created after that
-  list was read got no copy. That includes a trial started through
-  `/trial/start` with an invite code: trials are paused only by hiding the
-  link, and a trial cannot write its own Learn content
-  (`User#writes_learn_content?`). Copying again just before the shared rows
+  list was read got no copy. At the time that included a trial started
+  through `/trial/start` with an invite code: trials were paused only by
+  hiding the link, and a trial could not write its own Learn content. The
+  free trial has since been removed. Copying again just before the shared rows
   go gives every account that exists when this run reads its own list of
   accounts its copy. The accounts it misses are those created after that
   read and before the delete, a window as long as the copy loop plus the
@@ -391,9 +392,10 @@ is not gated on the migration (`.claude/rules/deployment.md` says why).
 An account created during the deploy, after the catch-up has read its list
 of accounts and before the new code serves, gets no copy: L4 code shows it
 the shared text, and L5 code shows it what any new account sees and writes
-its own. A trial account cannot write its own, and trials can still start
-through `/trial/start` with an invite code while the login page hides the
-link, so the schema step runs the copy again before deleting the shared rows.
+its own. A trial account could not write its own, and trials could still
+start through `/trial/start` with an invite code while the login page hid the
+link, so the schema step ran the copy again before deleting the shared rows.
+The free trial has since been removed.
 Such an account is without the shared text only between L5 and that step. An L4 worker may
 also skip such an account's write-up because it sees the shared row; it is
 queued again on the next submit or Learn press. A Learn page that account

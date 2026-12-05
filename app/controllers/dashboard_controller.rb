@@ -23,7 +23,6 @@ class DashboardController < ApplicationController
     @stale_set_banner = StaleSetBanner.enabled?
     @automatic_pause = current_user.generation_paused_automatically?
     load_submitted_day_notes
-    @trial_status = TrialStatus.for(current_user) if current_user.on_trial?
     @daily_kind_pickers = DailyKindSwap::Picker.for_day(current_user, exercise: @exercise, response: @response)
 
     return @content_state = :generating if @exercise&.regenerating?

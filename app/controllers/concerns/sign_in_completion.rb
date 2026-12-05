@@ -1,7 +1,6 @@
 # Design notes: docs/code-notes/app/controllers/concerns/sign_in_completion.md
 module SignInCompletion
   include PendingLogin
-  include PendingTrialSession
 
   PENDING_SECOND_FACTOR = :pending_second_factor
   REPEAT_WINDOW = User::Authenticator::DOUBLE_TAP_WINDOW
@@ -37,10 +36,7 @@ module SignInCompletion
   def complete_sign_in(user, checked_at:, factor:)
     raise WrongFactor, "#{factor} can't finish user #{user.id}'s sign-in" unless factor == user.sign_in_factor
 
-    trial = take_pending_trial
     destination = start_new_session_for(user, checked_at)
-    return finish_pending_trial(user, trial) if trial
-
     redirect_to destination || root_path, notice: t("sessions.welcome_back")
   end
 
@@ -55,14 +51,6 @@ module SignInCompletion
   def pending_second_factor
     marker = session[PENDING_SECOND_FACTOR]
     marker.is_a?(Hash) ? marker : {}
-  end
-
-  def finish_pending_trial(user, trial)
-    case trial.start_for(user)
-    when :started     then redirect_to root_path, notice: t("trials.started")
-    when :has_own_key then redirect_to setup_path, alert: t("trials.has_own_key")
-    else                   redirect_to trial_path, alert: t("trials.code_rejected")
-    end
   end
 
   # Read return_to before reset_session, which discards everything written before authentication.

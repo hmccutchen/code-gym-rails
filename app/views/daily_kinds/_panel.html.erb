@@ -24,18 +24,16 @@
         </button>
       </div>
       <div class="daily-kind-choosing" data-daily-kind-swap-target="choosing">
-        <p class="daily-kind-note" id="<%= prefix %>-next-set"><%= picker.closed || picker.next_set_line %></p>
-        <% unless picker.closed %>
-          <div class="daily-kind-list">
-            <fieldset id="<%= prefix %>-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
-                      data-action="change->daily-kind-swap#choose">
-              <legend class="visually-hidden"><%= t("daily_kinds.picker.legend") %></legend>
-              <% picker.options.each do |option| %>
-                <%= render "daily_kinds/option", option: option, picker: picker, prefix: prefix %>
-              <% end %>
-            </fieldset>
-          </div>
-        <% end %>
+        <p class="daily-kind-note" id="<%= prefix %>-next-set"><%= picker.next_set_line %></p>
+        <div class="daily-kind-list">
+          <fieldset id="<%= prefix %>-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
+                    data-action="change->daily-kind-swap#choose">
+            <legend class="visually-hidden"><%= t("daily_kinds.picker.legend") %></legend>
+            <% picker.options.each do |option| %>
+              <%= render "daily_kinds/option", option: option, picker: picker, prefix: prefix %>
+            <% end %>
+          </fieldset>
+        </div>
       </div>
       <div class="daily-kind-saved" role="status" hidden data-daily-kind-swap-target="saved">
         <p id="<%= prefix %>-saved-message" data-daily-kind-swap-target="savedMessage"></p>

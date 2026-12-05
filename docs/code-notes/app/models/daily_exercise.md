@@ -63,8 +63,8 @@ window.
 
 ## `#regeneration_offered?`
 
-The regenerate button's three conditions: the response is not reviewed, the
-day has not already regenerated, and the trial has not ended. The dashboard's
+The regenerate button's two conditions: the response is not reviewed, and the
+day has not already regenerated. The dashboard's
 button reads it, and `DailyKindSwap` reads it plus "nothing submitted" before
 offering its "Want it in today's set?" line, so the two cannot drift. The line
 is stricter than the button on purpose: the button still shows on a submitted

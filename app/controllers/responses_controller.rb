@@ -479,7 +479,7 @@ class ResponsesController < ApplicationController
     example = failures.values.find { |f| f[:failure] == kind }
     ProviderFailureText.new(kind, provider: example[:provider] || current_user.provider, surface: surface,
                             failed_at: example[:failed_at] || Time.current, zone: current_user.effective_time_zone,
-                            retry_after: example[:retry_after], variant: ProviderFailureText.variant_for(current_user))
+                            retry_after: example[:retry_after])
   end
 
   def response_params

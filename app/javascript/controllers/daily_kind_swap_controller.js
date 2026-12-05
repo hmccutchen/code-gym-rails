@@ -74,9 +74,7 @@ export default class extends Controller {
   }
 
   focusChoice() {
-    const checked = this.chosen()
-    if (checked) checked.focus()
-    else this.closeTarget.focus()
+    this.chosen()?.focus()
   }
 
   hide(focus = true) {
@@ -157,7 +155,7 @@ export default class extends Controller {
     this.busy = busy
     this.cancelTarget.disabled = busy
     this.closeTarget.disabled = busy
-    if (this.hasPickerTarget) this.pickerTarget.inert = busy
+    this.pickerTarget.inert = busy
     this.statusTarget.textContent = busy ? this.savingTextValue : ""
     this.choose()
   }

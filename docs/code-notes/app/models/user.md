@@ -74,9 +74,7 @@ after a change through another attempt. The generation claim, the
 regeneration claim's release and the daily job's `set_today?` check keep
 that attempt from overlapping the call that is reporting.
 No database constraint holds it, so any new code that changes `provider`
-must clear the leaving provider's failure the same way. `#start_trial!`
-sets `provider` without the clear, which is safe only because it runs for an
-account with no key, whose failures were cleared when its last key went.
+must clear the leaving provider's failure the same way.
 `spec/jobs/call_failure_after_key_change_spec.rb` tries those
 interleavings, a row from before key changes cleared failures included,
 and finds no own-provider failure at a report. A failure written straight
@@ -162,12 +160,13 @@ them. `sessions_valid_after` stays listed here because `SignedInSessions` owns
 it. `disable!` isn't used: turning the authenticator off keeps the sign-in
 challenge and the daily cap's count, which deletion erases.
 
-## `#give_back_invite_seat!`
+## The free-trial columns
 
-Account deletion gives back the seat the account's invite code gave it.
-It lives here, and the seat count on `InviteCode#give_back_seat!`, because
-`trial_isolation_spec` allows only the trial models and `User` to read
-invite state; `AccountDeletion` calls it without naming the code.
+`invite_code_id`, `trial_started_at`, `trial_ends_at` and
+`trial_consented_at` are in `ignored_columns`. The free trial that wrote them
+was removed, and a follow-up migration deletes the trial accounts and drops
+the columns. Until then nothing reads or writes them, and deleting an account
+removes `invite_code_id` with the `users` row.
 
 ## `#stored_providers`
 
@@ -189,16 +188,6 @@ undecided.
 `#choose_track` records the welcome choice and its level. It no longer writes
 `learning_track`, so a rollback to before tracks per level, two releases
 back, would send an account that chose under this code to `/welcome` again.
-
-## `#writes_learn_content?`
-
-Trials are paused, and a trial account's calls would run on a house key, so
-the owner decided a trial account writes no Learn content
-(`docs/decisions/learn-content-per-user.md`). Every way a concept write-up is
-queued checks it, and `GenerateConceptReferenceJob` checks it again before
-the call: the Learn prepare actions, AI difficulty guidance, the write-ups
-queued on submit and those queued when a set is generated. A trial is never
-offered the controls.
 
 ## `#kind_rungs`
 
@@ -301,8 +290,8 @@ it returns true.
 
 ## `#provider_has_a_stored_key`
 
-It skips an account with no keys map, since anonymized and trial accounts can
-name a provider while holding no keys. An account that removed its last key
+It skips an account with no keys map, since an anonymized account, and an old
+free-trial account, can name a provider while holding no keys. An account that removed its last key
 holds no provider either.
 
 ## `#write_learner_notes_setting!`

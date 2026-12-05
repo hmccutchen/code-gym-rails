@@ -14,8 +14,6 @@
             class: "btn btn-ghost btn-sm", disabled: true, data: { answer_form_target: "replaceButton" },
             form: { data: loading_form_data(label: t("dashboard.generating_label"),
                             confirm_message: confirm_msg) } %>
-    <% else %>
-      <%# Nothing: an ended trial cannot regenerate, the banner says so, and #regenerate refuses it too. %>
     <% end %>
   </div>
 

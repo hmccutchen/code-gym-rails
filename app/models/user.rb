@@ -17,9 +17,7 @@ class User < ApplicationRecord
   has_many :daily_kind_swap_events, dependent: :destroy
   has_many :concept_references
   has_many :recognition_guides
-  belongs_to :invite_code, optional: true
-
-  self.ignored_columns += %w[learning_track]
+  self.ignored_columns += %w[learning_track invite_code_id trial_started_at trial_ends_at trial_consented_at]
 
   serialize :api_keys, coder: JSON
   encrypts :api_keys
@@ -193,8 +191,7 @@ class User < ApplicationRecord
 
     ProviderFailureText.new(last_generation_failure, provider: last_generation_failure_provider || provider,
                             surface: surface, failed_at: last_generation_failed_at, zone: effective_time_zone,
-                            now: now, retry_after: last_generation_retry_after,
-                            variant: ProviderFailureText.variant_for(self)).full
+                            now: now, retry_after: last_generation_retry_after).full
   end
 
   def resume_generation!
@@ -253,8 +250,6 @@ class User < ApplicationRecord
     true
   end
 
-  def give_back_invite_seat! = invite_code&.give_back_seat!
-
   def write_learner_notes_setting!(wanted, offered:)
     return :own_key_needed if wanted && !offered
 
@@ -274,32 +269,7 @@ class User < ApplicationRecord
     api_key.present?
   end
 
-  def provider_ready? = api_key_present? || trial_active?
-
-  def trial? = trial_ends_at.present?
-
-  def trial_active?(now: Time.current)
-    trial? && !anonymized? && trial_ends_at > now && TrialMode.enabled? && HouseKeys.for(provider).present?
-  end
-
-  def on_trial? = trial? && !api_key_present?
-
-  def writes_learn_content? = !on_trial?
-
-  def trial_ended? = on_trial? && !trial_active?
-
-  def start_trial!(invite:, provider:, consented_at:, now: Time.current)
-    with_lock do
-      return false if api_key_present? || trial? || invite.nil?
-      return false unless TrialMode.providers.include?(provider)
-      return false unless invite.redeem!
-
-      ends = now.in_time_zone(effective_time_zone).end_of_day + (invite.trial_days - 1).days
-      update!(invite_code: invite, provider: provider, trial_started_at: now,
-              trial_ends_at: ends, trial_consented_at: consented_at)
-    end
-    true
-  end
+  def provider_ready? = api_key_present?
 
   def stored_providers
     AiProvider.keys & api_keys.to_h.keys

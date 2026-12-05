@@ -5,8 +5,8 @@
 The job writes only the user's own row (`docs/decisions/learn-content-per-user.md`).
 It skips the call when the user already has their own guide for the group,
 because a guide is never rewritten. Another user's guide does not count.
-Every guide has an owner, so the job writes no shared row. A trial account writes nothing (`User#writes_learn_content?`),
-and neither does an anonymized one, which `User.active` leaves out.
+Every guide has an owner, so the job writes no shared row. An anonymized
+account writes nothing, since `User.active` leaves it out.
 
 ## Concurrency
 

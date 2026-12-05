@@ -56,27 +56,6 @@ RSpec.describe ProviderFailureText, type: :model do
       .to eq("Claude didn't accept your API key, so your question wasn't answered. Your question is still in the box. Check the key in Setup.")
   end
 
-  it "writes the trial kinds in trial words whatever variant is asked for" do
-    expect(text("trial_allowance_used", surface: :generation, retry_after: 1800, variant: "own_key").full).to eq(
-      "Your trial has used its Gemini calls for today, so nothing was generated. " \
-      "The count resets at 10:30 am your time, Tuesday. Try again after that."
-    )
-    expect(text("trial_ended", surface: :review, provider: "anthropic").full).to eq(
-      "Your trial has ended, so the review didn't run. Your answers are saved. " \
-      "Everything you did is still here. Add your own API key in Setup to keep going."
-    )
-  end
-
-  it "names the trial's key rather than the reader's on the trial variant, and falls back where the words are the same" do
-    expect(text("daily_limit", surface: :generation, variant: "trial").full).to eq(
-      "The trial's Gemini key has reached its daily limit, so nothing was generated. " \
-      "The limit resets at 3:00 am your time, Wednesday. Try again after that."
-    )
-    expect(text("bad_key", surface: :duck, variant: "trial").full)
-      .to eq("Gemini didn't accept the trial's key, so the thinking partner didn't answer. Your message is still in the box. Tell the person who runs Coding Gym.")
-    expect(text("timeout", surface: :duck, variant: "trial").full).to eq(text("timeout", surface: :duck).full)
-  end
-
   it "sends an own-key reader to their own provider account and Setup, never to the person who runs the app" do
     expect(text("other", surface: :generation).full).to eq(
       "Gemini sent back something Coding Gym couldn't use, so nothing was generated. " \
@@ -88,28 +67,11 @@ RSpec.describe ProviderFailureText, type: :model do
     )
   end
 
-  it "still sends a trial reader to the person who runs the app, since the key is theirs" do
-    expect(text("other", surface: :generation, variant: "trial").full).to eq(
-      "Gemini sent back something Coding Gym couldn't use, so nothing was generated. " \
-      "Try again. If it keeps happening, tell the person who runs Coding Gym."
-    )
-    expect(text("setup", surface: :generation, variant: "trial").full).to eq(
-      "Your account's setup has a problem Coding Gym can't work around, so nothing was generated. " \
-      "Tell the person who runs Coding Gym."
-    )
-  end
-
-  it "picks the trial variant for a trial account with no key of its own" do
-    trial = create_trial_user(provider: "fake")
-    expect(described_class.variant_for(trial)).to eq("trial")
-    expect(described_class.variant_for(create_user_with_key)).to eq("own_key")
-    trial.update!(provider: "anthropic", api_keys: { "anthropic" => "sk-ant-own" })
-    expect(described_class.variant_for(trial)).to eq("own_key")
-  end
-
-  it "reads an unknown kind as other and an unknown variant as own_key" do
-    sentence = text("nonsense", surface: :critique, variant: "nonsense").full
-    expect(sentence).to start_with("Gemini sent back something Coding Gym couldn't use, so the critique didn't run.")
+  it "reads an unknown kind as other, a removed trial kind stored on an older row included" do
+    expect(text("nonsense", surface: :critique).full)
+      .to start_with("Gemini sent back something Coding Gym couldn't use, so the critique didn't run.")
+    expect(text("trial_ended", surface: :critique).full)
+      .to start_with("Gemini sent back something Coding Gym couldn't use, so the critique didn't run.")
   end
 
   it "never shows provider text, a status code or a key, on any surface for any kind" do
@@ -117,12 +79,10 @@ RSpec.describe ProviderFailureText, type: :model do
     ProviderFailure::KINDS.each do |kind|
       described_class::SURFACES.each do |surface|
         AiProvider.keys.each do |provider|
-          described_class::VARIANTS.each do |variant|
-            [ failed_at, failed_at + 2.days ].each do |now|
-              sentence = text(kind, surface: surface, provider: provider, variant: variant, now: now, retry_after: 20).full
-              expect(sentence).to be_present
-              forbidden.each { |pattern| expect(sentence).not_to match(pattern), "#{kind}/#{surface}/#{provider}: #{sentence}" }
-            end
+          [ failed_at, failed_at + 2.days ].each do |now|
+            sentence = text(kind, surface: surface, provider: provider, now: now, retry_after: 20).full
+            expect(sentence).to be_present
+            forbidden.each { |pattern| expect(sentence).not_to match(pattern), "#{kind}/#{surface}/#{provider}: #{sentence}" }
           end
         end
       end

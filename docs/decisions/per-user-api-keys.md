@@ -117,16 +117,13 @@ is worded to be true of a 404 or a 429 as much as of a timeout.
   change made in another tab meanwhile. Inside the lock the language is
   assigned only when the form posted one.
 - **It does not go through `call_and_log`.** It has no prompt, purpose or
-  `AiService::Request`, so it reads no trial allowance and no generation
-  deadline. `ApiKeysController` does not declare `ProviderCallLimits`, so a
-  check never counts toward a trial's shared provider-call limits.
+  `AiService::Request`, so it reads no generation deadline.
+  `ApiKeysController` does not declare `ProviderCallLimits`, so a check never
+  counts toward the shared provider-call limits.
 - **It writes no usage row.** The readiness spec proposed a row under a new
-  purpose. Three things count rows without asking what they were for:
-  `TrialAllowance` and `TrialStatus` count every row for the user and
-  provider, whichever key paid, so a trial account checking a key of its
-  own would spend one of the trial's daily calls; the Account page's
-  request count and its "unpriced" count (`ApiUsage.own_key_totals`) would
-  include a call that was never billed; and a rejected key's row would
+  purpose. The Account page counts rows without asking what they were for,
+  so its request count and its "unpriced" count (`ApiUsage.own_key_totals`)
+  would include a call that was never billed, and a rejected key's row would
   record a call under a key the account never held. A new purpose would
   also need an exception in each spec that holds `ApiUsage::PURPOSES` equal
   to `CallProfiles::BY_PURPOSE`, `FakeService::REPLIES` and the request
@@ -139,7 +136,7 @@ is worded to be true of a 404 or a 429 as much as of a timeout.
   `config/initializers/filter_parameter_logging.rb`.
 - **The fake provider is never checked over the network.**
   `FakeService#check_key` answers `:accepted`. It has no key pattern, so
-  Setup cannot store a fake key anyway; seeds, trials and the preview seed
+  Setup cannot store a fake key anyway; seeds and the preview seed
   write keys through the model and make no check.
 - **Saving a key is rate-limited**, since the check lets someone test keys
   they did not create: `ApiKeysController::KEY_SAVES_PER_HOUR` (10) per
@@ -222,7 +219,7 @@ replaced but never deleted, short of deleting the account.
   is the state of an account that never added a key. Every page that
   requires a provider already redirects such an account to Setup
   (`ApplicationController#require_provider`; Setup, Account, Welcome and
-  the sign-in, authenticator, trial, profile and push-subscription
+  the sign-in, authenticator, profile and push-subscription
   controllers skip that check), and
   `ScheduledGeneration.users` already leaves it out, so neither needed a
   change. `provider` is cleared and not left naming the removed key's
@@ -270,8 +267,8 @@ replaced but never deleted, short of deleting the account.
   saved key, so nothing was changed." That replaces the earlier behaviour,
   which ignored such a choice and reported "No changes made."
   `User#provider_has_a_stored_key` still skips an account with no keys
-  map: a trial account names a provider while holding no keys
-  (`User#start_trial!`), and so does an anonymized one.
+  map: an anonymized account names a provider while holding no keys, and so
+  does an old free-trial account until the follow-up migration deletes it.
 - **Every write in the controller that follows a reload goes through
   `#with_account_locked`**: the key save, the removal and the preferences
   save. It takes the row lock and writes nothing for an account deleted in
@@ -292,12 +289,6 @@ replaced but never deleted, short of deleting the account.
   If it then fails, that key's failure is not recorded, and a daily
   generation leaves a message that names no provider; see "A call that
   outlives its key" below.
-- **Trials.** `User#on_trial?` is "has a trial and no key in use", so an
-  account with an unfinished trial counts as on trial again once its key is
-  gone. With `provider` nil there is no house key to resolve, so such a
-  trial is not active until the account has a provider again. Trials are
-  off for this release; a spec pins `on_trial?` and nothing else was
-  designed for the case.
 - **What the person is told**, by `ApiKeysController#destroy` from
   `User#remove_api_key`'s outcome through `KEY_REMOVAL_MESSAGES`, which
   raises on an outcome it does not hold:
@@ -361,9 +352,7 @@ no set was started with the new key.
   `key_in_use` of `[nil, nil]`, `AiService.for` raises `SetupError`, and
   the two values still compare equal. Recording that would leave a setup
   failure on the account, and a key added afterwards would find it ahead
-  of starting a generation. A trial account has a provider and no key of
-  its own, so its failures are still recorded; only a nil provider is
-  skipped.
+  of starting a generation. Only a nil provider is skipped.
 - **`GenerateDailyExercisesJob`** applies it inside `persist_failure`, after
   the claim check and the `set_today?` branch, to a provider or setup
   failure and to the "every section failed its quality check" message.

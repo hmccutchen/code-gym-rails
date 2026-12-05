@@ -1,11 +1,10 @@
 # Inputs are only kind, provider label, surface and times, so no provider text, status code or key can reach a person.
 class ProviderFailureText
-  VARIANTS = %w[own_key trial].freeze
   SURFACES = %i[generation regeneration review review_partial duck follow_up alternate critique reference key_save explanation_reply].freeze
 
   attr_reader :kind
 
-  def initialize(kind, provider:, surface:, failed_at:, zone:, now: Time.current, retry_after: nil, variant: "own_key")
+  def initialize(kind, provider:, surface:, failed_at:, zone:, now: Time.current, retry_after: nil)
     @kind        = ProviderFailure.kind?(kind) ? kind.to_s : "other"
     @provider    = AiProvider.label(provider)
     @surface     = surface.to_sym
@@ -13,7 +12,6 @@ class ProviderFailureText
     @zone        = zone
     @now         = now
     @retry_after = retry_after
-    @variant     = variant_for_kind(variant)
     @reset_at    = ResetClock.reset_at(@kind, provider: provider, failed_at: @failed_at, retry_after: retry_after)
   end
 
@@ -27,22 +25,11 @@ class ProviderFailureText
 
   def reset_passed? = @reset_at.present? && @now >= @reset_at
 
-  def self.variant_for(user)
-    user.on_trial? ? "trial" : "own_key"
-  end
-
   def title
     entry(:title, outcome: I18n.t("provider_failures.outcomes.#{@surface}"))
   end
 
   private
-
-  # A kind only a trial can hit has text only under the trial variant.
-  def variant_for_kind(variant)
-    return "trial" if ProviderFailure.trial_kind?(@kind)
-
-    VARIANTS.include?(variant.to_s) ? variant.to_s : "own_key"
-  end
 
   def saved
     I18n.t("provider_failures.saved.#{@surface}", default: nil)
@@ -68,12 +55,10 @@ class ProviderFailureText
     minutes <= 1 ? "a minute" : "#{minutes} minutes"
   end
 
-  # Falls back to own_key, or to trial for trial-only kinds; a variant stores only the entries that differ.
   def entry(name, optional: false, **interpolations)
-    candidates = [ @variant, variant_for_kind("own_key") ].uniq.map { |variant| "provider_failures.#{@kind}.#{variant}.#{name}" }
-    key = candidates.find { |candidate| I18n.exists?(candidate) }
-    return if key.nil? && optional
+    key = "provider_failures.#{@kind}.#{name}"
+    return if optional && !I18n.exists?(key)
 
-    I18n.t(key || candidates.last, provider: @provider, **interpolations)
+    I18n.t(key, provider: @provider, **interpolations)
   end
 end
