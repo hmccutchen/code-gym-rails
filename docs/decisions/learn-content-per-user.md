@@ -313,10 +313,10 @@ ships one release before any code reads it for Learn
   step" below says how.
 - It runs the copy a third time because L5's catch-up reads the list of
   active accounts once, before its loop, so an account created after that
-  list was read got no copy. That includes a trial started through
-  `/trial/start` with an invite code: trials are paused only by hiding the
-  link, and a trial cannot write its own Learn content
-  (`User#writes_learn_content?`). Copying again just before the shared rows
+  list was read got no copy. At the time that included a trial started
+  through `/trial/start` with an invite code: trials were paused only by
+  hiding the link, and a trial could not write its own Learn content. The
+  free trial has since been removed. Copying again just before the shared rows
   go gives every account that exists when this run reads its own list of
   accounts its copy. The accounts it misses are those created after that
   read and before the delete, a window as long as the copy loop plus the
@@ -392,9 +392,10 @@ is not gated on the migration (`.claude/rules/deployment.md` says why).
 An account created during the deploy, after the catch-up has read its list
 of accounts and before the new code serves, gets no copy: L4 code shows it
 the shared text, and L5 code shows it what any new account sees and writes
-its own. A trial account cannot write its own, and trials can still start
-through `/trial/start` with an invite code while the login page hides the
-link, so the schema step runs the copy again before deleting the shared rows.
+its own. A trial account could not write its own, and trials could still
+start through `/trial/start` with an invite code while the login page hid the
+link, so the schema step ran the copy again before deleting the shared rows.
+The free trial has since been removed.
 Such an account is without the shared text only between L5 and that step. An L4 worker may
 also skip such an account's write-up because it sees the shared row; it is
 queued again on the next submit or Learn press. A Learn page that account

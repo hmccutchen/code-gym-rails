@@ -51,7 +51,7 @@ only after the reply, under `DuckThread.append!`'s checks.
 itself, and stores `#text` and `#point` through `DuckThread.append!`. It
 calls `#log_stored` only when `DuckThread.stored?` says the write landed, so
 a reply dropped
-as `:stale`, `:deleted` or `:submitted` writes no narrowing log line. The gate,
+as `:stale`, `:deleted` or `:submitted` writes no trial log line. The gate,
 the history and the log lines are described in
 `docs/code-notes/app/services/duck_answer.md`.
 

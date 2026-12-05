@@ -634,11 +634,11 @@
       </div>
       <div class="daily-kind-choosing" data-daily-kind-swap-target="choosing">
         <p class="daily-kind-note" id="daily-kind-0-next-set">Your current set keeps its sections. This changes your preferences for future recommendations.</p>
-          <div class="daily-kind-list">
-            <fieldset id="daily-kind-0-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
-                      data-action="change->daily-kind-swap#choose">
-              <legend class="visually-hidden">Choose the kind for this daily section</legend>
-                <label class="daily-kind-option" for="daily-kind-0-code_review" data-kind="code_review">
+        <div class="daily-kind-list">
+          <fieldset id="daily-kind-0-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
+                    data-action="change->daily-kind-swap#choose">
+            <legend class="visually-hidden">Choose the kind for this daily section</legend>
+              <label class="daily-kind-option" for="daily-kind-0-code_review" data-kind="code_review">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-code_review" value="code_review" aria-labelledby="daily-kind-0-code_review-name" aria-describedby="daily-kind-0-code_review-short daily-kind-0-code_review-guide daily-kind-0-code_review-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Code Review">
     <span class="daily-kind-name" id="daily-kind-0-code_review-name">Code Review</span>
@@ -647,7 +647,7 @@
   <span id="daily-kind-0-code_review-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="code_review"><strong>Example:</strong> You see a ten-line method from a library app that emails members about overdue books. The question asks what&#39;s wrong with it and how you&#39;d fix it. On some weekdays the code is a test file or a database migration instead, and on weekends it&#39;s a bug hunt: a few lines with a stated goal, where the bug is a trap in the language itself.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-design_comparison" data-kind="design_comparison">
+              <label class="daily-kind-option" for="daily-kind-0-design_comparison" data-kind="design_comparison">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-design_comparison" value="design_comparison" disabled="disabled" aria-labelledby="daily-kind-0-design_comparison-name daily-kind-0-design_comparison-badge-0" aria-describedby="daily-kind-0-design_comparison-short daily-kind-0-design_comparison-guide" data-daily-kind-swap-target="option" data-state="disabled">
     <span class="daily-kind-name" id="daily-kind-0-design_comparison-name">Design Comparison</span>
@@ -657,7 +657,7 @@
   <span id="daily-kind-0-design_comparison-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="design_comparison"><strong>Example:</strong> A grocery list app will add new kinds of items later. Piece A and Piece B both save an item today, built two different ways. You choose one and point to the sentence that settles it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-pattern" data-kind="pattern">
+              <label class="daily-kind-option" for="daily-kind-0-pattern" data-kind="pattern">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-pattern" value="pattern" aria-labelledby="daily-kind-0-pattern-name" aria-describedby="daily-kind-0-pattern-short daily-kind-0-pattern-guide daily-kind-0-pattern-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Pattern of the Month">
     <span class="daily-kind-name" id="daily-kind-0-pattern-name">Pattern of the Month</span>
@@ -666,7 +666,7 @@
   <span id="daily-kind-0-pattern-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="pattern"><strong>Example:</strong> The setting is a gym log, where one button saves a workout, updates a streak and sends a message. You&#39;re asked how you&#39;d structure the work using the day&#39;s pattern, and you describe it in words.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-challenge" data-kind="challenge">
+              <label class="daily-kind-option" for="daily-kind-0-challenge" data-kind="challenge">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-challenge" value="challenge" aria-labelledby="daily-kind-0-challenge-name" aria-describedby="daily-kind-0-challenge-short daily-kind-0-challenge-guide daily-kind-0-challenge-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Coding Challenge">
     <span class="daily-kind-name" id="daily-kind-0-challenge-name">Coding Challenge</span>
@@ -675,7 +675,7 @@
   <span id="daily-kind-0-challenge-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="challenge"><strong>Example:</strong> The task is a method that sorts a shopping list by aisle, with a sentence saying what it should return. You write the method in the answer box.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-architecture" data-kind="architecture">
+              <label class="daily-kind-option" for="daily-kind-0-architecture" data-kind="architecture">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-architecture" value="architecture" checked="checked" aria-labelledby="daily-kind-0-architecture-name daily-kind-0-architecture-badge-0" aria-describedby="daily-kind-0-architecture-short daily-kind-0-architecture-guide" data-daily-kind-swap-target="option" data-state="now">
     <span class="daily-kind-name" id="daily-kind-0-architecture-name">Architecture Decision</span>
@@ -685,7 +685,7 @@
   <span id="daily-kind-0-architecture-guide" class="daily-kind-example" data-daily-kind-swap-target="example" data-kind="architecture"><strong>Example:</strong> A library app has to tell members when a book they reserved comes back. One option checks every few minutes, and another reacts the moment the book is returned. You pick one for the situation described and say what you&#39;d give up.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-security_review" data-kind="security_review">
+              <label class="daily-kind-option" for="daily-kind-0-security_review" data-kind="security_review">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-security_review" value="security_review" aria-labelledby="daily-kind-0-security_review-name" aria-describedby="daily-kind-0-security_review-short daily-kind-0-security_review-guide daily-kind-0-security_review-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Security Review">
     <span class="daily-kind-name" id="daily-kind-0-security_review-name">Security Review</span>
@@ -694,7 +694,7 @@
   <span id="daily-kind-0-security_review-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="security_review"><strong>Example:</strong> You see a short controller action that shows a shared shopping list. The question asks what someone could exploit here and how you&#39;d stop it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-parsons_problem" data-kind="parsons_problem">
+              <label class="daily-kind-option" for="daily-kind-0-parsons_problem" data-kind="parsons_problem">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-parsons_problem" value="parsons_problem" aria-labelledby="daily-kind-0-parsons_problem-name" aria-describedby="daily-kind-0-parsons_problem-short daily-kind-0-parsons_problem-guide daily-kind-0-parsons_problem-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Parsons Problem">
     <span class="daily-kind-name" id="daily-kind-0-parsons_problem-name">Parsons Problem</span>
@@ -703,7 +703,7 @@
   <span id="daily-kind-0-parsons_problem-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="parsons_problem"><strong>Example:</strong> A short method that totals a gym member&#39;s weekly workouts arrives in a random order. You arrange the pieces until the method would run and give the right total.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-plan_review" data-kind="plan_review">
+              <label class="daily-kind-option" for="daily-kind-0-plan_review" data-kind="plan_review">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-plan_review" value="plan_review" aria-labelledby="daily-kind-0-plan_review-name" aria-describedby="daily-kind-0-plan_review-short daily-kind-0-plan_review-guide daily-kind-0-plan_review-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Plan Review">
     <span class="daily-kind-name" id="daily-kind-0-plan_review-name">Plan Review</span>
@@ -712,7 +712,7 @@
   <span id="daily-kind-0-plan_review-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="plan_review"><strong>Example:</strong> The plan lays out five steps for letting gym members export their workout history. You&#39;re asked what you&#39;d want changed before you approve it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-ambiguity_hunt" data-kind="ambiguity_hunt">
+              <label class="daily-kind-option" for="daily-kind-0-ambiguity_hunt" data-kind="ambiguity_hunt">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-ambiguity_hunt" value="ambiguity_hunt" aria-labelledby="daily-kind-0-ambiguity_hunt-name" aria-describedby="daily-kind-0-ambiguity_hunt-short daily-kind-0-ambiguity_hunt-guide daily-kind-0-ambiguity_hunt-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Ambiguity Hunt">
     <span class="daily-kind-name" id="daily-kind-0-ambiguity_hunt-name">Ambiguity Hunt</span>
@@ -721,7 +721,7 @@
   <span id="daily-kind-0-ambiguity_hunt-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="ambiguity_hunt"><strong>Example:</strong> A product manager writes: “Let people pause their daily practice while they&#39;re on holiday.” You&#39;re asked what you&#39;d need answered before building it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-0-pseudocode_to_code" data-kind="pseudocode_to_code">
+              <label class="daily-kind-option" for="daily-kind-0-pseudocode_to_code" data-kind="pseudocode_to_code">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-pseudocode_to_code" value="pseudocode_to_code" aria-labelledby="daily-kind-0-pseudocode_to_code-name" aria-describedby="daily-kind-0-pseudocode_to_code-short daily-kind-0-pseudocode_to_code-guide daily-kind-0-pseudocode_to_code-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Pseudocode to Code">
     <span class="daily-kind-name" id="daily-kind-0-pseudocode_to_code-name">Pseudocode to Code</span>
@@ -730,8 +730,8 @@
   <span id="daily-kind-0-pseudocode_to_code-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="pseudocode_to_code"><strong>Example:</strong> The problem is merging overlapping bookings in a meeting room&#39;s calendar. You write your steps, and “Check my plan” can point out gaps before you submit.</span>
 </label>
 
-            </fieldset>
-          </div>
+          </fieldset>
+        </div>
       </div>
       <div class="daily-kind-saved" role="status" hidden data-daily-kind-swap-target="saved">
         <p id="daily-kind-0-saved-message" data-daily-kind-swap-target="savedMessage"></p>
@@ -860,11 +860,11 @@ Tradeoffs you considered:
       </div>
       <div class="daily-kind-choosing" data-daily-kind-swap-target="choosing">
         <p class="daily-kind-note" id="daily-kind-1-next-set">Your current set keeps its sections. This changes your preferences for future recommendations.</p>
-          <div class="daily-kind-list">
-            <fieldset id="daily-kind-1-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
-                      data-action="change->daily-kind-swap#choose">
-              <legend class="visually-hidden">Choose the kind for this daily section</legend>
-                <label class="daily-kind-option" for="daily-kind-1-code_review" data-kind="code_review">
+        <div class="daily-kind-list">
+          <fieldset id="daily-kind-1-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
+                    data-action="change->daily-kind-swap#choose">
+            <legend class="visually-hidden">Choose the kind for this daily section</legend>
+              <label class="daily-kind-option" for="daily-kind-1-code_review" data-kind="code_review">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-code_review" value="code_review" aria-labelledby="daily-kind-1-code_review-name" aria-describedby="daily-kind-1-code_review-short daily-kind-1-code_review-guide daily-kind-1-code_review-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Code Review">
     <span class="daily-kind-name" id="daily-kind-1-code_review-name">Code Review</span>
@@ -873,7 +873,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-code_review-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="code_review"><strong>Example:</strong> You see a ten-line method from a library app that emails members about overdue books. The question asks what&#39;s wrong with it and how you&#39;d fix it. On some weekdays the code is a test file or a database migration instead, and on weekends it&#39;s a bug hunt: a few lines with a stated goal, where the bug is a trap in the language itself.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-design_comparison" data-kind="design_comparison">
+              <label class="daily-kind-option" for="daily-kind-1-design_comparison" data-kind="design_comparison">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-design_comparison" value="design_comparison" checked="checked" aria-labelledby="daily-kind-1-design_comparison-name daily-kind-1-design_comparison-badge-0" aria-describedby="daily-kind-1-design_comparison-short daily-kind-1-design_comparison-guide" data-daily-kind-swap-target="option" data-state="now">
     <span class="daily-kind-name" id="daily-kind-1-design_comparison-name">Design Comparison</span>
@@ -883,7 +883,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-design_comparison-guide" class="daily-kind-example" data-daily-kind-swap-target="example" data-kind="design_comparison"><strong>Example:</strong> A grocery list app will add new kinds of items later. Piece A and Piece B both save an item today, built two different ways. You choose one and point to the sentence that settles it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-pattern" data-kind="pattern">
+              <label class="daily-kind-option" for="daily-kind-1-pattern" data-kind="pattern">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-pattern" value="pattern" aria-labelledby="daily-kind-1-pattern-name" aria-describedby="daily-kind-1-pattern-short daily-kind-1-pattern-guide daily-kind-1-pattern-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Pattern of the Month">
     <span class="daily-kind-name" id="daily-kind-1-pattern-name">Pattern of the Month</span>
@@ -892,7 +892,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-pattern-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="pattern"><strong>Example:</strong> The setting is a gym log, where one button saves a workout, updates a streak and sends a message. You&#39;re asked how you&#39;d structure the work using the day&#39;s pattern, and you describe it in words.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-challenge" data-kind="challenge">
+              <label class="daily-kind-option" for="daily-kind-1-challenge" data-kind="challenge">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-challenge" value="challenge" aria-labelledby="daily-kind-1-challenge-name" aria-describedby="daily-kind-1-challenge-short daily-kind-1-challenge-guide daily-kind-1-challenge-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Coding Challenge">
     <span class="daily-kind-name" id="daily-kind-1-challenge-name">Coding Challenge</span>
@@ -901,7 +901,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-challenge-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="challenge"><strong>Example:</strong> The task is a method that sorts a shopping list by aisle, with a sentence saying what it should return. You write the method in the answer box.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-architecture" data-kind="architecture">
+              <label class="daily-kind-option" for="daily-kind-1-architecture" data-kind="architecture">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-architecture" value="architecture" disabled="disabled" aria-labelledby="daily-kind-1-architecture-name daily-kind-1-architecture-badge-0" aria-describedby="daily-kind-1-architecture-short daily-kind-1-architecture-guide" data-daily-kind-swap-target="option" data-state="disabled">
     <span class="daily-kind-name" id="daily-kind-1-architecture-name">Architecture Decision</span>
@@ -911,7 +911,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-architecture-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="architecture"><strong>Example:</strong> A library app has to tell members when a book they reserved comes back. One option checks every few minutes, and another reacts the moment the book is returned. You pick one for the situation described and say what you&#39;d give up.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-security_review" data-kind="security_review">
+              <label class="daily-kind-option" for="daily-kind-1-security_review" data-kind="security_review">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-security_review" value="security_review" aria-labelledby="daily-kind-1-security_review-name" aria-describedby="daily-kind-1-security_review-short daily-kind-1-security_review-guide daily-kind-1-security_review-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Security Review">
     <span class="daily-kind-name" id="daily-kind-1-security_review-name">Security Review</span>
@@ -920,7 +920,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-security_review-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="security_review"><strong>Example:</strong> You see a short controller action that shows a shared shopping list. The question asks what someone could exploit here and how you&#39;d stop it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-parsons_problem" data-kind="parsons_problem">
+              <label class="daily-kind-option" for="daily-kind-1-parsons_problem" data-kind="parsons_problem">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-parsons_problem" value="parsons_problem" aria-labelledby="daily-kind-1-parsons_problem-name" aria-describedby="daily-kind-1-parsons_problem-short daily-kind-1-parsons_problem-guide daily-kind-1-parsons_problem-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Parsons Problem">
     <span class="daily-kind-name" id="daily-kind-1-parsons_problem-name">Parsons Problem</span>
@@ -929,7 +929,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-parsons_problem-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="parsons_problem"><strong>Example:</strong> A short method that totals a gym member&#39;s weekly workouts arrives in a random order. You arrange the pieces until the method would run and give the right total.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-plan_review" data-kind="plan_review">
+              <label class="daily-kind-option" for="daily-kind-1-plan_review" data-kind="plan_review">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-plan_review" value="plan_review" aria-labelledby="daily-kind-1-plan_review-name" aria-describedby="daily-kind-1-plan_review-short daily-kind-1-plan_review-guide daily-kind-1-plan_review-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Plan Review">
     <span class="daily-kind-name" id="daily-kind-1-plan_review-name">Plan Review</span>
@@ -938,7 +938,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-plan_review-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="plan_review"><strong>Example:</strong> The plan lays out five steps for letting gym members export their workout history. You&#39;re asked what you&#39;d want changed before you approve it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-ambiguity_hunt" data-kind="ambiguity_hunt">
+              <label class="daily-kind-option" for="daily-kind-1-ambiguity_hunt" data-kind="ambiguity_hunt">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-ambiguity_hunt" value="ambiguity_hunt" aria-labelledby="daily-kind-1-ambiguity_hunt-name" aria-describedby="daily-kind-1-ambiguity_hunt-short daily-kind-1-ambiguity_hunt-guide daily-kind-1-ambiguity_hunt-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Ambiguity Hunt">
     <span class="daily-kind-name" id="daily-kind-1-ambiguity_hunt-name">Ambiguity Hunt</span>
@@ -947,7 +947,7 @@ Tradeoffs you considered:
   <span id="daily-kind-1-ambiguity_hunt-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="ambiguity_hunt"><strong>Example:</strong> A product manager writes: “Let people pause their daily practice while they&#39;re on holiday.” You&#39;re asked what you&#39;d need answered before building it.</span>
 </label>
 
-                <label class="daily-kind-option" for="daily-kind-1-pseudocode_to_code" data-kind="pseudocode_to_code">
+              <label class="daily-kind-option" for="daily-kind-1-pseudocode_to_code" data-kind="pseudocode_to_code">
   <span class="daily-kind-option-name">
     <input type="radio" form="daily-kind-swap" name="daily_kind_1" id="daily-kind-1-pseudocode_to_code" value="pseudocode_to_code" aria-labelledby="daily-kind-1-pseudocode_to_code-name" aria-describedby="daily-kind-1-pseudocode_to_code-short daily-kind-1-pseudocode_to_code-guide daily-kind-1-pseudocode_to_code-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Pseudocode to Code">
     <span class="daily-kind-name" id="daily-kind-1-pseudocode_to_code-name">Pseudocode to Code</span>
@@ -956,8 +956,8 @@ Tradeoffs you considered:
   <span id="daily-kind-1-pseudocode_to_code-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="pseudocode_to_code"><strong>Example:</strong> The problem is merging overlapping bookings in a meeting room&#39;s calendar. You write your steps, and “Check my plan” can point out gaps before you submit.</span>
 </label>
 
-            </fieldset>
-          </div>
+          </fieldset>
+        </div>
       </div>
       <div class="daily-kind-saved" role="status" hidden data-daily-kind-swap-target="saved">
         <p id="daily-kind-1-saved-message" data-daily-kind-swap-target="savedMessage"></p>

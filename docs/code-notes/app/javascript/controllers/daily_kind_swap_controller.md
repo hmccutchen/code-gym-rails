@@ -18,8 +18,8 @@ radio's `data-confirm-label` onto it; both are the server's answers too.
 `open` calls `showModal()`, which makes the rest of the page inert and puts
 the sheet in the top layer, so no ancestor's transform (pull-to-refresh's
 resume) moves it and no `z-index` competes with the tab bar or the banner.
-Focus goes to the checked radio, or to Close when a refusal of the place's
-own kind left no list.
+Focus goes to the checked radio. The place's current kind is always in the
+list and checked by default, so one is always checked.
 
 Every way out goes through `dismiss`: Close, Cancel, Done, the dialog's
 `cancel` event (Escape) and a backdrop click. It resets the choice to the

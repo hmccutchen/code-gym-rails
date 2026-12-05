@@ -400,10 +400,9 @@ or `Consequences`.
   "Now", the other daily kind is disabled under an "Already daily" badge, any
   other reason disables it with that reason's sentence in place of its
   `short` line, and no reason makes it available. Disabled radios use
-  `disabled`, so the arrow keys skip them. A refusal of the place's own kind
-  closes the picker (the ended free trial was the one such refusal, and none
-  is left): the reason replaces the next-set line,
-  no list follows, and opening the sheet focuses Close.
+  `disabled`, so the arrow keys skip them. The place's own kind is always
+  `unchanged`, so the list always has one "Now" option, and opening the sheet
+  focuses the checked radio.
 - The next-set line says the current set keeps its sections and the swap
   starts with the next set, with the paused wording while generation is
   paused.

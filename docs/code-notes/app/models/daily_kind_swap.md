@@ -9,7 +9,10 @@ is shaped the way it is.
 It sits beside `ConceptDrills`, the other user-locked write that is not a
 record. It was placed here while `DailyExercise#regeneration_offered?` read
 free-trial state, which CLAUDE.md kept out of `app/services`. That trial is
-gone, so the reason no longer holds, and moving it is a separate decision.
+gone, so that reason no longer holds. One constraint still does:
+`DailyKindSwap::Picker` lives in `app/models` and builds a `DailyKindSwap`,
+and `Archspec.rb` forbids models from using services, so moving this class
+means moving the Picker with it (#901).
 
 ## The order of the checks
 

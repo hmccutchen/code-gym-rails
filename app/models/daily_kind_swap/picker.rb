@@ -7,7 +7,7 @@ class DailyKindSwap::Picker
     def available? = state == :available
   end
 
-  attr_reader :place, :current, :card_kind, :options, :closed
+  attr_reader :place, :current, :card_kind, :options
 
   # Keyed by card: membership in the row's pair, never position, so a dropped daily section moves no control.
   def self.for_day(user, exercise:, response:)
@@ -36,11 +36,10 @@ class DailyKindSwap::Picker
     @pair      = DailyKinds.pair(user)
     @current   = @pair[place]
     @card_kind = exercise.daily_kinds[place]
-    @closed    = closing_message
-    @options   = @closed ? [] : ExerciseSection.all.map { |kind| option(kind) }
+    @options   = ExerciseSection.all.map { |kind| option(kind) }
   end
 
-  def hint? = @hint && !@closed
+  def hint? = @hint
 
   def version = @user.section_kind_preferences_version
 
@@ -61,13 +60,6 @@ class DailyKindSwap::Picker
   def accent_mark?(option) = option.now? && card_shows_current?
 
   private
-
-  # A refusal of the place's own kind is about the account, not a choice, so the picker offers nothing.
-  def closing_message
-    swap = DailyKindSwap.new(@user, place: @place, kind: @current.key, version: nil)
-    reason = swap.refusal
-    swap.refusal_message(reason) unless reason.nil? || reason == :unchanged
-  end
 
   def option(kind)
     swap    = DailyKindSwap.new(@user, place: @place, kind: kind.key, version: nil)
