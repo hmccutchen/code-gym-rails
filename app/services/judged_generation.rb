@@ -289,7 +289,7 @@ class JudgedGeneration
     provider = @providers.call
     verdict  = provider.judge_section.call(@user, kind, section, rung: rung_for(kind), locked: @draft.difficulty.locked?(kind))
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
-  rescue ProviderError::CredentialChangedError
+  rescue ProviderError::CredentialCheckError
     raise
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     reason = AiService.judge_fallback_reason(e)
@@ -309,7 +309,7 @@ class JudgedGeneration
   def retry_section(kind, concept, cause)
     result = @providers.call.retry_section.call(@draft, kind, concept, cause)
     result.is_a?(Hash) ? Retry.new(section: result, draft_model: nil) : result
-  rescue ProviderError::CredentialChangedError
+  rescue ProviderError::CredentialCheckError
     raise
   rescue ProviderError::UnusableSectionError => e
     Rails.logger.warn("[judge_retry_unusable] user=#{@user.id} section=#{kind.key}: #{e.message}")
