@@ -51,6 +51,9 @@ module GenerationPause
   def hold_overrun_set
     overrun = overrun_exercise
     carry_forward(overrun) if overrun
+  rescue ActiveRecord::RecordInvalid => e
+    Rails.logger.warn("Left overrun exercise in place for user #{id}: #{e.record.errors.full_messages.to_sentence}")
+    nil
   end
 
   # The pause time is User#held_exercise's floor, so a repeated pause changes the source at most.

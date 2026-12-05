@@ -214,7 +214,8 @@ read it before changing that area.
   A manual pause re-dates an unsubmitted overrun set and its draft to the
   pause day under the same locks (`GenerationPause#hold_overrun_set`), so
   the pause holds the set that was current; an automatic pause moves
-  nothing.
+  nothing. A set that fails a check other than its date stays put, with a
+  warning, and the pause still lands.
   A running account's open set is otherwise never moved: it stays current where it
   sits until submitted or replaced, and the dashboard waits for
   `ScheduledGeneration.due?` before generating past it (the "A running

@@ -64,15 +64,17 @@ RSpec.describe "Resuming ends the run of unopened sets", type: :request do
     end
   end
 
-  it "does not pause a manually paused account at the first hand-out after it resumes, though its last three sets went unopened" do
-    [ today - 3, today - 2, today - 1 ].each { |date| set_on(date) }
-    travel_to(thursday_morning - 23.hours) do
+  it "acknowledges the sets whose day had ended when a manual pause is lifted, so the next hand-out does not pause" do
+    sets = [ today - 3, today - 2, today - 1 ].map { |date| set_on(date) }
+    resumed_at = thursday_morning - 23.hours
+    travel_to(resumed_at) do
       login_as(user)
       patch toggle_generation_account_path, params: { paused: "1" }
       patch toggle_generation_account_path, params: { paused: "0" }
     end
     clear_enqueued_jobs
 
+    expect(sets.map { |set| set.reload.opened_at }).to eq([ resumed_at, resumed_at, nil ])
     expect { hand_out(at: thursday_morning) }.to scheduled_job.once
     expect(user.reload.paused_generation_at).to be_nil
   end

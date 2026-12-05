@@ -325,6 +325,18 @@ RSpec.describe User, "pausing generation and who paused it" do
       expect(late.reload.date).to eq(monday)
     end
 
+    it "pauses anyway and leaves the open set where it is when the set fails a check other than its date" do
+      open_set = set_on(monday)
+      open_set.update_columns(language: "not-a-language")
+      allow(Rails.logger).to receive(:warn)
+
+      travel_to(tuesday_after_midnight) { expect(user.pause_generation!(source: "manual")).to eq(:paused) }
+
+      expect(open_set.reload.date).to eq(monday)
+      expect(stored).to eq(paused_generation_at: tuesday_after_midnight, generation_pause_source: "manual")
+      expect(Rails.logger).to have_received(:warn).with(/\ALeft overrun exercise in place for user #{user.id}: Language/)
+    end
+
     it "moves nothing on a repeated pause" do
       travel_to(tuesday_after_midnight - 2.hours) { user.pause_generation!(source: "manual") }
       open_set = set_on(monday)

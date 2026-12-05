@@ -82,7 +82,15 @@ What the move leaves alone:
 - A repeated pause moves nothing, since the account is already paused.
 
 Like any held set, the moved set counts for the day it was moved to (the
-"Accepted consequence" above), here the pause day.
+"Accepted consequence" above), here the pause day. Its original day then
+has no unsubmitted row, so it no longer breaks `#current_streak`, which
+matches paused days being non-events. A pause after midnight followed by a
+resume before the 8am hand-out leaves the moved set dated today, so no new
+set is handed out that day; the person keeps that set until the next
+hand-out. If the move fails a check other than the date, such as a stored
+`language` outside the list, `#hold_overrun_set` logs a warning, leaves the
+set where it is and pauses anyway, as `#carry_held_set_forward!` does on a
+resume, so a bad row never stops someone pausing.
 
 **Until the hand-out.** `DashboardController#show` shows the overrun set
 instead of starting on-demand generation for today, until
