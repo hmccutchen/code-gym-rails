@@ -182,7 +182,7 @@ A database with the correct index is untouched; rolling back reconciliation
 leaves the index in place, since the original migration owns its rollback.
 
 Setup shows the key guide to an account with no key of its own and no
-exercise yet, and to an ended trial. Its copy remains scrollable: in Chromium at 390×844, the guide is about 893px
+exercise yet. Its copy remains scrollable: in Chromium at 390×844, the guide is about 893px
 tall at default text, 1,321px at 125%, and 1,681px at 140%, measured in an
 older headless Chromium once the OpenAI section was added (the same build
 measured the guide without it at 711, 1,069 and 1,340). Even at default

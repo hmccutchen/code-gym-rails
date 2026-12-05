@@ -10,8 +10,6 @@ class GenerateConceptReferenceJob < ApplicationJob
                      duration: CallProfiles.call_budget_seconds(CallProfiles::CONCEPT_REFERENCE_READ_TIMEOUT).seconds
 
   def self.queue_missing(user, pairs, priority: JobPriority::CLICK)
-    return unless user.writes_learn_content?
-
     ConceptReference.missing_for(user, pairs).each do |concept, language|
       set(priority: priority).perform_later(concept: concept, language: language, user_id: user.id)
     end
@@ -40,7 +38,7 @@ class GenerateConceptReferenceJob < ApplicationJob
 
     user = User.active.find_by(id: user_id)
     wants = ->(own) { ConceptReference.wanted_write(own, ladder_asked: part == LADDER_PART, refresh:, seen_version:) }
-    return unless user&.writes_learn_content? && wants.call(user.concept_references.find_for(concept:, language:))
+    return unless user && wants.call(user.concept_references.find_for(concept:, language:))
 
     claimed = AdvisoryLock.hold(self.class.claim_key(user_id: user.id, language: language, concept: concept)) do
       own = ConceptReference.uncached { user.concept_references.find_for(concept:, language:) }

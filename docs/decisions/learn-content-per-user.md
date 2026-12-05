@@ -23,8 +23,9 @@ The owner decided:
 - **`script/junior_ladder_preparation.rb` is retired**, with
   `script/prepare_junior_ladders.rb`, the runner that loads it. Per-user
   writing replaces what it prepared for everyone.
-- **Trial accounts get no Learn content generation.** Trials are paused, so
-  no trial account writes a reference or guide on the house key.
+- **Trial accounts got no Learn content generation** while the free trial
+  existed, so no trial account wrote a reference or guide on the house key.
+  The free trial has since been removed, and every account writes its own.
 - **`SuggestedConcept` stays shared.** It is an admin queue of concept tags,
   not text a user reads.
 
@@ -151,8 +152,9 @@ ships one release before any code reads it for Learn
   delay a teammate's daily set. It leaves out a
   concept the set hides until it is submitted, so Learn never gains a
   write-up that hints at a hidden answer. Submitting still queues the rest.
-- `User#writes_learn_content?` (it replaced `#prepares_ladders?`) gates
-  every enqueue path and the job itself, so a trial account writes nothing.
+- `User#writes_learn_content?` (it replaced `#prepares_ladders?`) gated
+  every enqueue path and the job itself, so a trial account wrote nothing.
+  It went with the free trial.
 - The preview seed writes the preview user's own row, never a shared one,
   so nothing writes a shared row after L2.
 - Which pairs still lack a write-up is `ConceptReference.missing_for(user,
@@ -174,8 +176,7 @@ ships one release before any code reads it for Learn
   or the shared one; guides are never rewritten. It calls the provider
   outside any lock, then writes the user's own row inside a transaction that
   share-locks the user, and writes nothing once the account is gone. It
-  never writes a shared row, and a trial account writes nothing
-  (`User#writes_learn_content?`).
+  never writes a shared row.
 - Learn's `prepare_cost` copy no longer says the guides are shared.
 - The recognition guide prompt is unchanged: it still takes only the group,
   and no exercise, response or history.

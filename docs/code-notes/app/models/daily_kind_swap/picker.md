@@ -48,8 +48,9 @@ refusal reason shows up here with its message and no code change.
 ## A refusal of the current kind closes the picker
 
 When asking about the place's own kind is refused for anything but
-`unchanged`, the refusal is about the account rather than a choice. Today
-that is `trial_ended`. The picker then offers no options, shows the reason in
+`unchanged`, the refusal is about the account rather than a choice. No
+current refusal does that for a stored kind; the ended free trial was the one
+case, and the branch stays for the next. The picker then offers no options, shows the reason in
 place of the future-preferences line, and drops the hint, since the hint invites a
 swap the account can't make.
 

@@ -38,8 +38,7 @@ setting turns it off or weights it (owner's decision).
   since an unjudged `bug_hunt` would ship with nothing to reject code that
   is correct as written, a second trap, or code outside the core language.
   The cost is the judged path's provider calls and longer wait on a weekend
-  set, which is generated only when the user asks for one. A trial account
-  pays for it from the house key, under the same `/generate` request limits.
+  set, which is generated only when the user asks for one.
   - **Button-only (owner's decision, 2026-11-05).** Nothing generates a set
     on a weekend by itself: the morning job runs Monday to Friday, and the
     weekend dashboard only offers "Generate anyway". So most users will

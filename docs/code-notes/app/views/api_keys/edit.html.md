@@ -109,10 +109,9 @@ page-wide `.hint` rule is now `:where(.phone-page .mix-note) .hint`, so only
 the guide text inside a `.mix-note` keeps that size and colour. `:where()`
 keeps the rule at one class of weight, so `.key-guide > * + *` still sets the
 guide's spacing. The rule lives in the layout's style, beside the
-`details.kind-about` rules, and not in this page's style: the trial note and
-the key guide carry `.hint` and are separate partials, only one of which
-renders at a time, and the own-styles guard refuses a class the page's own
-markup lacks. A copy in each partial would repeat the rule. Every other note takes its look
+`details.kind-about` rules, and not in this page's style: the key guide
+carries `.hint` from its own partial, and the own-styles guard refuses a
+class the page's own markup lacks. Every other note takes its look
 from `.card-note` and sets only its spacing, so two rules no longer give the
 same muted text.
 

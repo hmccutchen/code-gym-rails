@@ -4,7 +4,7 @@ Today's styles. The layout links it on the dashboard only, through
 `page_stylesheet` (`docs/decisions/page-stylesheets.md`). It holds what the
 dashboard view's `<style>` held, then rules for the elements that carried a
 `style` attribute: the regenerate row, the regeneration failure flash, the
-"saves as you type" note, the trial banner, the empty and in-progress states
+"saves as you type" note, the empty and in-progress states
 (`.today-state` and its parts) and the review heading row on a submitted day.
 
 It styles the dashboard's own partials and the response partials the answer
@@ -22,9 +22,7 @@ the Submit row change together.
   each section is a full-width card that runs to the safe area, as on the
   card pages, while the title block and the controls keep the phone gutter,
   16px in from the safe area.
-  The title block and each section are 16px apart. A trial's banner gets its own margin there: its
-  wider rule pulls it up into the title block's 2rem margin, which the 16px
-  gap would otherwise cancel.
+  The title block and each section are 16px apart.
 - **The side column.** It ends the page: the Submit row, with the button full
   width and 48px tall and the "saves as you type" note and the nudge centered
   under it, then the regenerate row.

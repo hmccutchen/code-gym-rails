@@ -12,7 +12,7 @@ RSpec.describe ProviderError do
     expect(ProviderError::TruncatedResponseError.superclass).to eq(ProviderError::InvalidResponseError)
     expect(ProviderError::UnusableSectionError.superclass).to eq(ProviderError::InvalidResponseError)
     expect(ProviderError::DeadlineError.superclass).to eq(ProviderError::TimeoutError)
-    %w[AuthenticationError RateLimitError BillingError TrialEndedError TrialAllowanceError NetworkError TimeoutError
+    %w[AuthenticationError RateLimitError BillingError NetworkError TimeoutError
        InvalidResponseError RefusalError UnsupportedRouteError AllSectionsRejectedError].each do |name|
       expect(ProviderError.const_get(name).superclass).to eq(described_class)
     end
@@ -30,8 +30,6 @@ RSpec.describe ProviderError do
     "ProviderError::AuthenticationError"      => [ "authentication", "authentication", nil, "bad_key" ],
     "ProviderError::RateLimitError"           => [ "rate_limit", "rate_limit", nil, nil ],
     "ProviderError::BillingError"             => [ "out_of_credit", "out_of_credit", nil, "out_of_credit" ],
-    "ProviderError::TrialEndedError"          => [ "trial_ended", "provider_error", nil, "trial_ended" ],
-    "ProviderError::TrialAllowanceError"      => [ "trial_allowance_used", "provider_error", nil, "trial_allowance_used" ],
     "ProviderError::NetworkError"             => [ "other", "network", nil, "outage" ],
     "ProviderError::TimeoutError"             => [ "other", "timeout", "timeout", "timeout" ],
     "ProviderError::DeadlineError"            => [ "other", "timeout", "deadline", "timeout" ],

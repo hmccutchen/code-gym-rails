@@ -11,7 +11,7 @@ class GenerateRecognitionGuideJob < ApplicationJob
     return unless RecognitionGuide::GROUP_KEYS.include?(group_key)
 
     user = User.active.find_by(id: user_id)
-    return unless user&.writes_learn_content?
+    return unless user
     return if RecognitionGuide.written_for?(user, group_key)
 
     # ApiUsage dates the call with Date.current, which must be the user's day.

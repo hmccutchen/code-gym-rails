@@ -813,13 +813,13 @@ RSpec.describe "Swapping a daily section kind", type: :system do
     expect(page.evaluate_script("getComputedStyle(document.documentElement).overflow")).to eq("visible")
   end
 
-  it "opens an ended trial's sheet onto its close button, with the reason and no list, and Escape closes it" do
-    allow_any_instance_of(User).to receive(:trial_ended?).and_return(true)
+  it "opens a refused place's sheet onto its close button, with the reason and no list, and Escape closes it" do
+    allow_any_instance_of(DailyKindSwap).to receive(:refusal).and_return(:invalid_place)
     refresh
     wait_for_js
     within(panel(0)) { find("button.daily-kind-trigger") }.send_keys(:enter)
 
-    expect(page).to have_css(sheet(0), visible: :visible, text: I18n.t("daily_kinds.swap.refused.trial_ended"))
+    expect(page).to have_css(sheet(0), visible: :visible, text: I18n.t("daily_kinds.swap.refused.invalid_place"))
     expect(page).to have_no_css("#{sheet(0)} .daily-kind-picker")
     expect(focused("getAttribute('aria-label')")).to eq("Close")
     press("Escape")

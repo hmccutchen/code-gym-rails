@@ -732,8 +732,8 @@ RSpec.describe ResponseReview do
     expect(response.reload.reviewing_since).to be_nil
   end
 
-  it "builds the provider inside the call, so a refused credential is a provider error" do
-    allow(AiService).to receive(:for).with(user).and_raise(ProviderError::TrialEndedError.new("ended"))
+  it "builds the provider inside the call, so an error building it is a provider error" do
+    allow(AiService).to receive(:for).with(user).and_raise(ProviderError::AuthenticationError.new("refused"))
 
     outcome = described_class.new(response, user: user).call
 

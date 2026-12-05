@@ -1,6 +1,5 @@
 module MissingSetState
-  def self.for(trial_ended:, provider_ready:, manual_trigger:, failed_today:, weekend:, paused:)
-    return :trial_ended if trial_ended
+  def self.for(provider_ready:, manual_trigger:, failed_today:, weekend:, paused:)
     return :awaiting_provider unless provider_ready
     # A fresh manual trigger outranks a failure recorded earlier today.
     return :generating if manual_trigger

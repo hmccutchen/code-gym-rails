@@ -42,10 +42,6 @@ RSpec.describe "Request log parameter filtering" do
     expect(outcome("filename" => "plan.rb")).to eq("filename" => "plan.rb")
   end
 
-  it "filters an invite code" do
-    expect(outcome("invite_code" => "ABCD")).to eq("invite_code" => "[FILTERED]")
-  end
-
   it "keeps mastery receipts and correction suffixes out of parameters and record inspection" do
     fields = { "mastery_application" => { "version" => 1 }, "review_reconciliation" => { "version" => 1 } }
     expect(outcome(fields)).to eq(fields.transform_values { "[FILTERED]" })

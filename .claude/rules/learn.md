@@ -63,7 +63,7 @@ read it before changing that area.
   `ConceptReference.indexed_for(user, ...)` or
   `RecognitionGuide.indexed_for(user, ...)`, which index the user's own rows
   by key, never another user's. The admin promote check alone counts any
-  row. A trial account writes no Learn content (`User#writes_learn_content?`).
+  row.
 - **Alternate framings of a concept reference**
   (`docs/decisions/alternate-framings-of-a-concept-reference.md`): A control
   inside a concept reference asks

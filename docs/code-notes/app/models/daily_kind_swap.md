@@ -6,9 +6,10 @@ is shaped the way it is.
 
 ## Why it lives in `app/models`
 
-It reads `DailyExercise#regeneration_offered?`, which reads trial state, and
-CLAUDE.md keeps trial state out of `app/services`. It sits
-beside `ConceptDrills`, the other user-locked write that is not a record.
+It sits beside `ConceptDrills`, the other user-locked write that is not a
+record. It was placed here while `DailyExercise#regeneration_offered?` read
+free-trial state, which CLAUDE.md kept out of `app/services`. That trial is
+gone, so the reason no longer holds, and moving it is a separate decision.
 
 ## The order of the checks
 

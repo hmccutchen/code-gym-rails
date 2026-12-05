@@ -83,12 +83,6 @@ RSpec.describe DailyExercise, type: :model do
       exercise.update!(regenerated_at: Time.current)
       expect(exercise.regeneration_offered?(nil)).to be(false)
     end
-
-    it "never offers one to an ended trial" do
-      allow(user).to receive(:trial_ended?).and_return(true)
-
-      expect(exercise.regeneration_offered?(nil)).to be(false)
-    end
   end
 
   describe "#concepts_withheld_before_submission" do

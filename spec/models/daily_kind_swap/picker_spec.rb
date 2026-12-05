@@ -185,12 +185,12 @@ RSpec.describe DailyKindSwap::Picker do
     end
   end
 
-  it "offers no options to an ended trial, only the reason, and drops the first-time hint" do
-    allow_any_instance_of(User).to receive(:trial_ended?).and_return(true)
+  it "offers no options when the place's own kind is refused, only the reason, and drops the first-time hint" do
+    allow_any_instance_of(DailyKindSwap).to receive(:refusal).and_return(:invalid_place)
     picker = pickers["code_review"]
 
     expect(picker.options).to be_empty
-    expect(picker.closed).to start_with("Your trial has ended")
+    expect(picker.closed).to eq(I18n.t("daily_kinds.swap.refused.invalid_place"))
     expect(picker.hint?).to be(false)
   end
 

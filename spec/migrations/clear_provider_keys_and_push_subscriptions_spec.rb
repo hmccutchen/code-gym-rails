@@ -6,8 +6,9 @@ RSpec.describe ClearProviderKeysAndPushSubscriptions do
 
   let(:own_key) { User.create!(email: "own@example.com", provider: "gemini", api_keys: { "gemini" => "AIza-own" }) }
   let(:trial) do
-    User.create!(email: "trial@example.com", provider: "gemini", api_keys: { "gemini" => "AIza-trial" },
-                 trial_started_at: 1.day.ago, trial_ends_at: 6.days.from_now, trial_consented_at: 1.day.ago)
+    User.create!(email: "trial@example.com", provider: "gemini", api_keys: { "gemini" => "AIza-trial" }).tap do |user|
+      ActiveRecord::Base.connection.execute("UPDATE users SET trial_ends_at = NOW() + INTERVAL '6 days' WHERE id = #{user.id}")
+    end
   end
 
   it "clears every stored key and the provider it chose, without decrypting them" do

@@ -59,10 +59,6 @@ class AiService
 
   RAW_SNIPPET_LIMIT = 500
 
-  attr_writer :house_key
-
-  def house_key? = @house_key == true
-
   def initialize(api_key)
     @api_key = api_key
     @conn    = build_connection
@@ -75,8 +71,7 @@ class AiService
       raise SetupError, "User #{user.id} has the test-only #{provider.provider_key} provider outside a local environment"
     end
 
-    credential = ProviderCredential.for(user)
-    provider.new(credential.key).tap { |service| service.house_key = credential.house }
+    provider.new(user.api_key)
   end
 
   def self.quota_day_zone = "UTC"
@@ -681,13 +676,12 @@ class AiService
   end
 
   def fresh_service
-    self.class.new(@api_key).tap { |service| service.house_key = house_key? }
+    self.class.new(@api_key)
   end
 
   def log_usage(user, result, purpose:)
     ApiUsage.create!(
       user:       user,
-      house_key:  house_key?,
       tokens_in:  result[:input_tokens].to_i,
       tokens_out: result[:output_tokens].to_i,
       model:      result[:model],
@@ -717,7 +711,6 @@ class AiService
 
   def call_and_log(user, request, deadline: GenerationDeadline::NONE)
     deadline.ensure_fits!(request)
-    TrialAllowance.check!(user, provider: self.class) if house_key?
     begin
       result = call(request)
     rescue ProviderError => e

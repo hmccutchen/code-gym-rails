@@ -24,11 +24,6 @@ Rails.application.routes.draw do
   patch "setup", to: "api_keys#update"
   delete "setup/keys/:provider", to: "api_keys#destroy", as: :setup_key
 
-  get  "trial/start", to: "trials#new", as: :new_trial
-  post "trial/start", to: "trials#start", as: :start_trial
-  get  "trial", to: "trials#show"
-  post "trial", to: "trials#create"
-
   get "welcome", to: "welcome#show"
 
   resource :account, only: [ :show, :destroy ] do

@@ -46,7 +46,7 @@ RSpec.describe AccountDeletion, type: :model do
     held.transform_values(&:size)
   end
 
-  let(:leaving) { create_trial_user(email: "leaving@example.com") }
+  let(:leaving) { create_user_with_key(email: "leaving@example.com") }
   let(:staying) { create_user_with_key(email: "staying@example.com") }
 
   it "deletes the account and every row naming it, and leaves another account's rows alone" do
@@ -69,13 +69,17 @@ RSpec.describe AccountDeletion, type: :model do
     expect(DailyExercise.exists?(exercise.id)).to be(false)
   end
 
-  it "gives the invite seat back and keeps the code" do
-    invite = leaving.invite_code
-    expect(invite.redeemed_count).to eq(1)
+  it "deletes an account that still points at an invite code, and keeps the code's row" do
+    connection = ActiveRecord::Base.connection
+    invite_id = connection.select_value(<<~SQL)
+      INSERT INTO invite_codes (code_digest, seats, redeemed_count, expires_at, trial_days, created_at, updated_at)
+      VALUES ('digest', 1, 1, NOW(), 7, NOW(), NOW()) RETURNING id
+    SQL
+    connection.update("UPDATE users SET invite_code_id = #{invite_id} WHERE id = #{leaving.id}")
 
-    described_class.call(leaving)
-
-    expect(invite.reload.redeemed_count).to eq(0)
+    expect(described_class.call(leaving).status).to eq(:deleted)
+    expect(User.exists?(leaving.id)).to be(false)
+    expect(connection.select_value("SELECT COUNT(*) FROM invite_codes WHERE id = #{invite_id}")).to eq(1)
   end
 
   it "rejects another account's duck thread before it can block deleting the set's owner" do

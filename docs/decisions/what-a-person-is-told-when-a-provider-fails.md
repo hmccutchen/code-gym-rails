@@ -5,8 +5,8 @@ rescues a `ProviderError` classifies it with `ProviderFailure.classify`
 (pure: `daily_limit`, `short_rate_limit`, `bad_key`, `out_of_credit`,
 `outage`, `timeout`, `other`) and renders the class through
 `ProviderFailureText`, whose words live in the `provider_failures` locale
-table, one entry set per kind and per credential variant (`own_key` now;
-`trial` is added by text alone). Nothing passes an error's message to a
+table, one entry set per kind. A second credential variant for the free
+trial's shared key came and went with that trial. Nothing passes an error's message to a
 user any more: not a flash, a JSON `error`, the dashboard's generation
 panel, the status endpoint or Learn's status line. A sentence names the
 provider's label, what did not happen on that surface

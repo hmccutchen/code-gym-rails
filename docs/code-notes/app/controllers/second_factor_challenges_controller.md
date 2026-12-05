@@ -1,6 +1,6 @@
 # app/controllers/second_factor_challenges_controller.rb
 
-The authenticator step of sign-in. `SessionsController#create` sends an account with the authenticator on here from its address alone, and `#verify_code` sends one here if an emailed code reaches it from the trial form.
+The authenticator step of sign-in. `SessionsController#create` sends an account with the authenticator on here from its address alone, and `#verify_code` sends one here if an emailed code asked for before the authenticator was turned on reaches it.
 
 ## Every outcome comes from the model
 

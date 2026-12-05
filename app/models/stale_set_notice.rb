@@ -1,7 +1,7 @@
 module StaleSetNotice
   NEWER_SET = { stale: "dashboard.stale_set.newer", replaced: "dashboard.stale_set.replaced" }.freeze
 
-  RELOAD_STARTS_NOTHING = %i[weekend generation_failed trial_ended awaiting_provider].freeze
+  RELOAD_STARTS_NOTHING = %i[weekend generation_failed awaiting_provider].freeze
 
   def self.out_of_date(held_is_shown:, shown_submitted:, paused:, missing_set:)
     return "dashboard.stale_set.carried_forward" if paused && held_is_shown
