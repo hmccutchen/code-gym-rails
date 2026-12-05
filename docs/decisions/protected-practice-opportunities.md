@@ -81,14 +81,18 @@ whose review grades a kind that is still unsettled (#861). The database
 still reads each reviewed row's `ai_review` to decide that. Pending
 requests load separately. Mandatory durable-mode scans remain.
 
-`PracticeEvidence` reads the history one batch per query, each resuming
-after the last day read (`older_than:`). The first batch holds
+`PracticeEvidence` reads the history one batch per query
+(`AdaptationHistory.page`), each resuming after the last day read
+(`older_than:`). A batch counts the rows it loads, including reviewed days
+with no assessed section, and a batch read to its end resumes after its last
+loaded row, so unassessed days never keep the reader on small batches. The
+first batch holds
 `FIRST_BATCH_SIZE` (10) days and every later one
 `AdaptationHistory::BATCH_SIZE` (100). `FIRST_BATCH_SIZE` is a tuning value
 for the query count only: it is not derived from `INITIAL_REVIEWED_SETS`
 or the number of kinds, and no verdict depends on it. Until readiness is
 settled, every reviewed day is read. After that, the reader asks
-`AdaptationHistory.each` only for days that `DailyResponse.rated_in` keeps
+`AdaptationHistory.page` only for days that `DailyResponse.rated_in` keeps
 for the unsettled kinds (`graded_in:`), and asks again from the last day
 read whenever a kind settles, so a kind that was never assessed loads no
 rows. The filter is coarse: it skips only days that

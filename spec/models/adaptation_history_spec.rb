@@ -127,6 +127,18 @@ RSpec.describe "AdaptationHistory", type: :model do
     expect(AdaptationHistory.each(user, graded_in: %w[pattern], older_than: newest).to_a).to be_empty
   end
 
+  it "reads one page per query and reports its last row even when that row is unassessed" do
+    assessed = response_on(Date.current - 3)
+    unassessed = response_on(Date.current - 2, grade: "excellent")
+    newest = response_on(Date.current - 1)
+
+    first = AdaptationHistory.page(user, size: 2)
+    expect(first).to have_attributes(responses: [ newest ], last: unassessed, full: true)
+    rest = AdaptationHistory.page(user, size: 2, older_than: first.last)
+    expect(rest).to have_attributes(responses: [ assessed ], last: assessed, full: false)
+    expect(AdaptationHistory.page(user, size: 2, older_than: rest.last)).to have_attributes(responses: [], last: nil, full: false)
+  end
+
   it "filters basic and consumer eligibility before limiting, with an exclusive date bound and user isolation" do
     oldest = response_on(Date.current - 80)
     newer = response_on(Date.current - 79)

@@ -1,5 +1,8 @@
 module AdaptationHistory
   BATCH_SIZE = 100
+  ORDER = { date: :desc, id: :desc }.freeze
+
+  Page = Data.define(:responses, :last, :full)
 
   def self.recent(user, limit:, before: nil, require_rubric: false)
     return [] unless limit.positive?
@@ -13,20 +16,34 @@ module AdaptationHistory
     retained
   end
 
-  def self.each(user, before: nil, on_or_after: nil, require_rubric: false, graded_in: nil, older_than: nil, batch_size: BATCH_SIZE)
+  def self.each(user, before: nil, on_or_after: nil, require_rubric: false, graded_in: nil, older_than: nil)
     return enum_for(__method__, user, before: before, on_or_after: on_or_after, require_rubric: require_rubric,
-      graded_in: graded_in, older_than: older_than, batch_size: batch_size) unless block_given?
+      graded_in: graded_in, older_than: older_than) unless block_given?
 
+    reviewed(user, before:, on_or_after:, require_rubric:, graded_in:, older_than:)
+      .find_each(cursor: ORDER.keys, order: ORDER.values, batch_size: BATCH_SIZE) do |response|
+        yield response if assessed?(response)
+      end
+  end
+
+  def self.page(user, size:, before: nil, graded_in: nil, older_than: nil)
+    rows = reviewed(user, before:, graded_in:, older_than:).order(ORDER).limit(size).to_a
+    Page.new(responses: rows.select { |response| assessed?(response) }, last: rows.last, full: rows.size == size)
+  end
+
+  def self.reviewed(user, before:, graded_in:, older_than:, on_or_after: nil, require_rubric: false)
     responses = user.daily_responses.submitted.reviewed.preload(:daily_exercise)
     responses = responses.where("daily_responses.date < ?", before) if before
     responses = responses.where("daily_responses.date >= ?", on_or_after) if on_or_after
     responses = responses.where("(daily_responses.date, daily_responses.id) < (?, ?)", older_than.date, older_than.id) if older_than
     responses = ReviewedSectionResults.with_current_rubric(responses) if require_rubric
     responses = responses.rated_in(graded_in) if graded_in
-    responses.find_each(cursor: %i[date id], order: %i[desc desc], batch_size: batch_size) do |response|
-      next if response.assessed_sections.empty?
-
-      yield response
-    end
+    responses
   end
+  private_class_method :reviewed
+
+  def self.assessed?(response)
+    response.assessed_sections.any?
+  end
+  private_class_method :assessed?
 end

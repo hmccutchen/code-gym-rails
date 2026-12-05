@@ -82,8 +82,18 @@ RSpec.describe PracticeEvidence do
     end
   end
 
+  it "moves to full batches after the opening batch even when its days are all unassessed" do
+    unassessed = described_class::FIRST_BATCH_SIZE * 2 + 5
+    3.times { |index| response_on(Date.current - unassessed - index - 1, rating: "solid") }
+    unassessed.times { |index| response_on(Date.current - index - 1, rating: "excellent") }
+    facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern]) }
+    expect(facts).to include(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: { "pattern" => false })
+    expect(counts.fetch("DailyResponse")).to eq(unassessed + 3)
+    expect(queries).to eq(2 * 2)
+  end
+
   it "needs no history read when carried readiness and the requested verdict scope are already settled" do
-    expect(AdaptationHistory).not_to receive(:each)
+    expect(AdaptationHistory).not_to receive(:page)
     expect(described_class).to receive(:pending_for).with(user).and_return([ { mode: "support" } ])
     expect(described_class.for(user, before: Date.current, kinds: [], initial_ready: true))
       .to eq(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: {}, pending: [ { mode: "support" } ])
