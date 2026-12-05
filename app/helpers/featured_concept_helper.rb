@@ -15,11 +15,11 @@ module FeaturedConceptHelper
       (exercise.nil? || day_response&.submitted? || exercise.concepts_withheld_before_submission.exclude?(featured_concept.concept))
   end
 
-  # Learn reads today's set, or a paused user's held one, without carrying it forward as the dashboard does.
+  # Learn reads the current set without carrying a held one forward as the dashboard does.
   def featured_shown_beside_todays_set?
     return false if featured_concept.blank?
 
-    exercise = current_user.todays_or_held_exercise
+    exercise = current_user.current_exercise
     featured_callout_shown?(exercise, exercise&.daily_response)
   end
 

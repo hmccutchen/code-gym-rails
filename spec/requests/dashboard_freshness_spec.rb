@@ -13,6 +13,16 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
     DailyExercise.create!(user: owner, date: date, generated_at: Time.current, problem_set: problem_set, **columns)
   end
 
+  def finished_set_for(date)
+    set_for(date).tap do |set|
+      user.daily_responses.create!(daily_exercise: set, date: date, answers: {}, submitted_at: date.in_time_zone("UTC") + 12.hours)
+    end
+  end
+
+  def unsubmitted_set_behind_a_finished_one
+    set_for(Date.current - 2).tap { finished_set_for(Date.current - 1) }
+  end
+
   def freshness(shown: nil)
     get dashboard_freshness_path, params: { shown: shown }.compact
     expect(response).to have_http_status(:ok)
@@ -50,8 +60,8 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       expect(freshness).to eq("stale" => true, "replaced" => false)
     end
 
-    it "is fresh when today has no set, whatever the page shows" do
-      yesterday = set_for(Date.current - 1)
+    it "is fresh when no set is current, whatever the page shows" do
+      yesterday = finished_set_for(Date.current - 1)
 
       expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => false, "replaced" => false)
       expect(freshness).to eq("stale" => false, "replaced" => false)
@@ -157,19 +167,19 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => false, "replaced" => false)
     end
 
-    it "answers out of date, with the sentence for what Reload does, when the page shows a set and today has none" do
+    it "answers out of date, with the sentence for what Reload does, when the page shows a set and no set is current" do
       stub_env("STALE_SET_BANNER" => "1")
-      yesterday = set_for(Date.current - 1)
+      older = unsubmitted_set_behind_a_finished_one
 
-      expect(freshness(shown: yesterday.draft_scope))
+      expect(freshness(shown: older.draft_scope))
         .to eq("stale" => false, "replaced" => false, "out_of_date" => true, "banner" => generation_sentence)
     end
 
     it "answers out of date with HELD_SET_LOOKUP on too when no held set exists" do
       stub_env("HELD_SET_LOOKUP" => "1", "STALE_SET_BANNER" => "1")
-      yesterday = set_for(Date.current - 1)
+      older = unsubmitted_set_behind_a_finished_one
 
-      expect(freshness(shown: yesterday.draft_scope)).to include("out_of_date" => true, "banner" => generation_sentence)
+      expect(freshness(shown: older.draft_scope)).to include("out_of_date" => true, "banner" => generation_sentence)
     end
 
     it "answers current when the page shows no set, even with STALE_SET_BANNER on" do
@@ -201,9 +211,9 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       travel_back
       travel_to(Time.utc(2026, 7, 18, 12))
       login_as(user)
-      friday = set_for(Date.current - 1)
+      thursday = unsubmitted_set_behind_a_finished_one
 
-      expect(freshness(shown: friday.draft_scope)["banner"]).to include("Reloading shows today's page")
+      expect(freshness(shown: thursday.draft_scope)["banner"]).to include("Reloading shows today's page")
     end
 
     it "uses the submitted sentence when the shown set was submitted" do

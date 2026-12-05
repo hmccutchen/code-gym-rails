@@ -1679,7 +1679,7 @@ RSpec.describe "Responses", type: :request do
   end
 
   describe "DELETE /responses/:id/start_over" do
-    def create_response_for(owner, submitted: false, reviewed: false, date: Date.current, reviewing_since: nil)
+    def create_response_for(owner, submitted: false, reviewed: false, date: Date.current, reviewing_since: nil, submitted_at: Time.current)
       exercise = DailyExercise.create!(
         user: owner, date: date, generated_at: Time.current,
         problem_set: { "code_review" => { "question" => "q", "snippet" => "s" } }
@@ -1687,7 +1687,7 @@ RSpec.describe "Responses", type: :request do
       DailyResponse.create!(
         user: owner, daily_exercise: exercise, date: date,
         answers: { "code_review" => "a" * 20 },
-        submitted_at: submitted ? Time.current : nil,
+        submitted_at: submitted ? submitted_at : nil,
         reviewing_since: reviewing_since,
         ai_review: reviewed ? { "code_review" => { "rating" => "solid" } } : nil
       )
@@ -1801,8 +1801,8 @@ RSpec.describe "Responses", type: :request do
       expect(DailyResponse.exists?(daily_response.id)).to be true
     end
 
-    it "refuses to destroy an earlier day's unreviewed response" do
-      daily_response = create_response_for(user, submitted: true, date: Date.current - 1)
+    it "refuses to destroy an earlier day's unreviewed response submitted on its own day" do
+      daily_response = create_response_for(user, submitted: true, date: Date.current - 1, submitted_at: 1.day.ago)
 
       delete start_over_response_path(daily_response)
 

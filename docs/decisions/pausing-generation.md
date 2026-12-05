@@ -2,6 +2,126 @@
 
 `User#paused_generation_at` (nullable timestamp; nil is active) suppresses only generation the user didn't ask for — the hourly hand-out (`EnqueueDueGenerationsJob`, and the scheduled per-user job it enqueues, which reads the pause again when it runs; both ask `ScheduledGeneration.users`) and `DashboardController#show`'s auto-trigger. It never gates submitting or reviewing: `ResponsesController` has no pause check, so once a row exists for today the submit → review chain runs regardless of pause state or weekday. The toggle is `PATCH /account/toggle_generation`, the one action that pauses or resumes at a person's request; the Account page's buttons post to it, and so do the two controls on the dashboard's automatic-pause line (see "Pausing after unopened sets" below). The hourly hand-out is the only other writer of a pause, and both go through `User#pause_generation!`. Each button posts the state it wants (`paused=0`/`1`) rather than asking for a flip, so a double-tapped Resume stays a resume instead of the second request re-reading an already-unpaused user and pausing it again; with no param posted the endpoint still flips, keeping its original contract. Days fully inside a pause create no `DailyExercise` row at all, so they are non-events to `User#recent_exercise_history` and `#current_streak` rather than skips. The one day that *does* leave a row is the day the pause began (or an explicit `/generate` while paused). **A set left unfinished when the pause began follows the user forward**: `DashboardController#show` calls `User#carry_held_set_forward!` on a day with no set, which re-dates the held, still-unsubmitted exercise — and the draft `DailyResponse` autosave left on it, which must move too or `#create` would build a second response for the same exercise — to `Date.current`, so the pause gives time to finish rather than hiding the set at midnight. Once it is submitted, `#held_exercise` finds nothing, the paused day stays empty and nothing generates, which is what the pause is for. `User#resume_generation!` performs the same recovery (`#recover_held_set`, shared) and then lifts the pause. The row lock also settles the race against a concurrent generation, and does it through the foreign key rather than directly: inserting today's exercise needs a FOR KEY SHARE lock on the same `users` row that `with_lock` holds FOR UPDATE, so a generator either committed before the lock (and the `exists?` check sees it) or blocks until after it and loses its own set to the unique index, which `GenerateDailyExercisesJob` already treats as "generated concurrently". Resume wins, which is the right way round — the held set carries the user's draft answers and a fresh one would not. The move takes both locks through `DailyExercise#with_response_locked`, the one exercise-then-response order every writer of both rows uses, so it and `RegenerateExerciseJob` serialize but cannot deadlock, and it re-reads the response under its lock, since `#held_exercise` read it outside any lock and a submit can commit in between; a submitted response ends the move, so a finished session keeps its day. It still sits in a SAVEPOINT catching both `RecordNotUnique` and a `date`-taken `RecordInvalid` (uniqueness is enforced twice, and the model validation raises first), so that were it ever to fail it rolls back only itself and the pause still lifts. Recovering the set also clears a same-day `last_generation_error`, since `/generate` is not pause-gated and a failed attempt while the held set sat at an earlier date would otherwise leave "Couldn't generate a new set" rendered above it — the banner `persist_failure` exists to avoid. The whole method runs in the user's own zone rather than the caller's, unlike the read-only history and streak readers, since it writes a date that has to be the user's today. That move both makes the set reachable (every "today's exercise" lookup is `for_date`, so at its original date it renders nowhere and `#create` refuses it as no longer current; with `HELD_SET_LOOKUP` on, every request an open page sends makes the same move first, through `User#current_exercise!`, as the `A held set stays current` entry in `.claude/rules/answers.md` says) and drops it out of both signals at once, since `recent_exercise_history` filters `date: ...Date.current` and `#current_streak` exempts today — no separate "exclude paused days" rule exists or is needed. Scoped to exercises dated on or after the pause, so a day abandoned *before* pausing stays abandoned; skipped entirely if an exercise already exists for today, so an explicit `/generate` while paused is never overwritten. Both regeneration columns clear on the move, because they describe the row's *day* rather than the set: `regenerated_at` would hide the Generate-new-set button behind a claim the dashboard states outright and that is no longer true ("You've already generated a new set today"), and a leftover `regenerating_since` is worse than cosmetic — `RegenerateExerciseJob` gates on `exercise&.regenerating_since` after resolving `for_date`, and re-checks that claim under the exercise row lock before it writes, by value rather than presence (the claim's timestamp is the worker's token, so a later click's claim is not mistaken for its own) — a claim `carry_forward` cleared mid-call means the generated set is discarded, and every release is guarded the same way, so a retry stranded from the pause day cannot replace the carried-forward `problem_set` or destroy the draft response the move preserved. **At most one set can ever be carried forward**, because `[user_id, date]` is unique — so a user who stranded several (paused Monday, clicked `/generate` on Tuesday, resumed Wednesday) gets the newest one back and the older ones stay where they are — **still breaking `#current_streak`**, not merely counting as skips: a past weekday holding an unsubmitted exercise hits that method's `exercised.include?(day)` break. Recovering one set does not repair a streak an older stray still zeroes. That is a limit of re-dating rather than a gap to close: two sets cannot both be today. Re-pausing does not move the floor `#held_exercise` searches from — `User#pause_generation!` stamps a pause only when one isn't already running — so a second Pause cannot walk that floor past the set the first pause stranded. The same limit is why the move is skipped outright when today already holds an exercise. **Accepted consequence:** finishing a carried-forward set counts toward the completion-window signal and the streak for the resume day, not the day it was generated.
 
+## A running account's set left open past midnight
+
+Decided by the owner on 2026-12-04, for #829. It replaces the decision of
+2026-11-19 that yesterday's unsubmitted set stays lost from view once a
+running account works past midnight.
+
+**The rule.** An open set stays current until it is submitted or a newer
+set exists. A late submission counts for the day the set was dated, not the
+day it was submitted. A paused account already gets the first half from its
+held set; this extends it to an account that is not paused.
+
+**Which set is current.** `User#current_exercise` is the one answer, for
+paused and running accounts alike: today's set, else the overrun set, else
+the paused account's held set. `User#overrun_exercise` is the overrun set:
+for an account that is not paused, its newest set when that set is dated
+before today and is either unsubmitted or was submitted today. The second
+part keeps a set submitted late, after midnight, on the dashboard with its
+review and learner-note boxes until the next set exists, as a set submitted
+on its own day stays all day. A set submitted on its own day is never
+overrun, so the next day still opens on a fresh set as before. Only the
+newest set counts: a newer set, submitted or not, ends every older one.
+`#current_exercise!(carry:)`, which every request an open page sends goes
+through (`CurrentSetLookup#current_set`), reads the same answer with the
+held set left out, and moves the held set only when told to carry, as
+before. So the overrun set needs no `HELD_SET_LOOKUP`, and with that switch
+off a paused account's held set is still refused until a dashboard load
+moves it.
+
+**The overrun set is not moved while the account runs.** It keeps its date, and so does its
+response: a response saved against it is dated with the set
+(`ResponsesController#persisted_response_for`, the dashboard's unsaved
+response), never `Date.current`. That is what makes a late submission count
+for the set's own day, and it reads correctly everywhere that keys on the
+response's date:
+
+- `#current_streak` counts the set's day as submitted, and today, with no
+  set yet, is exempt as before.
+- History lists the day under the set's date.
+- The review email names the response's date.
+- Mastery records the response's date as the work date and today as the
+  review date, the same late-review path every older set takes
+  (`docs/decisions/daily-mastery-reconciliation.md`).
+- Learner items extracted from it cite the set's date.
+
+**Paused and running accounts date late work differently, on purpose.** A
+paused account's held set is re-dated to the day it is carried forward, the
+resume day or the day the dashboard shows it, so its submission counts for
+that day (the "Accepted consequence" above). A running account's late work
+counts for the set's own date. The owner kept the difference on 2026-12-04;
+an issue tracks whether to date the held set by its own date too.
+
+**Pausing while the overrun set is current.** Decided by the owner on
+2026-12-04, in review of #889: the pause remembers the set that was current
+when it began. A manual pause (`User#pause_generation!` with source
+`manual`) reads `#overrun_exercise` under the user row lock it already
+holds and, when there is one, re-dates it and its draft response to the
+pause day through the same `#carry_forward` a resume uses, user, then
+exercise, then response. The pause day is then the set's day, so
+`#held_exercise`, which searches from the pause day, finds it on later days
+and a resume carries it forward as before. Without the move the set would
+vanish: `#overrun_exercise` answers nothing once the account is paused, and
+the held-set search starts after the set's date. This covers Friday's set
+paused at 1am Monday as well as yesterday's. The unique `[user_id, date]`
+index holds, since an overrun set exists only while today has no set.
+Searching one day further back instead was tried and rejected: it revived
+sets an automatic pause leaves behind and sets a newer set had replaced,
+and still missed the weekend.
+
+What the move leaves alone:
+
+- An automatic pause moves nothing, so "Nothing is carried forward on
+  resume" stays true for it.
+- A set a newer set replaced is never the overrun set, so it stays where it
+  is, submitted or not.
+- A set submitted late, after midnight, is still the overrun set but is not
+  moved, since `#carry_forward` ends on a submitted response. The pause then
+  hides it, as it hides any finished set.
+- A repeated pause moves nothing, since the account is already paused.
+
+Like any held set, the moved set counts for the day it was moved to (the
+"Accepted consequence" above), here the pause day. Its original day then
+has no unsubmitted row, so it no longer breaks `#current_streak`, which
+matches paused days being non-events. A pause after midnight followed by a
+resume before the 8am hand-out leaves the moved set dated today, so no new
+set is handed out that day; the person keeps that set until the next
+hand-out. If the move fails a check other than the date, such as a stored
+`language` outside the list, `#hold_overrun_set` logs a warning, leaves the
+set where it is and pauses anyway, as `#carry_held_set_forward!` does on a
+resume, so a bad row never stops someone pausing.
+
+**Until the hand-out.** `DashboardController#show` shows the overrun set
+instead of starting on-demand generation for today, until
+`ScheduledGeneration.due?` (8am on a weekday in the user's zone). From then
+on a dashboard load that would otherwise start generation does so, and the
+new set ends the old one; the hourly hand-out does the same on its own.
+When the dashboard would not start generation (today's generation failed,
+an ended trial, a weekend), it keeps showing the overrun set, since nothing
+newer exists. An account with no usable key is the exception: it never
+reaches the dashboard, because `ApplicationController#require_provider` sends
+it to the key screen first, and that screen wins over an overrun set. While
+the dashboard shows a set dated before today, its header shows that set's
+date in place of today's. So a set left open on Friday stays on the dashboard over the
+weekend until Monday's set is made or someone asks for one. `#freshness`
+reads `#current_exercise` too and stays write-free, so a tab on the overrun
+set gets `current` until a newer set exists and `stale` after it.
+
+**What acts on it.** Every per-set request finds it: autosave, submit, the
+readiness check, the duck send and Clear, the pseudocode critique, the
+explanation box and its reply, Add (`ExerciseAdditionRequest.current?`,
+which reads `#current_exercise` with the held set left out in place of its
+old "dated today" check), the daily recall offer and the daily-kind swap's
+note. Start over treats it as current: `DailyExercise#start_over!` refuses
+with `start_over_not_today` only when the response's set is not the
+current one, read the same way under the locks it already takes, user,
+then exercise, then response. Regenerate is not offered on a set dated
+before today (`DailyExercise#regeneration_offered?`), since
+`RegenerateExerciseJob` replaces only today's set; a person who wants a
+fresh set before the hand-out finishes or submits the open one, or waits for
+8am.
+
 ## Pausing after unopened sets
 
 Decided by the owner on 2026-11-11, before the app was shared with people

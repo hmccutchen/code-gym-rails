@@ -18,11 +18,14 @@ module GenerationPause
   def pause_generation!(source:)
     raise ArgumentError, "unknown pause source: #{source.inspect}" unless GENERATION_PAUSE_SOURCES.include?(source)
 
-    with_lock do
-      next keep_generation_paused(source) if paused_generation_at?
+    Time.use_zone(effective_time_zone) do
+      with_lock do
+        next keep_generation_paused(source) if paused_generation_at?
 
-      update!(paused_generation_at: Time.current, generation_pause_source: source)
-      :paused
+        hold_overrun_set if source == MANUAL_PAUSE
+        update!(paused_generation_at: Time.current, generation_pause_source: source)
+        :paused
+      end
     end
   end
 
@@ -44,6 +47,14 @@ module GenerationPause
   private
 
   def today_in_own_zone = Time.current.in_time_zone(effective_time_zone).to_date
+
+  def hold_overrun_set
+    overrun = overrun_exercise
+    carry_forward(overrun) if overrun
+  rescue ActiveRecord::RecordInvalid => e
+    Rails.logger.warn("Left overrun exercise in place for user #{id}: #{e.record.errors.full_messages.to_sentence}")
+    nil
+  end
 
   # The pause time is User#held_exercise's floor, so a repeated pause changes the source at most.
   def keep_generation_paused(source)

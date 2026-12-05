@@ -51,12 +51,14 @@ RSpec.describe "DailyExercises", type: :request do
       exercise = create_exercise
       old_draft = DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, answers: { "code_review" => "Old." })
       page_scope = exercise.draft_scope
+      started_over = false
       new_draft = nil
       allow_any_instance_of(User).to receive(:todays_exercise).and_wrap_original do |original|
         found = original.call
-        new_draft ||= begin
+        unless started_over
+          started_over = true
           exercise.start_over!(response_id: old_draft.id)
-          DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, answers: { "code_review" => "New." })
+          new_draft = DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, answers: { "code_review" => "New." })
         end
         found
       end

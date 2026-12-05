@@ -35,7 +35,7 @@ class ResponsesController < ApplicationController
 
   # POST /responses/readiness
   def readiness
-    exercise = current_user.todays_or_held_exercise
+    exercise = current_user.current_exercise
     return render_set_not_current unless exercise
 
     state = readiness_under_lock(exercise)
@@ -200,7 +200,7 @@ class ResponsesController < ApplicationController
 
   def readiness_under_lock(exercise)
     exercise.with_response_locked do |locked|
-      next :not_current unless current_user.reload.todays_or_held_exercise&.id == exercise.id
+      next :not_current unless current_user.reload.current_exercise&.id == exercise.id
       next :stale unless response_params[:draft_scope].to_s == exercise.draft_scope
       next :manifest_changed unless response_params[:manifest_revision].to_s == exercise.manifest_revision.to_s
 
@@ -335,7 +335,7 @@ class ResponsesController < ApplicationController
     section = params[:section].to_s
     return duck_refusal(t("errors.section_not_in_exercise")) unless exercise.active_section_keys.include?(section)
 
-    existing = current_user.daily_responses.find_by(daily_exercise: exercise, date: Date.current)
+    existing = current_user.daily_responses.find_by(daily_exercise: exercise)
     return duck_refusal(t("errors.responses.duck_after_submit")) if existing&.submitted?
 
     [ exercise, section ]
@@ -431,10 +431,10 @@ class ResponsesController < ApplicationController
 
   def persisted_response_for(exercise)
     ActiveRecord::Base.transaction(requires_new: true) do
-      current_user.daily_responses.find_or_create_by!(daily_exercise: exercise, date: Date.current)
+      current_user.daily_responses.find_or_create_by!(daily_exercise: exercise, date: exercise.date)
     end
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
-    current_user.daily_responses.find_by!(date: Date.current)
+    current_user.daily_responses.find_by!(date: exercise.date)
   end
 
   def stale_page_refusal(exercise)

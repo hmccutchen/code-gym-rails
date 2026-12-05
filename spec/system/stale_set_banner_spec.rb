@@ -44,6 +44,16 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     exercise
   end
 
+  def leave_behind_a_finished_set
+    shown = pass_midnight
+    shown.update!(date: shown.date - 1)
+    shown.daily_response&.update!(date: shown.date)
+    finished = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: 1.day.ago,
+                                     language: shown.language, problem_set: shown.problem_set)
+    DailyResponse.create!(user: user, daily_exercise: finished, date: finished.date, answers: {}, submitted_at: 1.day.ago)
+    shown
+  end
+
   def replace_todays_set
     user.daily_exercises.sole.tap { |exercise| exercise.update!(generated_at: 1.minute.from_now) }.draft_scope
   end
@@ -91,11 +101,11 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     expect(same_load?).to be(false)
   end
 
-  describe "past midnight, unpaused, with no set for today" do
+  describe "past midnight, unpaused, showing a set no longer current, with no current set" do
     it "shows the banner on a freshness check, never reloads by itself, and Reload starts today's set" do
       travel_to(a_weekday) do
         open_dashboard
-        pass_midnight
+        leave_behind_a_finished_set
 
         check_freshness
 
@@ -116,7 +126,7 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     it "shows the banner when an autosave is refused, keeps the answer, and Reload discards it" do
       travel_to(a_weekday) do
         open_dashboard
-        pass_midnight
+        leave_behind_a_finished_set
 
         find(%(textarea[data-field="code_review"])).fill_in(with: "An answer typed after midnight")
 
@@ -126,14 +136,14 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
 
         banner.click_button(discard_label)
         expect_generating_screen
-        expect(DailyResponse.count).to eq(0)
+        expect(DailyResponse.count).to eq(1)
       end
     end
 
     it "shows the banner when a duck send is refused, and the text stays in the box until Reload" do
       travel_to(a_weekday) do
         open_dashboard
-        pass_midnight
+        leave_behind_a_finished_set
         duck = open_duck
 
         duck.find(".duck-input").fill_in(with: "Why is this slow?")
@@ -151,7 +161,7 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     it "shows the banner when a submit is refused" do
       travel_to(a_weekday) do
         open_dashboard(ready: true)
-        pass_midnight
+        leave_behind_a_finished_set
 
         find("#submit-answers").click
 
@@ -163,7 +173,7 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     it "keeps unsent duck text when a freshness check shows the banner" do
       travel_to(a_weekday) do
         open_dashboard
-        pass_midnight
+        leave_behind_a_finished_set
         duck = open_duck
         duck.find(".duck-input").fill_in(with: "Not sent yet")
 
