@@ -74,7 +74,10 @@ disabled, or null, and is the only list of those reasons: `updateSubmit` sets
 "checking" reason (unconfirmed edits on an editable, unheld form) with no Retry
 button showing is saving; anything else empties the region, because the nudge,
 the recovery notice and the save banner already speak for blockers, failures,
-holds and stale pages.
+holds and stale pages. Since the Retry button is part of that state,
+`showRecovery` and `hideRecovery` both announce again: a new edit after a
+failed save hides Retry and starts a save, and the region then says it is
+saving.
 
 The page load writes nothing, so opening Today is silent even on a saved draft
 that is already complete and rated. Submit starts disabled there until the

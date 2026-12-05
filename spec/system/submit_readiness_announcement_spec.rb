@@ -47,6 +47,21 @@ RSpec.describe "Submit readiness announcements", type: :system, with_csrf: true 
       expect(page).to have_button("Submit answers", disabled: true)
     end
 
+    it "says it is saving again when a new rating replaces Retry with another save" do
+      fill_in_answer("code_review", "Move the query outside the loop.")
+      wait_for_answers_settled
+      fail_requests_to("/responses")
+      rate_section("code_review")
+      expect(page).to have_button(I18n.t("dashboard.exercise.retry_saving"))
+      expect(announcer.text(:all)).to eq("")
+
+      stub_fetch("/responses", "new Promise(() => {})")
+      rate_section("code_review", value: "too_hard")
+
+      expect(page).to have_no_button(I18n.t("dashboard.exercise.retry_saving"))
+      expect(announcer).to have_text(saving, exact: true)
+    end
+
     it "keeps Submit out of keyboard reach until ready, then submits from the keyboard" do
       expect(page.evaluate_script("document.getElementById('submit-answers').matches(':disabled')")).to be(true)
 

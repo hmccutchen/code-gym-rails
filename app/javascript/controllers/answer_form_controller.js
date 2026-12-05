@@ -255,6 +255,7 @@ export default class extends Controller {
   hideRecovery() {
     this.retryButtonTarget.hidden = true
     this.recoveryNoticeTarget.hidden = true
+    this.announceReadiness()
   }
 
   showRecovery(mode, message = "") {
