@@ -55,6 +55,7 @@ two cannot disagree.
 | `daily_recalls` | delete before their sets | the person's recall offers and outcomes |
 | `duck_threads`, `push_subscriptions` | delete | the person's conversations and browser endpoints |
 | `api_usages` | delete | the person's provider calls; spend totals lose them |
+| `provider_model_catalogs` | go with the user row | private model availability belongs to the key's owner |
 | `concept_masteries`, `featured_concepts`, `level_suggestion_events`, `daily_kind_swaps` | delete | the person's standing, weekly concept and setting history |
 | `judge_solves` | delete the rows with this `user_id` or on this person's sets | judge passes on the person's own sets; synthetic rows have no user |
 | `invite_codes` | keep | left from the removed free trial, with no model; no row names a person, and a follow-up migration drops the table. It used to get its seat back |
@@ -103,8 +104,9 @@ reported a deadlock. `DailyExercise#with_response_locked` now takes the user
 order, and `spec/requests/responses_account_deletion_concurrency_spec.rb`
 runs the two on separate connections.
 
-None of the foreign keys has `ON DELETE`, so the order matters, and so do
-the locks. Every table with a `user_id` foreign key takes a key-share lock
+The model catalog's user foreign key cascades so a schema-only rollout can
+support deletion from older application processes. Other owned application
+rows rely on the deletion order above. Every table with a `user_id` foreign key takes a key-share lock
 on the user row when a row is inserted, and the deletion's `FOR UPDATE` on
 that row blocks it, so no running request or job can add a row for the
 person once deletion has started, and one that started first finishes

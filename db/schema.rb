@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -31,6 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.string "quota_id"
     t.boolean "house_key", default: false, null: false
     t.decimal "cost_usd", precision: 14, scale: 8
+    t.string "requested_model"
     t.index ["provider", "house_key", "created_at"], name: "index_api_usages_on_provider_and_house_key_and_created_at"
     t.index ["user_id", "date"], name: "index_api_usages_on_user_id_and_date"
     t.index ["user_id"], name: "index_api_usages_on_user_id"
@@ -310,6 +311,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["user_id"], name: "index_level_suggestion_events_on_user_id"
   end
 
+  create_table "provider_model_catalogs", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "provider", null: false
+    t.uuid "credential_revision", null: false
+    t.jsonb "entries"
+    t.datetime "last_success_at"
+    t.datetime "last_attempt_at"
+    t.uuid "refresh_claim"
+    t.string "refresh_status"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "provider"], name: "index_provider_model_catalogs_on_user_id_and_provider", unique: true
+  end
+
   create_table "push_subscriptions", force: :cascade do |t|
     t.string "auth_key", null: false
     t.datetime "created_at", null: false
@@ -547,6 +562,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.integer "generation_account_failures", default: 0, null: false
     t.jsonb "key_saved_times", default: {}, null: false
     t.boolean "learner_notes_enabled", default: false, null: false
+    t.jsonb "ai_model_preferences"
+    t.jsonb "provider_credential_revisions"
+    t.jsonb "generation_failure_route"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invite_code_id"], name: "index_users_on_invite_code_id"
   end
@@ -570,6 +588,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "learner_notes", "daily_exercises"
   add_foreign_key "learner_notes", "users"
   add_foreign_key "level_suggestion_events", "users"
+  add_foreign_key "provider_model_catalogs", "users", on_delete: :cascade
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "recognition_guides", "users"
   add_foreign_key "review_follow_ups", "daily_responses"

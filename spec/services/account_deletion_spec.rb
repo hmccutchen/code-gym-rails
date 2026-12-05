@@ -82,6 +82,17 @@ RSpec.describe AccountDeletion, type: :model do
     expect(connection.select_value("SELECT COUNT(*) FROM invite_codes WHERE id = #{invite_id}")).to eq(1)
   end
 
+  it "cascades only the deleted account's catalogs even with the prior deletion map" do
+    ref = UserReferences::Reference.new(table: "provider_model_catalogs", column: "user_id", target: "users")
+    [ leaving, staying ].each do |owner|
+      rows_naming(ref, [ owner.id ]).create!(provider: "openai", credential_revision: SecureRandom.uuid)
+    end
+    stub_const("AccountData::FATES", AccountData::FATES.except(ref.table))
+
+    expect(described_class.call(leaving).status).to eq(:deleted)
+    expect(rows_naming(ref, [ leaving.id, staying.id ]).pluck(:user_id)).to eq([ staying.id ])
+  end
+
   it "rejects another account's duck thread before it can block deleting the set's owner" do
     exercise = DailyExercise.create!(user: leaving, date: Date.current, generated_at: Time.current, language: "ruby_rails",
                                      problem_set: { "design_comparison" => section("leaving") })
