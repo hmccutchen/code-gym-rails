@@ -268,6 +268,57 @@ RSpec.describe PracticeGeneration do
     expect(user.daily_exercises.count).to eq(0)
   end
 
+  it "discards an initial generation after its credential is saved again" do
+    context = described_class.capture(user, date: Date.current)
+    user.store_api_key(user.api_key, provider: user.provider)
+    user.save!
+
+    result = described_class.commit_new(user, context: context, judged: single_judged(context), language: "ruby_rails", drafted_by: service)
+
+    expect(result.status).to eq(:superseded)
+    expect(user.daily_exercises).to be_empty
+  end
+
+  it "discards a generated result from a different credential than the captured plan" do
+    context = described_class.capture(user, date: Date.current)
+    result = single_judged(context).with(credential_identity: [ "fake", SecureRandom.uuid, nil, true ])
+
+    outcome = described_class.commit_new(user, context: context, judged: result, language: "ruby_rails", drafted_by: service)
+
+    expect(outcome.status).to eq(:superseded)
+    expect(user.daily_exercises).to be_empty
+  end
+
+  it "discards a generated result if its separately bound judge credential rotates" do
+    user.update!(api_keys: user.api_keys.merge("anthropic" => "sk-ant-planned-judge"))
+    context = described_class.capture(user, date: Date.current)
+    result = single_judged(context).with(generation_credentials: [ user.provider_credential_identity("anthropic") ])
+    active = user.provider
+    user.store_api_key("sk-ant-new-judge", provider: "anthropic")
+    user.use_provider(active)
+    user.save!
+
+    outcome = described_class.commit_new(user, context: context, judged: result, language: "ruby_rails", drafted_by: service)
+
+    expect(outcome.status).to eq(:superseded)
+    expect(user.daily_exercises).to be_empty
+  end
+
+  it "keeps the original exercise when its replacement credential was removed" do
+    previous = { "pattern" => { "question" => "Existing exercise" } }
+    exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current, problem_set: previous)
+    claim = exercise.claim_regenerating!
+    context = described_class.capture(user, date: exercise.date, replacing: exercise)
+    user.remove_api_key(user.provider)
+    user.save!
+
+    result = described_class.commit_replacement(user, exercise: exercise, claim: claim, context: context,
+      judged: single_judged(context), drafted_by: service)
+
+    expect(result.status).to eq(:superseded)
+    expect(exercise.reload.problem_set).to eq(previous)
+  end
+
   it "checks the original regeneration claim under user, exercise and response locks" do
     exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current,
       problem_set: { "code_review" => { "question" => "Review the original code." } })

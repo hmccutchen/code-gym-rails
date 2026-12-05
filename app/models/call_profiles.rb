@@ -55,26 +55,28 @@ module CallProfiles
   REVIEW_JUDGE_MAX_TOKENS = 1_500
 
   BY_PURPOSE = {
-    "generate_exercise"           => { read_timeout: GENERATION_READ_TIMEOUT },
-    "retry_section"               => { read_timeout: RETRY_READ_TIMEOUT },
-    "review_response"             => { cache_system: true, read_timeout: REVIEW_READ_TIMEOUT },
-    "assess_difficulty"           => { max_tokens: DIFFICULTY_ASSESSMENT_MAX_TOKENS },
-    "generate_concept_reference"  => { read_timeout: CONCEPT_REFERENCE_READ_TIMEOUT },
-    "generate_concept_ladder"     => { read_timeout: CONCEPT_REFERENCE_READ_TIMEOUT },
-    "generate_recognition_guide"  => { read_timeout: CONCEPT_REFERENCE_READ_TIMEOUT },
-    "explain_concept_differently" => { max_tokens: CONCEPT_ALTERNATE_MAX_TOKENS },
-    "explain_differently"         => {},
-    "review_follow_up"            => {},
-    "duck_thread"                 => { max_tokens: DUCK_RESPONSE_MAX_TOKENS, cache_system: true, allow_truncated: true },
-    "pseudocode_critique"         => { max_tokens: PSEUDOCODE_CRITIQUE_MAX_TOKENS },
-    "pseudocode_translate"        => {},
-    "judge_section"               => { max_tokens: JUDGE_MAX_TOKENS },
-    "judge_review"                => { max_tokens: REVIEW_JUDGE_MAX_TOKENS, read_timeout: REVIEW_JUDGE_READ_TIMEOUT, single_attempt: true },
-    "extract_learner_items"       => { max_tokens: LEARNER_ITEMS_MAX_TOKENS },
-    "explanation_reply"           => { max_tokens: EXPLANATION_REPLY_MAX_TOKENS }
+    "generate_exercise"           => { responsibility: :generation, read_timeout: GENERATION_READ_TIMEOUT },
+    "retry_section"               => { responsibility: :generation, read_timeout: RETRY_READ_TIMEOUT },
+    "review_response"             => { responsibility: :grading, cache_system: true, read_timeout: REVIEW_READ_TIMEOUT },
+    "assess_difficulty"           => { responsibility: :grading, max_tokens: DIFFICULTY_ASSESSMENT_MAX_TOKENS },
+    "generate_concept_reference"  => { responsibility: :assistance, read_timeout: CONCEPT_REFERENCE_READ_TIMEOUT },
+    "generate_concept_ladder"     => { responsibility: :assistance, read_timeout: CONCEPT_REFERENCE_READ_TIMEOUT },
+    "generate_recognition_guide"  => { responsibility: :assistance, read_timeout: CONCEPT_REFERENCE_READ_TIMEOUT },
+    "explain_concept_differently" => { responsibility: :assistance, max_tokens: CONCEPT_ALTERNATE_MAX_TOKENS },
+    "explain_differently"         => { responsibility: :assistance },
+    "review_follow_up"            => { responsibility: :assistance },
+    "duck_thread"                 => { responsibility: :assistance, max_tokens: DUCK_RESPONSE_MAX_TOKENS, cache_system: true, allow_truncated: true },
+    "pseudocode_critique"         => { responsibility: :assistance, max_tokens: PSEUDOCODE_CRITIQUE_MAX_TOKENS },
+    "pseudocode_translate"        => { responsibility: :grading },
+    "judge_section"               => { responsibility: :judging, max_tokens: JUDGE_MAX_TOKENS },
+    "judge_review"                => { responsibility: :judging, max_tokens: REVIEW_JUDGE_MAX_TOKENS, read_timeout: REVIEW_JUDGE_READ_TIMEOUT, single_attempt: true },
+    "extract_learner_items"       => { responsibility: :personalization, max_tokens: LEARNER_ITEMS_MAX_TOKENS },
+    "explanation_reply"           => { responsibility: :grading, max_tokens: EXPLANATION_REPLY_MAX_TOKENS }
   }.freeze
 
-  def self.fetch(purpose) = BY_PURPOSE.fetch(purpose)
+  def self.fetch(purpose) = BY_PURPOSE.fetch(purpose).except(:responsibility)
+
+  def self.responsibility_for(purpose) = BY_PURPOSE.fetch(purpose).fetch(:responsibility)
 
   def self.call_budget_seconds(read_timeout)
     (read_timeout * (RETRY_MAX + 1)) + (RETRY_MAX * RETRY_MAX_INTERVAL)

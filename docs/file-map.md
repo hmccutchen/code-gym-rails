@@ -107,6 +107,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/controllers/concerns/login_code_requests.rb` — `LoginCodeRequests`: mailing a login code and the limits on asking, shared by the login form and the trial form
 - `app/controllers/concerns/pending_login.rb` — `PendingLogin`: the one owner of the pending-login session keys, which the login and trial forms write and a sign-in clears
 - `app/models/provider_credential.rb` — `ProviderCredential.for(user)`: own key, no key, or the house key for an active trial; raises for an ended one
+- `app/clients/provider_route.rb` — binds the account and current credential to an inference client, validates reported model IDs, and guards each Faraday attempt against credential changes
 - `app/models/trial_allowance.rb` — `TrialAllowance.check!`: the per-account cap and the house-key guard, run ahead of every house-key call
 - `app/models/house_keys.rb` / `trial_mode.rb` — the house keys and guards from ENV, and the kill switch
 - `app/controllers/trials_controller.rb` — `/trial/start` for someone signed out and `/trial` for a keyless account: the code, the provider, the data notice and consent, and a trial's standing once it has begun

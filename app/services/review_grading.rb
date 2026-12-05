@@ -36,11 +36,14 @@ class ReviewGrading
   def grade_section(section, context)
     provider = @providers.call
     review   = provider.grade.call(@user, @exercise, @response, section, context)
-    return [ section, { ok: true, review: review } ] if grading_variant(section)
+    variant  = grading_variant(section)
+    grader   = provider.provider_key unless unavailable_variant?(section, variant)
 
-    review   = unanswered?(section) ? ungraded(review) : rated(section, review)
-    review   = gaps_beside_their_prose(judged_review(provider, section, review))
-    [ section, { ok: true, review: review } ]
+    unless variant
+      review = unanswered?(section) ? ungraded(review) : rated(section, review)
+      review = gaps_beside_their_prose(judged_review(provider, section, review))
+    end
+    [ section, { ok: true, review: review, provider: grader } ]
   rescue ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     [ section, { ok: false, error_code: AiService.error_code_for(e), failure: ProviderFailure.classify(e),
                  provider: e.try(:provider) || provider&.provider_key,
@@ -99,8 +102,7 @@ class ReviewGrading
 
   def grading_variant(section) = ExerciseSection.for(section).grading_variant(@exercise.problem_set[section])
 
-  def unavailable_variant?(section)
-    variant = grading_variant(section)
+  def unavailable_variant?(section, variant = grading_variant(section))
     variant && (unanswered?(section) || !variant.gradable?(@exercise.problem_set[section], language: @exercise.language))
   end
 

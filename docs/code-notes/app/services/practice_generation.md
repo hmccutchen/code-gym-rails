@@ -1,9 +1,15 @@
 # app/services/practice_generation.rb
 
+The commit guard compares all captured generation and judging credentials
+under the owner lock. A credential rotated during the operation supersedes
+the result even if a provider already sent a valid reply.
+
 ## Capture and commit
 
 `.capture` freezes the owner's settings, date, and schedule context under
-the user lock. Active capture reads practice evidence for all offered kinds
+the user lock, including the active credential identity without its secret.
+Every write compares the current identity with that snapshot and checks a
+generated result's credential identity when supplied. Active capture reads practice evidence for all offered kinds
 through `KindPreferences.offered_to`, so eligible optional kinds can carry
 their own requests and struggle evidence. Initial commit checks the captured
 predecessor again. An existing set for the date wins a duplicate attempt.
@@ -31,9 +37,9 @@ back only the records. The warning names the user, the exercise and the
 error's message, which `JudgeSolve.record!` limits to constraint and
 attribute names, never row values.
 
-`draft_model` is read only when there is something to record, from the
-service that drafted the set (`AiService#model_for("generate_exercise")`).
-A set with no solves records nothing.
+Each solve records the drafting model for its own attempt. Test and legacy
+collaborators without an observed model fall back to the configured drafting
+model. A set with no solves records nothing.
 
 This method lived in `RecordsJudgeSolves`, a concern under
 `app/jobs/concerns`, while both generation jobs called it. Once

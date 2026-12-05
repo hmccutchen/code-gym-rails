@@ -22,11 +22,15 @@ The superseded path releases the claim without the user lock. It records
 no message, and the token-checked release is a single atomic update, so it
 needs none.
 
-A regeneration notes `User#key_in_use` before the call. A provider or setup
-failure is written through `User#report_call_failure` inside that lock, so
-a failure from a key removed, replaced or switched during the call is not
-recorded (`docs/decisions/per-user-api-keys.md`, "A call that outlives its
-key"). The "set was kept" messages do not go through that method.
+A regeneration captures the credential identity before the call. It
+records a provider or setup failure through `User#report_call_failure`
+inside the lock. Removal, rotation, switching provider, and saving the
+same key again can supersede an in-flight failure. A successful response
+clears a hold only while the captured credential is still in use. The
+quality-check notice still explains why the set was kept when a key change
+leaves another provider in use and no newer outcome. It leaves today's
+newer failure or message intact. Review-blocked notices describe the set's
+outcome independently.
 
 ## `#generate`
 

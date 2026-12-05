@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Plain callables, since the pipeline reaches a provider only through JudgedGeneration::Provider.
 RSpec.describe JudgedGeneration do
-  let(:draft_type) { Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, keyword_init: true) }
+  let(:draft_type) { Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, :draft_model, keyword_init: true) }
   let(:due_check) { Struct.new(:concept) }
 
   let(:user) { User.new(id: 42, skill_level: "senior") }
@@ -355,6 +355,24 @@ RSpec.describe JudgedGeneration do
     expect(judged.dropped_sections).to eq([ "challenge" ])
     expect(judged.outcomes["challenge"]).to include(retries: 0, dropped: true)
     expect(Rails.logger).to have_received(:warn).with(/\[judge_retry_failed\] user=42 section=challenge/)
+  end
+
+  [ ProviderError::CredentialChangedError, ProviderError::CredentialCheckError ].each do |failure|
+    it "cancels the set on #{failure.name} before the judge runs" do
+      verdicts["pattern"] = [ failure.new(previous_attempt: false) ]
+
+      expect { run }.to raise_error(failure)
+      expect(finished).to be_empty
+      expect(retry_calls).to be_empty
+    end
+
+    it "cancels the set on #{failure.name} before regenerating a rejected section" do
+      verdicts["challenge"] = [ reject ]
+      retried_sections["challenge"] = failure.new(previous_attempt: false)
+
+      expect { run }.to raise_error(failure)
+      expect(finished).to be_empty
+    end
   end
 
   describe "the cause each retry is handed" do
@@ -847,6 +865,31 @@ RSpec.describe JudgedGeneration do
 
         expect(visibility(solves)).to eq([ [ 0, false, false, "replaced_by_retry" ], [ 1, false, true, nil ] ])
         expect(solves.last.judged_section["question"]).to eq("Retried")
+      end
+
+      it "attributes each attempt to its draft and the judge that returned that pass" do
+        draft.draft_model = "draft-snapshot"
+        verdicts["design_comparison"] = [ rejection, edit_of("b"), solve("keep", "b") ]
+        retried_sections["design_comparison"] = JudgedGeneration::Retry.new(
+          section: comparison.merge("question" => "Retried"), draft_model: "retry-snapshot")
+        default_providers = providers
+        models = %w[judge-draft judge-retry judge-edit]
+        routed_providers = lambda do
+          worker = default_providers.call
+          judge_model = "requested-judge"
+          worker.with(judge_section: ->(learner, kind, section, **options) {
+            judge_model = models.shift if kind == ExerciseSection::DesignComparison
+            worker.judge_section.call(learner, kind, section, **options)
+          }, judge_identity: -> { { judge_provider: "anthropic", judge_model: judge_model } })
+        end
+
+        judged = described_class.call(user: user, draft: draft, providers: routed_providers, finish: finish)
+
+        expect(judged.solves.map { |pass| [ pass.attempt, pass.edit_check, pass.draft_model, pass.judge_model ] }).to eq([
+          [ 0, false, "draft-snapshot", "judge-draft" ],
+          [ 1, false, "retry-snapshot", "judge-retry" ],
+          [ 1, true, "retry-snapshot", "judge-edit" ]
+        ])
       end
 
       it "marks every attempt of a section whose retries were all rejected as dropped" do

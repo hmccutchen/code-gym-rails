@@ -10,6 +10,20 @@ RSpec.describe User, "counting generation failures the provider blamed on the ac
   def out_of_credit = ProviderError::BillingError.new("credit balance is too low")
 
   describe "#record_generation_failure!" do
+    it "records the hold's route and retains it through non-counting failures and message clearing" do
+      user.store_api_key(user.api_key, provider: user.provider)
+      user.save!
+      route = { "provider" => "anthropic", "credential_revision" => user.provider_credential_revision("anthropic"),
+        "key_saved_at" => user.key_saved_times.fetch("anthropic") }
+
+      user.record_generation_failure!(bad_key)
+      expect(user.reload.generation_failure_route).to eq(route)
+
+      user.record_generation_failure!(out_of_credit, counts_toward_key_hold: false)
+      user.clear_generation_failure!
+      expect(user.reload).to have_attributes(generation_failure_route: route, generation_account_failures: 1)
+    end
+
     it "raises the count by one for a rejected key" do
       user.record_generation_failure!(bad_key)
 
@@ -89,12 +103,23 @@ RSpec.describe User, "counting generation failures the provider blamed on the ac
   end
 
   describe "#record_generation_success!" do
+    it "does not clear the hold of a replacement credential when old work finishes" do
+      used = user.provider_credential_identity
+      user.store_api_key(user.api_key, provider: user.provider)
+      user.save!
+      2.times { user.record_generation_failure!(bad_key) }
+
+      user.record_generation_success!(for_credential: used)
+
+      expect(user.reload).to have_attributes(generation_account_failures: KeyHold::AFTER, last_generation_failure: "bad_key")
+    end
+
     it "sets the count back to zero and clears today's failure" do
       2.times { user.record_generation_failure!(bad_key) }
 
       user.record_generation_success!
 
-      expect(user.reload).to have_attributes(generation_account_failures: 0, last_generation_failure: nil,
+      expect(user.reload).to have_attributes(generation_account_failures: 0, generation_failure_route: nil, last_generation_failure: nil,
                                              last_generation_error_date: nil)
     end
 
@@ -105,6 +130,7 @@ RSpec.describe User, "counting generation failures the provider blamed on the ac
       stale.record_generation_success!
 
       expect(failures).to eq(0)
+      expect(user.generation_failure_route).to be_nil
     end
 
     it "writes nothing for an account with no failure and no count" do
