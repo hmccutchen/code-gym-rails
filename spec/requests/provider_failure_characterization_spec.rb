@@ -220,6 +220,21 @@ RSpec.describe "Provider failures as users see them", type: :request do
   end
 
   describe "the JSON endpoints" do
+    it "uses the failing provider's label when the account's default differs" do
+      exercise = create_exercise
+      error = ProviderError::AuthenticationError.new("private provider detail", http_status: 401)
+      error.provider = "openai"
+      allow_any_instance_of(GeminiService).to receive(:duck_response).and_raise(error)
+      login_as(user)
+
+      post duck_thread_responses_path,
+           params: { section: "code_review", message: "Why?", version: 0, draft_scope: exercise.draft_scope }, as: :json
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.parsed_body["error"]).to include("GPT didn't accept your API key")
+      expect(response.parsed_body["error"]).not_to include(error.message)
+    end
+
     def reviewed_response
       exercise = create_exercise
       DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current,

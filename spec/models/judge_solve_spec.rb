@@ -21,7 +21,7 @@ RSpec.describe JudgeSolve, type: :model do
                      concept: "caching", judged_section: section, judge_status: "keep", judge_pick: "a",
                      key_better: "a", matched: true, unsolved_reason: nil, unsolved_detail: nil,
                      edit_reverted: false, revert_reason: nil, judge_provider: "anthropic",
-                     judge_model: "claude-test", shipped: true, never_shown_reason: nil, **overrides)
+                     judge_model: "claude-test", shipped: true, never_shown_reason: nil, draft_model: nil, **overrides)
   end
 
   def row(**overrides)
@@ -213,6 +213,14 @@ RSpec.describe JudgeSolve, type: :model do
                                         rung: "senior", locked: false, concept: "caching", key_better: "a",
                                         judge_provider: "anthropic", judge_model: "claude-test")
       expect(record.reload.judged_section).to eq(section)
+    end
+
+    it "prefers the draft model attributed to a pass and keeps the configured fallback" do
+      solves = [ solve(draft_model: "served-initial"), solve(attempt: 1, draft_model: "served-retry"), solve(attempt: 2) ]
+
+      records = described_class.record!(exercise, solves, draft_model: "requested-draft")
+
+      expect(records.map { |record| record.reload.draft_model }).to eq(%w[served-initial served-retry requested-draft])
     end
 
     it "reads the build's revision from the environment when none is given" do

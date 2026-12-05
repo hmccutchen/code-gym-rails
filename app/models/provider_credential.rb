@@ -9,4 +9,10 @@ class ProviderCredential
 
     Credential.new(key: HouseKeys.for(user.provider), house: true)
   end
+
+  def self.current?(user, key:, house:)
+    return user.trial_active? && HouseKeys.for(user.provider) == key if house
+
+    key.present? && user.api_key == key
+  end
 end

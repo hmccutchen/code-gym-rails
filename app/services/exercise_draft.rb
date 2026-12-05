@@ -4,8 +4,8 @@ class ExerciseDraft
   Provider = Data.define(:prompt, :generate, :record_suggestion)
 
   Draft = Data.define(:user, :skill_level, :language, :problem_set, :plan, :kinds, :difficulty, :kind_rungs, :ladders, :history, :delivered_history,
-                      :suggested_concepts, :unusable_sections, :schedule_context, :adjustments) do
-    def initialize(schedule_context: nil, adjustments: nil, **) = super
+                      :suggested_concepts, :unusable_sections, :schedule_context, :adjustments, :draft_model) do
+    def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, **) = super
   end
 
   def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil) # rubocop:disable Metrics/MethodLength

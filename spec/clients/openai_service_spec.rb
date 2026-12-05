@@ -229,6 +229,22 @@ RSpec.describe OpenaiService do
   end
 
   describe "#call" do
+    it "reports the exact model identifier named in the Responses API envelope" do
+      model = "ft:gpt-6-sol:org:my_model:1234"
+      _, result = call_with(hello.merge("model" => model))
+
+      expect(result).to include(model: described_class::DEFAULT_ROUTE.fetch(:model), reported_model: model)
+    end
+
+    it "ignores unsafe model metadata without rejecting the reply" do
+      [ nil, "", { "id" => "gpt-6-sol" }, "gpt-6-sol\nextra", "gpt-☃", "g" * 4_096, "sk-proj-TestKey" ].each do |model|
+        _, result = call_with(hello.merge("model" => model))
+
+        expect(result).to include(model: described_class::DEFAULT_ROUTE.fetch(:model), text: "hello")
+        expect(result).not_to have_key(:reported_model)
+      end
+    end
+
     it "posts a Responses API body at the default route's effort and reads the message text" do
       body, result = call_with(hello)
 

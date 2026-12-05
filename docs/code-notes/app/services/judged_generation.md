@@ -36,11 +36,16 @@ Returns `[verdict, ms, identity]`, or `[fallback_reason, ms, identity]` when the
 
 ## `Provider#judge_identity`
 
-A value beside the callables, the provider key and the model `judge_section` routes to, so a `Solve` can say who judged it. This departs from "provider calls as callables" (`.claude/rules/patterns.md`) in the way `ReviewGrading::Provider#provider_key` already does: it is a fact about the provider, not a call, and a callable returning a constant would only hide that.
+The identity callable reads the provider key and served model from the
+worker that ran the judge. Test collaborators can supply a fixed identity.
 
 ## `#judge_with_fallback`, the third value
 
 Alongside the verdict or reason it returns the judge's identity from the same `Provider` it called (`judge_identity`, a hash of `judge_provider` and `judge_model`), plus `unsolved_detail` on a fallback. Taking the identity from the provider that judged keeps one factory call per judge call.
+
+The initial draft and each `Retry` carry their own model identity. The
+judge attaches that identity to the solve for the attempt it is judging.
+An edit check carries the same drafting model and its own judge identity.
 
 ## `#fallback_detail` and `#refusal_message`
 

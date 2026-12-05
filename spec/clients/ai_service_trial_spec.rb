@@ -44,11 +44,12 @@ RSpec.describe "AiService on a trial", type: :model do
   end
 
   it "never runs the gate for an own-key account" do
-    service = AiService.for(create_user_with_key)
+    owner = create_user_with_key
+    service = AiService.for(owner)
     allow(service).to receive(:call).and_return(text: "ok", input_tokens: 1, output_tokens: 1, truncated: false)
     expect(TrialAllowance).not_to receive(:check!)
 
-    service.send(:call_and_log, create_user_with_key(email: "b@example.com"), AiService::Request.build(purpose: "duck_thread", system: "s", prompt: "p"))
+    service.send(:call_and_log, owner, AiService::Request.build(purpose: "duck_thread", system: "s", prompt: "p"))
     expect(ApiUsage.last).to have_attributes(house_key: false)
   end
 end

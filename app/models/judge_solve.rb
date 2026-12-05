@@ -14,7 +14,7 @@ class JudgeSolve < ApplicationRecord
   SOLVE_FIELDS = %i[
     section attempt edit_check rung locked concept judged_section
     judge_status judge_pick key_better matched unsolved_reason unsolved_detail
-    edit_reverted revert_reason judge_provider judge_model shipped never_shown_reason
+    edit_reverted revert_reason judge_provider judge_model shipped never_shown_reason draft_model
   ].freeze
 
   APP_REVISION_ENV = "RAILWAY_GIT_COMMIT_SHA".freeze
@@ -69,7 +69,11 @@ class JudgeSolve < ApplicationRecord
 
   def self.write_solves!(solves, stamps)
     transaction do
-      solves.map { |solve| create!(SOLVE_FIELDS.index_with { |field| solve.public_send(field) }.merge(stamps)) }
+      solves.map do |solve|
+        fields = SOLVE_FIELDS.index_with { |field| solve.public_send(field) }
+        fields[:draft_model] ||= stamps[:draft_model]
+        create!(stamps.merge(fields))
+      end
     end
   rescue ActiveRecord::StatementInvalid, ActiveRecord::RecordInvalid => error
     raise RecordError, "judge_solves row refused: #{refusal_name(error)}", cause: nil

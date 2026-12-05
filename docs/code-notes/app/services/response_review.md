@@ -34,9 +34,12 @@ destroy the row during the provider call, which comes back as `:set_cleared`.
 ## `#store`
 
 Locks a fresh user row, then reloads and re-checks the claim under the
-response lock before writing anything. It does not reload the provider-bearing
-user captured by the paid call. A review
-that overran its window may find another review has taken the claim over; it
+response lock before writing anything. The review label takes the provider
+from successful grading results in the current batch. A local-only result
+preserves an earlier label. Injected results using the old shape retain the
+account-provider fallback. The usage ledger identifies individual calls when
+sections were reviewed on different attempts. A review
+that overran its window may find another review has taken the claim over. It
 then writes neither grades nor mastery, leaves the claim alone and reports
 `:busy`, because the review that now holds the claim will grade the same
 sections. Without the check both would record mastery for the same answers.

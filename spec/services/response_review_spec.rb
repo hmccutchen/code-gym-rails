@@ -657,6 +657,34 @@ RSpec.describe ResponseReview do
     expect(response.reviewing_since).to be_nil
   end
 
+  it "records the latest successful grading provider across partial reviews and retries" do
+    allow(reviewer).to receive(:review_sections).and_return(
+      { "code_review" => review_result("solid").merge(provider: "gemini"), "pattern" => failed_result },
+      { "pattern" => failed_result },
+      { "pattern" => review_result("strong").merge(provider: "openai") }
+    )
+
+    expect(review.status).to eq(:partial)
+    expect(response.reload.review_provider).to eq("gemini")
+
+    expect(review.status).to eq(:failed)
+    expect(response.reload.review_provider).to eq("gemini")
+
+    expect(review.status).to eq(:ready)
+    expect(response.reload.review_provider).to eq("openai")
+    expect(response.ai_review).to eq("code_review" => { "rating" => "solid" }, "pattern" => { "rating" => "strong" })
+  end
+
+  it "preserves a previously recorded provider when the last section completes locally" do
+    response.update!(review_provider: "gemini", ai_review: { "code_review" => { "rating" => "solid" } })
+    allow(reviewer).to receive(:review_sections).and_return(
+      "pattern" => { ok: true, review: { "ungradable" => true }, provider: nil }
+    )
+
+    expect(review.status).to eq(:ready)
+    expect(response.reload.review_provider).to eq("gemini")
+  end
+
   it "clears a section's stored failure once a retry reviews it" do
     response.update!(ai_review: { "code_review" => { "rating" => "solid" } },
                      review_errors: { "pattern" => { "kind" => "outage" } })

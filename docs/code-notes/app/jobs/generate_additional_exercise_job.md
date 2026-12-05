@@ -18,7 +18,8 @@ can incur another charge if a previous provider reply was lost.
 
 ## Failure status and key holds
 
-The job records the provider/key identity before capture and provider setup.
+The job captures the nonsecret credential identity before capture and
+provider setup.
 A ProviderError or SetupError fails the matching claim, then reports the
 failure through `User#report_call_failure` under the owner lock. A changed key
 or stale claim cannot replace the current account's failure status.

@@ -69,7 +69,8 @@ class ResponseReview
     previous_keys = @response.ai_review.is_a?(Hash) ? @response.ai_review.keys : []
     unassessed = @response.assessed_adaptation_sections.empty?
     @response.ai_review = (@response.ai_review || {}).merge(successes.transform_values { |result| result[:review] })
-    @response.review_provider = @user.provider
+    providers = successes.values.map { |result| result.fetch(:provider, @user.provider) }
+    @response.review_provider = providers.compact.last || @response.review_provider
     first_assessment = unassessed && @response.assessed_adaptation_sections.any?
     ConceptMastery.record_review!(@response, sections: successes.keys, apply_session_countdown: first_assessment,
       previous_review_keys: previous_keys)

@@ -243,6 +243,16 @@ RSpec.describe GeminiService do
   end
 
   describe "#call" do
+    it "reports the model named by Interactions without consulting GenerateContent metadata" do
+      model = "gemini-3.5-flash-001"
+      response = JSON.parse(success_body).merge("model" => model, "modelVersion" => "gemini-other-model")
+      service.instance_variable_set(:@conn, stubbed_connection([ [ 200, response.to_json ] ]))
+
+      result = call_provider(service, system: "sys", prompt: "p")
+
+      expect(result).to include(model: described_class::DEFAULT_ROUTE.fetch(:model), reported_model: model)
+    end
+
     it "posts the Gemini-shaped request body and extracts text + usage from the model_output step" do
       fake_response = instance_double(Faraday::Response, success?: true, status: 200,
         body: {

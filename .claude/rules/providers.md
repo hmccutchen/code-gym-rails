@@ -72,7 +72,10 @@ read it before changing that area.
   echoed into the page, the session or a log.
 - **Provider abstraction**: `AiService` is a template-method base class owning provider orchestration, JSON parsing, usage logging, and calls each prompt class (`app/prompts/*_prompt.rb`; `.claude/rules/patterns.md` says what one holds) for its text; the concept vocabularies those prompts draw from live in `ConceptVocabulary`. `AiService#call(request)` is the template for the HTTP round trip; subclasses implement `request_body`, `read_result`, `raise_for_status` and `provider_name` behind it, plus `build_connection`, define the `API_URL` it posts to, and own which model each purpose routes to (see "Per-purpose model routing" below). Each call carries one `AiService::Request` built by `AiService.request_for` from the purpose's row in `CallProfiles::BY_PURPOSE` (see `.claude/rules/patterns.md`), the provider-neutral module that also holds the timeouts, retry counts and worst-case call times. Adding a provider means adding a subclass and an `AiProvider.all` entry, not editing the base. The registry follows `ExerciseSection.all`'s explicit class-list pattern, so Zeitwerk loads each class when asked rather than relying on subclasses having already registered themselves. `User` validates against its keys and Setup uses the subclasses' key patterns. It is also where a model asks for a provider's own quota day (`.daily_quota_reset_at`), so no other model names a provider class; call timing is no provider's fact and is read from `CallProfiles`. `FakeService` has no key pattern and is available only in local environments; a manually stored fake provider is still refused in production.
 - **Per-purpose model routing**
-  (`docs/decisions/per-purpose-model-routing.md`): Each provider routes a call
+  (`docs/decisions/multi-provider-model-routing.md`, `docs/decisions/per-purpose-model-routing.md`):
+  `AiService.for` uses `ProviderRoute` to bind the account and credential for
+  an operation. `CallProfiles.responsibility_for` groups inference purposes.
+  Each provider routes a call
   by its `purpose` through its own `MODEL_FOR_PURPOSE`, falling back to
   `DEFAULT_ROUTE`; `model_routing_spec` fails on a key with no row in
   `CallProfiles::BY_PURPOSE`. Effort is stated explicitly on each route, so a
@@ -165,7 +168,7 @@ read it before changing that area.
   `GenerateDailyExercisesJob#persist_failure`'s claim-guarded write. A call
   whose provider and key are no longer the ones in use never records that
   key's failure, in that job and in `RegenerateExerciseJob`: both note
-  `User#key_in_use` before the call and write through
+  `User#provider_credential_identity` before the call and write through
   `User#report_call_failure` under the user row lock, the one home of that
   rule. A call with a changed key clears nothing, since every key or
   provider change has already cleared the leaving provider's failure, and a
@@ -197,11 +200,12 @@ read it before changing that area.
   no other failure kind, and no regeneration failure, changes it. The hold is not a pause: it writes no
   pause column and shows no pause line.
 - **What a usage row records** (`docs/decisions/what-a-usage-row-records.md`):
-  Every provider call writes exactly one `ApiUsage` row through
+  Every logical inference call that reaches transport writes one `ApiUsage` row through
   `AiService#log_usage`, including a call that fails before a reply (zero
   tokens, from the rescue in `call_and_log(user, request)`). Setup's key
-  check is the one exception and writes none. `model` is the
-  routed model; `tokens_in` is uncached input, with cache reads and writes in their own
+  check and a credential refusal before dispatch write none. `requested_model`
+  is the routed ID and `model` prefers the validated provider-reported ID.
+  `tokens_in` is uncached input, with cache reads and writes in their own
   columns, so each provider subclass subtracts what its API counts inside
   input. `failure` comes from `AiService.failure_code_for`. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic

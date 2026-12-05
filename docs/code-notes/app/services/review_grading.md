@@ -13,6 +13,11 @@ its specs can drive it with lambdas.
 calls it once. A service object is not shared between threads, as before the
 move, when each section graded through `AiService#fresh_service`.
 
+`provider_key` identifies the grading callable's provider. A successful
+result carries it next to the review text, including after a prose judgment.
+A variant completed locally because its artifact was unusable or its answer
+was skipped carries a nil provider.
+
 ## `#call`
 
 Each thread has its own service and holds no database connection during the
