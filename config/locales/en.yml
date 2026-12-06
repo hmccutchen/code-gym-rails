@@ -413,6 +413,9 @@ en:
       start_over_confirm: "This will clear today's answers and ratings so you can start fresh. This can't be undone. Continue?"
       submit: "Submit answers"
       submitting: "Submitting…"
+      readiness_status:
+        saving: "Saving your answers."
+        ready: "Ready to submit."
       auto_saved: "Auto-saved as you type"
       submit_nudges:
         unanswered: "Answer at least one section to finish up."
