@@ -1,5 +1,7 @@
 # Design notes: docs/code-notes/app/services/practice_generation.md
 class PracticeGeneration
+  include Shared
+
   Outcome = Data.define(:status, :exercise)
   SETTINGS = %w[daily_section_kinds section_kind_preferences_version skill_level section_kind_levels locked_section_kinds section_kind_weights excluded_section_kinds].freeze
 
@@ -16,7 +18,7 @@ class PracticeGeneration
         kind_rungs: fresh.kind_rungs, skill_level: fresh.skill_level,
         evidence: active ? PracticeEvidence.for(fresh, before: date, kinds: KindPreferences.offered_to(fresh).map(&:key),
           initial_ready: predecessor.fetch("initial_ready", false)) : nil }
-      freeze_context(context)
+      Shared.freeze_context(context)
     end
   end
 
@@ -34,19 +36,6 @@ class PracticeGeneration
 
   def self.commit_append(user, addition:, claim:, context:, judged:, drafted_by:)
     Addition.new(user, context, judged, drafted_by).commit(addition, claim)
-  end
-
-  def self.freeze_context(value)
-    case value
-    when Hash then value.each { |key, entry| freeze_context(key); freeze_context(entry) }
-    when Array then value.each { |entry| freeze_context(entry) }
-    end
-    value.freeze
-  end
-  private_class_method :freeze_context
-
-  def initialize(user, context, judged, provider)
-    @user, @context, @judged, @provider = user, context, judged, provider
   end
 
   def commit_new(language)
@@ -87,27 +76,6 @@ class PracticeGeneration
 
   private
 
-  def outcome(status, exercise = nil) = Outcome.new(status: status, exercise: exercise)
-
-  def current?(fresh, active:, replacement: false)
-    return false unless @context.fetch(:user_id) == fresh.id && fresh.attributes.slice(*SETTINGS) == @context.fetch(:settings)
-    return false if active != @context.fetch(:active)
-    return false unless @judged.schedule_context.equal?(@context) || (!@context.fetch(:active) && @judged.schedule_context.nil?)
-    return false unless credential_current?(fresh)
-    return true if replacement
-
-    fresh.daily_exercises.maximum(:id) == @context.fetch(:latest_id) &&
-      PracticeSchedule.context_for(fresh) == @context.fetch(:predecessor)
-  end
-
-  def credential_current?(fresh)
-    captured = @context.fetch(:credential_identity)
-    return false unless fresh.provider_credential_identity == captured
-    return false if @judged.credential_identity && @judged.credential_identity != captured
-
-    @judged.generation_credentials.all? { |identity| fresh.provider_credential_identity(identity.first) == identity }
-  end
-
   def content
     note = PracticeSchedule::Note.decode(@judged.plan_notes.fetch("practice_schedule")) if @context.fetch(:active)
     { problem_set: @judged.problem_set, dropped_sections: @judged.dropped_sections,
@@ -121,15 +89,6 @@ class PracticeGeneration
     raise ArgumentError, "Generated sections do not match the selected exercise" unless selected.one? && @judged.problem_set.keys.sort == selected.sort
 
     selected
-  end
-
-  def record_judge_solves(exercise)
-    return if @judged.solves.empty?
-
-    fallback = @provider.model_for("generate_exercise") if @judged.solves.any? { |solve| solve.draft_model.nil? }
-    JudgeSolve.transaction(requires_new: true) { JudgeSolve.record!(exercise, @judged.solves, draft_model: fallback) }
-  rescue JudgeSolve::RecordError => e
-    Rails.logger.warn("[judge_solves_record_failed] user=#{exercise.user_id} exercise=#{exercise.id} reason=#{e.message}")
   end
 
   def replacement_notes(exercise)

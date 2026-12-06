@@ -1,4 +1,6 @@
-class PracticeGeneration::Addition < PracticeGeneration
+class PracticeGeneration::Addition
+  include PracticeGeneration::Shared
+
   def self.capture(user, addition:, claim:)
     ExerciseAdditionRequest.with_locked(addition.daily_exercise) do |fresh, exercise, response|
       operation = exercise.exercise_additions.lock.find_by(id: addition.id)
@@ -9,7 +11,7 @@ class PracticeGeneration::Addition < PracticeGeneration
         exercise_id: exercise.id, draft_scope: exercise.draft_scope, manifest: exercise.active_section_keys,
         existing_bug_hunt: exercise.plan_notes["bug_hunt"],
         existing_concepts: exercise.section_concepts.filter_map(&:last))
-      freeze_context(context)
+      PracticeGeneration::Shared.freeze_context(context)
     end
   end
 

@@ -65,6 +65,24 @@ RSpec.describe "Practice generation additions" do
       expect(exercise.reload.problem_set).to eq(original)
     end
   end
+  it "does not append after the separately bound judge credential rotates" do
+    user.update!(api_keys: user.api_keys.merge("anthropic" => "sk-ant-planned-judge"))
+    exercise = initial
+    original = exercise.problem_set.deep_dup
+    addition = start_addition(exercise)
+    context = PracticeGeneration.capture_addition(user, addition: addition, claim: addition.claimed_at)
+    judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: context)
+      .with(generation_credentials: [ user.provider_credential_identity("anthropic") ])
+    active = user.provider
+    user.store_api_key("sk-ant-new-judge", provider: "anthropic")
+    user.use_provider(active)
+    user.save!
+
+    expect(PracticeGeneration.commit_append(user, addition: addition, claim: addition.claimed_at,
+      context: context, judged: judged, drafted_by: service).status).to eq(:superseded)
+    expect(exercise.reload.problem_set).to eq(original)
+  end
+
   {
     "submission" => ->(user, exercise) { user.daily_responses.create!(daily_exercise: exercise, date: exercise.date, submitted_at: Time.current) },
     "changed settings" => ->(user, _exercise) { user.update!(skill_level: user.skill_level == "senior" ? "junior" : "senior") },
