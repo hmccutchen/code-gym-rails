@@ -106,6 +106,23 @@ RSpec.describe "Responses", type: :request do
     end
   end
 
+  describe "draft rating hand-off" do
+    it "passes the model a plain Hash of ratings" do
+      create_exercise("code_review" => { "concept" => "n_plus_one" })
+      received = []
+      allow_any_instance_of(DailyResponse).to receive(:assign_draft_ratings).and_wrap_original do |original, incoming|
+        received << incoming
+        original.call(incoming)
+      end
+
+      post responses_path, params: { response: { answers: { code_review: "An answer" },
+        section_ratings: { code_review: "right_level" } } }, as: :json
+
+      expect(received).to eq([ { "code_review" => "right_level" } ])
+      expect(received.sole).to be_a(Hash)
+    end
+  end
+
   describe "partial submission finalization" do
     let!(:exercise) do
       create_exercise("code_review" => { "concept" => "n_plus_one" }, "pattern" => { "concept" => "memoization" })

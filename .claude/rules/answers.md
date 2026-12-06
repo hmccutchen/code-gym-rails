@@ -56,7 +56,9 @@ read it before changing that area.
   stale-page, controls and submission guards allow it. Keep
   server-driven section statuses and hint locks in the quota-free form.
   Explicit JSON null clears a draft rating, missing keys preserve ratings,
-  and invalid tokens are ignored. A second click on a selected rating clears
+  and invalid tokens are ignored (`DailyResponse#assign_draft_ratings`
+  states it once). A polite live region beside Submit announces saving
+  and ready once per change, and Submit keeps native `disabled`. A second click on a selected rating clears
   it. Submitted ratings are immutable. `ResponsesController#create` revalidates under lock and refuses a
   blocked submit with a 422 and saves nothing. It slices ratings to
   `answered_sections` when accepting a submission and the same click starts
