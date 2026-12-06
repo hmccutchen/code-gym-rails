@@ -8,8 +8,8 @@ for. The owner decided to delete both rather than keep them.
 It drops nothing. `railway.toml` runs `db:migrate` before the new release
 takes traffic, while the old web and worker still run, and the old
 `ApiUsage` reads `house_key` and writes it on every insert. So this release
-adds `house_key` to `ApiUsage.ignored_columns`, and the next release drops
-the trial columns, `invite_codes` and `api_usages.house_key`, following the
+adds `house_key` to `ApiUsage.ignored_columns`, and the next release
+(`DropTrialColumns`) drops the trial columns, `invite_codes` and `api_usages.house_key`, following the
 rule in `.claude/rules/deployment.md` that a column is ignored for one
 release before it is dropped.
 

@@ -1,4 +1,6 @@
 require "rails_helper"
+require Rails.root.join("db/migrate/20261006150000_create_invite_codes").to_s
+require Rails.root.join("db/migrate/20261006150100_add_trial_to_users").to_s
 require Rails.root.join("db/migrate/20261207120000_delete_trial_accounts_and_house_key_usage").to_s
 
 RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
@@ -6,6 +8,16 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
   include UserReferences
 
   let(:connection) { ActiveRecord::Base.connection }
+
+  before do
+    ActiveRecord::Migration.suppress_messages do
+      CreateInviteCodes.new.migrate(:up)
+      AddTrialToUsers.new.migrate(:up)
+    end
+    connection.add_column :api_usages, :house_key, :boolean, default: false, null: false
+  end
+
+  after { [ User, ApiUsage ].each(&:reset_column_information) }
 
   def migrate(direction = :up)
     ActiveRecord::Migration.suppress_messages { described_class.new.migrate(direction) }
