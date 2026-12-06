@@ -207,7 +207,10 @@ read it before changing that area.
   is the routed ID and `model` prefers the validated provider-reported ID.
   `tokens_in` is uncached input, with cache reads and writes in their own
   columns, so each provider subclass subtracts what its API counts inside
-  input. `failure` comes from `AiService.failure_code_for`. `cost_usd` is
+  input. `failure` comes from `AiService.failure_code_for`. A row with a
+  failure code also writes a `[provider_failure]` log line, and so does a
+  reply the shared reply readers refuse (`invalid_response`), whose row
+  keeps no failure code. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay
   null, and older rows stay null (no backfill). A timeout, or a reply whose
@@ -254,4 +257,5 @@ read it before changing that area.
   `filter_attributes`, so these columns also read `[FILTERED]` in `inspect`.
   A reply that can quote an engineer's answer (a review grade, a pseudocode
   critique) is parsed with `log_raw: false`, and jobs log `user <id>`, never an
-  email.
+  email. A `[provider_failure]` line carries only the purpose or reply
+  subject, provider, routed model, HTTP status and failure code.

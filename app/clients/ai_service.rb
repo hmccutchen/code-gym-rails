@@ -444,7 +444,7 @@ class AiService
 
   def text_or_raise(result, subject:)
     text = result[:text].to_s.strip
-    raise ProviderError::InvalidResponseError, "Provider returned an empty #{subject}" if text.blank?
+    invalid_reply!("Provider returned an empty #{subject}", subject: subject, reply: result) if text.blank?
     text
   end
 
@@ -637,17 +637,25 @@ class AiService
     parsed = parse_json_response(text, subject: subject, log_raw: log_raw)
     return parsed if parsed.is_a?(Hash)
 
-    raise ProviderError::InvalidResponseError, "Provider returned #{parsed.class} instead of a JSON object for the #{subject}"
+    invalid_reply!("Provider returned #{parsed.class} instead of a JSON object for the #{subject}", subject: subject)
   end
 
   def parse_json_response(text, subject: "response", log_raw: true)
     clean = text.to_s.gsub(/\A```(?:json)?\n?/, "").gsub(/\n?```\z/, "").strip
     JSON.parse(clean)
   rescue JSON::ParserError => e
-    raise ProviderError::InvalidResponseError, "Provider returned invalid JSON for the #{subject}", cause: nil unless log_raw
+    invalid_reply!("Provider returned invalid JSON for the #{subject}", subject: subject, hide_cause: true) unless log_raw
 
     log_raw_snippet("Invalid JSON from provider", text)
-    raise ProviderError::InvalidResponseError, "Provider returned invalid JSON: #{e.message}"
+    invalid_reply!("Provider returned invalid JSON: #{e.message}", subject: subject)
+  end
+
+  def invalid_reply!(message, subject:, reply: {}, hide_cause: false)
+    write_failure_line("subject=#{subject.inspect}", ProviderError::InvalidResponseError.failure_code,
+                       model: reply[:model], http_status: reply[:http_status])
+    raise ProviderError::InvalidResponseError, message, cause: nil if hide_cause
+
+    raise ProviderError::InvalidResponseError, message
   end
 
   def parse_provider_envelope(body, provider:, sensitive: false)
@@ -710,6 +718,7 @@ class AiService
   end
 
   def log_usage(user, result, purpose:)
+    log_failure(result, purpose)
     ApiUsage.create!(
       user:       user,
       house_key:  house_key?,
@@ -732,6 +741,19 @@ class AiService
       "[usage] ApiUsage log failed for purpose=#{purpose} user_id=#{user&.id} " \
       "tokens_in=#{result[:input_tokens].to_i} tokens_out=#{result[:output_tokens].to_i}: " \
       "#{e.class}"
+    )
+  end
+
+  def log_failure(result, purpose)
+    return unless result[:failure]
+
+    write_failure_line("purpose=#{purpose}", result[:failure], model: result[:model], http_status: result[:http_status])
+  end
+
+  def write_failure_line(source, failure, model:, http_status:)
+    Rails.logger.warn(
+      "[provider_failure] #{source} provider=#{self.class.provider_key} model=#{model.inspect} " \
+      "http_status=#{http_status.inspect} failure=#{failure}"
     )
   end
 
