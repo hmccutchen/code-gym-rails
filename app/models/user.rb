@@ -17,7 +17,7 @@ class User < ApplicationRecord
   has_many :daily_kind_swap_events, dependent: :destroy
   has_many :concept_references
   has_many :recognition_guides
-  self.ignored_columns += %w[learning_track]
+  self.ignored_columns += %w[learning_track invite_code_id trial_started_at trial_ends_at trial_consented_at]
 
   serialize :api_keys, coder: JSON
   encrypts :api_keys

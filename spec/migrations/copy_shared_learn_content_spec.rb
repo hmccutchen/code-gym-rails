@@ -102,6 +102,15 @@ RSpec.describe CopySharedLearnContent do
     expect(RecognitionGuide.where(user_id: ben.id)).to be_empty
   end
 
+  it "copies to a trial account, which can read the shared text today" do
+    shared_reference
+    connection.execute("UPDATE users SET trial_ends_at = NOW() + INTERVAL '1 week' WHERE id = #{ben.id}")
+
+    migrate
+
+    expect(ConceptReference.where(user_id: ben.id).count).to eq(1)
+  end
+
   it "leaves a row the user already owns untouched" do
     shared_reference
     shared_guide

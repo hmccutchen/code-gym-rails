@@ -267,9 +267,9 @@ replaced but never deleted, short of deleting the account.
   saved key, so nothing was changed." That replaces the earlier behaviour,
   which ignored such a choice and reported "No changes made."
   `User#provider_has_a_stored_key` still skips an account with no keys
-  map: an anonymized account names a provider while holding no keys. The
-  old free-trial accounts that did too were deleted by
-  `DeleteTrialAccountsAndDropTrialSchema`.
+  map: an anonymized account names a provider while holding no keys, and so
+  does a free-trial account that moved to its own key before the
+  2026-10-21 key rotation cleared it (`DeleteTrialAccountsAndHouseKeyUsage` kept those).
 - **Every write in the controller that follows a reload goes through
   `#with_account_locked`**: the key save, the removal and the preferences
   save. It takes the row lock and writes nothing for an account deleted in

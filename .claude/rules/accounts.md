@@ -31,10 +31,13 @@ read it before changing that area.
 
 - **No free trials**: every account runs on its own provider key. The free
   trial, its invite codes and the shared house key were removed; sign-up
-  never needed a code. `DeleteTrialAccountsAndDropTrialSchema` deleted the trial accounts
-  that held no key of their own and the house-key usage rows, and dropped
-  the trial columns, `invite_codes` and `api_usages.house_key`
-  (`docs/code-notes/db/migrate/20261207120000_delete_trial_accounts_and_drop_trial_schema.md`).
+  never needed a code. `DeleteTrialAccountsAndHouseKeyUsage` deleted the trial accounts
+  that never moved to a key of their own, and every house-key usage row
+  (`docs/code-notes/db/migrate/20261207120000_delete_trial_accounts_and_house_key_usage.md`). `users.invite_code_id`,
+  `trial_started_at`, `trial_ends_at` and `trial_consented_at` stay in
+  `User.ignored_columns`, `api_usages.house_key` in
+  `ApiUsage.ignored_columns`, and the `invite_codes` table stays, for one
+  release; the release after it drops them.
 - **Deleting an account** (`docs/decisions/deleting-an-account.md`):
   `AccountDeletion` removes the `users` row and every row that belongs to
   the person, usage rows included. `AccountData::FATES` is the one list of

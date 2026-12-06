@@ -22,6 +22,13 @@ The `provider_model_catalogs` foreign key cascades with the owner row.
 Account deletion therefore needs no catalog model or query during the
 schema-only release.
 
+`invite_codes` is a `:keep` entry although no row of it names a person. It
+is left from the removed free trial, with no model, and the only link to an
+account is `users.invite_code_id`, which goes with the `users` row. The
+entry stays until the follow-up migration drops the table, so a reader of
+the list sees every table that once took part in deletion. It used to have
+its own kind, `:give_back_seat`, which handed the account's seat back.
+
 The file names every table that refers to a user, including the duck
 thread and level suggestion tables, so the isolation specs that scan for
 those names list it as one of the files allowed to name them. It

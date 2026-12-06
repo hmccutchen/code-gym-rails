@@ -33,10 +33,11 @@ status, `failure` is one of `ApiUsage::FAILURES` or null when the reply was
 used, `quota_id` is the limit a 429 named in the provider's own vocabulary
 (Gemini's `QuotaFailure.violations[].quotaId`; the first
 `anthropic-ratelimit-*-remaining` header reading zero on Claude; the first
-`x-ratelimit-remaining-*` reading zero, else the error code, on OpenAI).
-A `house_key` column once said whether the free trial's shared house key
-paid for a call; `DeleteTrialAccountsAndDropTrialSchema` deleted those rows and dropped
-the column. A call that fails before a reply arrives writes one row with zero
+`x-ratelimit-remaining-*` reading zero, else the error code, on OpenAI), and
+`house_key` said whether the free trial's shared house key paid for it.
+Nothing writes it since the trial was removed. `DeleteTrialAccountsAndHouseKeyUsage` deleted
+the rows marked true, `ApiUsage` ignores the column, and the next release
+drops it. A call that fails before a reply arrives writes one row with zero
 tokens, through the same `#log_usage`, from `call_and_log`'s rescue: one row
 per call, whatever faraday-retry did inside it, and the write never changes
 the error the caller sees. A refusal or truncation is marked on the row its
