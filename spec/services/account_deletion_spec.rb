@@ -69,19 +69,6 @@ RSpec.describe AccountDeletion, type: :model do
     expect(DailyExercise.exists?(exercise.id)).to be(false)
   end
 
-  it "deletes an account that still points at an invite code, and keeps the code's row" do
-    connection = ActiveRecord::Base.connection
-    invite_id = connection.select_value(<<~SQL)
-      INSERT INTO invite_codes (code_digest, seats, redeemed_count, expires_at, trial_days, created_at, updated_at)
-      VALUES ('digest', 1, 1, NOW(), 7, NOW(), NOW()) RETURNING id
-    SQL
-    connection.update("UPDATE users SET invite_code_id = #{invite_id} WHERE id = #{leaving.id}")
-
-    expect(described_class.call(leaving).status).to eq(:deleted)
-    expect(User.exists?(leaving.id)).to be(false)
-    expect(connection.select_value("SELECT COUNT(*) FROM invite_codes WHERE id = #{invite_id}")).to eq(1)
-  end
-
   it "cascades only the deleted account's catalogs even with the prior deletion map" do
     ref = UserReferences::Reference.new(table: "provider_model_catalogs", column: "user_id", target: "users")
     [ leaving, staying ].each do |owner|

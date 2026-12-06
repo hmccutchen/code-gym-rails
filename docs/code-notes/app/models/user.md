@@ -170,14 +170,6 @@ them. `sessions_valid_after` stays listed here because `SignedInSessions` owns
 it. `disable!` isn't used: turning the authenticator off keeps the sign-in
 challenge and the daily cap's count, which deletion erases.
 
-## The free-trial columns
-
-`invite_code_id`, `trial_started_at`, `trial_ends_at` and
-`trial_consented_at` are in `ignored_columns`. The free trial that wrote them
-was removed, and a follow-up migration deletes the trial accounts and drops
-the columns. Until then nothing reads or writes them, and deleting an account
-removes `invite_code_id` with the `users` row.
-
 ## `#stored_providers`
 
 The list follows registry order, so Setup lists providers the same way every
@@ -300,8 +292,7 @@ it returns true.
 
 ## `#provider_has_a_stored_key`
 
-It skips an account with no keys map, since an anonymized account, and an old
-free-trial account, can name a provider while holding no keys. An account that removed its last key
+It skips an account with no keys map, since an anonymized account can name a provider while holding no keys. An account that removed its last key
 holds no provider either.
 
 ## `#write_learner_notes_setting!`

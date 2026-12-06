@@ -58,7 +58,6 @@ two cannot disagree.
 | `provider_model_catalogs` | go with the user row | private model availability belongs to the key's owner |
 | `concept_masteries`, `featured_concepts`, `level_suggestion_events`, `daily_kind_swaps` | delete | the person's standing, weekly concept and setting history |
 | `judge_solves` | delete the rows with this `user_id` or on this person's sets | judge passes on the person's own sets; synthetic rows have no user |
-| `invite_codes` | keep | left from the removed free trial, with no model; no row names a person, and a follow-up migration drops the table. It used to get its seat back |
 | `suggested_concepts.reviewed_by_id` | set to NULL | the concept stays for the team |
 | `learner_items`, `learner_notes` | delete the rows with this `user_id` | the person's notes, explanations and the reminders written from them; the owner decided on 2026-11-16 that they go with the account. A note's owner must own its set, so deleting the set's owner is never blocked by another account's note |
 | `concept_references`, `recognition_guides` | delete the rows with this `user_id` | the person's own Learn write-ups; every row has an owner since the schema step of `learn-content-per-user.md` deleted the shared rows |

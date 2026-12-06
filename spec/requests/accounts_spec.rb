@@ -206,7 +206,6 @@ RSpec.describe "Accounts", type: :request do
         usage(user, failure: "timeout")
         usage(user, provider: "gemini", created_at: Time.utc(2026, 10, 1, 4, 30))
         usage(user, cost_usd: "99", created_at: Time.utc(2026, 10, 1, 3, 59))
-        usage(user, cost_usd: "99", house_key: true)
         login_as(user)
 
         get account_path

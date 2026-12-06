@@ -4,6 +4,9 @@ require Rails.root.join("db/migrate/20261021090000_clear_provider_keys_and_push_
 RSpec.describe ClearProviderKeysAndPushSubscriptions do
   def migrate_up = ActiveRecord::Migration.suppress_messages { described_class.new.migrate(:up) }
 
+  before { ActiveRecord::Base.connection.add_column(:users, :trial_ends_at, :datetime) }
+  after { User.reset_column_information }
+
   let(:own_key) { User.create!(email: "own@example.com", provider: "gemini", api_keys: { "gemini" => "AIza-own" }) }
   let(:trial) do
     User.create!(email: "trial@example.com", provider: "gemini", api_keys: { "gemini" => "AIza-trial" }).tap do |user|

@@ -36,7 +36,6 @@ module AccountData
       columns: %w[user_id], rows: owned(RecognitionGuide)),
     "suggested_concepts" => Fate.of(:nullify, "The concept stays for the team; only who reviewed it is forgotten.",
       columns: %w[reviewed_by_id], rows: ->(user) { SuggestedConcept.where(reviewed_by_id: user.id) }),
-    "invite_codes" => Fate.of(:keep, "Codes from the removed free trial; no row names a person, and a later migration drops the table."),
     "solid_cache_entries" => Fate.of(:keep, "Entries expire through config/cache.yml's max_age."),
     "solid_queue_jobs" => Fate.of(:delete_unfinished, "Unfinished jobs naming the person go now; finished ones are cleared after a day."),
     "solid_queue_ready_executions" => Fate.of(:cascades, "Goes with its job row through the foreign key's cascade."),

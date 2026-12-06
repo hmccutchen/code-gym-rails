@@ -31,11 +31,10 @@ read it before changing that area.
 
 - **No free trials**: every account runs on its own provider key. The free
   trial, its invite codes and the shared house key were removed; sign-up
-  never needed a code. `users.invite_code_id`, `trial_started_at`,
-  `trial_ends_at` and `trial_consented_at` are in `User.ignored_columns`,
-  and the `invite_codes` table and `api_usages.house_key` stay, until a
-  follow-up migration deletes the old trial accounts and house-key usage
-  rows and drops them.
+  never needed a code. `DeleteTrialAccountsAndDropTrialSchema` deleted the trial accounts
+  that held no key of their own and the house-key usage rows, and dropped
+  the trial columns, `invite_codes` and `api_usages.house_key`
+  (`docs/code-notes/db/migrate/20261207120000_delete_trial_accounts_and_drop_trial_schema.md`).
 - **Deleting an account** (`docs/decisions/deleting-an-account.md`):
   `AccountDeletion` removes the `users` row and every row that belongs to
   the person, usage rows included. `AccountData::FATES` is the one list of
@@ -76,7 +75,7 @@ read it before changing that area.
   `offline-answer-saving.md`, `the-learn-tab.md`,
   `learn-content-per-user.md` and `learner-notes.md`, all under
   `docs/decisions/`.
-- **Account usage card**: `/account` shows this calendar month's own-key spend in dollars, a weekday projection held until the 4th, while generation is paused, and whenever a provider has no priced rows, and per-provider dollars from `ApiUsage.own_key_totals` and `MonthlySpend`, in the user's zone. Rows the removed free trial billed to the shared house key stay out until the follow-up migration deletes them, and rows with no price are counted as unpriced (`docs/code-notes/app/models/monthly_spend.md`).
+- **Account usage card**: `/account` shows this calendar month's own-key spend in dollars, a weekday projection held until the 4th, while generation is paused, and whenever a provider has no priced rows, and per-provider dollars from `ApiUsage.own_key_totals` and `MonthlySpend`, in the user's zone. Rows with no price are counted as unpriced (`docs/code-notes/app/models/monthly_spend.md`).
 - **Passwordless sign-in** (`docs/decisions/passwordless-sign-in.md`): an
   account signs in with its address and then the emailed code, or the
   authenticator in place of that code once it is on; no password column is
