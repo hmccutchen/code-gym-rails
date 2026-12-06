@@ -64,7 +64,8 @@ RSpec.describe "Submitted PR Review grading" do
       .and_return(ReviewProseVerdict.new(status: :keep))
     stub_env("REVIEW_PROSE_JUDGE" => "1")
 
-    expect(grade).to eq(ok: true, review: feedback.merge("rating" => "solid", "rubric" => ReviewedSectionResults::RUBRIC_VERSION, "ungradable" => false))
+    expect(grade).to eq(ok: true, provider: "fake",
+      review: feedback.merge("rating" => "solid", "rubric" => ReviewedSectionResults::RUBRIC_VERSION, "ungradable" => false))
     expect(grade("pattern")[:ok]).to be(true)
     target, sibling = received
     expect(target.purpose).to eq("review_response")
@@ -122,9 +123,11 @@ RSpec.describe "Submitted PR Review grading" do
     response.update!(answers: { "pattern" => "Reuse the result." })
     expect(service).not_to receive(:call_and_log)
 
-    expect(grade).to match(ok: true, review: a_hash_including("ungradable" => false))
-    expect(grade.fetch(:review)).not_to have_key("rating")
-    expect(grade.fetch(:review)).not_to have_key("rubric")
+    result = grade
+
+    expect(result).to match(ok: true, provider: nil, review: a_hash_including("ungradable" => false))
+    expect(result.fetch(:review)).not_to have_key("rating")
+    expect(result.fetch(:review)).not_to have_key("rubric")
   end
 
   it "reports an unusable artifact as ungradable even when its answer was skipped" do
@@ -132,7 +135,7 @@ RSpec.describe "Submitted PR Review grading" do
     exercise.update!(problem_set: exercise.problem_set.merge("code_review" => section.except("answer_key")))
     expect(service).not_to receive(:call_and_log)
 
-    expect(grade).to match(ok: true, review: a_hash_including("ungradable" => true))
+    expect(grade).to match(ok: true, provider: nil, review: a_hash_including("ungradable" => true))
   end
 
   it "completes a missing or ungrounded stored key as ungradable without sending it" do

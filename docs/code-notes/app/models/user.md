@@ -47,19 +47,25 @@ written are bookkeeping that nothing validates, so skipping validation
 loses nothing. The specs that pin this write an invalid value with
 `update_columns` first.
 
-`#record_generation_failure!` also raises `generation_account_failures` for
-a kind `KeyHold.counts?`, with `increment!`, which
-adds in SQL, so a copy of the user loaded before another failure still adds
-one to the stored count. `RegenerateExerciseJob` passes
+`#record_generation_failure!` also stamps `generation_failure_route` and
+raises `generation_account_failures` for a kind `KeyHold.counts?`. The hold
+stamp stores the provider, revision and save time. The `increment!` adds in
+SQL, so a copy of the user loaded before another failure still adds one
+to the stored count. `RegenerateExerciseJob` passes
 `counts_toward_key_hold: false`. `#record_generation_success!` resets the
 count with a guarded `UPDATE` for the same reason: the job's copy of the
-user can predate the failures. `#clear_generation_failure!` leaves the count
-alone, because "Try again" calls it before any provider has answered.
+user can predate the failures. When a job supplies its credential identity,
+the reset takes the user lock and rechecks it before clearing the current
+hold and its route. `#clear_generation_failure!` leaves both alone, because
+"Try again" calls it before any provider has answered.
 
 `#report_call_failure` is the one place that decides whether a failed
-call's outcome is written: only while `#key_in_use` still equals what the
-job noted before the call. The caller holds the row lock, which is what
-makes the comparison current. A changed key writes and clears nothing,
+call's outcome is written: only while `#provider_credential_identity` still
+equals what the job noted before the call. It holds the provider, opaque
+revision and save time, plus an in-memory keyed fingerprint that detects a
+changed key on a legacy write. Route comparisons never persist the
+fingerprint. The caller holds the row lock, which makes the comparison current. A
+changed credential writes and clears nothing,
 except that `when_key_changed:`, what the daily job wants written in that
 case, runs when the account still has a provider in use and today holds no
 failure or message. A nil provider in what the job noted means the call
@@ -116,8 +122,12 @@ provider's and clears `last_generation_error` with the rest.
 `#key_removal_outcome` names what a removal would do without doing it;
 Setup words its confirmation from it and the controller words its notice
 from the same value once the removal has run. `#store_api_key` and
-`#remove_api_key` assign `api_keys` and `key_saved_times` through
-`#write_keys`, which keeps a time only for a provider with a stored key.
+`#remove_api_key` assign the encrypted keys, save times and credential
+revisions through `#write_keys`. A revision is an opaque UUID that changes
+on every save of that provider's key, including a repeat save.
+`#provider_credential_revision` returns nil for a missing key or a key
+saved before revisions existed. Removing a key also drops its time and
+revision. Anonymizing the user clears all three maps.
 `#key_saved_time` reads a missing or unreadable time as nil, and
 `nil.to_f` is 0, so such a key sorts behind every dated one.
 `docs/decisions/per-user-api-keys.md` ("A stored key can be removed") has

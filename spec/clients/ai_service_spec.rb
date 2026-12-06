@@ -526,7 +526,7 @@ RSpec.describe AiService do
       expect(result).to eq("still usable")
       expect(Rails.logger).to have_received(:warn).with(
         "[usage] ApiUsage log failed for purpose=explain_differently user_id=#{user.id} tokens_in=1 tokens_out=1: " \
-        "ActiveRecord::ConnectionTimeoutError: could not obtain a connection"
+        "ActiveRecord::ConnectionTimeoutError"
       )
     end
 
@@ -3001,8 +3001,8 @@ RSpec.describe AiService do
 
       expect(results.keys).to match_array(%w[code_review pattern])
       stamped = review.merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
-      expect(results["code_review"]).to eq(ok: true, review: stamped)
-      expect(results["pattern"]).to eq(ok: true, review: stamped)
+      expect(results["code_review"]).to eq(ok: true, review: stamped, provider: nil)
+      expect(results["pattern"]).to eq(ok: true, review: stamped, provider: nil)
     end
 
     it "logs one ApiUsage row per requested section" do
@@ -3064,8 +3064,8 @@ RSpec.describe AiService do
         .not_to raise_error
 
       stamped = review.merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
-      expect(results["code_review"]).to eq(ok: true, review: stamped)
-      expect(results["pattern"]).to eq(ok: true, review: stamped)
+      expect(results["code_review"]).to eq(ok: true, review: stamped, provider: nil)
+      expect(results["pattern"]).to eq(ok: true, review: stamped, provider: nil)
     end
 
     it "holds no pooled connection for the review thread while the provider call is in flight" do
@@ -5160,7 +5160,7 @@ RSpec.describe AiService, "#judge_section given a prose reply" do
   end
 
   it "keeps the draft and records the fallback" do
-    draft = Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, keyword_init: true).new(
+    draft = Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, :draft_model, keyword_init: true).new(
       problem_set: { "code_review" => section }, unusable_sections: [],
       plan: plan_for(due_checks: [], fourth_due_checks: [], reinforcement: [], fourth_reinforcement: nil),
       kinds: [ ExerciseSection::CodeReview ], difficulty: KindDifficulty.none, kind_rungs: KindDifficulty.none.rungs(skill_level: user.skill_level)

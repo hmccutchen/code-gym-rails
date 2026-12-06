@@ -3,7 +3,8 @@
 ## Capture and commit
 
 `.capture` freezes the owner's settings, date, and schedule context under
-the user lock. Active capture reads practice evidence for all offered kinds
+the user lock, including the active credential identity without its secret.
+Active capture reads practice evidence for all offered kinds
 through `KindPreferences.offered_to`, so eligible optional kinds can carry
 their own requests and struggle evidence. Initial commit checks the captured
 predecessor again. An existing set for the date wins a duplicate attempt.
@@ -28,7 +29,7 @@ recheck (`#current?`) and `#record_judge_solves`. Its note is
 `.capture_addition` and `.commit_append` delegate to `PracticeGeneration::Addition`.
 Append reuses captured settings, predecessor validation and judge-solve
 recording through the shared module, while preserving earlier content, `generated_at` and draft scope.
-Its claim, manifest, requested kind and provider-key identity are rechecked
+Its claim, manifest, requested kind and bound credentials are rechecked
 before the write. The existing scheduling predecessor is read for planning
 and freshness; append never rewrites a different predecessor row. The target's
 schedule-note behavior is documented in

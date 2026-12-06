@@ -252,6 +252,16 @@ RSpec.describe ClaudeService do
   end
 
   describe "#call" do
+    it "reports the model named in the Anthropic response separately from the requested route" do
+      model = "claude-sonnet-5-5-20261006"
+      response = JSON.parse(success_body).merge("model" => model)
+      service.instance_variable_set(:@conn, stubbed_connection([ [ 200, response.to_json ] ]))
+
+      result = call_provider(service, system: "sys", prompt: "p")
+
+      expect(result).to include(model: described_class::DEFAULT_ROUTE.fetch(:model), reported_model: model)
+    end
+
     it "posts the Anthropic-shaped request body and normalizes the response" do
       fake_response = instance_double(Faraday::Response, success?: true, status: 200,
         body: {

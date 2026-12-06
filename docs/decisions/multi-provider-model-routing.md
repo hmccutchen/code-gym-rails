@@ -44,3 +44,30 @@ field or catalog row. If already in use, keep the schema and use compatible
 application code. Once learners save explicit preferences, the minimum
 application rollback version must honor those routes in web and worker.
 Any rollout or rollback against production requires separate authorization.
+
+## Central dispatch and attribution
+
+`AiService.for` builds an account-bound operation. Each request resolves its
+responsibility through `CallProfiles` and selects the operation's captured
+binding. Legacy accounts inherit the active provider for every responsibility.
+Fan-out transports retain the operation. Provider classes
+still own their exact legacy wire settings. Metadata key checks and direct
+development and calibration clients keep their existing paths.
+
+The attempt guard runs inside the existing retry middleware. It rechecks the
+owner and credential without the Rails query cache before each HTTP attempt.
+Key writes rotate an opaque UUID. The saved timestamp and an in-memory,
+account-bound HMAC also cover overlap with legacy writes. No credential or
+HMAC is persisted with a route or serialized into a job. User and exercise
+writers retain their existing lock order. The checks fence future attempts.
+A request the provider has already received can finish and be billed. A
+credential cancellation stops the generation pipeline before it can apply
+the fallback for a transient judge failure.
+
+Usage records the requested model and the provider's reported model when
+available. Draft and judge provenance follows the actual attempt, including
+retries. The review history label follows successful grading, including
+partial review retries. Optional prose judging cannot change that label.
+Existing pricing tables still supply per-call rates. A newly reported model
+with no exact rate leaves cost unknown. Existing historical rows retain
+their recorded values.

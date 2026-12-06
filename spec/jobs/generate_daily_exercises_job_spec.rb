@@ -44,6 +44,22 @@ RSpec.describe GenerateDailyExercisesJob do
       last_generation_error: "Settings or another set changed while this set was being prepared. Generate again when ready.")
   end
 
+  it "leaves the replacement key's failure intact when an earlier draft is superseded" do
+    service = stub_provider
+    expect(service).to receive(:generate_judged_exercise).once do |_caller, schedule_context:, **|
+      current = User.find(user.id)
+      current.store_api_key("sk-proj-new", provider: "openai")
+      current.save!
+      current.record_generation_failure!(ProviderError::AuthenticationError.new("401 invalid key"))
+      AiService::JudgedSet.new(problem_set: { "code_review" => { "question" => "paid draft" } },
+        dropped_sections: [], outcomes: {}, plan_notes: {}, schedule_context: schedule_context)
+    end
+
+    expect { described_class.new.perform(user_id: user.id) }.not_to change { user.daily_exercises.count }
+    expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "openai",
+                                           last_generation_error: nil, generation_account_failures: 1)
+  end
+
   describe "concept write-ups for the new set" do
     let(:tagged_set) do
       { "code_review" => { "question" => "q", "concept" => "n_plus_one" } }

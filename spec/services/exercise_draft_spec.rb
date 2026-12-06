@@ -38,9 +38,9 @@ RSpec.describe ExerciseDraft do
                                suggested_concepts: [], unusable_sections: [])
   end
 
-  it "keeps the draft to its user and language, the plan, the drafted inputs and the ingest results" do
+  it "keeps the draft to its user and language, planning and ingest inputs, and model provenance" do
     expect(described_class::Draft.members)
-      .to eq(%i[user skill_level language problem_set plan kinds difficulty kind_rungs ladders history delivered_history suggested_concepts unusable_sections schedule_context adjustments])
+      .to eq(%i[user skill_level language problem_set plan kinds difficulty kind_rungs ladders history delivered_history suggested_concepts unusable_sections schedule_context adjustments draft_model])
   end
 
   it "asks for the week's featured concept and plans the day around it, so a hiding kind is never offered it" do

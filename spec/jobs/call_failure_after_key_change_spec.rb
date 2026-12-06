@@ -19,11 +19,11 @@ RSpec.describe "A failure for a call's own provider, found when its key changed"
 
   def watch_reports
     reports = []
-    allow_any_instance_of(User).to receive(:report_call_failure).and_wrap_original do |original, key_used, **options, &block|
+    allow_any_instance_of(User).to receive(:report_call_failure).and_wrap_original do |original, credential_used, **options, &block|
       account = original.receiver
-      reports << { key_changed: account.key_in_use != key_used,
-                   own_failure: account.last_generation_failure_provider == key_used.first }
-      original.call(key_used, **options, &block)
+      reports << { key_changed: account.provider_credential_identity != credential_used,
+                   own_failure: account.last_generation_failure_provider == credential_used.first }
+      original.call(credential_used, **options, &block)
     end
     reports
   end
@@ -43,6 +43,20 @@ RSpec.describe "A failure for a call's own provider, found when its key changed"
   def failing = -> { raise bad_key }
 
   describe "in the daily job" do
+    it "does not hold a credential saved again with the same key material" do
+      provider_calls(lambda do
+        current = User.find(user.id)
+        current.store_api_key(current.api_key, provider: current.provider)
+        current.save!
+        raise bad_key
+      end)
+
+      GenerateDailyExercisesJob.perform_now(user_id: user.id)
+
+      expect(user.reload).to have_attributes(generation_account_failures: 0, last_generation_failure: nil,
+                                             last_generation_error: GenerateDailyExercisesJob::SUPERSEDED_MESSAGE)
+    end
+
     it "is not found when a second job tries to start during the call, since the claim stops it" do
       reports = watch_reports
       provider_calls(-> { replace_key; GenerateDailyExercisesJob.perform_now(user_id: user.id); raise bad_key }, failing)

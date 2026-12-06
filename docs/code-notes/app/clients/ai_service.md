@@ -39,6 +39,11 @@ subclass's auth headers, a JSON content type and that retry middleware. Each
 subclass's `#build_connection` calls it with its own `RETRY_OPTIONS` and
 headers.
 
+Learner calls bind a `ProviderRoute` when the operation starts. Each child
+client inherits that binding. Faraday guards attempts after the retry
+middleware, so rotating a key while a retry is pending stops further sends.
+Direct development and calibration clients can still use their explicit key.
+
 ## `MAX_GENERATED_CODE_LENGTH`
 
 Provider output is rendered into the page, so it is bounded at the boundary.
@@ -60,7 +65,9 @@ changes one setting on a built request uses `Data#with`, as
 A call site names its purpose and passes only the values that change per
 call: system, prompt, history and response schema. The schema is per call
 because `judge_section`'s depends on the kind. Every other setting is the
-purpose's profile, unchanged. An unknown purpose raises at the call site.
+purpose's profile. The responsibility is available through `CallProfiles`
+and stays out of the provider wire request. An unknown purpose raises at
+the call site.
 
 ## `MAX_LADDER_GUIDANCE_CHARS`
 

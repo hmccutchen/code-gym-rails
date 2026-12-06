@@ -48,18 +48,41 @@ RSpec.describe "Practice generation additions" do
       context: context, judged: judged, drafted_by: service).status).to eq(:superseded)
   end
 
-  it "rejects a changed provider identity without changing existing work" do
+  {
+    "the same key is saved again" => ->(user) { user.store_api_key(user.api_key, provider: user.provider); user.save! },
+    "a legacy writer changes the key" => ->(user) { user.update!(api_keys: { user.provider => "different-key" }) }
+  }.each do |description, change|
+    it "refuses to append when #{description}" do
+      exercise = initial
+      original = exercise.problem_set.deep_dup
+      addition = start_addition(exercise)
+      context = PracticeGeneration.capture_addition(user, addition: addition, claim: addition.claimed_at)
+      judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: context)
+      change.call(user)
+
+      expect(PracticeGeneration.commit_append(user, addition: addition, claim: addition.claimed_at,
+        context: context, judged: judged, drafted_by: service).status).to eq(:superseded)
+      expect(exercise.reload.problem_set).to eq(original)
+    end
+  end
+  it "does not append after the separately bound judge credential rotates" do
+    user.update!(api_keys: user.api_keys.merge("anthropic" => "sk-ant-planned-judge"))
     exercise = initial
     original = exercise.problem_set.deep_dup
     addition = start_addition(exercise)
     context = PracticeGeneration.capture_addition(user, addition: addition, claim: addition.claimed_at)
     judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: context)
-    user.update!(api_keys: { user.provider => "different-key" })
+      .with(generation_credentials: [ user.provider_credential_identity("anthropic") ])
+    active = user.provider
+    user.store_api_key("sk-ant-new-judge", provider: "anthropic")
+    user.use_provider(active)
+    user.save!
 
     expect(PracticeGeneration.commit_append(user, addition: addition, claim: addition.claimed_at,
       context: context, judged: judged, drafted_by: service).status).to eq(:superseded)
     expect(exercise.reload.problem_set).to eq(original)
   end
+
   {
     "submission" => ->(user, exercise) { user.daily_responses.create!(daily_exercise: exercise, date: exercise.date, submitted_at: Time.current) },
     "changed settings" => ->(user, _exercise) { user.update!(skill_level: user.skill_level == "senior" ? "junior" : "senior") },

@@ -24,10 +24,9 @@ RSpec.describe PracticeGeneration::Addition do
     expect(addition).not_to respond_to(:outcome)
   end
 
-  it "exposes only capture, eligible? and key_identity on the class" do
-    expect(described_class).to respond_to(:capture, :eligible?, :key_identity)
-    expect(described_class).not_to respond_to(:commit_new)
-    expect(described_class).not_to respond_to(:commit_replacement)
+  it "exposes capture and eligibility without a separate credential identity" do
+    expect(described_class).to respond_to(:capture, :eligible?)
+    expect(described_class).not_to respond_to(:key_identity)
   end
 
   it "keeps the shared context freezer callable" do

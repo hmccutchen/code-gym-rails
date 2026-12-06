@@ -106,6 +106,18 @@ RSpec.describe ReviewGrading do
       expect(drained(order)).to eq(%i[translate day_context])
       expect(response.reload.translated?("pseudocode_to_code")).to be(true)
     end
+
+    it "returns the grading provider with a successful section after the prose judge runs" do
+      exercise, response = exercise_and_response
+      stub_env("REVIEW_PROSE_JUDGE" => "1")
+      judge = spy(:independent_judge, call: ReviewProseVerdict.new(status: :keep))
+
+      result = review(%w[pattern], exercise: exercise, response: response,
+        provider_key: "openai", judges_prose: true, judge_prose: judge).fetch("pattern")
+
+      expect(judge).to have_received(:call)
+      expect(result).to include(ok: true, provider: "openai")
+    end
   end
 
   describe "a failed section" do
@@ -503,7 +515,7 @@ RSpec.describe ReviewGrading do
       it "makes no judge call and returns the grade as returned" do
         result, calls = graded
         expect(calls).to eq(0)
-        expect(result).to eq(ok: true, review: stamped)
+        expect(result).to eq(ok: true, review: stamped, provider: "fake")
       end
 
       it "removes a provider-supplied graded_prose" do
@@ -569,7 +581,7 @@ RSpec.describe ReviewGrading do
       }.each do |name, (reply, reason)|
         it "falls back to the sanitized grade on #{name}, logging a code and no review text" do
           result, = graded(judge_reply: reply, grader: grade.merge("graded_prose" => "forged"))
-          expect(result).to eq(ok: true, review: stamped)
+          expect(result).to eq(ok: true, review: stamped, provider: "fake")
           expect(logged.string).to include("[review_judge_fallback] user=#{user.id} section=code_review reason=#{reason}")
           expect(logged.string).not_to include("SENTINEL-G")
         end

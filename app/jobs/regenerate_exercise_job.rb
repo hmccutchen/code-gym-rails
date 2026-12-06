@@ -17,7 +17,7 @@ class RegenerateExerciseJob < ApplicationJob
 
     # The claim's timestamp is this worker's token; a cleared and retaken claim is present but not ours.
     claim = exercise.regenerating_since
-    key_used = user.key_in_use
+    credential_used = user.provider_credential_identity
     service = AiService.for(user)
     context = PracticeGeneration.capture(user, date: exercise.date, replacing: exercise)
     generated = generate(service, user, exercise.language, GenerationDeadline.new(claim + DailyExercise::REGENERATION_DEADLINE), context)
@@ -31,13 +31,13 @@ class RegenerateExerciseJob < ApplicationJob
     end
     return keep_reviewed_set(user, exercise, kept_for, claim) if kept_for
 
-    user.record_generation_success!
+    user.record_generation_success!(for_credential: credential_used)
     GenerateConceptReferenceJob.queue_for_new_set(user, result.exercise)
     Rails.logger.info("Regenerated exercise for user #{user.id} on #{Date.current}")
   rescue ProviderError::AllSectionsRejectedError => e
-    release_after_failure(e, user, exercise, claim) { user.record_generation_message!(KEPT_SET_MESSAGES.fetch(:all_rejected)) }
+    release_after_failure(e, user, exercise, claim) { record_quality_failure(user, credential_used) }
   rescue ProviderError, SetupError => e
-    release_after_failure(e, user, exercise, claim) { record_provider_failure(user, e, key_used) }
+    release_after_failure(e, user, exercise, claim) { record_provider_failure(user, e, credential_used) }
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved => e
     release_after_failure(e, user, exercise, claim) { user.record_generation_message!("Generation returned an unusable set — try again.") }
   end
@@ -61,8 +61,13 @@ class RegenerateExerciseJob < ApplicationJob
     release(user, exercise, claim) { user.record_generation_message!(KEPT_SET_MESSAGES.fetch(kept_for)) }
   end
 
-  def record_provider_failure(user, error, key_used)
-    user.report_call_failure(key_used) { user.record_generation_failure!(error, counts_toward_key_hold: false) }
+  def record_provider_failure(user, error, credential_used)
+    user.report_call_failure(credential_used) { user.record_generation_failure!(error, counts_toward_key_hold: false) }
+  end
+
+  def record_quality_failure(user, credential_used)
+    notice = -> { user.record_generation_message!(KEPT_SET_MESSAGES.fetch(:all_rejected)) }
+    user.report_call_failure(credential_used, when_key_changed: notice, &notice)
   end
 
   def release_after_failure(error, user, exercise, claim, &)
