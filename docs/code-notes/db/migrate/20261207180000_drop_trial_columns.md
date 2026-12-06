@@ -17,6 +17,16 @@ here, so dropping them under it breaks nothing
 `house_key` would lose the Account page and every usage row write until
 the new release took over.
 
+## The lock timeout
+
+Each drop takes an exclusive lock on `users` or `api_usages`, held until
+the migration's transaction commits, while the previous release is still
+serving. `SET LOCAL lock_timeout` makes the migration give up after
+`LOCK_TIMEOUT` when a live transaction holds either table, instead of
+queuing every request behind it. A timeout rolls back the whole drop and
+fails the deploy, which can then be retried.
+`DeleteTrialAccountsAndHouseKeyUsage` sets the same timeout.
+
 ## The dropped index
 
 `index_api_usages_on_provider_and_house_key_and_created_at` served the
