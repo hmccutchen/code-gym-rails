@@ -72,11 +72,47 @@ plus restorable drill intent; scheduling sees only active drills.
 answered core section and no unanswered assessment for an answered core
 section. Fixed sets count. Skips need no walkthrough; supplementary bug
 hunts do not count. This readiness check has no rubric/rung requirement.
-Capture carries validated readiness and asks only for the current regular
-kinds' latest informative verdicts. The history reader stops when both needs
-are settled. A missing verdict still requires a full scan, and an old weak
-verdict survives intervening neutral or eased work without a row/date cap.
-Pending requests load separately. Mandatory durable-mode scans remain.
+Capture carries validated readiness and asks for the latest informative
+verdict of every offered kind. The history reader stops when both needs
+are settled, and an old weak verdict survives intervening neutral or eased
+work without a row/date cap. A missing verdict still needs a full scan in
+the database, but once readiness is settled the reader loads only the days
+whose review grades a kind that is still unsettled (#861). The database
+still reads each reviewed row's `ai_review` to decide that. Pending
+requests load separately. Mandatory durable-mode scans remain.
+
+`PracticeEvidence` reads the history one batch per query
+(`AdaptationHistory.page`), each resuming after the last day read
+(`older_than:`). A batch counts the rows it loads, including reviewed days
+with no assessed section, and a batch read to its end resumes after its last
+loaded row, so unassessed days never keep the reader on small batches. The
+first batch holds
+`FIRST_BATCH_SIZE` (10) days and every later one
+`AdaptationHistory::BATCH_SIZE` (100). `FIRST_BATCH_SIZE` is a tuning value
+for the query count only: it is not derived from `INITIAL_REVIEWED_SETS`
+or the number of kinds, and no verdict depends on it. Until readiness is
+settled, every reviewed day is read. After that, the reader asks
+`AdaptationHistory.page` only for days that `DailyResponse.rated_in` keeps
+for the unsettled kinds (`graded_in:`), and asks again from the last day
+read whenever a kind settles, so a kind that was never assessed loads no
+rows. The filter is coarse: it skips only days that
+`DailyResponse#assessed_sections` could not count for those kinds, and that
+method still decides each loaded day, so the verdicts do not change. When
+a kind settles early in the first batch, the next read loads that batch's
+unused days again, so up to nine rows load twice.
+
+Measured locally on fake histories of 60 and 250 reviewed days, with
+readiness carried and every kind offered, as the median of nine runs of
+`PracticeEvidence.for` (query counts include the pending-request read):
+
+| History | Before #861 | After #861 |
+| --- | --- | --- |
+| Two regular kinds assessed daily, eight never assessed | 60 and 250 rows, about 13 and 36 ms | 10 rows in 3 queries, about 6 ms at both depths |
+| The same, plus an old weak verdict behind daily eased work | 60 and 250 rows, about 13 and 47 ms | 69 and 259 rows in 5 and 9 queries, about 18 and 49 ms |
+| Only the kind with the old weak verdict | 60 and 250 rows, about 9 and 33 ms | 60 and 250 rows in 5 and 9 queries, about 14 and 41 ms |
+
+An earlier run that timed the whole locked capture for the first history
+measured about 17-21 ms and 69-73 ms before and 11-16 ms after.
 
 Once ready, a newly inserted Automatic two-section set repeats variety,
 pair, pair. Variety replaces one place; it never adds workload. Other sizes,

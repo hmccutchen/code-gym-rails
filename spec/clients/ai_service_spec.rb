@@ -364,6 +364,70 @@ RSpec.describe AiService do
       expect(Rails.logger).not_to have_received(:warn).with(/no price/)
     end
 
+    describe "failure log line" do
+      let(:request) { AiService::Request.build(purpose: "duck_thread", system: "s", prompt: "p") }
+      let(:logged) { [] }
+
+      before { allow(Rails.logger).to receive(:warn) { |message| logged << message } }
+
+      it "names the purpose, provider, model, status and code of a timeout" do
+        svc = ClaudeService.new("test-key")
+        allow(svc).to receive(:call).and_raise(ProviderError::TimeoutError, "slow")
+
+        expect { svc.send(:call_and_log, user, request) }.to raise_error(ProviderError::TimeoutError)
+        expect(logged).to include(a_string_matching(/\[provider_failure\] purpose=duck_thread provider=\w+ model=.* http_status=nil failure=timeout/))
+      end
+
+      it "names a cut-off reply without logging its text or the key" do
+        svc = ClaudeService.new("sk-ant-secret-key")
+        allow(svc).to receive(:call).and_return(text: "SECRET REPLY TEXT", input_tokens: 5, output_tokens: 9, truncated: true, model: "claude-sonnet-5-5")
+
+        expect { svc.send(:call_and_log, user, request) }.to raise_error(ProviderError::TruncatedResponseError)
+        line = logged.find { |message| message.include?("[provider_failure]") }
+        expect(line).to include("failure=truncated")
+        expect(line).not_to include("SECRET REPLY TEXT", "sk-ant-secret-key")
+      end
+
+      describe "for a reply the app cannot read" do
+        let(:reference) do
+          ConceptReference.create!(user: user, concept: "n_plus_one", language: "ruby_rails",
+                                   tagline: "t", explanation: "e", code_example: "c", senior_lens: "s")
+        end
+
+        {
+          "blank text (text_or_raise)" => [ "  ", ->(svc, user, reference) { svc.explain_concept_differently(user, reference) } ],
+          "unparsable JSON (parse_json_response)" => [ "SECRET REPLY {not json", ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ],
+          "a JSON array (parse_json_object)" => [ '["SECRET REPLY"]', ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ]
+        }.each do |shape, (text, invoke)|
+          it "writes an invalid_response line for #{shape} without its text or the key" do
+            svc = ClaudeService.new("sk-ant-secret-key")
+            allow(svc).to receive(:call).and_return(text: text, input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-sonnet-5-5")
+
+            expect { invoke.call(svc, user, reference) }.to raise_error(ProviderError::InvalidResponseError)
+            line = logged.find { |message| message.include?("[provider_failure]") }
+            expect(line).to match(/\[provider_failure\].*failure=invalid_response/)
+            expect(line).not_to include("SECRET REPLY", "sk-ant-secret-key")
+          end
+        end
+
+        it "leaves the usage row without a failure code" do
+          svc = ClaudeService.new("test-key")
+          allow(svc).to receive(:call).and_return(text: "  ", input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-sonnet-5-5")
+
+          expect { svc.explain_concept_differently(user, reference) }.to raise_error(ProviderError::InvalidResponseError)
+          expect(ApiUsage.last.failure).to be_nil
+        end
+      end
+
+      it "logs nothing for a successful call" do
+        svc = ClaudeService.new("test-key")
+        allow(svc).to receive(:call).and_return(text: "{}", input_tokens: 1, output_tokens: 1, truncated: false, model: "claude-sonnet-5-5")
+
+        svc.send(:call_and_log, user, request)
+        expect(logged).not_to include(a_string_matching(/provider_failure/))
+      end
+    end
+
     [ GeminiService, OpenaiService ].each do |service_class|
       it "leaves the cost unknown for #{service_class}, which isn't priced, without a warning" do
         svc = service_class.new("test-key")
@@ -526,7 +590,7 @@ RSpec.describe AiService do
       expect(result).to eq("still usable")
       expect(Rails.logger).to have_received(:warn).with(
         "[usage] ApiUsage log failed for purpose=explain_differently user_id=#{user.id} tokens_in=1 tokens_out=1: " \
-        "ActiveRecord::ConnectionTimeoutError: could not obtain a connection"
+        "ActiveRecord::ConnectionTimeoutError"
       )
     end
 
@@ -3001,8 +3065,8 @@ RSpec.describe AiService do
 
       expect(results.keys).to match_array(%w[code_review pattern])
       stamped = review.merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
-      expect(results["code_review"]).to eq(ok: true, review: stamped)
-      expect(results["pattern"]).to eq(ok: true, review: stamped)
+      expect(results["code_review"]).to eq(ok: true, review: stamped, provider: nil)
+      expect(results["pattern"]).to eq(ok: true, review: stamped, provider: nil)
     end
 
     it "logs one ApiUsage row per requested section" do
@@ -3064,8 +3128,8 @@ RSpec.describe AiService do
         .not_to raise_error
 
       stamped = review.merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
-      expect(results["code_review"]).to eq(ok: true, review: stamped)
-      expect(results["pattern"]).to eq(ok: true, review: stamped)
+      expect(results["code_review"]).to eq(ok: true, review: stamped, provider: nil)
+      expect(results["pattern"]).to eq(ok: true, review: stamped, provider: nil)
     end
 
     it "holds no pooled connection for the review thread while the provider call is in flight" do
@@ -5160,7 +5224,7 @@ RSpec.describe AiService, "#judge_section given a prose reply" do
   end
 
   it "keeps the draft and records the fallback" do
-    draft = Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, keyword_init: true).new(
+    draft = Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, :draft_model, keyword_init: true).new(
       problem_set: { "code_review" => section }, unusable_sections: [],
       plan: plan_for(due_checks: [], fourth_due_checks: [], reinforcement: [], fourth_reinforcement: nil),
       kinds: [ ExerciseSection::CodeReview ], difficulty: KindDifficulty.none, kind_rungs: KindDifficulty.none.rungs(skill_level: user.skill_level)

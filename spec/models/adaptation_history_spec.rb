@@ -105,6 +105,40 @@ RSpec.describe "AdaptationHistory", type: :model do
     expect(strict.map(&:date)).to eq(%i[float_stamp valid partial_pending partial_failed].map { |label| Date.current - cases.keys.index(label) })
   end
 
+  it "loads only days DailyResponse.rated_in keeps for the graded kinds, and resumes strictly after a response" do
+    reviews = {
+      graded: { "pattern" => { "rating" => "developing" } },
+      other_kind: { "challenge" => { "rating" => "solid" } },
+      bad_grade: { "pattern" => { "rating" => "excellent" } }
+    }
+    ids = reviews.each_with_index.to_h do |(label, review), index|
+      response = response_on(Date.current - index)
+      response.daily_exercise.update!(problem_set: { "pattern" => { "concept" => "memoization" }, "challenge" => { "concept" => "memoization" } })
+      response.update!(ai_review: review, answers: { "pattern" => "a", "challenge" => "b" })
+      [ label, response.id ]
+    end
+    assessed = AdaptationHistory.each(user).select { |response| response.assessed_sections.include?("pattern") }.map(&:id)
+
+    counts = materialized { expect(AdaptationHistory.each(user, graded_in: %w[pattern]).map(&:id)).to eq(assessed) }
+    expect(assessed).to eq([ ids.fetch(:graded) ])
+    expect(counts).to eq("DailyResponse" => 1, "DailyExercise" => 1)
+    newest = DailyResponse.find(ids.fetch(:graded))
+    expect(AdaptationHistory.each(user, older_than: newest).map(&:id)).to eq([ ids.fetch(:other_kind) ])
+    expect(AdaptationHistory.each(user, graded_in: %w[pattern], older_than: newest).to_a).to be_empty
+  end
+
+  it "reads one page per query and reports its last row even when that row is unassessed" do
+    assessed = response_on(Date.current - 3)
+    unassessed = response_on(Date.current - 2, grade: "excellent")
+    newest = response_on(Date.current - 1)
+
+    first = AdaptationHistory.page(user, size: 2)
+    expect(first).to have_attributes(responses: [ newest ], last: unassessed, full: true)
+    rest = AdaptationHistory.page(user, size: 2, older_than: first.last)
+    expect(rest).to have_attributes(responses: [ assessed ], last: assessed, full: false)
+    expect(AdaptationHistory.page(user, size: 2, older_than: rest.last)).to have_attributes(responses: [], last: nil, full: false)
+  end
+
   it "filters basic and consumer eligibility before limiting, with an exclusive date bound and user isolation" do
     oldest = response_on(Date.current - 80)
     newer = response_on(Date.current - 79)

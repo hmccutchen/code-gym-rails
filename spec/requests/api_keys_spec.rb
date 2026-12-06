@@ -242,7 +242,8 @@ RSpec.describe "ApiKeys", type: :request do
       expect(response.body).to include("Each new session starts with one exercise", "Your regular sections guide recommendations")
       expect(response.body).to include("Frequency helps choose between eligible kinds with similar practice needs and recent use")
       expect(response.body).to include("Skipping removes an optional kind from recommendations", "Your regular sections remain eligible")
-      expect(response.body).to include("Skip means never")
+      expect(response.body).to include("Skip removes an optional kind from rotation until you turn Skip off. It does not affect your regular sections.")
+      expect(response.body).not_to include("Skip means never")
     end
 
     it "reflects stored preferences in the rendered controls" do
@@ -453,8 +454,9 @@ RSpec.describe "ApiKeys", type: :request do
       get setup_path
 
       text = Nokogiri::HTML(response.body).at_css("#exercise-mix").text
-      expect(text).to include("Skip means never", "Skipping removes an optional kind from recommendations.")
-      expect(text).to include("will not appear again until you turn Skip off.")
+      expect(text).to include("Skip removes an optional kind from rotation until you turn Skip off.", "Skipping removes an optional kind from recommendations.")
+      expect(text).not_to include("Skip means never")
+      expect(text).not_to include("will not appear again")
       expect(text).not_to include("turn it back on")
       expect(text).not_to include("Exclude")
       expect(text).not_to include("Excluding")

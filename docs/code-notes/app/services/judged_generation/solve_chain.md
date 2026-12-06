@@ -17,6 +17,9 @@ the edit's outcome by `#confirmed_edit`:
   recorded with `edit_reverted` and its `revert_reason`. It gets no
   `never_shown_reason` either, for the same reason.
 
+The edit check copies the drafting model from its attempt and records the
+judge identity for the new call.
+
 ## `#settle` and `#solves`
 
 `JudgedGeneration` calls `#settle` with the attempt that shipped, at the

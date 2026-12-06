@@ -215,6 +215,20 @@ RSpec.describe RegenerateExerciseJob, type: :job do
 
       expect(user.reload.last_generation_error).to eq(RegenerateExerciseJob::KEPT_SET_MESSAGES.fetch(:all_rejected))
     end
+
+    it "releases its claim after every section is rejected and leaves the replacement key's failure alone" do
+      exercise = claimed_exercise
+      provider_raising_after(ProviderError::AllSectionsRejectedError.new("all rejected")) do
+        remove_key_in_use
+        User.find(user.id).record_generation_failure!(ProviderError::AuthenticationError.new("401 invalid key"))
+      end
+
+      described_class.new.perform(user_id: user.id)
+
+      expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "openai",
+                                             last_generation_error: nil, generation_account_failures: 1)
+      expect(exercise.reload).to have_attributes(regenerating_since: nil, regenerated_at: nil)
+    end
   end
 
   it "keeps the old inactive set, draft and notes after settings change during one paid call" do

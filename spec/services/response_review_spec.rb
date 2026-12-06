@@ -657,6 +657,34 @@ RSpec.describe ResponseReview do
     expect(response.reviewing_since).to be_nil
   end
 
+  it "records the latest successful grading provider across partial reviews and retries" do
+    allow(reviewer).to receive(:review_sections).and_return(
+      { "code_review" => review_result("solid").merge(provider: "gemini"), "pattern" => failed_result },
+      { "pattern" => failed_result },
+      { "pattern" => review_result("strong").merge(provider: "openai") }
+    )
+
+    expect(review.status).to eq(:partial)
+    expect(response.reload.review_provider).to eq("gemini")
+
+    expect(review.status).to eq(:failed)
+    expect(response.reload.review_provider).to eq("gemini")
+
+    expect(review.status).to eq(:ready)
+    expect(response.reload.review_provider).to eq("openai")
+    expect(response.ai_review).to eq("code_review" => { "rating" => "solid" }, "pattern" => { "rating" => "strong" })
+  end
+
+  it "preserves a previously recorded provider when the last section completes locally" do
+    response.update!(review_provider: "gemini", ai_review: { "code_review" => { "rating" => "solid" } })
+    allow(reviewer).to receive(:review_sections).and_return(
+      "pattern" => { ok: true, review: { "ungradable" => true }, provider: nil }
+    )
+
+    expect(review.status).to eq(:ready)
+    expect(response.reload.review_provider).to eq("gemini")
+  end
+
   it "clears a section's stored failure once a retry reviews it" do
     response.update!(ai_review: { "code_review" => { "rating" => "solid" } },
                      review_errors: { "pattern" => { "kind" => "outage" } })
@@ -1063,6 +1091,58 @@ RSpec.describe ResponseReview do
 
       expect(user.reload.last_generation_error).to be_nil
       expect(user.last_generation_error_date).to be_nil
+    end
+
+    %w[anthropic openai].each do |provider|
+      it "preserves a newer #{provider} key failure reported while a review is running" do
+        resp = submitted_response
+        earlier = ProviderError::AuthenticationError.new("Earlier failure")
+        earlier.provider = "anthropic"
+        user.record_generation_failure!(earlier)
+        reported_at = 1.second.from_now.change(usec: 0)
+        stub_reviewer do
+          later = ProviderError::AuthenticationError.new("Later failure")
+          later.provider = provider
+          travel_to(reported_at) { User.find(user.id).record_generation_failure!(later) }
+          { "code_review" => review_result("solid") }
+        end
+
+        expect(review_through_provider(resp).status).to eq(:ready)
+
+        expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: provider,
+          last_generation_failed_at: reported_at, generation_account_failures: 2)
+      end
+    end
+
+    it "preserves a generation message issued again while a review is running" do
+      resp = submitted_response
+      user.record_generation_message!("Couldn't regenerate")
+      reported_at = 1.second.from_now.change(usec: 0)
+      stub_reviewer do
+        travel_to(reported_at) { User.find(user.id).record_generation_message!("Couldn't regenerate") }
+        { "code_review" => review_result("solid") }
+      end
+
+      expect(review_through_provider(resp).status).to eq(:ready)
+
+      expect(user.reload).to have_attributes(last_generation_error: "Couldn't regenerate", last_generation_failed_at: reported_at)
+    end
+
+    it "keeps a failure message if the credential changed while the review was running" do
+      resp = submitted_response
+      user.record_generation_message!("Couldn't regenerate")
+      stub_reviewer do
+        owner = User.find(user.id)
+        owner.with_lock do
+          owner.store_api_key("sk-ant-replacement", provider: "anthropic")
+          owner.save!
+        end
+        { "code_review" => review_result("solid") }
+      end
+
+      expect(review_through_provider(resp).status).to eq(:ready)
+
+      expect(user.reload.last_generation_error).to eq("Couldn't regenerate")
     end
 
     it "leaves it standing when no section could be reviewed" do

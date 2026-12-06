@@ -174,3 +174,13 @@ Workload and generation pass the exercise-owned adaptation keys, so a
 pending or skipped supplementary bug cannot change core completion.
 `assessed_adaptation_sections` intersects that subset with basic assessment;
 the review writer uses it for the first-core-session transition.
+
+## `.rated_in`
+
+A coarse prefilter for `AdaptationHistory.each(graded_in:)`. It keeps a day
+when the review gives one of the kinds a rating from
+`ConceptMastery::AI_RATING_RANK`, and does not check that the section was
+answered, so it keeps every day `#assessed_sections` could count and a few
+it would not. `#assessed_sections` still decides each loaded day.
+`spec/models/daily_response_rated_in_spec.rb` holds that superset for every
+section kind and each malformed review shape (#861).

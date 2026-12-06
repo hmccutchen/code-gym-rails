@@ -366,8 +366,8 @@ whatever it stands at.
 `GenerateDailyExercisesJob` calls that inside `persist_failure`, which writes
 only while the job still holds its claim and the day has no set, so a job
 whose claim was taken over cannot count a failure the newer job will report.
-The job also notes the provider and key it started with
-(`User#key_in_use`), and under that same lock records the failure only when
+The job also notes the credential identity it started with
+(`User#provider_credential_identity`), and under that same lock records the failure only when
 they are still the ones in use (`User#report_call_failure`). A key saved,
 switched or removed during the call has just set the count to zero, and the
 old key's failure says nothing about the new one, so nothing is counted and

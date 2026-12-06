@@ -1,7 +1,12 @@
 # Design notes: docs/code-notes/app/services/judged_generation.md
 class JudgedGeneration
-  # judge_section(user, kind, section, rung:, locked:), retry_section(draft, kind, concept, cause); both raise. judge_identity is a value.
-  Provider = Data.define(:judge_section, :retry_section, :judge_identity)
+  # judge_identity reads the identity of the last judge call from this worker.
+  Provider = Data.define(:judge_section, :retry_section, :judge_identity) do
+    def initialize(judge_identity:, **)
+      identify = judge_identity.respond_to?(:call) ? judge_identity : -> { judge_identity }
+      super(judge_identity: identify, **)
+    end
+  end
 
   REJECT_SOLVE_MISMATCH_BELOW_PRINCIPAL = false
 
@@ -9,6 +14,7 @@ class JudgedGeneration
 
   REFUSAL_DETAIL_LIMIT = 300
 
+  Retry = Data.define(:section, :draft_model)
   RefusedRetry = Data.define(:cause)
 
   def self.call(user:, draft:, providers:, finish:)
@@ -207,11 +213,12 @@ class JudgedGeneration
     outcome.merge(unusable_retries: outcome.fetch(:unusable_retries, 0) + 1)
   end
 
-  def rejudge(kind, retried, outcome)
+  def rejudge(kind, retry_result, outcome)
+    retried = retry_result.section
     verdict, latency, pass = judge_with_fallback(kind, retried)
     verdict, extra_latency = admit_variant(kind, retried, verdict)
     outcome = outcome.merge(retries: outcome[:retries] + 1, latency_ms: outcome[:latency_ms] + latency + extra_latency)
-    matched = record_pass(kind, retried, verdict, pass, attempt: outcome[:retries])
+    matched = record_pass(kind, retried, verdict, pass, attempt: outcome[:retries], draft_model: retry_result.draft_model)
     return unjudged_retry(kind, retried, record_attempt(outcome).merge(fallback: verdict)) if verdict.is_a?(String)
 
     verdict = settled(kind, verdict, matched)
@@ -254,9 +261,9 @@ class JudgedGeneration
     end
   end
 
-  def record_pass(kind, section, verdict, pass, attempt:)
+  def record_pass(kind, section, verdict, pass, attempt:, draft_model: @draft.draft_model)
     matched = solve_matched(kind, section, verdict) unless verdict.is_a?(String)
-    chain(kind).record(section, verdict, matched, pass, attempt: attempt)
+    chain(kind).record(section, verdict, matched, pass.merge(draft_model: draft_model), attempt: attempt)
     matched
   end
 
@@ -281,11 +288,13 @@ class JudgedGeneration
     started  = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     provider = @providers.call
     verdict  = provider.judge_section.call(@user, kind, section, rung: rung_for(kind), locked: @draft.difficulty.locked?(kind))
-    [ verdict, elapsed_ms(started), provider.judge_identity ]
+    [ verdict, elapsed_ms(started), provider.judge_identity.call ]
+  rescue ProviderError::CredentialCheckError
+    raise
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     reason = AiService.judge_fallback_reason(e)
     Rails.logger.warn("[judge_fallback] user=#{@user.id} section=#{kind.key} reason=#{reason}#{fallback_detail(e)}")
-    [ reason, elapsed_ms(started), (provider&.judge_identity || {}).merge(unsolved_detail: refusal_message(e)) ]
+    [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
   end
 
   def fallback_detail(error)
@@ -298,7 +307,10 @@ class JudgedGeneration
   end
 
   def retry_section(kind, concept, cause)
-    @providers.call.retry_section.call(@draft, kind, concept, cause)
+    result = @providers.call.retry_section.call(@draft, kind, concept, cause)
+    result.is_a?(Hash) ? Retry.new(section: result, draft_model: nil) : result
+  rescue ProviderError::CredentialCheckError
+    raise
   rescue ProviderError::UnusableSectionError => e
     Rails.logger.warn("[judge_retry_unusable] user=#{@user.id} section=#{kind.key}: #{e.message}")
     RefusedRetry.new(cause: e.code)

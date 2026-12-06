@@ -18,6 +18,9 @@ transaction removes the recall history before deleting its sets.
 reads `columns` and fails when the schema has a reference with no entry.
 `:cascades` and `:keep` entries are there so the coverage spec and a reader
 see that the table was considered; deletion does nothing for them.
+The `provider_model_catalogs` foreign key cascades with the owner row.
+Account deletion therefore needs no catalog model or query during the
+schema-only release.
 
 The file names every table that refers to a user, including the trial,
 duck thread and level suggestion tables, so the three isolation specs that

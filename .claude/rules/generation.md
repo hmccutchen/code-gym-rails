@@ -2,6 +2,7 @@
 paths:
   - "app/models/practice_adjustment.rb"
   - "app/services/practice_generation.rb"
+  - "app/services/practice_generation/**"
   - "spec/prompts/practice_guidance_spec.rb"
   - "app/clients/{ai_service,fake_service,caller_zone_thread}.rb"
   - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt}.rb"
@@ -154,7 +155,8 @@ read it before changing that area.
   this kind omit evidence and reason, with the reply parsed `log_raw: false`.
   Each blind solve is a `JudgedGeneration::Solve`, handed back on
   `AiService::JudgedSet#solves` and written to `judge_solves` by
-  `PracticeGeneration`, in the set's transaction; solves never ride
+  `PracticeGeneration::Shared#record_judge_solves` (used by the set commit and
+  the append), in the set's transaction; solves never ride
   `outcomes` or `finish`, and `shipped` comes from the control flow.
   `.reject_unusable!` refuses unusable pieces or keys; `DEFERRED_CONCEPTS`
   stay out of its vocabulary; `.rejudge_edits?` is true only here;
