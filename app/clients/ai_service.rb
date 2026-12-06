@@ -63,14 +63,17 @@ class AiService
 
   def house_key? = @house_key == true
 
-  def initialize(api_key)
+  def initialize(api_key, provider_operation: nil)
     @api_key = api_key
-    @conn    = build_connection
+    @provider_operation = provider_operation
+    @conn = build_connection unless provider_operation
   end
 
   def self.for(user)
     ProviderRoute.build_service(user)
   end
+
+  def inspect = "#<#{self.class.name}>"
 
   def bind_provider_route(route, operation)
     @provider_route, @provider_operation = route, operation
@@ -89,6 +92,8 @@ class AiService
   def self.provider_key = nil
 
   def self.judges_review_prose? = false
+  def self.explicit_review_prose?(_route) = false
+  def self.model_compatibility = nil
 
   Price = Data.define(:input, :output, :cache_write, :cache_read, :checked_on) do
     def initialize(checked_on:, **rates)
@@ -145,13 +150,15 @@ class AiService
   end
 
   JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity,
-                         :generation_credentials) do
-    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], **) = super
+                         :generation_credentials, :generation_targets) do
+    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], generation_targets: nil, **) = super
   end
 
-  def model_for(purpose) = routed_model(purpose)
+  def model_for(purpose) = explicit_routing? ? @provider_operation.model_for(purpose) : routed_model(purpose)
 
   def generate_judged_exercise(user, language: user.language_for_today, deadline: GenerationDeadline::NONE, schedule_context: nil)
+    purposes = AiModelPreferences::GENERATION_PURPOSES
+    @provider_operation.preflight!(*purposes) if explicit_routing?
     # archspec:disable-next-line methods.forbid -- AiService judges every draft it takes
     draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context)
     draft = draft.with(draft_model: @last_model || model_for("generate_exercise"))
@@ -160,10 +167,12 @@ class AiService
       providers: -> { fresh_service.judged_generation_provider(deadline) },
       finish: ->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) }
     ).with(credential_identity: @provider_route&.credential_identity,
-           generation_credentials: @provider_operation&.credentials_for("generate_exercise", "retry_section", "judge_section") || [])
+           generation_credentials: @provider_operation&.credentials_for(*purposes) || [],
+           generation_targets: @provider_operation&.preferences&.generation_targets)
   end
 
   def review_sections(user, exercise, daily_response, sections:)
+    @provider_operation.preflight!("review_response") if explicit_routing?
     ReviewGrading.call(
       user: user, exercise: exercise, response: daily_response, sections: sections,
       coach: LanguagePrompts.for(exercise.language)[:coach], providers: -> { fresh_service.review_grading_provider }
@@ -174,7 +183,7 @@ class AiService
     ReviewGrading::Provider.new(
       grade: method(:grade_review), judge_prose: method(:judge_review_prose), assess_difficulty: method(:assess_difficulty),
       translate: method(:translate_pseudocode), day_context: method(:build_review_day_context),
-      provider_key: provider_for("review_response").provider_key, judges_prose: provider_for("judge_review").judges_review_prose?
+      provider_key: provider_for("review_response").provider_key, judges_prose: judges_review_prose?
     )
   end
 
@@ -369,6 +378,7 @@ class AiService
     @last_model = nil
     deadline.ensure_fits!(request)
     TrialAllowance.check!(user, provider: self.class) if house_key?
+    request = SensitiveRequest.new(**request.to_h) if explicit_routing? && !request.sensitive?
     result = tracked_call(user, request)
     raise_for_reply!(result, request.allow_truncated)
     result
@@ -475,7 +485,9 @@ class AiService
     @conn.post(self.class::API_URL, body.to_json) do |req|
       req.options.timeout = request.read_timeout
       req.options.context = (req.options.context || {}).merge(long_running: long_running?(request), single_attempt: request.single_attempt)
-      req.options.context[:credential_current] = -> { @provider_route.current?(key: @api_key) } if @provider_route
+      if @provider_route
+        req.options.context[:verify_provider_attempt] = ->(previous_attempt) { @provider_route.check_attempt!(key: @api_key, previous_attempt:) }
+      end
     end
   end
 
@@ -641,6 +653,7 @@ class AiService
   end
 
   def parse_json_response(text, subject: "response", log_raw: true)
+    log_raw = false if explicit_routing?
     clean = text.to_s.gsub(/\A```(?:json)?\n?/, "").gsub(/\n?```\z/, "").strip
     JSON.parse(clean)
   rescue JSON::ParserError => e
@@ -703,6 +716,8 @@ class AiService
   end
 
   def fresh_service
+    return AiService.new(nil, provider_operation: @provider_operation) if explicit_routing? && !@provider_route
+
     self.class.new(@api_key).tap do |service|
       service.house_key = house_key?
       service.bind_provider_route(@provider_route, @provider_operation) if @provider_route
@@ -742,18 +757,27 @@ class AiService
   end
 
   def log_missing_price(result)
-    model = result[:reported_model] ? "provider-reported model" : "model=#{result[:model].inspect}"
+    model = explicit_routing? || result[:reported_model] ? "the model used" : "model=#{result[:model].inspect}"
     Rails.logger.warn("[usage] #{self.class} has no price for #{model}; cost_usd left null")
   end
 
   def call_and_log(user, request, deadline: GenerationDeadline::NONE)
     client = @provider_operation&.alternative_for(request.purpose, @provider_route) || self
     client.execute_bound_request(user, request, deadline: deadline)
+  rescue ProviderError => error
+    error.purpose ||= request.purpose
+    raise
   ensure
-    @last_model = client.last_model || client.model_for(request.purpose) if client
+    @last_model = client&.last_model || client&.model_for(request.purpose)
   end
 
   def provider_for(purpose) = @provider_operation&.provider_for(purpose) || self.class
+
+  def judges_review_prose? = @provider_operation ? @provider_operation.judges_review_prose? : self.class.judges_review_prose?
+
+  def explicit_routing? = @provider_operation&.explicit?
+
+  def explicit_model_route = @provider_route&.model_route
 
   def tracked_call(user, request)
     begin
@@ -761,6 +785,7 @@ class AiService
     rescue ProviderError => e
       e.provider ||= self.class.provider_key
       log_usage(user, failed_call_result(e, request.purpose), purpose: request.purpose) if e.record_usage?
+      @provider_route.note_model_denial!(user) if e.is_a?(ProviderError::ModelUnavailableError)
       raise
     end
     @last_model = result[:reported_model] || result[:model] || routed_model(request.purpose)

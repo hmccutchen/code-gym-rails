@@ -17,6 +17,7 @@ class User < ApplicationRecord
   has_many :daily_kind_swap_events, dependent: :destroy
   has_many :concept_references
   has_many :recognition_guides
+  has_many :provider_model_catalogs
   belongs_to :invite_code, optional: true
 
   self.ignored_columns += %w[learning_track]
@@ -145,6 +146,8 @@ class User < ApplicationRecord
 
   def generation_failed_today? = last_generation_error_date == Date.current
 
+  def generation_key_held? = KeyHold.holds?(generation_account_failures) && KeyHold.current?(self)
+
   def clear_stale_generation_error!
     return unless generation_failed_today?
 
@@ -164,13 +167,18 @@ class User < ApplicationRecord
   def record_generation_failure!(error, counts_toward_key_hold: true)
     kind = ProviderFailure.classify(error)
     failed_provider = error.try(:provider) || provider
-    count_failure = counts_toward_key_hold && KeyHold.counts?(kind)
+    route = KeyHold.route_for(self, provider: failed_provider, purpose: error.try(:purpose)) if counts_toward_key_hold && KeyHold.counts?(kind)
     details = { last_generation_error_date: Date.current, last_generation_error: nil, last_generation_failure: kind,
       last_generation_failure_provider: failed_provider, last_generation_failed_at: Time.current,
       last_generation_retry_after: error.try(:retry_after) }
-    details[:generation_failure_route] = generation_hold_route(failed_provider) if count_failure
+    if route
+      details[:generation_failure_route] = route
+      if route.key?("responsibility") && route != generation_failure_route
+        details[:generation_account_failures] = 0
+      end
+    end
     write_generation_status!(details)
-    increment!(:generation_account_failures) if count_failure
+    increment!(:generation_account_failures) if route
   end
 
   def record_generation_success!(for_credential: nil)
@@ -323,11 +331,20 @@ class User < ApplicationRecord
     provider_credential_revisions&.dig(name) if api_keys&.key?(name)
   end
 
+  def ensure_provider_credential_revision!(name)
+    return unless api_keys.to_h.key?(name)
+
+    provider_credential_revision(name) || SecureRandom.uuid.tap do |revision|
+      update!(provider_credential_revisions: provider_credential_revisions.to_h.merge(name => revision))
+    end
+  end
+
   def store_api_key(key, provider:)
-    forget_generation_failure_from(provider, self.provider)
+    forget_generation_failure_from(provider, (self.provider if ai_model_preferences.nil?))
     write_keys(api_keys.to_h.merge(provider => key), key_saved_times.merge(provider => Time.current.utc.iso8601(6)),
                provider_credential_revisions.to_h.merge(provider => SecureRandom.uuid))
     put_key_in_use(provider)
+    clear_outdated_explicit_hold
   end
 
   KEY_REMOVAL_OUTCOMES = %i[not_stored removed switched last_removed].freeze
@@ -354,13 +371,14 @@ class User < ApplicationRecord
     write_keys(api_keys.except(name), key_saved_times, provider_credential_revisions.to_h)
     use_provider(successor)
     forget_generation_failure_from(name)
+    clear_outdated_explicit_hold
     outcome
   end
 
   def use_provider(name)
     return if name == provider
 
-    forget_generation_failure_from(provider)
+    forget_generation_failure_from(provider) if ai_model_preferences.nil?
     put_key_in_use(name)
   end
 
@@ -575,12 +593,17 @@ class User < ApplicationRecord
     clear_attribute_changes(empty_hold.keys)
   end
 
-  def generation_hold_route(name)
-    { provider: name, credential_revision: provider_credential_revision(name), key_saved_at: key_saved_times[name] }.compact
+  def clear_outdated_explicit_hold
+    return if ai_model_preferences.nil? || KeyHold.current?(self)
+
+    self.generation_account_failures = 0
+    self.generation_failure_route = nil
   end
 
   def put_key_in_use(name)
     self.provider = name
+    return unless ai_model_preferences.nil?
+
     self.generation_account_failures = 0
     self.generation_failure_route = nil
   end

@@ -3,6 +3,7 @@ class OpenaiService < AiService
   MODELS_URL = "https://api.openai.com/v1/models"
 
   def self.provider_key = "openai"
+  def self.model_compatibility = ModelCompatibility::Openai
 
   # The legacy branch cannot claim an Anthropic key's "sk-ant-" prefix.
   def self.key_pattern = /\Ask-(proj-|svcacct-|[A-Za-z0-9]{20})/
@@ -37,9 +38,10 @@ class OpenaiService < AiService
       instructions: request.system,
       input:        request.history.map { |turn| { role: turn[:role], content: turn[:content] } } +
                     [ { role: "user", content: user_content(request) } ],
-      store:        false,
-      reasoning:    { effort: effort_for(route, capped: request.max_tokens.present?) }
+      store:        false
     }
+    effort = effort_for(route, capped: request.max_tokens.present?)
+    body[:reasoning] = { effort: effort } if effort
     body[:max_output_tokens] = request.max_tokens + route.fetch(:reasoning_allowance, 0) if request.max_tokens
     # JSON mode with the schema in the prompt, since strict schemas forbid VerdictSchema's root anyOf and optional fields.
     body[:text] = { format: { type: "json_object" } } if request.response_schema
@@ -59,6 +61,9 @@ class OpenaiService < AiService
     raise_if_key_rejected("OpenAI", resp.status)
     error = error_envelope(resp.body)
     raise_if_out_of_credit(error, resp.status, sensitive: sensitive)
+    if explicit_model_route && resp.status == 404 && error["code"] == "model_not_found"
+      raise ProviderError::ModelUnavailableError.new(http_status: 404)
+    end
 
     if resp.status == 429
       raise ProviderError::RateLimitError.new("OpenAI API error 429", http_status: 429,
@@ -112,10 +117,12 @@ class OpenaiService < AiService
   end
 
   def route_for(purpose)
-    MODEL_FOR_PURPOSE.fetch(purpose, DEFAULT_ROUTE)
+    explicit_model_route || MODEL_FOR_PURPOSE.fetch(purpose, DEFAULT_ROUTE)
   end
 
   def effort_for(route, capped:)
+    return route[:effort] if explicit_model_route
+
     if capped && !route.key?(:reasoning_allowance)
       reasoning_off_for(route[:model])
     else

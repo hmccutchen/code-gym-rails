@@ -3,6 +3,10 @@ production:
     class: EnqueueDueGenerationsJob
     schedule: "0 * * * *"   # The five-nudge cap and PushNudgePlan's quiet period depend on this staying hourly
     description: "Enqueue a generation job for each user whose set is due, and the afternoon nudges"
+  refresh_provider_model_catalogs:
+    class: EnqueueProviderModelCatalogsJob
+    schedule: "7,22,37,52 * * * *"
+    description: "Hand out bounded model-list refreshes for saved provider credentials"
   sweep_duck_threads:
     class: SweepDuckThreadsJob
     schedule: "17 3 * * *"

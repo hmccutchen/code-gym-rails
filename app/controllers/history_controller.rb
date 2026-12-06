@@ -1,6 +1,8 @@
 class HistoryController < ApplicationController
   include Pagy::Method
 
+  skip_before_action :require_provider, if: -> { current_user && !current_user.ai_model_preferences.nil? }
+
   # Pagy's default empty page would show "no sessions yet" to someone who has some; land on the last real page instead.
   rescue_from Pagy::RangeError, with: :redirect_to_last_page
 

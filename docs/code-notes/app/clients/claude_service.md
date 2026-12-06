@@ -15,3 +15,9 @@ It reads `content` through `AiService#object_list`, the text block's text throug
 Built from `AiService.retry_options`. Claude retries 529 (`overloaded_error`)
 as well as 429 and the 5xx gateway statuses the other providers retry, since
 Anthropic answers 529 when it is overloaded.
+
+## Explicit models
+
+Catalog controls specify effort and the thinking mode for capped purposes.
+An explicit optional prose judge must use the exact approved model,
+effort and thinking settings of the current trusted route.

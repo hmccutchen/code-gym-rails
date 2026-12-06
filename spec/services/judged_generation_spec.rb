@@ -59,6 +59,22 @@ RSpec.describe JudgedGeneration do
 
   def run = described_class.call(user: user, draft: draft, providers: providers, finish: finish)
 
+  it "stops when the configured judge reports that its model is unavailable" do
+    verdicts["pattern"] = [ ProviderError::ModelUnavailableError.new ]
+
+    expect { run }.to raise_error(ProviderError::ModelUnavailableError)
+    expect(retry_calls).to be_empty
+    expect(finished).to be_empty
+  end
+
+  it "stops when the configured drafting model disappears before a retry" do
+    verdicts["pattern"] = [ reject ]
+    retried_sections["pattern"] = ProviderError::ModelUnavailableError.new
+
+    expect { run }.to raise_error(ProviderError::ModelUnavailableError)
+    expect(finished).to be_empty
+  end
+
   describe "bounded PR Review admission" do
     let(:plan) { super().with(code_review_mode: :pr_review, pr_review_target: case_class) }
     let(:kinds) { [ ExerciseSection::CodeReview, ExerciseSection::Pattern ] }

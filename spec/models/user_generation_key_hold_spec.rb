@@ -82,6 +82,45 @@ RSpec.describe User, "counting generation failures the provider blamed on the ac
     end
   end
 
+  context "with explicit generation and judge targets" do
+    let(:draft) { { "provider" => "anthropic", "model" => "daily-draft" } }
+    let(:judge) { { "provider" => "openai", "model" => "daily-judge" } }
+
+    before do
+      user.store_api_key("sk-proj-judge", provider: "openai")
+      user.update!(ai_model_preferences: { "default" => draft, "overrides" => { "judging" => judge } })
+    end
+
+    def judge_key_error
+      bad_key.tap { |error| error.provider = "openai"; error.purpose = "judge_section" }
+    end
+
+    it "holds the judge route and keeps the hold when an unrelated key is saved" do
+      2.times { user.record_generation_failure!(judge_key_error) }
+      expect(user.generation_key_held?).to be(true)
+
+      user.store_api_key("AIza-unrelated", provider: "gemini")
+      user.save!
+
+      expect(user.reload.generation_key_held?).to be(true)
+      expect(user.last_generation_failure_provider).to eq("openai")
+    end
+
+    it "releases a held route when its model or credential changes" do
+      2.times { user.record_generation_failure!(judge_key_error) }
+      user.update!(ai_model_preferences: { "default" => draft, "overrides" => { "judging" => judge.merge("model" => "new-judge") } })
+
+      expect(user.generation_key_held?).to be(false)
+      user.record_generation_failure!(judge_key_error)
+      expect(failures).to eq(1)
+
+      user.store_api_key(user.api_keys.fetch("openai"), provider: "openai")
+      user.save!
+
+      expect(user.reload.generation_account_failures).to eq(0)
+    end
+  end
+
   describe "#record_generation_message!" do
     it "leaves the count alone, since no provider blamed the account" do
       user.record_generation_failure!(bad_key)

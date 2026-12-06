@@ -178,3 +178,11 @@ slowest call a tenth of `REVIEW_JUDGE_READ_TIMEOUT`.
 that constant and its section in `docs/code-notes/app/clients/ai_service.md`
 are where the number and its remaining headroom are stated, so they are not
 restated here to go stale.
+
+## Explicit model preferences
+
+Provider defaults retain the trusted route described above. With explicit
+preferences, the configured judge must match the approved Claude model
+and controls to run this optional pass. Otherwise the original grader
+feedback is returned. Independent exercise judgment still uses its
+configured mandatory route.

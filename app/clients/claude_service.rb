@@ -5,6 +5,7 @@ class ClaudeService < AiService
 
   def self.provider_key = "anthropic"
   def self.key_pattern = /\Ask-ant-/
+  def self.model_compatibility = ModelCompatibility::Claude
 
   def self.judges_review_prose? = true
 
@@ -14,6 +15,17 @@ class ClaudeService < AiService
     "judge_section"     => { model: "claude-sonnet-5-5", effort: "high" },
     "judge_review"      => { model: "claude-sonnet-5-5", effort: "high" }
   }.then { |routes| routes.merge("retry_section" => routes.fetch("generate_exercise")) }.freeze
+
+  def self.approved_explicit_prose_controls(model)
+    route = MODEL_FOR_PURPOSE.fetch("judge_review")
+    return unless model == route.fetch(:model)
+
+    { "effort" => route.fetch(:effort), "thinking" => THINKING_OFF.fetch(model).stringify_keys }
+  end
+
+  def self.explicit_review_prose?(route)
+    route.except(:model) == approved_explicit_prose_controls(route.fetch(:model))
+  end
 
   def self.prices_usage? = true
 
@@ -47,7 +59,8 @@ class ClaudeService < AiService
       messages:   request.history.map { |turn| { role: turn[:role], content: turn[:content] } } +
                   [ { role: "user", content: request.prompt } ]
     }
-    body[:thinking] = thinking_off_for(route[:model]) if request.max_tokens
+    thinking = explicit_model_route ? route[:thinking] : thinking_off_for(route[:model]) if request.max_tokens
+    body[:thinking] = thinking if thinking
     output_config = { effort: route[:effort], format: json_format(request.response_schema) }.compact
     body[:output_config] = output_config if output_config.any?
     body
@@ -124,7 +137,7 @@ class ClaudeService < AiService
   end
 
   def route_for(purpose)
-    MODEL_FOR_PURPOSE.fetch(purpose, DEFAULT_ROUTE)
+    explicit_model_route || MODEL_FOR_PURPOSE.fetch(purpose, DEFAULT_ROUTE)
   end
 
   def thinking_off_for(model)

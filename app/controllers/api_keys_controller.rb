@@ -25,7 +25,11 @@ class ApiKeysController < ApplicationController
 
   # GET /setup
   def edit
-    redirect_to welcome_path if current_user.first_run?
+    return redirect_to welcome_path if current_user.first_run?
+
+    ProviderCatalogRefresh.providers_for(current_user).each do |provider|
+      RefreshProviderModelCatalogJob.request(user_id: current_user.id, provider: provider)
+    end
   end
 
   # PATCH /setup
@@ -40,6 +44,7 @@ class ApiKeysController < ApplicationController
 
     return redirect_to(login_path, alert: t("flash.application.login_required")) unless store_key(provider)
 
+    RefreshProviderModelCatalogJob.request(user_id: current_user.id, provider: provider)
     redirect_to root_path, notice: t("flash.api_keys.#{SAVED_NOTICES.fetch(result)}", provider: AiProvider.label(provider))
   end
 
@@ -79,11 +84,18 @@ class ApiKeysController < ApplicationController
       current_user.store_api_key(pasted_key, provider: provider)
       current_user.language = posted_language if posted_language
       current_user.save!
+      ProviderModelCatalog.discard_outdated!(current_user, provider: provider)
+      true
     end
   end
 
   def remove_key(provider)
-    with_account_locked { current_user.remove_api_key(provider).tap { current_user.save! } }
+    with_account_locked do
+      outcome = current_user.remove_api_key(provider)
+      current_user.save!
+      ProviderModelCatalog.discard_outdated!(current_user, provider: provider)
+      outcome
+    end
   end
 
   def skip_check? = params[:skip_check] == SKIP_CHECK

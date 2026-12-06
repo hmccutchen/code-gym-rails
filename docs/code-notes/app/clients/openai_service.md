@@ -21,3 +21,12 @@ floor the input at 0 and mark the counts unknown, as does any count, or an
 (`docs/code-notes/app/clients/usage_counts.md`). A missing or null `usage`,
 `input_tokens` or `output_tokens` marks them unknown too; an absent
 `input_tokens_details`, or either count inside it, reads as 0.
+
+## Explicit models
+
+The selected model uses the catalog's Responses controls. A model
+with no verified reasoning control is selected only when the catalog
+establishes the request can omit the reasoning parameter.
+A 404 with the model-specific `model_not_found` code marks the exact
+credential-bound target unavailable. Other HTTP failures keep their
+existing classification.

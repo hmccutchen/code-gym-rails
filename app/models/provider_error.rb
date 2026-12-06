@@ -1,7 +1,7 @@
 # Design notes: docs/code-notes/app/models/provider_error.md
 class ProviderError < StandardError
   attr_reader :http_status, :quota_id, :retry_after
-  attr_accessor :provider
+  attr_accessor :provider, :purpose
 
   def initialize(message = nil, http_status: nil, quota_id: nil, retry_after: nil)
     super(message)
@@ -37,6 +37,22 @@ class ProviderError < StandardError
   class CredentialChangedError < CredentialCheckError
     def initialize(previous_attempt:)
       super("The provider credential changed. Try again with the current settings.", previous_attempt:)
+    end
+
+    def self.failure_kind = "setup"
+  end
+
+  class ModelRouteChangedError < CredentialCheckError
+    def initialize(previous_attempt:)
+      super("The configured AI model is no longer available. Check your selection in Setup.", previous_attempt:)
+    end
+
+    def self.failure_kind = "setup"
+  end
+
+  class ModelUnavailableError < ProviderError
+    def initialize(http_status: nil)
+      super("The provider reports the configured AI model is unavailable. Check your selection in Setup.", http_status:)
     end
 
     def self.failure_kind = "setup"

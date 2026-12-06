@@ -25,10 +25,19 @@ Each entry states what a change must not break. An entry that names a
 `docs/decisions/` doc has its full reasoning, measurements and history there;
 read it before changing that area.
 
+- **Authenticated model catalogs** (`docs/decisions/multi-provider-model-routing.md`):
+  Native listings authorize the exact model IDs visible to a current saved
+  key. Public data supplements capabilities. Read only the matching
+  credential revision, keep the last successful snapshot when discovery
+  fails, and publish model lists under a user then catalog lock. Model
+  discovery sends no prompt and creates no inference usage. The central
+  resolver honors prepared explicit targets for their responsibilities.
+  The legacy provider in use governs accounts in Provider defaults.
+  Do not substitute another paid target for an unavailable explicit model.
 - **Per-user API keys** (`docs/decisions/per-user-api-keys.md`): Each user
   keeps one encrypted key per provider in `users.api_keys`; a key's prefix
-  picks its provider, and `user.provider` names the one in use, so
-  `AiService.for(user)` is the only dispatch. Use `User#store_api_key`,
+  picks its provider, and `user.provider` names the one in use for Provider defaults.
+  `AiService.for(user)` is the only learner inference dispatch. Use `User#store_api_key`,
   `User#remove_api_key`, `User#api_key` and `User#stored_providers`; no keys
   stores NULL. Setup removes one stored key at a time
   (`DELETE /setup/keys/:provider`). The key save, the removal and the

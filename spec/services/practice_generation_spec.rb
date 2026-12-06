@@ -304,6 +304,42 @@ RSpec.describe PracticeGeneration do
     expect(user.daily_exercises).to be_empty
   end
 
+  context "with explicit model preferences" do
+    let(:generation_target) { { "provider" => "openai", "model" => "draft-model" } }
+    let(:judge_target) { { "provider" => "anthropic", "model" => "judge-model" } }
+
+    before do
+      user.update!(api_keys: user.api_keys.merge("openai" => "sk-proj-draft", "anthropic" => "sk-ant-judge"),
+        ai_model_preferences: { "default" => generation_target, "overrides" => { "judging" => judge_target } })
+    end
+
+    def explicitly_judged(context)
+      single_judged(context).with(generation_targets: { "generation" => generation_target, "judging" => judge_target },
+        generation_credentials: [ user.provider_credential_identity("openai"), user.provider_credential_identity("anthropic") ])
+    end
+
+    it "discards a draft after the configured judge model changes" do
+      context = described_class.capture(user, date: Date.current)
+      result = explicitly_judged(context)
+      user.update!(ai_model_preferences: { "default" => generation_target,
+        "overrides" => { "judging" => judge_target.merge("model" => "new-judge") } })
+
+      expect(described_class.commit_new(user, context: context, judged: result,
+        language: "ruby_rails", drafted_by: service).status).to eq(:superseded)
+      expect(user.daily_exercises).to be_empty
+    end
+
+    it "keeps a draft when the unused legacy provider changes" do
+      context = described_class.capture(user, date: Date.current)
+      result = explicitly_judged(context)
+      user.use_provider("anthropic")
+      user.save!
+
+      expect(described_class.commit_new(user, context: context, judged: result,
+        language: "ruby_rails", drafted_by: service).status).to eq(:saved)
+    end
+  end
+
   it "keeps the original exercise when its replacement credential was removed" do
     previous = { "pattern" => { "question" => "Existing exercise" } }
     exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current, problem_set: previous)
