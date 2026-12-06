@@ -9,7 +9,7 @@ class PracticeGeneration::Addition
       context = PracticeGeneration.capture(fresh, date: exercise.date).merge(
         requested_kind: operation.kind, addition_id: operation.id, addition_claim: claim,
         exercise_id: exercise.id, draft_scope: exercise.draft_scope, manifest: exercise.active_section_keys,
-        key_identity: key_identity(fresh), existing_bug_hunt: exercise.plan_notes["bug_hunt"],
+        existing_bug_hunt: exercise.plan_notes["bug_hunt"],
         existing_concepts: exercise.section_concepts.filter_map(&:last))
       PracticeGeneration::Shared.freeze_context(context)
     end
@@ -21,8 +21,6 @@ class PracticeGeneration::Addition
       ExerciseAdditionRequest.current?(user, exercise) && !response&.submitted? && !exercise.regenerating? &&
       user.provider_ready? && ExerciseAddition.available_kinds(user, exercise).any? { |kind| kind.key == addition.kind }
   end
-
-  def self.key_identity(user) = Digest::SHA256.hexdigest(user.key_in_use.to_json)
 
   def commit(addition, claim)
     ExerciseAdditionRequest.with_locked(addition.daily_exercise) do |fresh, exercise, response|
@@ -50,7 +48,6 @@ class PracticeGeneration::Addition
       operation.id == @context.fetch(:addition_id) && operation.kind == @context.fetch(:requested_kind) &&
       claim == @context.fetch(:addition_claim) && exercise.draft_scope == @context.fetch(:draft_scope) &&
       exercise.active_section_keys == @context.fetch(:manifest) &&
-      self.class.key_identity(fresh) == @context.fetch(:key_identity) &&
       current?(fresh, active: PracticePolicyMode.active?(fresh))
   end
 

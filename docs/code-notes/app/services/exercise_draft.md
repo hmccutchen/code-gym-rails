@@ -4,6 +4,8 @@ Moved out of `AiService` (#431). It drafts a day's set and retries one
 section, reaching the provider only through `ExerciseDraft::Provider`, so its
 specs drive it with lambdas. The draft carries its user and language, so a
 retry needs only the draft, the kind and the concept.
+When the call uses `AiService`, the draft also carries the observed model
+identifier for solve records. It never becomes part of a provider prompt.
 
 ## `.call`
 

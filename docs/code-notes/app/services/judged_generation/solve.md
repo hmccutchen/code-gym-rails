@@ -10,6 +10,8 @@ nothing; the jobs write them.
   field stamped on the shipped section later can't change it.
 - `attempt` is 0 for the draft and the retry number after that. An edit
   check shares its attempt and sets `edit_check`.
+- `draft_model` identifies the model for that draft or retry. `judge_model`
+  identifies the model for this pass, including edit confirmation.
 - `judge_status` and `judge_pick` are what the judge said, before the
   mismatch switch (`REJECT_SOLVE_MISMATCH_BELOW_PRINCIPAL`) turns a verdict
   into a rejection. Both are nil when the judge failed, and

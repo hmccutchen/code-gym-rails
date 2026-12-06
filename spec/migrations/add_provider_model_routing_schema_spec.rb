@@ -6,6 +6,11 @@ RSpec.describe "Provider model routing schema migration" do
     { user_id: user.id, provider: "openai", credential_revision: SecureRandom.uuid }
   end
 
+  after do
+    User.reset_column_information
+    ApiUsage.reset_column_information
+  end
+
   def connection = ActiveRecord::Base.connection
 
   def migrate(direction)
@@ -26,25 +31,34 @@ RSpec.describe "Provider model routing schema migration" do
       provider: "openai", model: "historical-model", tokens_in: 120, tokens_out: 45, cost_usd: "0.0123")
   end
 
+  def legacy_user
+    old_model = Class.new(ApplicationRecord) do
+      self.table_name = "users"
+      serialize :api_keys, coder: JSON
+      encrypts :api_keys
+    end
+    old_model.create!(email: "legacy-model-routing@example.com", provider: "openai", api_keys: {
+      "anthropic" => "sk-ant-migration-fixture", "openai" => "sk-proj-migration-fixture"
+    })
+  end
+
   it "round trips an old account's encrypted keys and usage with the new settings absent" do
     migrate(:down)
     User.reset_column_information
     ApiUsage.reset_column_information
 
-    user.store_api_key("sk-ant-migration-fixture", provider: "anthropic")
-    user.store_api_key("sk-proj-migration-fixture", provider: "openai")
-    user.save!
-    recorded_usage = record_usage(user).reload
+    account = legacy_user
+    recorded_usage = record_usage(User.find(account.id)).reload
     historical_usage = recorded_usage.attributes
-    ciphertext = connection.select_value("SELECT api_keys FROM users WHERE id = #{user.id}")
+    ciphertext = connection.select_value("SELECT api_keys FROM users WHERE id = #{account.id}")
     expect(ciphertext).not_to include("migration-fixture")
 
     migrate(:up)
     User.reset_column_information
     ApiUsage.reset_column_information
 
-    expect(connection.select_value("SELECT api_keys FROM users WHERE id = #{user.id}")).to eq(ciphertext)
-    expect(user.reload).to have_attributes(provider: "openai", api_keys: {
+    expect(connection.select_value("SELECT api_keys FROM users WHERE id = #{account.id}")).to eq(ciphertext)
+    expect(User.find(account.id)).to have_attributes(provider: "openai", api_keys: {
       "anthropic" => "sk-ant-migration-fixture", "openai" => "sk-proj-migration-fixture"
     }, ai_model_preferences: nil, provider_credential_revisions: nil, generation_failure_route: nil)
     expect(recorded_usage.reload.attributes).to eq(historical_usage.merge("requested_model" => nil))

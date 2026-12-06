@@ -65,13 +65,11 @@ class AiService
   end
 
   def self.for(user)
-    provider = AiProvider.find(user.provider)
-    raise SetupError, "User #{user.id} has no recognized AI provider configured" unless provider
-    unless provider.available?
-      raise SetupError, "User #{user.id} has the test-only #{provider.provider_key} provider outside a local environment"
-    end
+    ProviderRoute.build_service(user)
+  end
 
-    provider.new(user.api_key)
+  def bind_provider_route(route, operation)
+    @provider_route, @provider_operation = route, operation
   end
 
   def self.quota_day_zone = "UTC"
@@ -141,8 +139,9 @@ class AiService
     key_check_unanswered(e, :error)
   end
 
-  JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context) do
-    def initialize(solves: [], schedule_context: nil, **) = super
+  JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity,
+                         :generation_credentials) do
+    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], **) = super
   end
 
   def model_for(purpose) = routed_model(purpose)
@@ -150,11 +149,13 @@ class AiService
   def generate_judged_exercise(user, language: user.language_for_today, deadline: GenerationDeadline::NONE, schedule_context: nil)
     # archspec:disable-next-line methods.forbid -- AiService judges every draft it takes
     draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context)
+    draft = draft.with(draft_model: @last_model || model_for("generate_exercise"))
     JudgedGeneration.call(
       user: user, draft: draft,
       providers: -> { fresh_service.judged_generation_provider(deadline) },
       finish: ->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) }
-    )
+    ).with(credential_identity: @provider_route&.credential_identity,
+           generation_credentials: @provider_operation&.credentials_for("generate_exercise", "retry_section", "judge_section") || [])
   end
 
   def review_sections(user, exercise, daily_response, sections:)
@@ -168,7 +169,7 @@ class AiService
     ReviewGrading::Provider.new(
       grade: method(:grade_review), judge_prose: method(:judge_review_prose), assess_difficulty: method(:assess_difficulty),
       translate: method(:translate_pseudocode), day_context: method(:build_review_day_context),
-      provider_key: self.class.provider_key, judges_prose: self.class.judges_review_prose?
+      provider_key: provider_for("review_response").provider_key, judges_prose: provider_for("judge_review").judges_review_prose?
     )
   end
 
@@ -356,15 +357,31 @@ class AiService
 
   protected
 
+  attr_reader :last_model
+
+  def execute_bound_request(user, request, deadline:)
+    @provider_route&.check_owner!(user)
+    @last_model = nil
+    deadline.ensure_fits!(request)
+    result = tracked_call(user, request)
+    raise_for_reply!(result, request.allow_truncated)
+    result
+  end
+
   def judged_generation_provider(deadline = GenerationDeadline::NONE)
     JudgedGeneration::Provider.new(
       judge_section: ->(*args, **options) { judge_section(*args, **options, deadline: deadline) },
-      retry_section: ->(draft, kind, concept, cause) { retry_section(draft, kind, concept, cause, deadline: deadline) },
-      judge_identity: { judge_provider: self.class.provider_key, judge_model: model_for("judge_section") }
+      retry_section: ->(draft, kind, concept, cause) { retry_with_model(draft, kind, concept, cause, deadline: deadline) },
+      judge_identity: -> { { judge_provider: provider_for("judge_section").provider_key, judge_model: @last_model || model_for("judge_section") } }
     )
   end
 
   private
+
+  def retry_with_model(draft, kind, concept, cause, deadline:)
+    section = retry_section(draft, kind, concept, cause, deadline: deadline)
+    JudgedGeneration::Retry.new(section: section, draft_model: @last_model || model_for("retry_section")) if section
+  end
 
   def retry_section(draft, kind, concept, cause = nil, deadline: GenerationDeadline::NONE)
     ExerciseDraft.retry_section(draft, kind, concept, cause: cause, deadline: deadline, provider: exercise_draft_provider)
@@ -421,7 +438,7 @@ class AiService
 
   def text_or_raise(result, subject:)
     text = result[:text].to_s.strip
-    raise ProviderError::InvalidResponseError, "Provider returned an empty #{subject}" if text.blank?
+    invalid_reply!("Provider returned an empty #{subject}", subject: subject, reply: result) if text.blank?
     text
   end
 
@@ -438,6 +455,8 @@ class AiService
     raise_for_status(resp, sensitive: request.sensitive?) unless resp.success?
     parsed = parse_provider_envelope(resp.body, provider: provider_name, sensitive: request.sensitive?)
     result = read_result(parsed, request)
+    model = ProviderRoute.reported_model(parsed["model"], key: @api_key)
+    result[:reported_model] = model if model
     result[:refusal] = "unspecified" if request.sensitive? && result[:refusal]
     result.merge(http_status: resp.status)
   rescue Faraday::Error => e
@@ -450,6 +469,7 @@ class AiService
     @conn.post(self.class::API_URL, body.to_json) do |req|
       req.options.timeout = request.read_timeout
       req.options.context = (req.options.context || {}).merge(long_running: long_running?(request), single_attempt: request.single_attempt)
+      req.options.context[:credential_current] = -> { @provider_route.current?(key: @api_key) } if @provider_route
     end
   end
 
@@ -514,6 +534,7 @@ class AiService
       headers.each { |name, value| f.headers[name] = value }
       f.headers["content-type"] = "application/json"
       f.request :retry, retry_options
+      f.use ProviderRoute::Attempt
       f.adapter :net_http
     end
   end
@@ -610,17 +631,25 @@ class AiService
     parsed = parse_json_response(text, subject: subject, log_raw: log_raw)
     return parsed if parsed.is_a?(Hash)
 
-    raise ProviderError::InvalidResponseError, "Provider returned #{parsed.class} instead of a JSON object for the #{subject}"
+    invalid_reply!("Provider returned #{parsed.class} instead of a JSON object for the #{subject}", subject: subject)
   end
 
   def parse_json_response(text, subject: "response", log_raw: true)
     clean = text.to_s.gsub(/\A```(?:json)?\n?/, "").gsub(/\n?```\z/, "").strip
     JSON.parse(clean)
   rescue JSON::ParserError => e
-    raise ProviderError::InvalidResponseError, "Provider returned invalid JSON for the #{subject}", cause: nil unless log_raw
+    invalid_reply!("Provider returned invalid JSON for the #{subject}", subject: subject, hide_cause: true) unless log_raw
 
     log_raw_snippet("Invalid JSON from provider", text)
-    raise ProviderError::InvalidResponseError, "Provider returned invalid JSON: #{e.message}"
+    invalid_reply!("Provider returned invalid JSON: #{e.message}", subject: subject)
+  end
+
+  def invalid_reply!(message, subject:, reply: {}, hide_cause: false)
+    write_failure_line("subject=#{subject.inspect}", ProviderError::InvalidResponseError.failure_code,
+                       model: reply[:model], http_status: reply[:http_status])
+    raise ProviderError::InvalidResponseError, message, cause: nil if hide_cause
+
+    raise ProviderError::InvalidResponseError, message
   end
 
   def parse_provider_envelope(body, provider:, sensitive: false)
@@ -676,15 +705,19 @@ class AiService
   end
 
   def fresh_service
-    self.class.new(@api_key)
+    self.class.new(@api_key).tap do |service|
+      service.bind_provider_route(@provider_route, @provider_operation) if @provider_route
+    end
   end
 
   def log_usage(user, result, purpose:)
+    log_failure(result, purpose)
     ApiUsage.create!(
       user:       user,
       tokens_in:  result[:input_tokens].to_i,
       tokens_out: result[:output_tokens].to_i,
       model:      result[:model],
+      requested_model: result[:requested_model],
       provider:   self.class.provider_key,
       cache_read_tokens:  result[:cache_read_tokens],
       cache_write_tokens: result[:cache_write_tokens],
@@ -699,27 +732,55 @@ class AiService
     Rails.logger.warn(
       "[usage] ApiUsage log failed for purpose=#{purpose} user_id=#{user&.id} " \
       "tokens_in=#{result[:input_tokens].to_i} tokens_out=#{result[:output_tokens].to_i}: " \
-      "#{e.class}: #{e.message}"
+      "#{e.class}"
+    )
+  end
+
+  def log_failure(result, purpose)
+    return unless result[:failure]
+
+    write_failure_line("purpose=#{purpose}", result[:failure], model: result[:model], http_status: result[:http_status])
+  end
+
+  def write_failure_line(source, failure, model:, http_status:)
+    Rails.logger.warn(
+      "[provider_failure] #{source} provider=#{self.class.provider_key} model=#{model.inspect} " \
+      "http_status=#{http_status.inspect} failure=#{failure}"
     )
   end
 
   def usage_cost(result)
-    self.class.cost_usd(result).tap do |cost|
-      Rails.logger.warn("[usage] #{self.class} has no price for model=#{result[:model].inspect}; cost_usd left null") if cost.nil? && self.class.prices_usage? && !result[:tokens_unknown]
-    end
+    cost = self.class.cost_usd(result)
+    log_missing_price(result) if cost.nil? && self.class.prices_usage? && !result[:tokens_unknown]
+    cost
+  end
+
+  def log_missing_price(result)
+    model = result[:reported_model] ? "provider-reported model" : "model=#{result[:model].inspect}"
+    Rails.logger.warn("[usage] #{self.class} has no price for #{model}; cost_usd left null")
   end
 
   def call_and_log(user, request, deadline: GenerationDeadline::NONE)
-    deadline.ensure_fits!(request)
+    client = @provider_operation&.alternative_for(request.purpose, @provider_route) || self
+    client.execute_bound_request(user, request, deadline: deadline)
+  ensure
+    @last_model = client.last_model || client.model_for(request.purpose) if client
+  end
+
+  def provider_for(purpose) = @provider_operation&.provider_for(purpose) || self.class
+
+  def tracked_call(user, request)
     begin
       result = call(request)
     rescue ProviderError => e
       e.provider ||= self.class.provider_key
-      log_usage(user, failed_call_result(e, request.purpose), purpose: request.purpose)
+      log_usage(user, failed_call_result(e, request.purpose), purpose: request.purpose) if e.record_usage?
       raise
     end
-    log_usage(user, result.merge(failure: reply_failure_code(result, request.allow_truncated)), purpose: request.purpose)
-    raise_for_reply!(result, request.allow_truncated)
+    @last_model = result[:reported_model] || result[:model] || routed_model(request.purpose)
+    attributed = result.merge(model: @last_model, requested_model: routed_model(request.purpose),
+                              failure: reply_failure_code(result, request.allow_truncated))
+    log_usage(user, attributed, purpose: request.purpose)
     result
   end
 
@@ -746,7 +807,8 @@ class AiService
   end
 
   def failed_call_result(error, purpose)
-    { input_tokens: 0, output_tokens: 0, model: routed_model(purpose),
+    model = routed_model(purpose)
+    { input_tokens: 0, output_tokens: 0, model: model, requested_model: model,
       http_status: error.http_status, failure: self.class.failure_code_for(error), quota_id: error.quota_id,
       tokens_unknown: error.class.leaves_tokens_unknown? }
   end

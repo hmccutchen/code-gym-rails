@@ -16,7 +16,7 @@ No thread writes to the set. Each thread returns `[key, outcome, section]` from 
 
 Returns one `[key, section_or_nil, outcome]` per rejected key. `#resolve_rejection` returns `[section_or_nil, outcome]`, where nil means a drop. Its `retries` count includes only retries that the judge actually judged, so it matches the length of each retry list and a judge solve's `attempt` never skips a number. `unusable_retries`, present only when one happened, counts the retries ingest refused.
 
-A retry whose section failed its kind's `.reject_unusable!` (`ProviderError::UnusableSectionError`, which `#retry_section` turns into a `RefusedRetry` carrying its refusal code and logs as `[judge_retry_unusable]`) spends one retry and the loop goes on, since the provider answered and the next try may not repeat the problem (#605). Every other failure still drops the section at once. That covers a rate limit, a bad key, the deadline and invalid JSON, which would most likely stop a second call too, and also a reply that left the section out or carried another concept, which ingest raises as a plain `InvalidResponseError`. The owner chose to keep those two with the drops.
+A retry whose section failed its kind's `.reject_unusable!` (`ProviderError::UnusableSectionError`, which `#retry_section` turns into a `RefusedRetry` carrying its refusal code and logs as `[judge_retry_unusable]`) spends one retry and the loop goes on, since the provider answered and the next try may not repeat the problem (#605). A `ProviderError::CredentialCheckError` aborts the run. This covers a changed credential and a temporary failure to verify it. Other failures drop the section at once. That covers a rate limit, a bad key, the deadline and invalid JSON, which would most likely stop a second call too, and also a reply that left the section out or carried another concept, which ingest raises as a plain `InvalidResponseError`. The owner chose to keep those two with the drops.
 
 Each retry is handed a cause (#610): `#draft_cause` gives the first one the draft's `principle`, or the code of the draft's `Unusable` entry, and the loop then passes the principle of a rejected retry or the code of a refused one. A cause is never the judge's free-text `reason`. `GenerationPrompt::RetryReasons` turns it into the prompt's line, and nil means the prompt gives no reason.
 
@@ -33,14 +33,20 @@ When the judge could not answer, the method still appends an empty entry to each
 ## `#judge_with_fallback`
 
 Returns `[verdict, ms, identity]`, or `[fallback_reason, ms, identity]` when the judge could not answer, where the fallback's identity also carries `unsolved_detail`.
+If the credential check fails before dispatch, the error reaches the caller and the set is discarded.
 
 ## `Provider#judge_identity`
 
-A value beside the callables, the provider key and the model `judge_section` routes to, so a `Solve` can say who judged it. This departs from "provider calls as callables" (`.claude/rules/patterns.md`) in the way `ReviewGrading::Provider#provider_key` already does: it is a fact about the provider, not a call, and a callable returning a constant would only hide that.
+The identity callable reads the provider key and served model from the
+worker that ran the judge. Test collaborators can supply a fixed identity.
 
 ## `#judge_with_fallback`, the third value
 
 Alongside the verdict or reason it returns the judge's identity from the same `Provider` it called (`judge_identity`, a hash of `judge_provider` and `judge_model`), plus `unsolved_detail` on a fallback. Taking the identity from the provider that judged keeps one factory call per judge call.
+
+The initial draft and each `Retry` carry their own model identity. The
+judge attaches that identity to the solve for the attempt it is judging.
+An edit check carries the same drafting model and its own judge identity.
 
 ## `#fallback_detail` and `#refusal_message`
 

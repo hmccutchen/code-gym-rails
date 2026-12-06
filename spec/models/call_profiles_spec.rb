@@ -24,6 +24,19 @@ RSpec.describe CallProfiles do
     end
   end
 
+  it "assigns every inference purpose and no extra purpose to a learner responsibility" do
+    responsibilities = ApiUsage::PURPOSES.group_by { |purpose| described_class.responsibility_for(purpose) }
+
+    expect(responsibilities).to eq(
+      generation: %w[generate_exercise retry_section],
+      judging: %w[judge_section judge_review],
+      grading: %w[review_response assess_difficulty pseudocode_translate explanation_reply],
+      assistance: %w[generate_concept_reference generate_concept_ladder generate_recognition_guide explain_concept_differently
+                     explain_differently review_follow_up duck_thread pseudocode_critique],
+      personalization: %w[extract_learner_items]
+    )
+  end
+
   describe "the learner items cap" do
     let(:buckets) { ConceptBucket.slice_for("mixed") }
     let(:longest_concept) { buckets.flat_map { |bucket| ConceptBucket.vocabulary_for(bucket) }.max_by(&:length) }

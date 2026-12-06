@@ -148,7 +148,8 @@ transaction, so one refused row writes none. It reads each solve's
 works. That's `JudgedGeneration::Solve` in the app and a `Data` stand-in in the
 spec. The exercise supplies `user_id`, `daily_exercise_id` and
 `set_generated_at` (its `generated_at`). The caller passes `source` (default
-`live`) and `draft_model`. `app_revision` defaults to
+`live`) and can pass a `draft_model` fallback. The observed draft or retry
+model on each solve takes precedence. `app_revision` defaults to
 `JudgeSolve.app_revision`, the one place that reads `RAILWAY_GIT_COMMIT_SHA`,
 and it's stored as NULL when the variable is blank or absent.
 

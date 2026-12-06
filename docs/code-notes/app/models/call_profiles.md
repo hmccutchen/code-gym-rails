@@ -1,5 +1,9 @@
 # app/models/call_profiles.rb
 
+`BY_PURPOSE` also assigns each inference purpose a learner responsibility.
+`responsibility_for` reads that assignment. `fetch` returns only the wire
+request settings, so the responsibility adds no provider parameter.
+
 ## Why a module of its own
 
 A purpose's call settings and the timing built from them are the same for

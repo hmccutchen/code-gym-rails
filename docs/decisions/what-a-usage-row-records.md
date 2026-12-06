@@ -1,12 +1,11 @@
 # What a usage row records
 
-every provider call that goes through `AiService#call_and_log`, which is
-every call that sends a prompt, writes one `ApiUsage`
-row through `AiService#log_usage`, and that row now carries enough to price
-it. `model` is the model `#call` routed to (`MODEL_FOR_PURPOSE` /
-`DEFAULT_ROUTE`), so it matches those tables and any price list keyed the
-same way; the provider is not stored separately because the model name
-already says it. `cache_read_tokens` and `cache_write_tokens` are kept apart
+Each logical inference call that reaches transport writes one `ApiUsage`
+row through `AiService#log_usage`. `provider` is the transport that sent the
+call. `requested_model` is the exact routed ID, and `model` is the validated
+provider-reported ID when available or the routed ID otherwise. Historical
+rows keep their original model and null requested ID. `cache_read_tokens`
+and `cache_write_tokens` are kept apart
 from `tokens_in` because Claude's `input_tokens` excludes both and each is
 billed at its own rate. On every provider, then, `tokens_in` is ordinary
 uncached input, excluding cache writes. OpenAI's `input_tokens` includes
@@ -45,6 +44,9 @@ the error the caller sees. A refusal or truncation is marked on the row its
 tokens were billed to. Each `ProviderError` class states its code
 (`.failure_code`, inherited unless it states its own), and
 `AiService.failure_code_for` reads it.
+
+A changed credential before the first HTTP attempt writes no usage row.
+If it stops a retry, the earlier attempt is recorded once with unknown cost.
 
 **A row also records what it cost.** `cost_usd` is priced in `#log_usage`,
 at call time, from the provider subclass's `PRICE_PER_MILLION`: one

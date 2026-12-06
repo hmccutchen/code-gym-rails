@@ -39,6 +39,11 @@ subclass's auth headers, a JSON content type and that retry middleware. Each
 subclass's `#build_connection` calls it with its own `RETRY_OPTIONS` and
 headers.
 
+Learner calls bind a `ProviderRoute` when the operation starts. Each child
+client inherits that binding. Faraday guards attempts after the retry
+middleware, so rotating a key while a retry is pending stops further sends.
+Direct development and calibration clients can still use their explicit key.
+
 ## `MAX_GENERATED_CODE_LENGTH`
 
 Provider output is rendered into the page, so it is bounded at the boundary.
@@ -60,7 +65,9 @@ changes one setting on a built request uses `Data#with`, as
 A call site names its purpose and passes only the values that change per
 call: system, prompt, history and response schema. The schema is per call
 because `judge_section`'s depends on the kind. Every other setting is the
-purpose's profile, unchanged. An unknown purpose raises at the call site.
+purpose's profile. The responsibility is available through `CallProfiles`
+and stays out of the provider wire request. An unknown purpose raises at
+the call site.
 
 ## `MAX_LADDER_GUIDANCE_CHARS`
 
@@ -169,6 +176,29 @@ way this class does. Each reads the code from the error's own class (see
 keeps the cases that are not about a `ProviderError` class: a verdict the
 judge's reply failed (`invalid_output`), a Ruby `Timeout::Error`, and a bare
 `ProviderError` with a status, which reads as `http_<status>`.
+
+## `#log_failure` and `#invalid_reply!`
+
+`#log_usage` calls `#log_failure` first, so a call whose usage row gets a
+`failure` code, whether it raised before a reply or returned a refused,
+errored or cut-off one, writes one `[provider_failure]` warning beside that
+row. The line holds the purpose, provider, routed model, HTTP status and
+`failure` code, so three 503s from one endpoint can be told apart in the
+request logs. It never holds the key, prompt, reply text or an answer-key
+field.
+
+A reply that arrives whole but can't be read gets no failure code on its row,
+because the row is written before the reply is read. The shared readers
+(`#text_or_raise`, `#parse_json_response`, `#parse_json_object`) refuse a
+blank reply, unparsable JSON or a JSON value that isn't an object through
+`#invalid_reply!`, which writes the same line with the reply's subject in
+place of the purpose and `failure=invalid_response`, then raises. Both go
+through `#write_failure_line`, the one home of the line's format. A reply
+that parses but lacks an expected field is refused at its call site and
+writes no line.
+
+A `duck_thread` reply cut off under `allow_truncated` is shown as a partial
+reply, so it gets no failure code and no line.
 
 ## `#judged_generation_provider`
 

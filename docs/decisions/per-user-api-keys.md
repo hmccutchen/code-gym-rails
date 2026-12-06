@@ -316,11 +316,11 @@ key" to an account that had already moved to another key, and
 `MissingSetState` puts a failure today ahead of starting a generation, so
 no set was started with the new key.
 
-- **The rule has one home.** `User#key_in_use` is the provider and key in
-  use. A job notes it before the call. When the call fails, the job reloads
+- **The rule has one home.** `User#provider_credential_identity` identifies
+  the credential in use. A job notes it before the call. When the call fails, the job reloads
   the account under the user row lock and writes through
-  `User#report_call_failure(key_used)`, which runs the write only when
-  `key_in_use` is unchanged. Otherwise the old key's failure is never
+  `User#report_call_failure`, which runs the write only when the credential
+  identity is unchanged. Otherwise the old key's failure is never
   written.
 - **A call with a changed key clears nothing.** The key change has already
   cleared the call's own provider's failure (`User#forget_generation_failure_from`),
@@ -349,8 +349,8 @@ no set was started with the new key.
   order is user, then exercise.
 - **A call that started with no provider records nothing and clears
   nothing.** A job queued before the last key was removed starts with
-  `key_in_use` of `[nil, nil]`, `AiService.for` raises `SetupError`, and
-  the two values still compare equal. Recording that would leave a setup
+  credential identity with no provider and `AiService.for` raises
+  `SetupError`. Recording that would leave a setup
   failure on the account, and a key added afterwards would find it ahead
   of starting a generation. Only a nil provider is skipped.
 - **`GenerateDailyExercisesJob`** applies it inside `persist_failure`, after

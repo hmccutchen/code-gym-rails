@@ -7,6 +7,28 @@ RSpec.describe User, "removing a stored key" do
   def bad_key = ProviderError::AuthenticationError.new("invalid x-api-key")
 
   describe "#store_api_key" do
+    it "gives previously saved keys no revision until they are saved again" do
+      expect(user.provider_credential_revision("anthropic")).to be_nil
+      expect(user.reload.provider_credential_revisions).to be_nil
+    end
+
+    it "rotates only the saved provider's opaque revision even for the same key at the same time" do
+      freeze_time do
+        user.store_api_key(keys.fetch("gemini"), provider: "gemini")
+        user.store_api_key(keys.fetch("anthropic"), provider: "anthropic")
+        user.save!
+        saved = user.reload.provider_credential_revisions
+
+        user.store_api_key(keys.fetch("anthropic"), provider: "anthropic")
+        user.save!
+
+        expect(saved.fetch("anthropic")).to match(/\A[0-9a-f-]{36}\z/)
+        expect(user.reload.provider_credential_revision("anthropic")).not_to eq(saved.fetch("anthropic"))
+        expect(user.provider_credential_revision("gemini")).to eq(saved.fetch("gemini"))
+        expect(user.api_key).to eq(keys.fetch("anthropic"))
+      end
+    end
+
     it "records when each provider's key was saved, as an ISO 8601 time" do
       fresh = User.create!(email: "fresh@example.com")
 
@@ -29,6 +51,27 @@ RSpec.describe User, "removing a stored key" do
       saved = user.reload.key_saved_times
       expect(Time.iso8601(saved["gemini"])).to eq(Time.utc(2026, 11, 5))
       expect(Time.iso8601(saved["anthropic"])).to eq(Time.utc(2026, 11, 2))
+    end
+  end
+
+  describe "credential revision after removal" do
+    it "invalidates the removed credential and never reuses its revision after a repeated save" do
+      freeze_time do
+        user.store_api_key(keys.fetch("anthropic"), provider: "anthropic")
+        user.save!
+        previous = user.reload.provider_credential_revision("anthropic")
+
+        user.remove_api_key("anthropic")
+        user.save!
+
+        expect(user.reload.provider_credential_revision("anthropic")).to be_nil
+        expect(user.provider_credential_revisions).to be_nil
+
+        user.store_api_key(keys.fetch("anthropic"), provider: "anthropic")
+        user.save!
+
+        expect(user.reload.provider_credential_revision("anthropic")).not_to eq(previous)
+      end
     end
   end
 
@@ -404,9 +447,9 @@ RSpec.describe User, "removing a stored key" do
 
   describe "#report_call_failure" do
     it "runs the block while the account still uses the provider and key the call started with" do
-      key_used = user.key_in_use
+      credential_used = user.provider_credential_identity
 
-      user.report_call_failure(key_used) { user.record_generation_failure!(bad_key) }
+      user.report_call_failure(credential_used) { user.record_generation_failure!(bad_key) }
 
       expect(user.reload).to have_attributes(generation_failed_today?: true, last_generation_failure: "bad_key")
     end
@@ -416,12 +459,12 @@ RSpec.describe User, "removing a stored key" do
                   ->(account) { account.use_provider("openai") } ]
       changes.each do |change|
         account = User.create!(email: "#{SecureRandom.hex(4)}@example.com", provider: "anthropic", api_keys: keys)
-        key_used = account.key_in_use
+        credential_used = account.provider_credential_identity
         account.record_generation_failure!(bad_key)
         change.call(account)
         account.save!
 
-        account.report_call_failure(key_used) { raise "the block ran" }
+        account.report_call_failure(credential_used) { raise "the block ran" }
 
         expect(account.reload.generation_failed_today?).to be(false)
       end
@@ -429,13 +472,13 @@ RSpec.describe User, "removing a stored key" do
 
     it "leaves a failure a newer attempt recorded against another provider, with its recovery text" do
       user.update!(key_saved_times: { "openai" => "2026-11-07T00:00:00Z" })
-      key_used = user.key_in_use
+      credential_used = user.provider_credential_identity
       user.remove_api_key("anthropic")
       user.save!
       user.record_generation_failure!(bad_key)
       expect(user.last_generation_failure_provider).to eq("openai")
 
-      user.report_call_failure(key_used) { raise "the block ran" }
+      user.report_call_failure(credential_used) { raise "the block ran" }
 
       expect(user.reload).to have_attributes(generation_failed_today?: true, last_generation_failure: "bad_key",
                                              last_generation_failure_provider: "openai")
@@ -443,12 +486,12 @@ RSpec.describe User, "removing a stored key" do
     end
 
     it "leaves a message that names no provider, since nothing ties it to the call" do
-      key_used = user.key_in_use
+      credential_used = user.provider_credential_identity
       user.use_provider("openai")
       user.save!
       user.record_generation_message!("Settings or another set changed while this set was being prepared.")
 
-      user.report_call_failure(key_used) { raise "the block ran" }
+      user.report_call_failure(credential_used) { raise "the block ran" }
 
       expect(user.reload.last_generation_error).to eq("Settings or another set changed while this set was being prepared.")
     end
@@ -456,25 +499,25 @@ RSpec.describe User, "removing a stored key" do
     describe "given what to do when the key changed" do
       let(:neutral) { "Settings or another set changed." }
 
-      def report(account, key_used) = account.report_call_failure(key_used, when_key_changed: -> { account.record_generation_message!(neutral) }) { raise "the block ran" }
+      def report(account, credential_used) = account.report_call_failure(credential_used, when_key_changed: -> { account.record_generation_message!(neutral) }) { raise "the block ran" }
 
       before { user.update!(key_saved_times: { "openai" => "2026-11-07T00:00:00Z" }) }
 
       it "does it when no failure is recorded today" do
-        key_used = user.key_in_use
+        credential_used = user.provider_credential_identity
         user.use_provider("openai")
         user.save!
-        report(user, key_used)
+        report(user, credential_used)
         expect(user.reload).to have_attributes(last_generation_error: neutral, last_generation_failure_provider: nil)
       end
 
       it "leaves a failure written straight to the columns for the call's own provider after the change" do
-        key_used = user.key_in_use
+        credential_used = user.provider_credential_identity
         user.use_provider("openai")
         user.save!
         user.record_generation_failure!(ProviderError::AuthenticationError.new("bad").tap { |e| e.provider = "anthropic" })
 
-        report(user, key_used)
+        report(user, credential_used)
 
         expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "anthropic",
                                                last_generation_error: nil)
@@ -482,42 +525,42 @@ RSpec.describe User, "removing a stored key" do
       end
 
       it "leaves a failure recorded today against another provider, and records nothing" do
-        key_used = user.key_in_use
+        credential_used = user.provider_credential_identity
         user.use_provider("openai")
         user.save!
         user.record_generation_failure!(bad_key)
 
-        report(user, key_used)
+        report(user, credential_used)
 
         expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "openai",
                                                last_generation_error: nil)
       end
 
       it "leaves a message recorded today that names no provider" do
-        key_used = user.key_in_use
+        credential_used = user.provider_credential_identity
         user.use_provider("openai")
         user.save!
         user.record_generation_message!("An earlier message.")
 
-        report(user, key_used)
+        report(user, credential_used)
 
         expect(user.reload.last_generation_error).to eq("An earlier message.")
       end
 
       it "records nothing once the account has no provider in use, since no dashboard can be waiting" do
         user.update!(api_keys: keys.slice("anthropic"))
-        key_used = user.key_in_use
+        credential_used = user.provider_credential_identity
         user.remove_api_key("anthropic")
         user.save!
 
-        report(user, key_used)
+        report(user, credential_used)
 
         expect(user.reload.generation_failed_today?).to be(false)
       end
 
       it "runs the block, not the fallback, while the key is unchanged" do
         ran = []
-        user.report_call_failure(user.key_in_use, when_key_changed: -> { ran << :changed }) { ran << :same }
+        user.report_call_failure(user.provider_credential_identity, when_key_changed: -> { ran << :changed }) { ran << :same }
 
         expect(ran).to eq([ :same ])
       end
@@ -525,10 +568,10 @@ RSpec.describe User, "removing a stored key" do
 
     it "records nothing for a call that started with no provider, and clears nothing" do
       keyless = User.create!(email: "keyless@example.com")
-      key_used = keyless.key_in_use
-      expect(key_used).to eq([ nil, nil ])
+      credential_used = keyless.provider_credential_identity
+      expect(credential_used).to eq([ nil, nil, nil, nil ])
 
-      keyless.report_call_failure(key_used) { raise "the block ran" }
+      keyless.report_call_failure(credential_used) { raise "the block ran" }
 
       expect(keyless.reload.generation_failed_today?).to be(false)
     end
@@ -541,6 +584,14 @@ RSpec.describe User, "removing a stored key" do
       user.anonymize!
 
       expect(user.reload).to have_attributes(api_keys: nil, key_saved_times: {})
+    end
+
+    it "clears credential revisions with the keys" do
+      user.update!(provider_credential_revisions: { "anthropic" => SecureRandom.uuid })
+
+      user.anonymize!
+
+      expect(user.reload.provider_credential_revisions).to be_nil
     end
   end
 end

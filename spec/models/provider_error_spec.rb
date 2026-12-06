@@ -9,10 +9,11 @@ RSpec.describe ProviderError do
   end
 
   it "keeps the subclass tree the inherited codes follow" do
+    expect(ProviderError::CredentialChangedError.superclass).to eq(ProviderError::CredentialCheckError)
     expect(ProviderError::TruncatedResponseError.superclass).to eq(ProviderError::InvalidResponseError)
     expect(ProviderError::UnusableSectionError.superclass).to eq(ProviderError::InvalidResponseError)
     expect(ProviderError::DeadlineError.superclass).to eq(ProviderError::TimeoutError)
-    %w[AuthenticationError RateLimitError BillingError NetworkError TimeoutError
+    %w[CredentialCheckError AuthenticationError RateLimitError BillingError NetworkError TimeoutError
        InvalidResponseError RefusalError UnsupportedRouteError AllSectionsRejectedError].each do |name|
       expect(ProviderError.const_get(name).superclass).to eq(described_class)
     end
@@ -27,6 +28,8 @@ RSpec.describe ProviderError do
   # error code, ApiUsage failure code, judge fallback reason (nil: the status or error code), person-facing kind (nil: by status).
   codes = {
     "ProviderError"                           => [ "other", "provider_error", nil, nil ],
+    "ProviderError::CredentialCheckError"     => [ "other", "provider_error", nil, "outage" ],
+    "ProviderError::CredentialChangedError"   => [ "other", "provider_error", nil, "setup" ],
     "ProviderError::AuthenticationError"      => [ "authentication", "authentication", nil, "bad_key" ],
     "ProviderError::RateLimitError"           => [ "rate_limit", "rate_limit", nil, nil ],
     "ProviderError::BillingError"             => [ "out_of_credit", "out_of_credit", nil, "out_of_credit" ],
@@ -63,9 +66,10 @@ RSpec.describe ProviderError do
     expect(ProviderError::AllSectionsRejectedError.new.message).to start_with("Every section of today's draft failed its quality check")
   end
 
-  it "marks only a timeout as leaving the billed tokens unknown" do
+  it "lists the errors that leave billed tokens unknown after an attempted send" do
     unknown = ObjectSpace.each_object(Class).select { |klass| klass <= ProviderError && klass.leaves_tokens_unknown? }
 
-    expect(unknown).to eq([ ProviderError::TimeoutError ])
+    expect(unknown).to contain_exactly(ProviderError::TimeoutError, ProviderError::CredentialCheckError,
+                                       ProviderError::CredentialChangedError)
   end
 end

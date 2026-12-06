@@ -152,32 +152,44 @@ class User < ApplicationRecord
   NO_GENERATION_FAILURE = { last_generation_failure: nil, last_generation_failure_provider: nil,
                             last_generation_failed_at: nil, last_generation_retry_after: nil }.freeze
 
-  def record_generation_failure!(error, counts_toward_key_hold: true)
-    kind = ProviderFailure.classify(error)
-    write_generation_status!(last_generation_error_date: Date.current, last_generation_error: nil,
-                             last_generation_failure: kind,
-                             last_generation_failure_provider: error.try(:provider) || provider,
-                             last_generation_failed_at: Time.current, last_generation_retry_after: error.try(:retry_after))
-    increment!(:generation_account_failures) if counts_toward_key_hold && KeyHold.counts?(kind)
+  def generation_failure_snapshot
+    return unless generation_failed_today?
+
+    status = slice(:last_generation_error_date, :last_generation_error, :generation_failure_route, *NO_GENERATION_FAILURE.keys)
+    [ status, provider_credential_identity ]
   end
 
-  def record_generation_success!
-    clear_generation_failure! if last_generation_error_date.present?
-    self.class.where(id: id).where.not(generation_account_failures: 0).update_all(generation_account_failures: 0)
-    self.generation_account_failures = 0
-    clear_attribute_changes([ :generation_account_failures ])
+  def record_generation_failure!(error, counts_toward_key_hold: true)
+    kind = ProviderFailure.classify(error)
+    failed_provider = error.try(:provider) || provider
+    count_failure = counts_toward_key_hold && KeyHold.counts?(kind)
+    details = { last_generation_error_date: Date.current, last_generation_error: nil, last_generation_failure: kind,
+      last_generation_failure_provider: failed_provider, last_generation_failed_at: Time.current,
+      last_generation_retry_after: error.try(:retry_after) }
+    details[:generation_failure_route] = generation_hold_route(failed_provider) if count_failure
+    write_generation_status!(details)
+    increment!(:generation_account_failures) if count_failure
+  end
+
+  def record_generation_success!(for_credential: nil)
+    return clear_generation_hold! unless for_credential
+
+    with_lock { clear_generation_hold! if provider_credential_identity == for_credential }
   end
 
   def record_generation_message!(message, provider: nil)
     write_generation_status!(last_generation_error_date: Date.current, last_generation_error: message,
-                             **NO_GENERATION_FAILURE, last_generation_failure_provider: provider)
+                             **NO_GENERATION_FAILURE, last_generation_failure_provider: provider, last_generation_failed_at: Time.current)
   end
 
-  def key_in_use = [ provider, api_key ]
+  def provider_credential_identity(name = provider)
+    [ name, provider_credential_revision(name), key_saved_times[name], credential_fingerprint(name) ]
+      .map { |part| part&.dup&.freeze }.freeze
+  end
 
-  def report_call_failure(key_used, when_key_changed: nil)
-    return if key_used.first.nil?
-    return yield if key_in_use == key_used
+  def report_call_failure(credential_used, when_key_changed: nil)
+    return if credential_used.first.nil?
+    return yield if provider_credential_identity == credential_used
 
     when_key_changed&.call if provider.present? && !generation_failed_today?
   end
@@ -238,6 +250,8 @@ class User < ApplicationRecord
         email:                            "deleted-user-#{id}@anonymized.local",
         api_keys:                         nil,
         key_saved_times:                  {},
+        provider_credential_revisions:    nil,
+        generation_failure_route:         nil,
         login_code_sent_at:               nil,
         login_code_digest:                nil,
         login_code_attempts:              0,
@@ -275,9 +289,14 @@ class User < ApplicationRecord
     AiProvider.keys & api_keys.to_h.keys
   end
 
+  def provider_credential_revision(name)
+    provider_credential_revisions&.dig(name) if api_keys&.key?(name)
+  end
+
   def store_api_key(key, provider:)
     forget_generation_failure_from(provider, self.provider)
-    write_keys(api_keys.to_h.merge(provider => key), key_saved_times.merge(provider => Time.current.utc.iso8601(6)))
+    write_keys(api_keys.to_h.merge(provider => key), key_saved_times.merge(provider => Time.current.utc.iso8601(6)),
+               provider_credential_revisions.to_h.merge(provider => SecureRandom.uuid))
     put_key_in_use(provider)
   end
 
@@ -302,7 +321,7 @@ class User < ApplicationRecord
     return outcome if outcome == :not_stored
 
     successor = provider_after_removing(name)
-    write_keys(api_keys.except(name), key_saved_times)
+    write_keys(api_keys.except(name), key_saved_times, provider_credential_revisions.to_h)
     use_provider(successor)
     forget_generation_failure_from(name)
     outcome
@@ -511,9 +530,29 @@ class User < ApplicationRecord
 
   private
 
+  def credential_fingerprint(name)
+    key = api_keys&.dig(name)
+    return if key.blank?
+
+    OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, [ "provider credential", id, name, key ].to_json)
+  end
+
+  def clear_generation_hold!
+    clear_generation_failure! if last_generation_error_date.present?
+    empty_hold = { generation_account_failures: 0, generation_failure_route: nil }
+    self.class.where(id: id).where.not(empty_hold).update_all(empty_hold)
+    assign_attributes(empty_hold)
+    clear_attribute_changes(empty_hold.keys)
+  end
+
+  def generation_hold_route(name)
+    { provider: name, credential_revision: provider_credential_revision(name), key_saved_at: key_saved_times[name] }.compact
+  end
+
   def put_key_in_use(name)
     self.provider = name
     self.generation_account_failures = 0
+    self.generation_failure_route = nil
   end
 
   def forget_generation_failure_from(*providers)
@@ -522,8 +561,9 @@ class User < ApplicationRecord
     assign_attributes(last_generation_error_date: nil, last_generation_error: nil, **NO_GENERATION_FAILURE)
   end
 
-  def write_keys(keys, saved_times)
-    assign_attributes(api_keys: keys, key_saved_times: saved_times.slice(*keys.keys))
+  def write_keys(keys, saved_times, revisions)
+    assign_attributes(api_keys: keys, key_saved_times: saved_times.slice(*keys.keys),
+                      provider_credential_revisions: revisions.slice(*keys.keys).presence)
   end
 
   def key_saved_time(name)

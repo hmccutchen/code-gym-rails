@@ -7,7 +7,7 @@ gave it `.commit_new`, `.commit_replacement` and their instance methods.
 Nothing called them through the subclass, but nothing stopped a caller
 either, and an append run carries a context that those commits would
 misread. Both classes now include this module instead, so the append class
-exposes only `.capture`, `.eligible?`, `.key_identity` and `#commit` (#864).
+exposes only `.capture`, `.eligible?` and `#commit` (#864).
 `spec/services/practice_generation/addition_interface_spec.rb` holds that
 shape.
 
@@ -18,9 +18,11 @@ inside them.
 ## Context shape
 
 `Shared#current?` reads these `@context` keys: `:user_id`, `:settings`,
-`:active`, `:latest_id` and `:predecessor`. Only `PracticeGeneration.capture`
+`:active`, `:latest_id`, `:predecessor` and `:credential_identity`. Only `PracticeGeneration.capture`
 writes them, which is why `Addition.capture` builds on it and does not make
-its own context. A change to the keys changes both classes.
+its own context. The guard compares the active credential identity with the
+snapshot and checks each credential bound to the judged result before any
+commit. Identities contain no raw keys.
 
 `Shared` also names `PracticeGeneration::Outcome` and
 `PracticeGeneration::SETTINGS`, which stay on `PracticeGeneration`. Both
@@ -41,9 +43,9 @@ back only the records. The warning names the user, the exercise and the
 error's message, which `JudgeSolve.record!` limits to constraint and
 attribute names, never row values.
 
-`draft_model` is read only when there is something to record, from the
-service that drafted the set (`AiService#model_for("generate_exercise")`).
-A set with no solves records nothing.
+Each solve records the drafting model for its own attempt. A solve without
+an observed model falls back to the configured drafting model
+(`AiService#model_for("generate_exercise")`). A set with no solves records nothing.
 
 This method lived in `RecordsJudgeSolves`, a concern under
 `app/jobs/concerns`, while both generation jobs called it. Once

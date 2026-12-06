@@ -20,7 +20,8 @@ class JudgedGeneration::SolveChain
     return unless @kind.judge_solve_options
 
     kept  = revert_reason.nil?
-    solve = build(edited, check, matched, pass, attempt: @entries.last.first.attempt, edit_check: true)
+    original = @entries.last.first
+    solve = build(edited, check, matched, pass.merge(draft_model: original.draft_model), attempt: original.attempt, edit_check: true)
     @entries.last[1] = false if kept
     @entries << [ solve.with(edit_reverted: !kept, revert_reason: revert_reason), kept ]
   end
@@ -53,7 +54,7 @@ class JudgedGeneration::SolveChain
       judge_status: judged&.status&.to_s, judge_pick: judged&.solve, key_better: @kind.keyed_solve(section),
       matched: matched, unsolved_reason: unsolved, unsolved_detail: pass[:unsolved_detail],
       edit_reverted: false, revert_reason: nil, judge_provider: pass[:judge_provider], judge_model: pass[:judge_model],
-      shipped: nil, never_shown_reason: nil
+      shipped: nil, never_shown_reason: nil, draft_model: pass[:draft_model]
     )
   end
 end
