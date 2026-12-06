@@ -20,7 +20,7 @@ class ApiUsage < ApplicationRecord
     def priced? = !cost_usd.nil?
   end
 
-  # House-key rows are left out: a trial's calls were not billed to the account's own key.
+  # Rows the removed free trial billed to the shared house key stay out until a migration deletes them.
   def self.own_key_totals(user, since:)
     where(user: user, house_key: false, created_at: since..)
       .group(:provider)
@@ -28,16 +28,5 @@ class ApiUsage < ApplicationRecord
       .pluck(:provider, Arel.sql("COUNT(*)"),
              Arel.sql("SUM(cost_usd)"), Arel.sql("COUNT(*) - COUNT(cost_usd)"))
       .map { |provider, requests, cost_usd, unpriced_requests| ProviderTotal.new(provider:, requests:, cost_usd:, unpriced_requests:) }
-  end
-
-  # Counted by created_at, not `date`: a job outside the user's zone stamps `date` with the server's day.
-  def self.requests_on(user, day, provider:)
-    start = day.in_time_zone(user.effective_time_zone)
-    where(user: user, provider: provider, created_at: start...start.tomorrow.beginning_of_day).count
-  end
-
-  # Counted by created_at in the zone the provider's quota resets in, not any user's date.
-  def self.house_requests_between(provider:, from:, to:)
-    where(provider: provider, house_key: true, created_at: from...to).count
   end
 end

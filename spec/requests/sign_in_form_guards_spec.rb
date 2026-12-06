@@ -25,13 +25,6 @@ RSpec.describe "Submit guards on the sign-in and authenticator forms", type: :re
     expect(guarded_form?(verify_login_code_path)).to be(true)
   end
 
-  it "guards the trial form" do
-    stub_env("HOUSE_OPENAI_API_KEY" => "sk-house")
-    get new_trial_path
-
-    expect(guarded_form?(start_trial_path)).to be(true)
-  end
-
   it "guards Turn on" do
     login_as(user)
     get account_authenticator_path

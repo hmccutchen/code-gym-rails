@@ -40,14 +40,14 @@ component's. `ApplicationHelper#linked_stylesheets` gives that list. The
 authenticator setup, sign-in-again and recovery codes pages were the first:
 their shared `authenticators/_styles` partial became
 `components/authenticator.css`. The sign-in, enter-code and second-factor
-pages followed with `components/login.css`, and the two trial pages with
-`components/trial.css` (#669). Those three groups and the authenticator setup
+pages followed with `components/login.css`, and the two free-trial pages with
+`components/trial.css` (#669), which went with the free trial. Those three groups and the authenticator setup
 page had each copied the same field, label and text-input rules, so those
 live once in `components/form_field.css`, named first on each page that
 holds a `.form-field`, and `app_views_spec` fails on a page that shows one
 without linking it, a partial's callers included. Its input rule leaves out
-checkboxes, radios and ranges, because the trial form's provider radios sit
-inside a `.form-field` fieldset. The light palette's field-border rule and
+checkboxes, radios and ranges, because the free-trial form's provider radios
+sat inside a `.form-field` fieldset. The light palette's field-border rule and
 the login sheet's focus rule leave out the same three, and
 `spec/views/page_stylesheets_spec.rb` holds the three lists equal. Settings
 keeps its own field rules in `pages/settings.css` and links no field sheet:

@@ -1,7 +1,7 @@
 # app/controllers/account_learner_items_controller.rb
 
 Both actions run without `require_provider`, so an account that removed its
-key, or a house-key account that still has rows, can still close and delete
+key and still has rows can still close and delete
 them. Neither needs `LEARNER_NOTES`: the section shows while the account has
 rows, so its buttons must work with the switch off.
 

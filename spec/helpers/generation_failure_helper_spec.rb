@@ -15,7 +15,7 @@ RSpec.describe GenerationFailureHelper, type: :helper do
 
     def sentence_for(kind)
       ProviderFailureText.new(kind, provider: user.provider, surface: :review, failed_at: failed_at,
-                              zone: user.effective_time_zone, variant: ProviderFailureText.variant_for(user)).full
+                              zone: user.effective_time_zone).full
     end
 
     it "words a stored failure by its kind" do

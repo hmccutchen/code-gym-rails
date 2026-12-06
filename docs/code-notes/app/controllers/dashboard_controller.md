@@ -88,7 +88,7 @@ which the reload runs.
 The plain values come from `CurrentSetLookup#missing_set_state`, which the out-of-date sentence also reads, so the banner and the reload ask `MissingSetState` the same question.
 
 `MissingSetState` decides what a day with no set shows, and its order is the
-rule: an ended trial first, then a missing provider, a fresh manual trigger
+rule: a missing provider first, then a fresh manual trigger
 (the `flash[:generating]` that `DailyExercisesController` sets), today's
 failure, the weekend, and the pause. The controller only reads the user and
 the clock into plain values, enqueues `GenerateDailyExercisesJob` when the
@@ -96,6 +96,5 @@ state is `:start_generation` and shows that as `:generating`. A regenerating
 set shows `:generating` too, before any of that runs, so the view reads
 `@content_state` for what the content area shows. No request reaches
 `:awaiting_provider`: `ApplicationController#require_provider` lets through
-only a user who is `provider_ready?` or `trial?`, and a keyless trial that
-isn't active is `trial_ended?`, which comes first. The view has no branch for
-it, so a change that makes it reachable needs one.
+only a user who is `provider_ready?`. The view has no branch for it, so a
+change that makes it reachable needs one.

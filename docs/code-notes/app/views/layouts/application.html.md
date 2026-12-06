@@ -493,7 +493,7 @@ Two rules sit here, beside the `details.kind-about` rules, though only
 Settings uses them: `#exercise-mix .kind-about > summary` (a 44px About
 summary) and `:where(.phone-page .mix-note) .hint` (the guide text's size,
 colour and top margin). Their classes come from partials (`responses/_kind_about`,
-`api_keys/_key_guide` and `_trial_note`), and `spec/views/own_styles_spec.rb`
+`api_keys/_key_guide`), and `spec/views/own_styles_spec.rb`
 refuses a rule in the Settings page for a class its own markup lacks. The
 `:where()` keeps the hint rule at one class of weight, so `.key-guide > * + *`
 still wins the guide's spacing.

@@ -314,8 +314,8 @@ pasted key belongs to no user yet, which is why it does not go through
 its own (`#key_check_connection`): the subclass's `#auth_headers`, the short
 `CallProfiles::KEY_CHECK_*` timeouts, and no retry middleware, since a
 person is waiting on the page. It shares nothing with `#call` or
-`call_and_log` on purpose: there is no prompt, purpose or `Request`, it
-reads no trial allowance, and it writes no usage row.
+`call_and_log` on purpose: there is no prompt, purpose or `Request`, and it
+writes no usage row.
 
 The GET runs inside `Timeout.timeout(CallProfiles::KEY_CHECK_TOTAL_SECONDS)`.
 Faraday's timeouts bound the connect and each read, never the whole reply,

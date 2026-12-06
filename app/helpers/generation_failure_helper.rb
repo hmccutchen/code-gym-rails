@@ -13,7 +13,6 @@ module GenerationFailureHelper
     failed_at = failure["at"].present? ? Time.zone.parse(failure["at"]) : response.updated_at
     surface = response.reviewed? ? :review_partial : :review
     ProviderFailureText.new(kind, provider: failure["provider"] || response.user.provider, surface: surface, failed_at: failed_at,
-                            zone: response.user.effective_time_zone, retry_after: failure["retry_after"],
-                            variant: ProviderFailureText.variant_for(response.user)).full
+                            zone: response.user.effective_time_zone, retry_after: failure["retry_after"]).full
   end
 end

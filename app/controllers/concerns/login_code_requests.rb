@@ -1,4 +1,3 @@
-# Shared by the login and trial forms, which count against the same limits so a second form is no second allowance.
 module LoginCodeRequests
   extend ActiveSupport::Concern
   include PendingLogin

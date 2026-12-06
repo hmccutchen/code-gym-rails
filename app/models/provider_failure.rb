@@ -1,7 +1,6 @@
 # Billing failures never reach here as limits: providers raise BillingError before a 429 is classified.
 class ProviderFailure
-  TRIAL_KINDS = %w[trial_allowance_used trial_ended].freeze
-  KINDS = (%w[daily_limit short_rate_limit bad_key out_of_credit outage timeout setup other] + TRIAL_KINDS).freeze
+  KINDS = %w[daily_limit short_rate_limit bad_key out_of_credit outage timeout setup other].freeze
   DAILY_WAIT = 1.hour
   DAILY_QUOTA_PATTERN = /PerDay/i
 
@@ -28,6 +27,4 @@ class ProviderFailure
   end
 
   def self.kind?(value) = KINDS.include?(value.to_s)
-
-  def self.trial_kind?(value) = TRIAL_KINDS.include?(value.to_s)
 end

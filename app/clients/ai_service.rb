@@ -59,10 +59,6 @@ class AiService
 
   RAW_SNIPPET_LIMIT = 500
 
-  attr_writer :house_key
-
-  def house_key? = @house_key == true
-
   def initialize(api_key)
     @api_key = api_key
     @conn    = build_connection
@@ -74,7 +70,6 @@ class AiService
 
   def bind_provider_route(route, operation)
     @provider_route, @provider_operation = route, operation
-    self.house_key = route.house_key
   end
 
   def self.quota_day_zone = "UTC"
@@ -368,7 +363,6 @@ class AiService
     @provider_route&.check_owner!(user)
     @last_model = nil
     deadline.ensure_fits!(request)
-    TrialAllowance.check!(user, provider: self.class) if house_key?
     result = tracked_call(user, request)
     raise_for_reply!(result, request.allow_truncated)
     result
@@ -712,7 +706,6 @@ class AiService
 
   def fresh_service
     self.class.new(@api_key).tap do |service|
-      service.house_key = house_key?
       service.bind_provider_route(@provider_route, @provider_operation) if @provider_route
     end
   end
@@ -721,7 +714,6 @@ class AiService
     log_failure(result, purpose)
     ApiUsage.create!(
       user:       user,
-      house_key:  house_key?,
       tokens_in:  result[:input_tokens].to_i,
       tokens_out: result[:output_tokens].to_i,
       model:      result[:model],

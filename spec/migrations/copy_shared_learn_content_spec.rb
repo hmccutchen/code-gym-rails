@@ -104,7 +104,7 @@ RSpec.describe CopySharedLearnContent do
 
   it "copies to a trial account, which can read the shared text today" do
     shared_reference
-    ben.update_columns(trial_started_at: 1.day.ago, trial_ends_at: 1.week.from_now)
+    connection.execute("UPDATE users SET trial_ends_at = NOW() + INTERVAL '1 week' WHERE id = #{ben.id}")
 
     migrate
 

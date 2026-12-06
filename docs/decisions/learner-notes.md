@@ -217,8 +217,7 @@ go anywhere but a retention check, which tests recall without help.
   explain question, the reply and extraction.
 - `LEARNER_NOTES_SHAPE` will turn on the generation block. It is not read yet.
 - `users.learner_notes_enabled`, off by default, turns all of it on for one
-  account. It is offered only to an account on its own key, so no call spends
-  a house key.
+  account. It is offered only to an account on its own key.
 
 With either off, every page and prompt is as it was. Setting or unsetting
 either variable is the owner's call, asked each time.

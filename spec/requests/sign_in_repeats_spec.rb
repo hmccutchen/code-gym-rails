@@ -21,6 +21,15 @@ RSpec.describe "A repeated sign-in post", type: :request do
     user.generate_login_code!
   end
 
+  # The code was asked for in this browser before the authenticator was turned on elsewhere.
+  def request_code_before_the_authenticator
+    enabled_at = user.reload.two_factor_enabled_at
+    user.update_columns(two_factor_enabled_at: nil)
+    code = request_code
+    user.update_columns(two_factor_enabled_at: enabled_at)
+    code
+  end
+
   it "signs in on the second post of an emailed code the first post just redeemed" do
     code = request_code
 
@@ -130,11 +139,8 @@ RSpec.describe "A repeated sign-in post", type: :request do
     let!(:enrollment) { enroll_second_factor(user) }
     let(:secret) { enrollment.first }
 
-    it "sends both posts of an emailed code from the trial form to the authenticator step, never past it" do
-      stub_env("HOUSE_FAKE_API_KEY" => "fake-house-key")
-      _invite, invite_code = mint_trial_code
-      post start_trial_path, params: { email: user.email, invite_code: invite_code, provider: "fake", consent: "1" }
-      code = user.generate_login_code!
+    it "sends both posts of an emailed code asked for before the authenticator to the authenticator step, never past it" do
+      code = request_code_before_the_authenticator
 
       first = post_twice(verify_login_code_path, { code: code })
 
@@ -208,10 +214,7 @@ RSpec.describe "A repeated sign-in post", type: :request do
     end
 
     it "gives both posts of a repeated emailed code the same authenticator challenge" do
-      stub_env("HOUSE_FAKE_API_KEY" => "fake-house-key")
-      _invite, invite_code = mint_trial_code
-      post start_trial_path, params: { email: user.email, invite_code: invite_code, provider: "fake", consent: "1" }
-      code = user.generate_login_code!
+      code = request_code_before_the_authenticator
       cookie_before = cookies[session_cookie]
       post verify_login_code_path, params: { code: code }
       first_marker = session[:pending_second_factor]
@@ -222,20 +225,6 @@ RSpec.describe "A repeated sign-in post", type: :request do
       expect(response).to redirect_to(second_factor_challenge_path)
       expect(session[:pending_second_factor].slice("user_id", "at")).to eq(first_marker.slice("user_id", "at"))
       expect(user.reload.second_factor_challenge_open?(first_marker["at"])).to be(true)
-    end
-
-    it "keeps a pending trial when a repeated emailed code still needs the authenticator step" do
-      stub_env("HOUSE_FAKE_API_KEY" => "fake-house-key")
-      trial_user = User.create!(email: "trial@example.com", track_chosen_at: Time.current)
-      trial_secret, _codes = enroll_second_factor(trial_user)
-      invite, invite_code = mint_trial_code
-      post start_trial_path, params: { email: trial_user.email, invite_code: invite_code, provider: "fake", consent: "1" }
-
-      post_twice(verify_login_code_path, { code: trial_user.generate_login_code! })
-      post second_factor_challenge_path, params: { otp_code: current_totp(trial_secret) }
-
-      expect(flash[:notice]).to eq("Your trial has started.")
-      expect(trial_user.reload.invite_code).to eq(invite)
     end
 
     it "counts replayed authenticator guesses against the rate limits" do

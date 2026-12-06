@@ -140,10 +140,6 @@ RSpec.describe GenerateConceptReferenceJob, type: :job do
                             { "concept" => "closures", "language" => "javascript", "user_id" => user.id })
       expect(queued.map { |job| job["priority"] }.uniq).to eq([ JobPriority::BACKGROUND ])
     end
-
-    it "queues nothing for a trial account" do
-      expect { described_class.queue_missing(create_trial_user, pairs) }.not_to have_enqueued_job(described_class)
-    end
   end
 
   describe ".queue_for_new_set" do
@@ -192,15 +188,6 @@ RSpec.describe GenerateConceptReferenceJob, type: :job do
       }.to change(ConceptReference, :count).by(1)
       expect(ConceptReference.find_by!(user: teammate).tagline).to eq("theirs")
       expect(ConceptReference.find_by!(user: user).tagline).to eq("Avoid N+1 by eager loading.")
-    end
-
-    it "calls no provider for a trial account" do
-      trial = create_trial_user
-      expect(AiService).not_to receive(:for)
-
-      expect {
-        described_class.perform_now(concept: "n_plus_one", language: "ruby_rails", user_id: trial.id)
-      }.not_to change(ConceptReference, :count)
     end
 
     it "writes nothing and finishes cleanly when the account is deleted during the provider call" do

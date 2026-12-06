@@ -59,16 +59,6 @@ class ProviderError < StandardError
     def self.failure_kind = "out_of_credit"
   end
 
-  class TrialEndedError < ProviderError
-    def self.error_code = "trial_ended"
-    def self.failure_kind = "trial_ended"
-  end
-
-  class TrialAllowanceError < ProviderError
-    def self.error_code = "trial_allowance_used"
-    def self.failure_kind = "trial_allowance_used"
-  end
-
   class NetworkError < ProviderError
     def self.failure_code = "network"
     def self.failure_kind = "outage"
