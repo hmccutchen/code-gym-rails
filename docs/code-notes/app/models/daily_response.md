@@ -141,31 +141,6 @@ The zero guard matters: a payload with no Hash sections has no section keys, and
 
 Improved code is revealed only from a concept's second exposure onward. A section tagged blank or `"other"` is not gated: `ConceptExposureIndex#count_for` returns nil for it, and nil reads as visible.
 
-## `.reviewed` and `.section_reviewed_condition`
-
-These state `#reviewed?` and `#section_reviewed?` in SQL, for queries that
-can't load each response. `.reviewed` is `ai_review` neither NULL nor `{}`.
-`ResponseReview` only ever writes a Hash, so that matches `ai_review.present?`
-for every value the column holds. `CompetencyGate::Evidence` uses it as a coarse filter only.
-`.section_reviewed_condition(section)`
-takes an Arel node for the section key and tests
-`jsonb_typeof(ai_review -> section) = 'object'`, which is what
-`#section_reviewed?`'s `is_a?(Hash)` reads. `JudgeSolve.readable` uses it, and
-`judge_solve_spec` compares the two across response states.
-
-## `.with_ai_ratings_only`
-
-Loads the given columns with `ai_review` cut down to each
-section's `AI_RATING_FIELD`, the one field `#ai_rating_for` reads. A caller
-that reads any other part of the review can't use it: difficulty, prose and
-rubric checks come back missing. `#reviewed?` and `#section_reviewed?` still
-answer as they would on the stored review, since an object section stays an
-object, even when it had no rating. A review or section that isn't an object
-passes through as stored, so assessment readers can reject it. The
-rows are read-only, so a trimmed review is never saved over the stored one.
-`RungLedger.for` uses it (#518), and `daily_response_ai_ratings_only_spec`
-compares it with the stored column across those shapes.
-
 ## `#ai_rating_for`
 
 It returns nil for an unanswered section or malformed review object.
@@ -191,12 +166,7 @@ pending or skipped supplementary bug cannot change core completion.
 `assessed_adaptation_sections` intersects that subset with basic assessment;
 the review writer uses it for the first-core-session transition.
 
-## `.rated_in`
+## `.reviewed`, `.rated_in`, `.with_ai_ratings_only` and `.section_reviewed_condition`
 
-A coarse prefilter for `AdaptationHistory.each(graded_in:)`. It keeps a day
-when the review gives one of the kinds a rating from
-`ConceptMastery::AI_RATING_RANK`, and does not check that the section was
-answered, so it keeps every day `#assessed_sections` could count and a few
-it would not. `#assessed_sections` still decides each loaded day.
-`spec/models/daily_response_rated_in_spec.rb` holds that superset for every
-section kind and each malformed review shape (#861).
+These come from `ReviewQueries`, which states the review predicates in SQL.
+Their notes are in `docs/code-notes/app/models/concerns/review_queries.md`.
