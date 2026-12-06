@@ -17,8 +17,7 @@ module ModelDiscovery::EndpointEvidence
 
     url, parser = source
     ModelDiscovery::PublicSource.read(cache_key: "model-discovery/official-endpoints/#{provider}/v1", url: url, byte_limit: MAX_DOCUMENT_BYTES) do |body|
-      source = body.dup.force_encoding(Encoding::UTF_8)
-      parser.call(source) if source.valid_encoding?
+      parser.call(ModelDiscovery::Transport.utf8(body))
     end
   end
 

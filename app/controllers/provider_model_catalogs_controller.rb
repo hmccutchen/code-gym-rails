@@ -37,7 +37,7 @@ class ProviderModelCatalogsController < ApplicationController
       status = ModelCompatibility.effective_status(entry)
       source = entry.slice("id", "name", "deprecated", "deprecated_at", "shutdown_at", "pricing", "source_updated_at", "reason")
       source["reason"] = "retired" if status == "retired"
-      source.merge("status" => status, "responsibilities" => (status == "compatible" ? entry.fetch("routes").keys : []))
+      source.merge("status" => status, "responsibilities" => ModelCompatibility.available_responsibilities(entry))
     end
   end
 end

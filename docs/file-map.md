@@ -112,7 +112,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/clients/model_discovery.rb`, `app/clients/model_discovery/native.rb` and `app/clients/model_discovery/transport.rb` — bounded authenticated listing and complete pagination with classified failures
 - `app/clients/model_discovery/native/anthropic.rb`, `app/clients/model_discovery/native/gemini.rb` and `app/clients/model_discovery/native/openai.rb` — native provider metadata, headers and response validation
 - `app/clients/model_discovery/public_catalog.rb`, `app/clients/model_discovery/public_source.rb` and `app/clients/model_discovery/projection.rb` — shared, credential-free RubyLLM metadata with conditional cache refresh and bounded projections
-- `app/clients/model_discovery/endpoint_evidence.rb` — exact model IDs and endpoint support from public OpenAI and Gemini documentation
+- `app/clients/model_discovery/endpoint_evidence.rb` and `app/clients/model_discovery/format_evidence.rb` — exact model IDs, endpoint support and judging response formats from public OpenAI and Gemini documentation
 - `app/models/model_compatibility.rb` and `app/models/model_compatibility/policy.rb` — catalog status, lifecycle and eligible responsibilities from native and public evidence
 - `app/models/model_compatibility/claude.rb`, `app/models/model_compatibility/gemini.rb` and `app/models/model_compatibility/openai.rb` — provider-specific endpoint, format and reasoning compatibility
 - `app/models/ai_model_preferences.rb` — reads the default and sparse responsibility overrides, including the effective generation and judging targets

@@ -18,11 +18,15 @@ class ModelDiscovery::Transport
     end
   end
 
-  def self.json(body)
+  def self.utf8(body)
     source = body.dup.force_encoding(Encoding::UTF_8)
     raise ModelDiscovery::Error, "invalid_response" unless source.valid_encoding?
 
-    JSON.parse(source)
+    source
+  end
+
+  def self.json(body)
+    JSON.parse(utf8(body))
   rescue JSON::ParserError
     raise ModelDiscovery::Error, "invalid_response", cause: nil
   end

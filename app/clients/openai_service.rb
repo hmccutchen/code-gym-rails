@@ -14,6 +14,8 @@ class OpenaiService < AiService
     "judge_section"     => { model: "gpt-6-astra", effort: "low", reasoning_allowance: 25_000 }
   }.then { |routes| routes.merge("retry_section" => routes.fetch("generate_exercise")) }.freeze
 
+  def self.judge_reasoning_allowance = MODEL_FOR_PURPOSE.fetch("judge_section").fetch(:reasoning_allowance)
+
   REASONING_OFF = {
     "gpt-6-sol"  => "none",
     "gpt-6-luna" => "none"

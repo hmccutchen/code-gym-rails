@@ -12,7 +12,9 @@ class PracticeGeneration::ProviderState < Data.define(:targets, :credentials)
   def report_failure(user, when_changed: nil, &block)
     return user.report_call_failure(credentials.first, when_key_changed: when_changed, &block) unless targets
 
-    current?(user) ? block.call : when_changed&.call
+    return block.call if current?(user)
+
+    when_changed&.call unless user.generation_failed_today?
   end
 
   def record_success(user)

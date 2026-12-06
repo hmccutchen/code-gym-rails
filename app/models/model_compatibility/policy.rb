@@ -3,11 +3,12 @@ class ModelCompatibility::Policy
   MIN_UNCAPPED_OUTPUT_TOKENS = 16_000
   PURPOSES_BY_RESPONSIBILITY = CallProfiles::BY_PURPOSE.keys.group_by { |purpose| CallProfiles.responsibility_for(purpose).to_s }.freeze
 
-  def initialize(adapter, native, public_evidence, endpoint)
+  def initialize(adapter, native, public_evidence, endpoint:, format:)
     @adapter = adapter
     @native = native
     @public = public_evidence
     @endpoint = endpoint
+    @format = format
   end
 
   def project
@@ -77,7 +78,7 @@ class ModelCompatibility::Policy
 
   def supports_endpoint? = @endpoint
 
-  def supports_schema? = Array(@public["capabilities"]).include?("structured_output")
+  def supports_schema? = false
 
   def reasoning_levels
     Array(@public["reasoning_options"]).select { |option| option["type"] == "effort" }.flat_map { |option| Array(option["values"]) }

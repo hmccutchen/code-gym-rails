@@ -52,7 +52,9 @@ RSpec.describe ModelDiscovery::EndpointEvidence do
   end
 
   it "returns no evidence for invalid UTF-8 content" do
-    expect(ModelDiscovery::PublicSource).to receive(:read).with(hash_including(url: openai_url)).and_yield([ 255 ].pack("C"))
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    response = ModelDiscovery::Transport::Response.new(status: 200, body: [ 255 ].pack("C"), etag: nil)
+    expect(ModelDiscovery::Transport).to receive(:get).with(openai_url, hash_including(:byte_limit)).and_return(response)
     expect(described_class.entries("openai")).to be_nil
   end
 

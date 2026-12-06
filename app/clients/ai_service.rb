@@ -163,7 +163,7 @@ class AiService
     draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context)
     draft = draft.with(draft_model: @last_model || model_for("generate_exercise"))
     JudgedGeneration.call(
-      user: user, draft: draft,
+      user: user, draft: draft, explicit_routes: explicit_routing?,
       providers: -> { fresh_service.judged_generation_provider(deadline) },
       finish: ->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) }
     ).with(credential_identity: @provider_route&.credential_identity,

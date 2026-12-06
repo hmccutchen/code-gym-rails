@@ -6,7 +6,9 @@ RSpec.describe "config/cache.yml" do
     "1.hour" => 1.hour,
     "1.day" => 1.day,
     "EXPIRY" => ConceptReferenceFailures::EXPIRY,
-    "REPEAT_WINDOW" => SignInCompletion::REPEAT_WINDOW
+    "REPEAT_WINDOW" => SignInCompletion::REPEAT_WINDOW,
+    "RETRY_AFTER" => ModelDiscovery::PublicSource::RETRY_AFTER,
+    "RETAIN_FOR" => ModelDiscovery::PublicSource::RETAIN_FOR
   }.freeze
 
   def max_age = ActiveSupport::ConfigurationFile.parse(Rails.root.join("config/cache.yml")).dig("production", "store_options", "max_age")

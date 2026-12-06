@@ -41,9 +41,10 @@ class ProviderCatalogRefresh
     verify_claim!
     public_entries = ModelDiscovery::PublicCatalog.entries&.fetch(@provider, {})
     endpoint_entries = ModelDiscovery::EndpointEvidence.entries(@provider)
+    format_entries = ModelDiscovery::FormatEvidence.entries(@provider)
     publish("ready") do |catalog, current_owner|
       ModelCompatibility.snapshot(@provider, native, public_entries: public_entries,
-        endpoint_entries: endpoint_entries, previous_entries: catalog.entries.to_a, keep_ids: selected_ids(current_owner))
+        endpoint_entries: endpoint_entries, format_entries: format_entries, previous_entries: catalog.entries.to_a, keep_ids: selected_ids(current_owner))
     end
   rescue Superseded
     nil

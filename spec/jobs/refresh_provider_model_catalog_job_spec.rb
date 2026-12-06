@@ -13,6 +13,7 @@ RSpec.describe RefreshProviderModelCatalogJob do
   before do
     allow(ModelDiscovery::PublicCatalog).to receive(:entries).and_return(nil)
     allow(ModelDiscovery::EndpointEvidence).to receive(:entries).and_return(nil)
+    allow(ModelDiscovery::FormatEvidence).to receive(:entries).and_return(nil)
     allow(ModelCompatibility).to receive(:snapshot).and_return([ listed ])
   end
 
@@ -69,6 +70,7 @@ RSpec.describe RefreshProviderModelCatalogJob do
       "reasoning_options" => [ { "type" => "effort", "values" => %w[none low] } ]
     } })
     allow(ModelDiscovery::EndpointEvidence).to receive(:entries).with("openai").and_return(model_id => true)
+    allow(ModelDiscovery::FormatEvidence).to receive(:entries).with("openai").and_return(model_id => "responses_json_object")
     expect(ModelCompatibility).to receive(:snapshot).and_call_original
 
     request

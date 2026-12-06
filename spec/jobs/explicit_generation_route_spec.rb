@@ -75,4 +75,46 @@ RSpec.describe GenerateDailyExercisesJob, "with explicit model routes" do
       generation_failure_route: hash_including("provider" => "anthropic", "model" => "current-judge", "responsibility" => "judging"))
     expect(user.generation_key_held?).to be(true)
   end
+
+  def record_current_judge_failure
+    user.with_lock do
+      user.update!(ai_model_preferences: user.ai_model_preferences.deep_merge("overrides" => { "judging" => { "model" => "next-judge" } }))
+      error = ProviderError::BillingError.new("Current judge has no credit")
+      error.provider = "anthropic"
+      error.purpose = "judge_section"
+      user.record_generation_failure!(error)
+    end
+  end
+
+  it "keeps the current route's failure when superseded generation fails later" do
+    service = instance_double(AiService)
+    allow(AiService).to receive(:for).with(user).and_return(service)
+    allow(service).to receive(:generate_judged_exercise) do
+      record_current_judge_failure
+      raise ProviderError::AuthenticationError, "The previous judge refused the key"
+    end
+
+    described_class.perform_now(user_id: user.id)
+
+    expect(user.reload).to have_attributes(last_generation_failure: "out_of_credit", last_generation_failure_provider: "anthropic",
+      generation_account_failures: 1, last_generation_error: nil)
+  end
+
+  it "keeps the current route's failure when a superseded replacement is rejected" do
+    exercise = user.daily_exercises.create!(date: Date.current, generated_at: 1.hour.ago,
+      problem_set: { "pattern" => { "question" => "Keep the original exercise" } })
+    exercise.claim_regenerating!
+    service = instance_double(AiService)
+    allow(AiService).to receive(:for).with(user).and_return(service)
+    allow(service).to receive(:generate_judged_exercise) do
+      record_current_judge_failure
+      raise ProviderError::AllSectionsRejectedError
+    end
+
+    RegenerateExerciseJob.perform_now(user_id: user.id)
+
+    expect(exercise.reload.regenerating_since).to be_nil
+    expect(user.reload).to have_attributes(last_generation_failure: "out_of_credit", last_generation_failure_provider: "anthropic",
+      generation_account_failures: 1, last_generation_error: nil)
+  end
 end

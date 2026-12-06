@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Explicit AI model routing" do
+  include LiveSolveHelpers
   let(:owner) do
     User.create!(email: "explicit-routes@example.com", provider: "openai", api_keys: {
       "openai" => "sk-proj-explicit-key", "anthropic" => "sk-ant-explicit-key", "gemini" => "AIzaExplicitTest"
@@ -149,6 +150,26 @@ RSpec.describe "Explicit AI model routing" do
     expect { call(service, "duck_thread") }.to raise_error(ProviderError::CredentialCheckError)
     expect(requests.size).to eq(1)
     expect(owner.api_usages.count).to eq(1)
+  end
+
+  it "preserves the explicit judge's authentication error after a successful draft" do
+    install_catalog("openai", "future-openai", { "generation" => { "effort" => "none" } })
+    install_catalog("anthropic", "future-claude", { "judging" => { "thinking" => { "type" => "disabled" } } })
+    install_transport(OpenaiService, "Authorization") do
+      prompt = requests.last.last.fetch("input").last.fetch("content")
+      [ 200, {}, provider_success_body(OpenaiService, text: FakeService::REPLIES.fetch("generate_exercise").call(prompt)) ]
+    end
+    install_transport(ClaudeService, "x-api-key") { [ 401, {}, "{}" ] }
+    pin_code_review_mode(:application_code)
+    context = PracticeGeneration.capture(owner, date: Date.current)
+
+    expect { AiService.for(owner).generate_judged_exercise(owner, schedule_context: context) }
+      .to raise_error(ProviderError::AuthenticationError) do |error|
+        expect(error).to have_attributes(provider: "anthropic", purpose: "judge_section")
+      end
+    expect(requests.map(&:first)).to eq(%w[openai anthropic])
+    expect(owner.api_usages.pluck(:purpose, :provider, :failure)).to contain_exactly(
+      [ "generate_exercise", "openai", nil ], [ "judge_section", "anthropic", "authentication" ])
   end
 
   it "fences a rotated judge credential before paying to draft" do

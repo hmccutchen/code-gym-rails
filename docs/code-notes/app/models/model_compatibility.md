@@ -3,7 +3,9 @@
 A completed native listing identifies the models advertised to one saved key.
 The compatibility policy checks those models against Coding Gym's actual
 request formats. An exact public match can supply missing capability evidence
-and display metadata. Public sources cannot add a target to an account.
+and display metadata. Public sources cannot add a target to an account. A format fact from a
+matching provider example is separate from the model's endpoint and generic
+capability metadata.
 
 The snapshot retains the last public facts used for an advertised model.
 If public enrichment is unavailable, refresh can still check the new native

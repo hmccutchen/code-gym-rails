@@ -1,7 +1,7 @@
 class ModelDiscovery::PublicSource
   FRESH_FOR = 12.hours
   RETRY_AFTER = 15.minutes
-  RETAIN_FOR = 2.days
+  RETAIN_FOR = 36.hours
   TOTAL_SECONDS = 8
   SAFE_ETAG = /\A(?:W\/)?"[\x21\x23-\x7e]{1,128}"\z/
 

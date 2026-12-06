@@ -30,3 +30,9 @@ establishes the request can omit the reasoning parameter.
 A 404 with the model-specific `model_not_found` code marks the exact
 credential-bound target unavailable. Other HTTP failures keep their
 existing classification.
+
+The compatibility policy reads the existing mandatory judge reasoning
+allowance from this adapter. An explicit judge can reuse that allowance
+when the exact Responses JSON-object format, low effort and complete
+output and context budgets are verified. The route keeps the adapter's
+existing no-timeout-retry behavior for calls with an allowance.

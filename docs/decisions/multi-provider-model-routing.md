@@ -34,7 +34,13 @@ row. The table has no application model or writer in the compatibility release.
    schema release. Before the resolver relies on credential revisions for
    dispatch or retries, drain or fence any process that can change a key
    without updating its revision.
-3. Verify the catalog and explicit-route readers on all web and worker
+3. Upgrade or stop older queue consumers before enabling PR 3's recurring
+   hand-out or web catalog producers. Both `default` and `provider_calls`
+   need workers that recognize the new job classes. With compatible
+   workers verified, deploy PR 3 web. To roll back below PR 3 before
+   explicit settings exist, stop new web and recurring producers first,
+   then drain the catalog jobs while compatible workers can consume them.
+4. Verify the catalog and explicit-route readers on all web and worker
    processes before shipping settings writes. Drain or fence older
    processes and in-flight work that could ignore explicit preferences.
 

@@ -1,4 +1,5 @@
 class ModelCompatibility::Gemini < ModelCompatibility::Policy
+  JUDGE_FORMAT = "interactions_json_schema".freeze
   NON_GENERATIVE_METHODS = %w[embedContent countTextTokens countTokens batchEmbedContents asyncBatchEmbedContent].freeze
 
   private
@@ -9,6 +10,8 @@ class ModelCompatibility::Gemini < ModelCompatibility::Policy
 
     super
   end
+
+  def supports_schema? = @format == JUDGE_FORMAT
 
   def controls_for(_responsibility, capped:)
     return {} if !capped || @native["thinking"] == false
