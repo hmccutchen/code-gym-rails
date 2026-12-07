@@ -32,7 +32,7 @@ RSpec.describe PracticeEvidence do
     expected = described_class.for(user, before: Date.current).slice(:initial_reviewed_sets, :pending)
     facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern]) }
     expect(facts).to eq(expected.merge(struggle: { "pattern" => false }))
-    expect(counts).to eq("DailyResponse" => AdaptationHistory::BATCH_SIZE, "DailyExercise" => AdaptationHistory::BATCH_SIZE)
+    expect(counts).to eq("DailyResponse" => described_class::FIRST_BATCH_SIZE, "DailyExercise" => described_class::FIRST_BATCH_SIZE)
     expect(queries).to eq(2)
     puts "PRACTICE_MEASUREMENT settled_history=#{counts.to_json} queries=#{queries}"
   end
@@ -49,19 +49,51 @@ RSpec.describe PracticeEvidence do
     end
     expect(facts).to include(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: { "pattern" => true })
     expect(facts[:pending].sole).to include(kind: "pattern", mode: "support")
-    expect(counts.fetch("DailyResponse")).to be >= depth
-    expect(queries).to be > 2
+    pending_rows = 1
+    expect(counts.fetch("DailyResponse")).to eq(depth + pending_rows)
+    history_queries = 2 * 2
+    pending_queries = 2
+    expect(queries).to eq(history_queries + pending_queries)
     puts "PRACTICE_MEASUREMENT deep_weak_history=#{counts.to_json} queries=#{queries}"
     current = response_on(Date.current, rating: "solid")
     current.daily_exercise.update!(problem_set: { "code_review" => { "question" => "q" } })
     current.update!(answers: { "code_review" => "answer" }, ai_review: { "code_review" => { "rating" => "solid" } },
       section_ratings: { "code_review" => "right_level" })
-    changed = described_class.for(user, before: Date.tomorrow, kinds: %w[code_review pattern], initial_ready: true)
+    changed, counts, queries = materialized do
+      described_class.for(user, before: Date.tomorrow, kinds: %w[code_review pattern], initial_ready: true)
+    end
     expect(changed[:struggle]).to eq("code_review" => false, "pattern" => true)
+    expect(counts.fetch("DailyResponse")).to eq(described_class::FIRST_BATCH_SIZE + depth + pending_rows)
+    expect(queries).to eq(3 * 2 + pending_queries)
+  end
+
+  it "keeps only the opening batch small however deep the old weak verdict sits" do
+    first = described_class::FIRST_BATCH_SIZE
+    batch = AdaptationHistory::BATCH_SIZE
+    [ first, first + 1, first + batch, first + batch + 5 ].each do |depth|
+      user.daily_responses.destroy_all
+      user.daily_exercises.destroy_all
+      response_on(Date.current - depth, rating: "developing")
+      (depth - 1).times { |index| response_on(Date.current - index - 1, rating: "solid", eased: true) }
+      facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern], initial_ready: true) }
+      expect(facts[:struggle]).to eq("pattern" => true)
+      expect(counts).to eq("DailyResponse" => depth, "DailyExercise" => depth)
+      expect(queries).to eq(2 * (1 + ((depth - first) / batch.to_f).ceil)), "depth #{depth}"
+    end
+  end
+
+  it "moves to full batches after the opening batch even when its days are all unassessed" do
+    unassessed = described_class::FIRST_BATCH_SIZE * 2 + 5
+    3.times { |index| response_on(Date.current - unassessed - index - 1, rating: "solid") }
+    unassessed.times { |index| response_on(Date.current - index - 1, rating: "excellent") }
+    facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern]) }
+    expect(facts).to include(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: { "pattern" => false })
+    expect(counts.fetch("DailyResponse")).to eq(unassessed + 3)
+    expect(queries).to eq(2 * 2)
   end
 
   it "needs no history read when carried readiness and the requested verdict scope are already settled" do
-    expect(AdaptationHistory).not_to receive(:each)
+    expect(AdaptationHistory).not_to receive(:page)
     expect(described_class).to receive(:pending_for).with(user).and_return([ { mode: "support" } ])
     expect(described_class.for(user, before: Date.current, kinds: [], initial_ready: true))
       .to eq(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: {}, pending: [ { mode: "support" } ])
@@ -90,6 +122,105 @@ RSpec.describe PracticeEvidence do
     expect(described_class.for(user, before: Date.current)[:initial_reviewed_sets]).to eq(1)
     partial.update!(ai_review: partial.ai_review.merge("code_review" => { "rating" => "developing" }))
     expect(described_class.for(user, before: Date.current)[:initial_reviewed_sets]).to eq(2)
+  end
+
+  describe "historical fixtures across offered kinds" do
+    def day(offset, sections, review: {})
+      date = Date.current - offset
+      exercise = user.daily_exercises.create!(date: date, generated_at: Time.current, section_order: sections.keys,
+        problem_set: sections.to_h { |key, facts| [ key, { "concept" => "memoization", "eased" => facts.fetch(:eased, false) } ] })
+      user.daily_responses.create!(daily_exercise: exercise, date: date, submitted_at: Time.current,
+        answers: sections.transform_values { |facts| facts.fetch(:answer, "A worked answer.") },
+        section_ratings: sections.transform_values { |facts| facts.fetch(:self, "right_level") }.compact,
+        ai_review: sections.transform_values { |facts| { "rating" => facts.fetch(:rating) } }.merge(review))
+    end
+
+    def evidence(kinds, initial_ready: true, before: Date.current)
+      described_class.for(user, before: before, kinds: kinds, initial_ready: initial_ready).slice(:initial_reviewed_sets, :struggle)
+    end
+
+    let(:offered) { %w[code_review architecture pattern challenge] }
+
+    it "leaves an optional kind with no assessed result absent, after reading every reviewed day" do
+      3.times { |index| day(index + 1, { "code_review" => { rating: "solid" }, "architecture" => { rating: "strong" } }) }
+      expect(evidence(offered)).to eq(initial_reviewed_sets: 2, struggle: { "code_review" => false, "architecture" => false })
+      expect(evidence(%w[challenge])).to eq(initial_reviewed_sets: 2, struggle: {})
+    end
+
+    it "keeps an old weak verdict behind neutral, eased, unrated and too-easy-but-eased rows" do
+      day(9, { "pattern" => { rating: "solid" } })
+      day(8, { "pattern" => { rating: "developing" } })
+      day(7, { "pattern" => { rating: "strong", eased: true } })
+      day(6, { "pattern" => { rating: "solid", self: nil } })
+      day(5, { "pattern" => { rating: "solid", eased: true, self: "too_easy" } })
+      day(4, { "code_review" => { rating: "strong" } })
+      day(1, { "code_review" => { rating: "beginner" }, "pattern" => { rating: "strong", eased: true } })
+      expect(evidence(offered)).to eq(initial_reviewed_sets: 2, struggle: { "code_review" => true, "pattern" => true })
+    end
+
+    it "treats too hard as struggle even when the grade is favourable and the work eased" do
+      day(3, { "challenge" => { rating: "developing" } })
+      day(2, { "challenge" => { rating: "solid" } })
+      day(1, { "challenge" => { rating: "strong", eased: true, self: "too_hard" } })
+      expect(evidence(%w[challenge])).to eq(initial_reviewed_sets: 2, struggle: { "challenge" => true })
+    end
+
+    it "ignores invalid, unanswered and partial reviews and keeps reading for an older valid verdict" do
+      day(9, { "challenge" => { rating: "solid" } })
+      day(6, { "challenge" => { rating: "beginner", answer: "" } })
+      day(5, { "challenge" => { rating: "excellent" } })
+      day(4, { "challenge" => { rating: "developing" } }, review: { "challenge" => "developing" })
+      day(3, { "challenge" => { rating: "developing" } }, review: { "challenge" => { "rating" => [ "developing" ] } })
+      day(2, { "code_review" => { rating: "solid" }, "challenge" => { rating: "developing" } }, review: { "challenge" => { "missed" => [ "x" ] } })
+      day(1, { "pattern" => { rating: "beginner" } }, review: { "challenge" => { "rating" => "beginner" } })
+      expect(evidence(%w[challenge pattern code_review])).to eq(initial_reviewed_sets: 2,
+        struggle: { "challenge" => false, "pattern" => true, "code_review" => false })
+    end
+
+    it "counts readiness from complete reviewed days only, past partial and unassessed ones" do
+      day(6, { "pattern" => { rating: "solid" } })
+      day(5, { "pattern" => { rating: "solid" }, "challenge" => { rating: "solid" } }, review: { "challenge" => { "missed" => [ "x" ] } })
+      day(4, { "challenge" => { rating: "excellent" } })
+      day(3, { "code_review" => { rating: "solid" } })
+      day(2, { "code_review" => { rating: "solid" }, "pattern" => { rating: "solid" } }, review: { "pattern" => {} })
+      day(1, { "challenge" => { rating: "beginner", answer: "" } })
+      expect(evidence(%w[challenge], initial_ready: false)).to eq(initial_reviewed_sets: 2, struggle: {})
+      expect(evidence(%w[challenge], initial_ready: false, before: Date.current - 3)).to eq(initial_reviewed_sets: 1, struggle: {})
+      expect(evidence([], initial_ready: false)).to eq(initial_reviewed_sets: 2, struggle: {})
+      expect(evidence(offered, initial_ready: false)).to eq(initial_reviewed_sets: 2,
+        struggle: { "code_review" => false, "pattern" => false })
+    end
+
+    it "reads no more reviewed days for an absent optional kind as the history grows" do
+      depth = AdaptationHistory::BATCH_SIZE * 2
+      depth.times { |index| day(index + 1, { "code_review" => { rating: "solid" } }) }
+      expected = { initial_reviewed_sets: 2, struggle: { "code_review" => false } }
+      facts, counts, queries = materialized { evidence(%w[code_review challenge]) }
+      expect(facts).to eq(expected)
+      expect(counts.fetch("DailyResponse")).to be < AdaptationHistory::BATCH_SIZE
+      expect(queries).to be <= 3
+      day(depth + 1, { "challenge" => { rating: "developing" } })
+      facts, deeper, = materialized { evidence(%w[code_review challenge]) }
+      expect(facts).to eq(expected.merge(struggle: { "code_review" => false, "challenge" => true }))
+      expect(deeper.fetch("DailyResponse")).to eq(counts.fetch("DailyResponse") + 1)
+    end
+
+    it "keeps the newest verdict while readiness is still being counted" do
+      day(3, { "pattern" => { rating: "developing" } })
+      day(2, { "pattern" => { rating: "solid" } })
+      day(1, { "pattern" => { rating: "beginner" } })
+      expect(evidence(%w[pattern], initial_ready: false)).to eq(initial_reviewed_sets: 2, struggle: { "pattern" => true })
+      expect(evidence(%w[pattern], initial_ready: false, before: Date.current - 1)).to eq(initial_reviewed_sets: 2,
+        struggle: { "pattern" => false })
+    end
+
+    it "takes the newest verdict for each kind from the same multi-section day" do
+      day(2, { "code_review" => { rating: "developing" }, "pattern" => { rating: "solid" } })
+      day(1, { "code_review" => { rating: "solid" }, "pattern" => { rating: "beginner" } })
+      expect(evidence(offered)).to eq(initial_reviewed_sets: 2, struggle: { "code_review" => false, "pattern" => true })
+      expect(evidence(offered, before: Date.current - 1)).to eq(initial_reviewed_sets: 2,
+        struggle: { "code_review" => true, "pattern" => false })
+    end
   end
 
   it "reads one bounded string gap only from the owner's matching assessed source" do

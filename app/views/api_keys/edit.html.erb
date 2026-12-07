@@ -21,9 +21,7 @@
       <span class="card-tag"><%= t("api_keys.edit.connection_save_tag") %></span>
     </div>
     <p class="card-note"><%= t("api_keys.edit.intro") %></p>
-    <% if current_user.on_trial? && current_user.trial_active? %>
-      <%= render "api_keys/trial_note" %>
-    <% elsif current_user.trial_ended? || (!current_user.api_key_present? && !current_user.daily_exercises.exists?) %>
+    <% if !current_user.api_key_present? && !current_user.daily_exercises.exists? %>
       <%= render "api_keys/key_guide" %>
     <% end %>
 

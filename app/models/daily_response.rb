@@ -25,7 +25,8 @@ class DailyResponse < ApplicationRecord
   validates :date, uniqueness: { scope: :user_id }
 
   scope :submitted, -> { where.not(submitted_at: nil) }
-  scope :reviewed, -> { where.not(ai_review: [ nil, {} ]) }
+
+  include ReviewQueries
 
   AI_REVIEW_FIELDS = {
     "correct"          => { list: true  },
@@ -41,33 +42,6 @@ class DailyResponse < ApplicationRecord
   def self.answered_kinds_for(user)
     submitted.where(user: user).where("jsonb_typeof(section_ratings) = 'object'")
              .distinct.pluck(Arel.sql("jsonb_object_keys(section_ratings)")).to_set
-  end
-
-  def self.with_ai_ratings_only(column, *columns)
-    names = [ column, *columns ].map(&:to_s)
-    unknown = names - column_names
-    raise ArgumentError, "Unknown DailyResponse columns: #{unknown.join(", ")}" if unknown.any?
-
-    select(*(names - [ "ai_review" ]).map { |name| arel_table[name] }, ai_ratings_projection).readonly
-  end
-
-  def self.ai_ratings_projection
-    review = "#{quoted_table_name}.#{connection.quote_column_name("ai_review")}"
-    Arel.sql(sanitize_sql_array([ <<~SQL.squish, { field: AI_RATING_FIELD } ]))
-      CASE WHEN jsonb_typeof(#{review}) = 'object' THEN
-        COALESCE((SELECT jsonb_object_agg(section.key, CASE
-                    WHEN jsonb_typeof(section.value) <> 'object' THEN section.value
-                    WHEN section.value ? :field THEN jsonb_build_object(:field, section.value -> :field)
-                    ELSE '{}'::jsonb END)
-                  FROM jsonb_each(#{review}) AS section), '{}'::jsonb)
-      ELSE #{review} END AS #{connection.quote_column_name("ai_review")}
-    SQL
-  end
-  private_class_method :ai_ratings_projection
-
-  def self.section_reviewed_condition(section)
-    review = Arel::Nodes::InfixOperation.new("->", arel_table[:ai_review], section)
-    Arel::Nodes::NamedFunction.new("jsonb_typeof", [ review ]).eq("object")
   end
 
   def self.review_points(value)
@@ -274,10 +248,17 @@ class DailyResponse < ApplicationRecord
     (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_data(section))
   end
 
+  def self.draft_rating_value?(value) = value.nil? || SELF_RATINGS.include?(value)
+
+  def assign_draft_ratings(incoming)
+    accepted = (incoming || {}).slice(*section_keys).select { |_, value| self.class.draft_rating_value?(value) }
+    self.section_ratings = section_ratings.merge(accepted).compact if submitted_at_in_database.nil?
+  end
+
   def matches_visible_draft?(visible_answers, visible_ratings)
     return false unless visible_answers.is_a?(Hash) && visible_ratings.is_a?(Hash)
     return false unless visible_answers.keys.sort == section_keys.sort && visible_answers.values.all? { |value| value.is_a?(String) }
-    return false unless (visible_ratings.keys - section_keys).empty? && visible_ratings.values.all? { |value| value.nil? || SELF_RATINGS.include?(value) }
+    return false unless (visible_ratings.keys - section_keys).empty? && visible_ratings.values.all? { |value| self.class.draft_rating_value?(value) }
 
     normalized = self.class.normalize_answers(visible_answers, daily_exercise)
     return false unless normalized.keys.sort == section_keys.sort

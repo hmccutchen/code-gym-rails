@@ -15,8 +15,8 @@ and a message.
 ## `#reviewer`
 
 Built inside `#call` rather than in the constructor, because `AiService.for`
-can raise for an ended trial, and that has to come back as a
-`:provider_error` outcome like any other provider failure.
+can raise, and that has to come back as a `:provider_error` outcome like any
+other provider failure.
 
 ## `#call`
 

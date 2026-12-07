@@ -292,10 +292,7 @@ class ResponsesController < ApplicationController
       submitted_at: response_params[:submit] == "1" ? Time.current : nil,
       concept_tags: exercise_concept_tags(exercise)
     )
-    incoming_ratings = (response_params[:section_ratings] || {})
-      .slice(*exercise.active_section_keys)
-      .select { |_, value| value.nil? || DailyResponse::SELF_RATINGS.include?(value) }
-    @response.section_ratings = @response.section_ratings.merge(incoming_ratings).compact
+    @response.assign_draft_ratings(response_params[:section_ratings]&.to_h)
     if response_params[:submit] == "1"
       @response.section_ratings = @response.section_ratings.slice(*@response.answered_sections)
     end
@@ -479,7 +476,7 @@ class ResponsesController < ApplicationController
     example = failures.values.find { |f| f[:failure] == kind }
     ProviderFailureText.new(kind, provider: example[:provider] || current_user.provider, surface: surface,
                             failed_at: example[:failed_at] || Time.current, zone: current_user.effective_time_zone,
-                            retry_after: example[:retry_after], variant: ProviderFailureText.variant_for(current_user))
+                            retry_after: example[:retry_after])
   end
 
   def response_params

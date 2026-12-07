@@ -46,7 +46,7 @@ start, so a slow pickup comes out of the same budget.
   `WRITE_MARGIN` (60 s) for the work after the last call, 1,247 s in all, up
   from 1,006 s.
 - **The rule.** `AiService#call_and_log` takes the deadline and checks it
-  first, before the trial allowance and before any request is sent: the
+  first, before any request is sent: the
   call's own worst case (`AiService::Request#worst_case_seconds`, retries
   included) must still end in time, or it raises `ProviderError::DeadlineError`,
   a `TimeoutError`. The worst case comes from the request itself, so a

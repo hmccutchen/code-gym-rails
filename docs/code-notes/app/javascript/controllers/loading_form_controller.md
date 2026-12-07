@@ -50,8 +50,8 @@ submit without it. The authenticator setup page needs it to turn the authenticat
 
 ## Sign-in and authenticator forms
 
-The email, emailed-code, second-step, Turn on, Turn off, new recovery codes
-and trial forms all use it. Each of those posts spends something on the
+The email, emailed-code, second-step, Turn on, Turn off and new recovery
+codes forms all use it. Each of those posts spends something on the
 server: a login code is cleared once it is redeemed, and turning the
 authenticator on ends every other session. Sign-in requests take a second or
 two in production, so a second tap was easy. The browser then showed the

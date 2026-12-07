@@ -63,8 +63,7 @@ move the exercise's scope.
 
 One cost is accepted: two devices asking at the same version both pass the
 check before the call and both bill, and the second reply is dropped at the
-lock. One page disables its controls while it waits, and the request limit
-bounds trial accounts.
+lock. One page disables its controls while it waits.
 
 **The cap is counted from the stored thread.** Six user turns a thread, and
 Clear starts a new one, so nobody gets fewer turns than before. A reload no
@@ -103,8 +102,7 @@ empties the day's thread, as it deletes the response, and account deletion
 deletes every row (`AccountDeletion`, `docs/decisions/deleting-an-account.md`). At a heavy rate (three sections, six exchanges each, every
 weekday) a year is about 1.9 MB and 260 rows per account; a light user stores
 about 160 KB. The worst case, every turn at the byte cap on four sections
-every day, is about 60 MB a year, and the trial limit bounds it for house-key
-accounts.
+every day, is about 60 MB a year.
 
 **Archiving cleared turns was considered and declined.** The record has no
 reader, so completing it is speculative, and an archive would turn a record
@@ -115,7 +113,7 @@ problem, without keeping what they typed. Nothing reads it.
 
 **The privacy choice.** These are transcripts of what people typed while they
 were stuck, kept for a year and read by nothing. On this app they include
-trial and invited accounts, so they are other people's data, not only the
+teammates' accounts, so they are other people's data, not only the
 owner's. That is accepted on these terms: they are deleted with the account,
 filtered from logs and `inspect` (`threads` matches the `thread` entry in
 `filter_parameter_logging.rb`), scoped to their owner, and kept out of every

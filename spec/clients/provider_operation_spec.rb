@@ -220,6 +220,7 @@ RSpec.describe "Explicit AI model routing" do
     install_catalog("openai", "future-openai", { "assistance" => {} })
     service = AiService.for(owner)
     allow(Rails.logger).to receive(:error).and_call_original
+    allow(Rails.logger).to receive(:warn).and_call_original
 
     expect { call(service, "duck_thread") }.to raise_error(ProviderError::ModelUnavailableError) do |error|
       expect(error).to have_attributes(provider: "openai", purpose: "duck_thread", http_status: 404)
@@ -227,6 +228,7 @@ RSpec.describe "Explicit AI model routing" do
     end
 
     expect(Rails.logger).not_to have_received(:error).with(/future-openai/)
+    expect(Rails.logger).not_to have_received(:warn).with(/future-openai/)
     expect(ProviderModelCatalog.entry_for(owner, "openai", "future-openai")).to include("status" => "unavailable")
     expect { call(AiService.for(owner), "duck_thread") }.to raise_error(SetupError::ModelRoute)
     expect(requests.size).to eq(1)

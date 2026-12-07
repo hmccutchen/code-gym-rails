@@ -69,9 +69,6 @@ plain thread before #754 had the same exposure.
   or job that started it. A thread's cache clears on its own writes, not on
   another thread's, so a thread that reads the same row twice with no write
   between sees the first answer. Locked reads and `reload` bypass the cache.
-  The trial cap check stays fresh: every `call_and_log` writes a usage row,
-  and that write clears the thread's cache before its next call checks the
-  count.
 - `ExecutionWrapper.wrap` reports an exception that escapes the work to
   `Rails.error` as unhandled (`source: "application.active_support"`) before
   it re-raises, and the caller still gets it from `Thread#value`. The app

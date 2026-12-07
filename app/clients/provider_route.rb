@@ -25,11 +25,13 @@ class ProviderRoute
       raise SetupError, "User #{user.id} has the test-only #{provider.provider_key} provider outside a local environment"
     end
 
-    credential = active_only ? ProviderCredential.for(user) : ProviderCredential.from_saved_key(user, provider_key)
-    route = new(user.id, user.provider_credential_identity(provider_key), credential.house, active_only: active_only,
+    key = user.api_keys&.dig(provider_key)
+    raise SetupError, "No stored key for the selected provider" if key.blank? && !active_only
+
+    route = new(user.id, user.provider_credential_identity(provider_key), active_only: active_only,
       model_route: model_route, responsibility: responsibility)
-    Binding.new(provider: provider, route: route, factory: -> { provider.new(credential.key) },
-      verify: -> { route.check_attempt!(key: credential.key, previous_attempt: false) })
+    Binding.new(provider: provider, route: route, factory: -> { provider.new(key) },
+      verify: -> { route.check_attempt!(key: key, previous_attempt: false) })
   end
 
   def self.bind_model(user, target, responsibility, entry:)
@@ -120,10 +122,10 @@ class ProviderRoute
     def binding_for(purpose) = bindings.fetch(CallProfiles.responsibility_for(purpose), primary)
   end
 
-  attr_reader :credential_identity, :house_key, :model_route
+  attr_reader :credential_identity, :model_route
 
-  def initialize(owner_id, credential_identity, house_key, active_only:, model_route:, responsibility:)
-    @owner_id, @credential_identity, @house_key = owner_id, credential_identity, house_key
+  def initialize(owner_id, credential_identity, active_only:, model_route:, responsibility:)
+    @owner_id, @credential_identity = owner_id, credential_identity
     @active_only, @model_route, @responsibility = active_only, model_route, responsibility
     freeze
   end
@@ -160,7 +162,7 @@ class ProviderRoute
 
   def current_credential?(user, provider, key)
     user && user.provider_credential_identity(provider) == credential_identity &&
-      (!@active_only || user.provider == provider) && ProviderCredential.current?(user, provider: provider, key: key, house: house_key)
+      (!@active_only || user.provider == provider) && key.present? && user.api_keys&.dig(provider) == key
   end
 
   def current_model?(user, provider)

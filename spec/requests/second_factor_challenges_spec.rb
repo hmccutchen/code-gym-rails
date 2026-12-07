@@ -123,21 +123,6 @@ RSpec.describe "Second-factor sign-in", type: :request do
     expect(response).to redirect_to(history_path)
   end
 
-  it "keeps a pending trial through the second step" do
-    stub_env("HOUSE_FAKE_API_KEY" => "fake-house-key")
-    trial_user = User.create!(email: "trial@example.com", track_chosen_at: Time.current)
-    trial_secret, _codes = enroll_second_factor(trial_user)
-    invite, code = mint_trial_code
-    post start_trial_path, params: { email: trial_user.email, invite_code: code, provider: "fake", consent: "1" }
-    post verify_login_code_path, params: { code: trial_user.generate_login_code! }
-    expect(response).to redirect_to(second_factor_challenge_path)
-
-    answer(current_totp(trial_secret))
-
-    expect(flash[:notice]).to eq("Your trial has started.")
-    expect(trial_user.reload.invite_code).to eq(invite)
-  end
-
   it "shows when to try again once the daily cap is reached" do
     user.update!(second_factor_failures: User::Authenticator::DAILY_FAILURES, second_factor_failures_since: 1.hour.ago)
     enter_email

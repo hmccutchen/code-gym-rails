@@ -54,13 +54,6 @@ RSpec.describe GenerateRecognitionGuideJob, type: :job do
     expect(RecognitionGuide.find_by!(user: user).questions).to eq(FakeService::RECOGNITION_GUIDE["questions"])
   end
 
-  it "calls no provider for a trial account" do
-    trial = create_trial_user
-    expect(AiService).not_to receive(:for)
-
-    expect { described_class.perform_now(group_key: "code_smell", user_id: trial.id) }.not_to change(RecognitionGuide, :count)
-  end
-
   it "writes nothing and finishes cleanly when the account is deleted during the provider call" do
     service = instance_double(ClaudeService)
     allow(service).to receive(:generate_recognition_guide) do

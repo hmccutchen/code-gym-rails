@@ -26,11 +26,6 @@ Rails.application.routes.draw do
   get   "setup/model_catalogs", to: "provider_model_catalogs#index", as: :setup_model_catalogs, defaults: { format: :json }
   post  "setup/model_catalogs/:provider/refresh", to: "provider_model_catalogs#refresh", as: :refresh_setup_model_catalog, defaults: { format: :json }
 
-  get  "trial/start", to: "trials#new", as: :new_trial
-  post "trial/start", to: "trials#start", as: :start_trial
-  get  "trial", to: "trials#show"
-  post "trial", to: "trials#create"
-
   get "welcome", to: "welcome#show"
 
   resource :account, only: [ :show, :destroy ] do

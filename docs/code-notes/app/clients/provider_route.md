@@ -2,7 +2,7 @@
 
 `AiService.for` captures one account's routes before running an inference
 operation. An account with Provider defaults uses the existing active
-provider, purpose-specific controls, and trial credential rules. For an
+provider, its saved key, and purpose-specific controls. For an
 explicit account, each responsibility uses the exact model and its own
 saved credential. The current credential's catalog must attest to the
 model's compatibility with that responsibility.

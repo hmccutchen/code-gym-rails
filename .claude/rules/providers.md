@@ -2,7 +2,7 @@
 paths:
   - "app/clients/{ai_service,claude_service,gemini_service,openai_service,fake_service,lazy_cache_store,duck_narrowing,duck_concept_examples}.rb"
   - "app/prompts/{duck_prompt,follow_up_prompt}.rb"
-  - "app/models/{ai_provider,call_profiles,api_usage,monthly_spend,provider_credential,provider_error,provider_failure,provider_failure_text,reset_clock,concept_reference_failures,user,duck_reply,duck_thread}.rb"
+  - "app/models/{ai_provider,call_profiles,api_usage,monthly_spend,provider_error,provider_failure,provider_failure_text,reset_clock,concept_reference_failures,user,duck_reply,duck_thread}.rb"
   - "app/controllers/concerns/{provider_call_limits,provider_failure_rendering,json_errors}.rb"
   - "app/controllers/{application,api_keys,responses,concept_references,daily_exercises}_controller.rb"
   - "app/helpers/generation_failure_helper.rb"
@@ -158,13 +158,14 @@ read it before changing that area.
   owner. Detail is in `docs/code-notes/app/services/duck_answer.md` and
   `docs/code-notes/app/models/duck_reply.md`.
 - **Per-user request limits** (`docs/decisions/per-user-request-limits.md`):
-  Limits guard a trial's house key, so own-key accounts skip them
-  (`ApplicationController#own_key?`). Every endpoint billing one provider call
+  Limits guarded the removed free trial's house key, so own-key accounts skip
+  them (`ApplicationController#own_key?`), and since every account that
+  reaches these endpoints now has its own key, none is held to them.
+  Every endpoint billing one provider call
   declares `ProviderCallLimits`, one shared hourly and daily count that runs
   before every other check. `/generate` is capped for accounts without a
-  key of their own. The Learn prepare actions have no cap: since L2 of
-  `docs/decisions/learn-content-per-user.md` a trial writes no Learn
-  content, so a cap that skipped own-key accounts limited nothing (#792). The
+  key of their own. The Learn prepare actions have no cap, since one that
+  skipped own-key accounts limited nothing (#792). The
   per-user generation claim and queue permit, and Setup's key saves
   (`ApiKeysController::KEY_SAVES_PER_HOUR` per account,
   `KEY_SAVES_PER_HOUR_BY_IP` per address, since a checked save asks a
@@ -216,7 +217,10 @@ read it before changing that area.
   is the routed ID and `model` prefers the validated provider-reported ID.
   `tokens_in` is uncached input, with cache reads and writes in their own
   columns, so each provider subclass subtracts what its API counts inside
-  input. `failure` comes from `AiService.failure_code_for`. `cost_usd` is
+  input. `failure` comes from `AiService.failure_code_for`. A row with a
+  failure code also writes a `[provider_failure]` log line, and so does a
+  reply the shared reply readers refuse (`invalid_response`), whose row
+  keeps no failure code. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay
   null, and older rows stay null (no backfill). A timeout, or a reply whose
@@ -263,4 +267,5 @@ read it before changing that area.
   `filter_attributes`, so these columns also read `[FILTERED]` in `inspect`.
   A reply that can quote an engineer's answer (a review grade, a pseudocode
   critique) is parsed with `log_raw: false`, and jobs log `user <id>`, never an
-  email.
+  email. A `[provider_failure]` line carries only the purpose or reply
+  subject, provider, routed model, HTTP status and failure code.

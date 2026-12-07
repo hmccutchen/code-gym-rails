@@ -59,10 +59,6 @@ class AiService
 
   RAW_SNIPPET_LIMIT = 500
 
-  attr_writer :house_key
-
-  def house_key? = @house_key == true
-
   def initialize(api_key, provider_operation: nil)
     @api_key = api_key
     @provider_operation = provider_operation
@@ -77,7 +73,6 @@ class AiService
 
   def bind_provider_route(route, operation)
     @provider_route, @provider_operation = route, operation
-    self.house_key = route.house_key
   end
 
   def self.quota_day_zone = "UTC"
@@ -381,7 +376,6 @@ class AiService
     @provider_route&.check_owner!(user)
     @last_model = nil
     deadline.ensure_fits!(request)
-    TrialAllowance.check!(user, provider: self.class) if house_key?
     request = SensitiveRequest.new(**request.to_h) if explicit_routing? && !request.sensitive?
     result = tracked_call(user, request)
     raise_for_reply!(result, request.allow_truncated)
@@ -461,7 +455,7 @@ class AiService
 
   def text_or_raise(result, subject:)
     text = result[:text].to_s.strip
-    raise ProviderError::InvalidResponseError, "Provider returned an empty #{subject}" if text.blank?
+    invalid_reply!("Provider returned an empty #{subject}", subject: subject, reply: result) if text.blank?
     text
   end
 
@@ -658,7 +652,7 @@ class AiService
     parsed = parse_json_response(text, subject: subject, log_raw: log_raw)
     return parsed if parsed.is_a?(Hash)
 
-    raise ProviderError::InvalidResponseError, "Provider returned #{parsed.class} instead of a JSON object for the #{subject}"
+    invalid_reply!("Provider returned #{parsed.class} instead of a JSON object for the #{subject}", subject: subject)
   end
 
   def parse_json_response(text, subject: "response", log_raw: true)
@@ -666,10 +660,18 @@ class AiService
     clean = text.to_s.gsub(/\A```(?:json)?\n?/, "").gsub(/\n?```\z/, "").strip
     JSON.parse(clean)
   rescue JSON::ParserError => e
-    raise ProviderError::InvalidResponseError, "Provider returned invalid JSON for the #{subject}", cause: nil unless log_raw
+    invalid_reply!("Provider returned invalid JSON for the #{subject}", subject: subject, hide_cause: true) unless log_raw
 
     log_raw_snippet("Invalid JSON from provider", text)
-    raise ProviderError::InvalidResponseError, "Provider returned invalid JSON: #{e.message}"
+    invalid_reply!("Provider returned invalid JSON: #{e.message}", subject: subject)
+  end
+
+  def invalid_reply!(message, subject:, reply: {}, hide_cause: false)
+    write_failure_line("subject=#{subject.inspect}", ProviderError::InvalidResponseError.failure_code,
+                       model: reply[:model], http_status: reply[:http_status])
+    raise ProviderError::InvalidResponseError, message, cause: nil if hide_cause
+
+    raise ProviderError::InvalidResponseError, message
   end
 
   def parse_provider_envelope(body, provider:, sensitive: false)
@@ -728,15 +730,14 @@ class AiService
     return AiService.new(nil, provider_operation: @provider_operation) if explicit_routing? && !@provider_route
 
     self.class.new(@api_key).tap do |service|
-      service.house_key = house_key?
       service.bind_provider_route(@provider_route, @provider_operation) if @provider_route
     end
   end
 
   def log_usage(user, result, purpose:)
+    log_failure(result, purpose)
     ApiUsage.create!(
       user:       user,
-      house_key:  house_key?,
       tokens_in:  result[:input_tokens].to_i,
       tokens_out: result[:output_tokens].to_i,
       model:      result[:model],
@@ -756,6 +757,20 @@ class AiService
       "[usage] ApiUsage log failed for purpose=#{purpose} user_id=#{user&.id} " \
       "tokens_in=#{result[:input_tokens].to_i} tokens_out=#{result[:output_tokens].to_i}: " \
       "#{e.class}"
+    )
+  end
+
+  def log_failure(result, purpose)
+    return unless result[:failure]
+
+    write_failure_line("purpose=#{purpose}", result[:failure], model: result[:requested_model], http_status: result[:http_status])
+  end
+
+  def write_failure_line(source, failure, model:, http_status:)
+    model = "[FILTERED]" if explicit_routing? && model
+    Rails.logger.warn(
+      "[provider_failure] #{source} provider=#{self.class.provider_key} model=#{model.inspect} " \
+      "http_status=#{http_status.inspect} failure=#{failure}"
     )
   end
 

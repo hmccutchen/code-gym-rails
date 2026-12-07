@@ -89,11 +89,11 @@ RSpec.describe "Sessions", type: :request do
       expect(response.body).to include('placeholder="you@example.com"')
     end
 
-    it "asks for no invite code and does not offer a trial while trials are paused" do
+    it "asks for no invite code and offers no trial" do
       get login_path
 
       expect(response.body).not_to include('name="invite_code"')
-      expect(response.body).not_to include(%(href="#{new_trial_path}"))
+      expect(response.body).not_to include('href="/trial')
     end
 
     it "renders no app nav, since its brand and links only mean anything once logged in" do

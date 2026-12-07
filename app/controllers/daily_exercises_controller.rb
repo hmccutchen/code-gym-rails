@@ -17,10 +17,6 @@ class DailyExercisesController < ApplicationController
 
   # POST /generate — for days the dashboard's weekday trigger skips; redirects without enqueuing if today's set exists.
   def generate
-    if current_user.trial_ended?
-      return redirect_to root_path, alert: trial_ended_text(:generation)
-    end
-
     current_user.carry_held_set_forward!
     return redirect_to root_path if current_user.daily_exercises.for_date.exists?
 
@@ -31,8 +27,6 @@ class DailyExercisesController < ApplicationController
 
   # POST /regenerate — once a day; refused once reviewed, since destroying the response would orphan mastery state.
   def regenerate
-    return redirect_to root_path, alert: trial_ended_text(:regeneration) if current_user.trial_ended?
-
     exercise, refusal = set_to_regenerate
     return redirect_to root_path, alert: t(refusal) if refusal
 
@@ -64,10 +58,5 @@ class DailyExercisesController < ApplicationController
     return [ nil, "flash.daily_exercises.nothing_to_regenerate" ] unless today
 
     today == shown ? [ today, nil ] : [ nil, "flash.daily_exercises.regenerate_stale" ]
-  end
-
-  def trial_ended_text(surface)
-    ProviderFailureText.new("trial_ended", provider: current_user.provider, surface: surface, failed_at: Time.current,
-                            zone: current_user.effective_time_zone).full
   end
 end

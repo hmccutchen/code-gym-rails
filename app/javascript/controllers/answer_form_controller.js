@@ -9,7 +9,7 @@ const RECOVERY_DELAY_MS = 1000
 const TRANSIENT_FAILURES = [429, 500, 502, 503, 504]
 
 export default class extends Controller {
-  static targets = ["form", "sections", "submitButton", "nudge", "replaceButton", "retryButton", "recoveryNotice"]
+  static targets = ["form", "sections", "submitButton", "nudge", "replaceButton", "retryButton", "recoveryNotice", "readinessStatus"]
 
   static values = {
     readinessUrl: String,
@@ -26,6 +26,8 @@ export default class extends Controller {
     staleReloaded: String,
     submitting: String,
     submitLabel: String,
+    savingStatus: String,
+    readyStatus: String,
     generatingReview: String,
     submitFailed: String,
     savingOffline: String,
@@ -49,6 +51,7 @@ export default class extends Controller {
     this.structureNeeded = false
     this.heldEdits = false
     this.additionPending = this.additionPendingValue
+    this.announcedReadiness = undefined
 
     this.ratings = {}
     this.formTarget.querySelectorAll("button.rating-btn.active").forEach((button) => {
@@ -66,7 +69,13 @@ export default class extends Controller {
 
     this.updateHints()
     this.updateSubmit()
-    window.CodeGymBootstrap?.ready?.then(() => this.refreshConnectedControls())
+    const modulesReady = window.CodeGymBootstrap?.ready ?? Promise.resolve()
+    modulesReady.then(() => this.startAnnouncingReadiness())
+  }
+
+  startAnnouncingReadiness() {
+    this.refreshConnectedControls()
+    this.announcedReadiness = this.readinessState()
   }
 
   refreshConnectedControls() {
@@ -246,6 +255,7 @@ export default class extends Controller {
   hideRecovery() {
     this.retryButtonTarget.hidden = true
     this.recoveryNoticeTarget.hidden = true
+    this.announceReadiness()
   }
 
   showRecovery(mode, message = "") {
@@ -254,6 +264,7 @@ export default class extends Controller {
     this.retryButtonTarget.hidden = false
     this.recoveryNoticeTarget.textContent = message
     this.recoveryNoticeTarget.hidden = !message
+    this.announceReadiness()
   }
 
   retry() {
@@ -274,9 +285,32 @@ export default class extends Controller {
     this.setReplaceButtonsDisabled(pending || this.formTarget.inert)
   }
 
+  submitBlockedBy() {
+    if (this.submitHeld) return "held"
+    if (this.formTarget.inert) return "inert"
+    if (!this.answersConfirmed) return "checking"
+    if (this.blocker !== null) return "blocker"
+    if (this.additionPending) return "addition"
+    if (!this.formControllersConnected()) return "controls"
+    return null
+  }
+
   updateSubmit() {
-    this.submitButtonTarget.disabled = !this.answersConfirmed || this.blocker !== null ||
-      Boolean(this.additionPending || this.submitHeld || this.formTarget.inert) || !this.formControllersConnected()
+    this.submitButtonTarget.disabled = this.submitBlockedBy() !== null
+    this.announceReadiness()
+  }
+
+  readinessState() {
+    if (!this.submitButtonTarget.disabled) return "ready"
+    return this.submitBlockedBy() === "checking" && this.retryButtonTarget.hidden ? "saving" : "quiet"
+  }
+
+  announceReadiness() {
+    if (this.announcedReadiness === undefined) return
+    const state = this.readinessState()
+    if (state === this.announcedReadiness) return
+    this.announcedReadiness = state
+    this.readinessStatusTarget.textContent = { ready: this.readyStatusValue, saving: this.savingStatusValue, quiet: "" }[state]
   }
 
   invalidateReadiness() {
@@ -513,6 +547,7 @@ export default class extends Controller {
     this.formTarget.inert = true
     this.element.dispatchEvent(new CustomEvent("answer-form:submission-state"))
     this.submitButtonTarget.disabled = true
+    this.announceReadiness()
     this.setReplaceButtonsDisabled(true)
     this.submitButtonTarget.classList.add("btn-loading")
     this.submitButtonTarget.textContent = this.submittingValue
@@ -548,6 +583,7 @@ export default class extends Controller {
       if (element !== this.sectionsTarget && !element.matches("details.section, summary, .daily-kind-swap")) element.inert = true
     })
     this.submitButtonTarget.disabled = true
+    this.announceReadiness()
     this.setReplaceButtonsDisabled(true)
   }
 

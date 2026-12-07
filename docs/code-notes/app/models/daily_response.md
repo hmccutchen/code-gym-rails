@@ -73,6 +73,22 @@ cannot confirm the form. The check compares content because scope and
 manifest identify the set and its structure, while the draft token is a
 digest with no ordering between different values.
 
+## `#assign_draft_ratings` and `.draft_rating_value?`
+
+The one statement of how a draft save changes ratings (#872), moved out of
+`ResponsesController#assign_draft_response`. Only the set's active sections
+are read. A self rating sets its section, an explicit `nil` clears it, a
+missing key keeps what is stored, and any other value is ignored rather than
+read as a clear. A row already stored as submitted keeps its ratings: the
+check reads `submitted_at_in_database`, because the submitting save assigns
+`submitted_at` before its ratings and must still accept them. The controller
+calls it under the response row lock, so the lock that guarded the old code
+still guards it, and converts the permitted params to a plain Hash before
+the call, so the model never handles `ActionController::Parameters`.
+`.draft_rating_value?` is shared with
+`#matches_visible_draft?`, so the save and the readiness check accept the
+same values.
+
 ## `#replace_blocker`
 
 What stops start over and regeneration from destroying this response. A
@@ -125,31 +141,6 @@ The zero guard matters: a payload with no Hash sections has no section keys, and
 
 Improved code is revealed only from a concept's second exposure onward. A section tagged blank or `"other"` is not gated: `ConceptExposureIndex#count_for` returns nil for it, and nil reads as visible.
 
-## `.reviewed` and `.section_reviewed_condition`
-
-These state `#reviewed?` and `#section_reviewed?` in SQL, for queries that
-can't load each response. `.reviewed` is `ai_review` neither NULL nor `{}`.
-`ResponseReview` only ever writes a Hash, so that matches `ai_review.present?`
-for every value the column holds. `CompetencyGate::Evidence` uses it as a coarse filter only.
-`.section_reviewed_condition(section)`
-takes an Arel node for the section key and tests
-`jsonb_typeof(ai_review -> section) = 'object'`, which is what
-`#section_reviewed?`'s `is_a?(Hash)` reads. `JudgeSolve.readable` uses it, and
-`judge_solve_spec` compares the two across response states.
-
-## `.with_ai_ratings_only`
-
-Loads the given columns with `ai_review` cut down to each
-section's `AI_RATING_FIELD`, the one field `#ai_rating_for` reads. A caller
-that reads any other part of the review can't use it: difficulty, prose and
-rubric checks come back missing. `#reviewed?` and `#section_reviewed?` still
-answer as they would on the stored review, since an object section stays an
-object, even when it had no rating. A review or section that isn't an object
-passes through as stored, so assessment readers can reject it. The
-rows are read-only, so a trimmed review is never saved over the stored one.
-`RungLedger.for` uses it (#518), and `daily_response_ai_ratings_only_spec`
-compares it with the stored column across those shapes.
-
 ## `#ai_rating_for`
 
 It returns nil for an unanswered section or malformed review object.
@@ -174,3 +165,8 @@ Workload and generation pass the exercise-owned adaptation keys, so a
 pending or skipped supplementary bug cannot change core completion.
 `assessed_adaptation_sections` intersects that subset with basic assessment;
 the review writer uses it for the first-core-session transition.
+
+## `.reviewed`, `.rated_in`, `.with_ai_ratings_only` and `.section_reviewed_condition`
+
+These come from `ReviewQueries`, which states the review predicates in SQL.
+Their notes are in `docs/code-notes/app/models/concerns/review_queries.md`.

@@ -430,16 +430,6 @@ RSpec.describe User, "removing a stored key" do
       expect(keyless.remove_api_key("anthropic")).to eq(:not_stored)
       expect(keyless.changed?).to be(false)
     end
-
-    it "counts an account with an unfinished trial as on trial again once its key is gone" do
-      user.update!(api_keys: { "anthropic" => "sk-ant-one" }, trial_started_at: 1.day.ago, trial_ends_at: 5.days.from_now)
-      expect(user.on_trial?).to be(false)
-
-      user.remove_api_key("anthropic")
-      user.save!
-
-      expect(user.reload.on_trial?).to be(true)
-    end
   end
 
   describe "#key_removal_outcome" do
@@ -584,16 +574,6 @@ RSpec.describe User, "removing a stored key" do
       keyless.report_call_failure(credential_used) { raise "the block ran" }
 
       expect(keyless.reload.generation_failed_today?).to be(false)
-    end
-
-    it "still records a failure for a trial account, which has a provider and no key of its own" do
-      trial = User.create!(email: "trial@example.com", provider: "anthropic", trial_started_at: 1.day.ago, trial_ends_at: 5.days.from_now)
-      credential_used = trial.provider_credential_identity
-      expect(credential_used).to eq([ "anthropic", nil, nil, nil ])
-
-      trial.report_call_failure(credential_used) { trial.record_generation_failure!(bad_key) }
-
-      expect(trial.reload).to have_attributes(generation_failed_today?: true, last_generation_failure: "bad_key")
     end
   end
 

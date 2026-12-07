@@ -170,8 +170,8 @@ make progress that isn't real. The owner decided on 2026-10-28:
   and writes no day or history. It runs on the owner's machine against a
   local database, never against production, and every billed run waits for
   the owner's approval of its call count and cost. It logs no `ApiUsage`
-  row. A logged row couldn't block a real day anyway: only house-key trial
-  checks and the Account page's spend total read those counts.
+  row. A logged row couldn't block a real day anyway: only the Account page's
+  spend total reads those counts.
 - **A colleague reads them.** The owner can't judge those keys reliably, so
   a colleague the owner chooses reads the drafts. A kind with no available
   reader stays off.

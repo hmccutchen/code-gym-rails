@@ -523,15 +523,6 @@ RSpec.describe "Learn", type: :request do
         expect(url).to eq(prepare_learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one", part: "ladder"))
       end
 
-      it "is not offered to a trial account" do
-        login_as(create_trial_user)
-
-        get learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one")
-
-        expect(response).to have_http_status(:ok)
-        expect(response.body).not_to include(I18n.t("learn.write_ladder"))
-      end
-
       it "is not offered for a row with a guide but no reference text, which a ladder-only write could not keep" do
         guided.update!(senior_lens: nil)
 
@@ -781,71 +772,6 @@ RSpec.describe "Learn", type: :request do
     end
   end
 
-  describe "a trial account" do
-    let(:trial) { create_trial_user }
-
-    before do
-      trial.update!(language: "ruby_rails")
-      login_as(trial)
-    end
-
-    it "is offered no write-up and queues none from any Learn action" do
-      get learn_path
-      expect(response.body).not_to include(I18n.t("learn.prepare_button"))
-      get learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one")
-      expect(response.body).not_to include(I18n.t("learn.write_guide"))
-
-      expect {
-        post prepare_learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one")
-        post prepare_learn_path
-        post prepare_learn_ladders_path
-      }.not_to have_enqueued_job
-      expect(response).to redirect_to(setup_path(anchor: "exercise-mix"))
-    end
-  end
-
-  describe "the trial gate on a Learn page" do
-    it "is decided once for the index" do
-      expect_any_instance_of(User).to receive(:writes_learn_content?).once.and_call_original
-
-      get learn_path
-
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "is decided once for a concept page that offers both the ladder and the write-up controls" do
-      ConceptReference.create!(user: user, concept: "n_plus_one", language: "ruby_rails", tagline: "t",
-                               guide_plain_language: "p", guide_worked_example: "w", guide_pitfalls: "x")
-      expect_any_instance_of(User).to receive(:writes_learn_content?).once.and_call_original
-
-      get learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one")
-
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "is decided once for a trial account, whose answer is false" do
-      trial = create_trial_user
-      trial.update!(language: "ruby_rails")
-      login_as(trial)
-      ConceptReference.create!(user: trial, concept: "n_plus_one", language: "ruby_rails", tagline: "t",
-                               guide_plain_language: "p", guide_worked_example: "w", guide_pitfalls: "x")
-      expect_any_instance_of(User).to receive(:writes_learn_content?).once.and_call_original
-
-      get learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one")
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include(I18n.t("learn.write_guide"))
-    end
-
-    it "is never asked by the status poll" do
-      expect_any_instance_of(User).not_to receive(:writes_learn_content?)
-
-      get learn_concept_status_path(bucket: "ruby_rails", concept: "n_plus_one")
-
-      expect(response).to have_http_status(:ok)
-    end
-  end
-
   describe "the priority of a bulk press" do
     include SolidQueueOrderHelpers
 
@@ -978,14 +904,6 @@ RSpec.describe "Learn", type: :request do
       expect(GenerateConceptReferenceJob).to have_been_enqueued
         .with(concept: expected.first.first, language: expected.first.last, user_id: user.id, refresh: true, seen_version: 0,
               part: "ladder")
-    end
-
-    it "enqueues nothing for a trial account, whose house key must not fund shared rewrites" do
-      trial = create_trial_user
-      login_as(trial)
-
-      expect { post prepare_learn_ladders_path }.not_to have_enqueued_job(GenerateConceptReferenceJob)
-      expect(LadderCoverage.for(trial).gaps).not_to be_empty
     end
 
     it "enqueues only what remains after a partial run" do

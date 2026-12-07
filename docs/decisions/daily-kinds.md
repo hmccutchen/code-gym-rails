@@ -300,13 +300,11 @@ exclusion would stop holding.
 the pair through `DailyKindSwap`. Under the user-row lock it refuses, in
 order:
 
-1. an ended trial (`trial_ended`): it gets no next set, so a reply promising
-   one would be false;
-2. a place outside `0...COUNT` (`invalid_place`) or an unknown kind
+1. a place outside `0...COUNT` (`invalid_place`) or an unknown kind
    (`unknown_kind`);
-3. a posted `section_kind_preferences_version` that is not the stored one
+2. a posted `section_kind_preferences_version` that is not the stored one
    (`stale`, answered 409 with the current pair and version);
-4. the kind already in that place (`unchanged`), the other daily kind
+3. the kind already in that place (`unchanged`), the other daily kind
    (`already_daily`), a second fourth kind (`second_fourth`), or a pair that
    empties an optional slot of everything not excluded (`empties_a_slot`).
    The repeat and second-fourth rules are `DailyKinds.conflict`, the same
@@ -327,8 +325,8 @@ The reply sentence comes from the server: "Saved. This starts with your next
 set.", with the paused wording while `paused_generation_at` is set, and a
 separate `want_it_today` line only while
 `DailyExercise#regeneration_offered?` holds and today's response is not
-submitted. That method is the regenerate button's three conditions (not
-reviewed, not already regenerated, trial not ended); the button reads it too.
+submitted. That method is the regenerate button's two conditions (not
+reviewed, not already regenerated); the button reads it too.
 
 `DailyKindSwap.refusal(user, place:, kind:)` answers the pair rules without a
 version, for the card's picker to mark the options it can't offer.
@@ -402,9 +400,9 @@ or `Consequences`.
   "Now", the other daily kind is disabled under an "Already daily" badge, any
   other reason disables it with that reason's sentence in place of its
   `short` line, and no reason makes it available. Disabled radios use
-  `disabled`, so the arrow keys skip them. A refusal of the place's own kind
-  (an ended trial) closes the picker: the reason replaces the next-set line,
-  no list follows, and opening the sheet focuses Close.
+  `disabled`, so the arrow keys skip them. The place's own kind is always
+  `unchanged`, so the list always has one "Now" option, and opening the sheet
+  focuses the checked radio.
 - The next-set line says the current set keeps its sections and the swap
   starts with the next set, with the paused wording while generation is
   paused.
