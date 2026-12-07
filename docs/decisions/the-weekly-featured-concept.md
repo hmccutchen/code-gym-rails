@@ -19,7 +19,7 @@ with nothing above it in progress is never featured. Last week's concept is
 dropped whenever any other candidate exists. Within the preferred group a
 concept never featured for this user comes first, then the one featured
 longest ago, ties in slice order, the same "unseen outranks stale" rule
-`SectionRotation` applies to kinds. No candidate means no row and no
+the retired `SectionRotation` applied to kinds. No candidate means no row and no
 callout: a new account, or one that holds everything it has met, sees
 nothing until it meets something new. There is no team-wide fallback.
 

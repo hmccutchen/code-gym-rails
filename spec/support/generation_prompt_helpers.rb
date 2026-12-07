@@ -19,7 +19,12 @@ module GenerationPromptHelpers
 
   def kinds_for_rotation(daily:, rotation:)
     chosen = daily.to_h { |kind| [ kind.key.to_sym, kind.key ] }.merge(rotation.compact.transform_values(&:to_s))
-    ExerciseSection.layout(daily: daily).filter_map { |slot, eligible| eligible.find { |kind| kind.key == chosen[slot] } }
+    ExerciseSection.layout(daily: daily).filter_map do |slot, eligible|
+      next if chosen[slot].nil?
+
+      eligible.find { |kind| kind.key == chosen[slot] } ||
+        raise(ArgumentError, "#{chosen[slot].inspect} is not one of: #{eligible.map(&:key).join(', ')}")
+    end
   end
 
   # The real curated method, bound to a service that can never open a connection; never a reimplementation.
