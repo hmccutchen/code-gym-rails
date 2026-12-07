@@ -322,7 +322,7 @@ en:
       next: "Try again."
     setup:
       title: "Your account's setup has a problem Coding Gym can't work around, so %{outcome}."
-      next: "Check your selected model, provider and API key in Settings."
+      next: "Check your provider, API key, language and any selected AI model in Settings."
       model_settings_link: "Open AI model settings"
     other:
       title: "%{provider} sent back something Coding Gym couldn't use, so %{outcome}."
