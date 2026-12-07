@@ -54,7 +54,8 @@ through its cascading foreign key. Tables with a `daily_exercise_id` are
 also cleared through the trial accounts' sets, so no foreign key blocks the
 delete of a set. `invite_codes` is kept, as the fate map says, until the
 next release drops it. The migration spec checks every table
-`UserReferences` finds.
+`UserReferences` finds, and checks that the tables it deletes from are
+exactly the ones the fate map marks `delete`.
 
 Unfinished Solid Queue jobs that name a deleted account are left alone.
 `UnfinishedJobs` matches them by reading each job's serialized arguments in
@@ -64,11 +65,20 @@ the user up and stops when it finds none.
 
 ## Locking
 
-It sets a 5-second `lock_timeout`, then locks the trial accounts' rows
-`FOR UPDATE` before deleting anything, the user-first order the app's own
-locks use. A request that inserts a row for one of those accounts waits on
-that lock and then fails on the foreign key, instead of making the
-migration's final delete fail.
+It sets a 5-second `lock_timeout`, then reads the trial accounts into the
+temporary table and locks their rows `FOR UPDATE` in the same statement,
+before deleting anything, in the user-first order the app's own locks use.
+A request that inserts a row for one of those accounts waits on that lock
+and then fails on the foreign key, instead of making the migration's final
+delete fail.
+
+The read and the lock are one statement on purpose. Under PostgreSQL's
+default isolation (READ COMMITTED) each statement sees the data as it is
+when that statement starts. With a separate locking `SELECT` followed by a
+second read into the table, an account whose key was removed between the
+two would match only the second read and enter the table without a lock.
+The migration spec checks that exactly one statement evaluates the trial
+condition and that it locks.
 
 ## Why `down` raises
 
