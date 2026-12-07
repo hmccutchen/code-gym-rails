@@ -62,7 +62,7 @@ class DailyRecallSession
   end
 
   def current_exercise
-    @user.todays_or_held_exercise&.tap(&:lock!)
+    @user.current_exercise&.tap(&:lock!)
   end
 
   def existing_offer(recall, exercise)

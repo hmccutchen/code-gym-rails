@@ -184,7 +184,7 @@ RSpec.describe User, "pausing generation and who paused it" do
 
     it "keeps a pause the owner made first" do
       [ today - 3, today - 2, today - 1 ].each { |date| set_on(date) }
-      travel_to(morning - 1.hour) { user.pause_generation!(source: "manual") }
+      travel_to(morning - 23.hours) { user.pause_generation!(source: "manual") }
 
       expect(decide).to eq(:kept)
       expect(user.reload.generation_pause_kind).to eq("manual")
@@ -272,6 +272,78 @@ RSpec.describe User, "pausing generation and who paused it" do
 
       expect(sets.map { |set| set.reload.date }).to eq([ monday - 3, monday - 2, monday ])
       expect(user.daily_exercises.for_date(Date.new(2026, 11, 12))).to be_empty
+    end
+  end
+
+  describe "#pause_generation! with a set left open past midnight" do
+    let(:monday) { Date.new(2026, 11, 9) }
+    let(:tuesday_after_midnight) { Time.utc(2026, 11, 10, 1) }
+
+    def set_on(date)
+      user.daily_exercises.create!(date: date, generated_at: date.in_time_zone("UTC") + 13.hours,
+                                   problem_set: { "code_review" => { "question" => "q" } })
+    end
+
+    def submit(set) = set.create_daily_response!(user: user, date: set.date, submitted_at: set.date.in_time_zone("UTC") + 15.hours)
+
+    it "moves the open set to the pause day on a manual pause, so the pause holds it" do
+      open_set = set_on(monday)
+      open_set.create_daily_response!(user: user, date: monday, answers: { "code_review" => "draft" })
+
+      travel_to(tuesday_after_midnight) { Time.use_zone("Pacific Time (US & Canada)") { user.pause_generation!(source: "manual") } }
+
+      expect(open_set.reload.date).to eq(monday + 1)
+      expect(open_set.daily_response.reload.date).to eq(monday + 1)
+      travel_to(Time.utc(2026, 11, 12, 9)) { Time.use_zone("UTC") { expect(user.held_exercise).to eq(open_set) } }
+    end
+
+    it "leaves the open set where it is on an automatic pause" do
+      open_set = set_on(monday)
+
+      travel_to(tuesday_after_midnight) { user.pause_generation!(source: "automatic") }
+
+      expect(open_set.reload.date).to eq(monday)
+      travel_to(Time.utc(2026, 11, 12, 9)) { Time.use_zone("UTC") { expect(user.held_exercise).to be_nil } }
+    end
+
+    it "leaves a set replaced by a newer submitted set where it is" do
+      abandoned = set_on(monday)
+      submit(set_on(monday + 1))
+
+      travel_to(Time.utc(2026, 11, 11, 1)) { user.pause_generation!(source: "manual") }
+
+      expect(abandoned.reload.date).to eq(monday)
+      travel_to(Time.utc(2026, 11, 12, 9)) { Time.use_zone("UTC") { expect(user.held_exercise).to be_nil } }
+    end
+
+    it "leaves a set already submitted, though late, on its own date" do
+      late = set_on(monday)
+      late.create_daily_response!(user: user, date: monday, submitted_at: tuesday_after_midnight - 10.minutes)
+
+      travel_to(tuesday_after_midnight) { user.pause_generation!(source: "manual") }
+
+      expect(late.reload.date).to eq(monday)
+    end
+
+    it "pauses anyway and leaves the open set where it is when the set fails a check other than its date" do
+      open_set = set_on(monday)
+      open_set.update_columns(language: "not-a-language")
+      allow(Rails.logger).to receive(:warn)
+
+      travel_to(tuesday_after_midnight) { expect(user.pause_generation!(source: "manual")).to eq(:paused) }
+
+      expect(open_set.reload.date).to eq(monday)
+      expect(stored).to eq(paused_generation_at: tuesday_after_midnight, generation_pause_source: "manual")
+      expect(Rails.logger).to have_received(:warn).with(/\ALeft overrun exercise in place for user #{user.id}: Language/)
+    end
+
+    it "moves nothing on a repeated pause" do
+      travel_to(tuesday_after_midnight - 2.hours) { user.pause_generation!(source: "manual") }
+      open_set = set_on(monday)
+
+      travel_to(tuesday_after_midnight) { user.pause_generation!(source: "manual") }
+
+      expect(open_set.reload.date).to eq(monday)
     end
   end
 end

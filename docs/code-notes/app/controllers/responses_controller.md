@@ -2,7 +2,7 @@
 
 ## Finding the set
 
-`#create`, `#load_duck_section` (the duck send and Clear) and `#load_pseudocode_context` find their set through `CurrentSetLookup#current_set`, and answer `#render_set_not_current` when it finds none: `errors.set_not_current` with a 404, never a bare `head :not_found`. `#start_over` calls `#carry_held_set_forward_if_named` before `DailyExercise#start_over!`. Under `HELD_SET_LOOKUP` it moves the held set to today only when that set is the response's own (`User#carry_held_set_forward!(only:)`), so a held set's response is dated today before the model's not-today check. Start over on an older stray set moves nothing, and the not-today check still refuses it. The `A held set stays current` entry in `.claude/rules/answers.md` states the rule.
+`#create`, `#load_duck_section` (the duck send and Clear) and `#load_pseudocode_context` find their set through `CurrentSetLookup#current_set`, and answer `#render_set_not_current` when it finds none: `errors.set_not_current` with a 404, never a bare `head :not_found`. `#start_over` calls `#carry_held_set_forward_if_named` before `DailyExercise#start_over!`. Under `HELD_SET_LOOKUP` it moves the held set to today only when that set is the response's own (`User#carry_held_set_forward!(only:)`), so a held set's response is dated today before the model's not-today check. Start over on an older stray set moves nothing, and the not-today check still refuses it. The `A held set stays current` entry in `.claude/rules/answers.md` states the rule. A running account's overrun set is current with no switch and never moves, so `#persisted_response_for` and the duck's submitted check find or create its response by the set, dated with the set rather than `Date.current`; the `An overrun set stays current` entry states that rule.
 
 ## `MAX_DUCK_TURNS_PER_SECTION`
 
@@ -210,8 +210,8 @@ operation's locks. Recovery never substitutes for the locked refusal checks.
 ## Read-only readiness after Add
 
 `POST /responses/readiness` accepts the form's complete visible answers and
-ratings, draft scope and manifest revision. It finds the owned today or held
-set without moving it. `#readiness_under_lock` checks that the set is still
+ratings, draft scope and manifest revision. It finds the current set
+(`User#current_exercise`: today's, overrun or held) without moving it. `#readiness_under_lock` checks that the set is still
 current under `DailyExercise#with_response_locked`, then checks the scope and
 manifest against that same snapshot. With no saved response, it uses an
 unsaved one. The check writes no drafts, recovers no additions and calls no

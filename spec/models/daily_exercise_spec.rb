@@ -83,6 +83,12 @@ RSpec.describe DailyExercise, type: :model do
       exercise.update!(regenerated_at: Time.current)
       expect(exercise.regeneration_offered?(nil)).to be(false)
     end
+
+    it "never offers one for a set dated before today, which regeneration cannot replace" do
+      exercise.update!(date: Date.current - 1)
+
+      expect(exercise.regeneration_offered?(nil)).to be(false)
+    end
   end
 
   describe "#concepts_withheld_before_submission" do

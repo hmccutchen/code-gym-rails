@@ -6,7 +6,7 @@
   <div class="page-header">
     <h1><%= t("dashboard.show.title") %></h1>
     <div class="date">
-      <%= l(Date.current, format: :weekday) %>
+      <%= l(@exercise&.date || Date.current, format: :weekday) %>
       <% if (streak = current_user.current_streak).positive? %>
         <span class="streak"><%= t("dashboard.show.streak", days: streak) %></span>
       <% end %>
