@@ -138,6 +138,32 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
       expect(enqueued_jobs.map { |job| job["job_class"] }).not_to include("GenerateDailyExercisesJob")
     end
 
+    it "offers a retry beside the open set when today's generation failed" do
+      user.update!(last_generation_error_date: Date.current, last_generation_error: "Couldn't generate a new set.")
+
+      get root_path
+
+      form = Nokogiri::HTML(response.body).at_css("form[action='#{generate_path}']")
+      expect(form).to be_present
+      expect(form.text).to include(I18n.t("dashboard.generation_failed.try_again"))
+      expect(response.body).to include(ERB::Util.html_escape(I18n.t("dashboard.exercise.overrun_generation_failed", error: "")))
+    end
+
+    it "shows the generating page after Try again, whatever the hour" do
+      user.update!(last_generation_error_date: Date.current, last_generation_error: "Couldn't generate a new set.")
+
+      post generate_path
+      expect { follow_redirect! }.not_to have_enqueued_job(GenerateDailyExercisesJob)
+
+      expect(Nokogiri::HTML(response.body).at_css("[data-controller~='generating']")).to be_present
+    end
+
+    it "offers no retry beside the open set when nothing failed" do
+      get root_path
+
+      expect(Nokogiri::HTML(response.body).at_css("form[action='#{generate_path}']")).to be_nil
+    end
+
     it "keeps showing the open set over a weekend, when nothing would generate" do
       travel_to(Time.utc(2026, 11, 21, ScheduledGeneration::START_HOUR + 2))
       login_as(user)
@@ -200,7 +226,7 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
 
       delete start_over_response_path(response_id)
 
-      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_today"))
+      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_current"))
       expect(DailyResponse.where(id: response_id)).to exist
     end
   end

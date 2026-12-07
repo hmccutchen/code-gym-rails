@@ -97,6 +97,11 @@ missing-set state once (`#todays_missing_set_state`), and this check and
 is dated with the set, and the page header shows the set's date. The rule
 is the "A running account's set left open past midnight" section of
 `docs/decisions/pausing-generation.md`.
+`#handed_out_over?` also drops the overrun set when the state is `:generating`,
+which a Try again click (`POST /generate`, flash `generating`) produces at any
+hour, so the next load shows the generating page and starts no second job.
+`DailyExercise#dated_before_today?` is the one date test, shared with
+`User#overrun_exercise`.
 
 ## `#settle_missing_set`
 

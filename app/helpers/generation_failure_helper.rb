@@ -1,8 +1,11 @@
 module GenerationFailureHelper
   # A provider failure is a whole sentence; any other stored message is a clause following the "Couldn't generate" prefix.
-  def regeneration_failure_line(user)
-    message = user.generation_failure_message(surface: :regeneration)
-    user.last_generation_failure.present? ? message : t("dashboard.exercise.regeneration_failed", error: message)
+  def regeneration_failure_line(user, exercise)
+    overrun = exercise.dated_before_today?
+    message = user.generation_failure_message(surface: overrun ? :generation : :regeneration)
+    return message if user.last_generation_failure.present?
+
+    t(overrun ? "dashboard.exercise.overrun_generation_failed" : "dashboard.exercise.regeneration_failed", error: message)
   end
 
   def review_failure_sentence(response)
