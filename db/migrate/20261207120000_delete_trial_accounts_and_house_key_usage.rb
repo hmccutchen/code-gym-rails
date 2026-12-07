@@ -23,8 +23,7 @@ class DeleteTrialAccountsAndHouseKeyUsage < ActiveRecord::Migration[8.1]
 
   def up
     execute "SET LOCAL lock_timeout = '#{LOCK_TIMEOUT}'"
-    execute "SELECT id FROM users WHERE #{TRIAL_ACCOUNT} ORDER BY id FOR UPDATE"
-    execute "CREATE TEMPORARY TABLE trial_account_ids ON COMMIT DROP AS SELECT id FROM users WHERE #{TRIAL_ACCOUNT}"
+    execute "CREATE TEMPORARY TABLE trial_account_ids ON COMMIT DROP AS SELECT id FROM users WHERE #{TRIAL_ACCOUNT} ORDER BY id FOR UPDATE"
     delete_trial_accounts
     execute "DROP TABLE trial_account_ids"
     execute "DELETE FROM api_usages WHERE house_key"

@@ -23,6 +23,15 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
     ActiveRecord::Migration.suppress_messages { described_class.new.migrate(direction) }
   end
 
+  def migration_statements
+    statements = []
+    record = ->(*, payload) { statements << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") { migrate }
+    statements
+  end
+
+  def tables_deleted_by_fate = AccountData::FATES.select { |_, fate| fate.kind == :delete }.keys
+
   def invite_id
     @invite_id ||= connection.select_value(<<~SQL)
       INSERT INTO invite_codes (code_digest, seats, redeemed_count, expires_at, trial_days, created_at, updated_at)
@@ -63,6 +72,12 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
     ConceptReference.create!(user: user, concept: "open_closed", language: "ruby_rails", tagline: "t", explanation: "e",
                              code_example: "c", senior_lens: "s", generation_version: 1)
     RecognitionGuide.create!(user: user, group_key: "data_modeling", questions: "q", contrast: "c", misfires: "m")
+    LearnerNote.create!(user: user, daily_exercise: exercise, body: "stuck on #{tag}", explanation: "in my words")
+    LearnerItem.create!(user: user, concept: "open_closed", bucket: "ruby_rails", kind: "concept", label: "A label.",
+                        evidence: [ { "date" => exercise.date.iso8601, "source" => "note" } ], expires_on: exercise.date + 14)
+    DailyRecall.create!(user: user, daily_exercise: exercise, date: exercise.date, question_id: "example", question_version: 1,
+                        status: "offered", draft_scope: exercise.draft_scope, manifest_revision: 1,
+                        selected_at: Time.current, exposed_at: Time.current)
     SuggestedConcept.create!(language: "ruby_rails", normalized_name: "#{tag} idea", display_name: "#{tag} idea",
                              first_seen_at: Time.current, last_seen_at: Time.current, status: "dismissed",
                              reviewed_by: user, reviewed_at: Time.current)
@@ -76,7 +91,8 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
 
   def expected_outcomes
     { never_converted: :deleted, invite_only: :deleted, anonymized_trial: :deleted,
-      converted_with_key: :kept, converted_then_wiped: :kept, converted_then_removed_key: :kept, never_on_trial: :kept }
+      converted_with_key: :kept, converted_then_wiped: :kept, converted_then_removed_key: :kept, never_on_trial: :kept,
+      trial_holding_key: :kept, trial_holding_key_with_house_usage: :kept }
   end
 
   def converted(email, provider_after:)
@@ -95,6 +111,9 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
     when :converted_then_wiped then converted("wiped@example.com", provider_after: "anthropic")
     when :converted_then_removed_key then converted("removed@example.com", provider_after: nil)
     when :never_on_trial then User.create!(email: "plain@example.com")
+    when :trial_holding_key then trial(create_user_with_key(email: "holding@example.com"))
+    when :trial_holding_key_with_house_usage
+      trial(create_user_with_key(email: "holding-house@example.com")).tap { |user| usage(user, house_key: true) }
     end
   end
 
@@ -109,18 +128,34 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
 
   it "deletes every row naming a deleted trial account and leaves a kept account's rows as they were" do
     gone = give_rows(build(:never_converted), "gone")
-    kept = give_rows(build(:converted_then_wiped), "kept")
+    kept = [ give_rows(build(:converted_then_wiped), "kept"), give_rows(build(:trial_holding_key), "holding") ]
     references = user_references
     held = user_ids_held(gone, references)
-    kept_before = user_ids_held(kept, references).transform_values(&:size)
+    kept_before = kept.map { |user| user_ids_held(user, references).transform_values(&:size) }
+    expect(tables_deleted_by_fate.reject { |table| held.fetch(table, []).any? }).to eq([])
+    expect(tables_deleted_by_fate.reject { |table| user_ids_held(kept.first, references).fetch(table, []).any? }).to eq([])
 
     migrate
 
     left = references.select { |ref| ref.target != :email && rows_naming(ref, held.fetch(ref.target, [])).exists? }
     expect(left.map { |ref| [ ref.table, ref.column ] }).to eq([])
-    expect(held.keys).to include("review_follow_ups", "exercise_additions", "judge_solves", "api_usages", "suggested_concepts")
     expect(SuggestedConcept.find_by(normalized_name: "gone idea").reviewed_by_id).to be_nil
-    expect(user_ids_held(kept, references).transform_values(&:size)).to eq(kept_before)
+    expect(kept.map { |user| user_ids_held(user, references).transform_values(&:size) }).to eq(kept_before)
+  end
+
+  it "deletes from exactly the tables the account fate map deletes from" do
+    deleted_from = migration_statements.filter_map { |sql| sql[/\ADELETE FROM (\w+)/, 1] }.uniq
+
+    expect(deleted_from).to match_array(tables_deleted_by_fate)
+  end
+
+  it "reads the trial accounts in one statement that locks each account it records" do
+    statements = migration_statements
+    creating = statements.grep(/CREATE TEMPORARY TABLE trial_account_ids/)
+
+    expect(creating.size).to eq(1)
+    expect(creating.first).to include("FOR UPDATE")
+    expect(statements.count { |sql| sql.include?(described_class::TRIAL_ACCOUNT) }).to eq(1)
   end
 
   it "deletes every house-key usage row, a kept account's included, and keeps own-key rows" do
