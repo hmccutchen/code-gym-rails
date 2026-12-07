@@ -42,10 +42,11 @@ RSpec.describe EnqueueProviderModelCatalogsJob do
     expect(discovered).to contain_exactly([ legacy_id, "openai" ], [ legacy_id, "anthropic" ], [ secondary.id, "anthropic" ])
   end
 
-  it "does not let a keyless trial exhaust the bootstrap batch" do
+  it "does not let a historical keyless account exhaust the bootstrap batch" do
     stub_const("EnqueueProviderModelCatalogsJob::BATCH_SIZE", 1)
     stub_const("EnqueueProviderModelCatalogsJob::SLOTS_PER_HOUR", 1)
-    trial = create_trial_user(provider: "openai", house_key: "sk-house-test-key")
+    keyless = User.create!(email: "catalog-keyless@example.com")
+    keyless.update_columns(provider: "openai")
     owner = create_user_with_key(email: "catalog-bootstrap@example.com")
 
     travel_to(Time.current.change(min: 7)) do
@@ -53,8 +54,6 @@ RSpec.describe EnqueueProviderModelCatalogsJob do
         .with(user_id: owner.id, provider: "anthropic", revision: kind_of(String))
     end
   ensure
-    invite = trial&.invite_code
-    [ trial, owner ].compact.each { |user| AccountDeletion.call(user) }
-    invite&.destroy!
+    [ keyless, owner ].compact.each { |user| AccountDeletion.call(user) }
   end
 end

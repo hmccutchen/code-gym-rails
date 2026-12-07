@@ -190,158 +190,162 @@ class AiService
   def generate_concept_reference(user, concept, language)
     config = LanguagePrompts.for(language)
 
-    result = call_and_log(user, AiService.request_for("generate_concept_reference",
-      **ConceptReferencePrompt.generate(concept: concept, language: language, coach: config[:coach], label: config[:label])))
+    call_and_read(user, AiService.request_for("generate_concept_reference",
+      **ConceptReferencePrompt.generate(concept: concept, language: language, coach: config[:coach], label: config[:label]))) do |result|
+      reference = parse_json_object(result[:text], subject: "concept reference")
 
-    reference = parse_json_object(result[:text], subject: "concept reference")
+      missing = ConceptReference::REFERENCE_FIELDS.reject { |field| reference[field].is_a?(String) && reference[field].strip.present? }
+      if missing.any?
+        raise ProviderError::InvalidResponseError, "Concept reference missing required field(s): #{missing.join(', ')}"
+      end
 
-    missing = ConceptReference::REFERENCE_FIELDS.reject { |field| reference[field].is_a?(String) && reference[field].strip.present? }
-    if missing.any?
-      raise ProviderError::InvalidResponseError, "Concept reference missing required field(s): #{missing.join(', ')}"
+      normalize_optional_reference_fields!(reference)
+
+      reference
     end
-
-    normalize_optional_reference_fields!(reference)
-
-    reference
   end
 
   def generate_concept_ladder(user, reference)
-    result = call_and_log(user, AiService.request_for("generate_concept_ladder",
+    call_and_read(user, AiService.request_for("generate_concept_ladder",
       **ConceptReferencePrompt.ladder(concept: reference.concept, coach: LanguagePrompts.for(reference.language)[:coach],
-                                      tagline: reference.tagline, explanation: reference.explanation)))
+                                      tagline: reference.tagline, explanation: reference.explanation))) do |result|
+      reply = parse_json_object(result[:text], subject: "concept ladder")
+      ladder = ConceptReference::LADDER_FIELDS.index_with { |field| usable_optional_text(reply[field], ConceptReference::MAX_LADDER_RUNG_LENGTH) }
 
-    reply = parse_json_object(result[:text], subject: "concept ladder")
-    ladder = ConceptReference::LADDER_FIELDS.index_with { |field| usable_optional_text(reply[field], ConceptReference::MAX_LADDER_RUNG_LENGTH) }
+      missing = ladder.select { |_field, rung| rung.nil? }.keys
+      raise ProviderError::InvalidResponseError, "Concept ladder missing usable rung(s): #{missing.join(', ')}" if missing.any?
 
-    missing = ladder.select { |_field, rung| rung.nil? }.keys
-    raise ProviderError::InvalidResponseError, "Concept ladder missing usable rung(s): #{missing.join(', ')}" if missing.any?
-
-    ladder
+      ladder
+    end
   end
 
   def generate_recognition_guide(user, group_key)
-    result = call_and_log(user, AiService.request_for("generate_recognition_guide",
-      **RecognitionGuidePrompt.generate(group_key: group_key, subject: recognition_subject(group_key))))
+    call_and_read(user, AiService.request_for("generate_recognition_guide",
+      **RecognitionGuidePrompt.generate(group_key: group_key, subject: recognition_subject(group_key)))) do |result|
+      guide = parse_json_object(result[:text], subject: "recognition guide")
+      RecognitionGuide::FIELDS.each { |field| guide[field] = usable_optional_text(guide[field], MAX_CONCEPT_GUIDE_LENGTH) }
 
-    guide = parse_json_object(result[:text], subject: "recognition guide")
-    RecognitionGuide::FIELDS.each { |field| guide[field] = usable_optional_text(guide[field], MAX_CONCEPT_GUIDE_LENGTH) }
+      missing = RecognitionGuide::FIELDS.select { |field| guide[field].nil? }
+      raise ProviderError::InvalidResponseError, "Recognition guide missing usable field(s): #{missing.join(', ')}" if missing.any?
 
-    missing = RecognitionGuide::FIELDS.select { |field| guide[field].nil? }
-    raise ProviderError::InvalidResponseError, "Recognition guide missing usable field(s): #{missing.join(', ')}" if missing.any?
-
-    guide.slice(*RecognitionGuide::FIELDS)
+      guide.slice(*RecognitionGuide::FIELDS)
+    end
   end
 
   def explain_concept_differently(user, reference, prior_alternates: [])
     already_read = ConceptReference::REFERENCE_FIELDS.index_with { |field| reference.public_send(field) }
 
-    result = call_and_log(user, AiService.request_for("explain_concept_differently",
+    call_and_read(user, AiService.request_for("explain_concept_differently",
       **ConceptReferencePrompt.reframe(concept: reference.concept, coach: LanguagePrompts.for(reference.language)[:coach],
-                                       already_read: already_read, prior_alternates: prior_alternates)))
-
-    text_or_raise(result, subject: "alternate concept explanation")
+                                       already_read: already_read, prior_alternates: prior_alternates))) do |result|
+      text_or_raise(result, subject: "alternate concept explanation")
+    end
   end
 
   def explain_differently(user, exercise, daily_response, section:, prior_alternates: [])
     review = daily_response.ai_review&.dig(section) || {}
 
-    result = call_and_log(user, AiService.request_for("explain_differently",
+    call_and_read(user, AiService.request_for("explain_differently",
       **ExplainDifferentlyPrompt.generate(
         coach: LanguagePrompts.for(exercise.language)[:coach], question: exercise.problem_set.dig(section, "question"),
         answer: daily_response.answer_for(section), missed: DailyResponse.review_points(review["missed"]),
         prior_alternates: prior_alternates, qualitative_feedback: qualitative_feedback_lines(daily_response, section, review)
-      )))
-
-    text_or_raise(result, subject: "alternate explanation")
+      ))) do |result|
+      text_or_raise(result, subject: "alternate explanation")
+    end
   end
 
   def answer_follow_up(user, exercise, daily_response, section:, question:, thread: [])
     review = daily_response.ai_review&.dig(section) || {}
 
-    result = call_and_log(user, AiService.request_for("review_follow_up",
+    call_and_read(user, AiService.request_for("review_follow_up",
       **FollowUpPrompt.generate(
         coach: LanguagePrompts.for(exercise.language)[:coach], exercise_question: exercise.problem_set.dig(section, "question"),
         review: review, answer: daily_response.answer_for(section), question: question, thread: thread,
         qualitative_feedback: qualitative_feedback_lines(daily_response, section, review)
-      )))
-
-    text_or_raise(result, subject: "follow-up answer")
+      ))) do |result|
+      text_or_raise(result, subject: "follow-up answer")
+    end
   end
 
   def duck_response(user, exercise, section:, message:, thread: [], concept_examples: false)
-    result = duck_call(user, exercise, section, message: message, thread: thread, concept_examples: concept_examples)
-
-    text = text_or_raise(result, subject: "duck response")
-    result[:truncated] ? "#{text}…" : text
+    duck_call(user, exercise, section, message: message, thread: thread, concept_examples: concept_examples) do |result|
+      text = text_or_raise(result, subject: "duck response")
+      result[:truncated] ? "#{text}…" : text
+    end
   end
 
   def labelled_duck_response(user, exercise, section:, message:, thread:, narrow:, concept_examples: false)
-    result = duck_call(user, exercise, section, message: message, thread: thread,
-                       labelled: true, narrow: narrow, concept_examples: concept_examples)
-
-    DuckReply.read(text_or_raise(result, subject: "duck response"), truncated: result[:truncated])
+    duck_call(user, exercise, section, message: message, thread: thread,
+      labelled: true, narrow: narrow, concept_examples: concept_examples) do |result|
+      DuckReply.read(text_or_raise(result, subject: "duck response"), truncated: result[:truncated])
+    end
   end
 
   def critique_pseudocode(user, exercise, section:, pseudocode:)
     prompt = PseudocodePrompt.critique(problem_statement: problem_statement(exercise, section), pseudocode: pseudocode)
-    result = call_and_log(user, AiService.request_for("pseudocode_critique", **prompt))
+    call_and_read(user, AiService.request_for("pseudocode_critique", **prompt)) do |result|
+      parsed     = parse_json_object(result[:text], subject: "pseudocode critique", log_raw: false)
+      gaps_found = parsed["gaps_found"]
+      unless [ true, false ].include?(gaps_found)
+        raise ProviderError::InvalidResponseError, "Pseudocode critique returned no usable \"gaps_found\" flag"
+      end
 
-    parsed     = parse_json_object(result[:text], subject: "pseudocode critique", log_raw: false)
-    gaps_found = parsed["gaps_found"]
-    unless [ true, false ].include?(gaps_found)
-      raise ProviderError::InvalidResponseError, "Pseudocode critique returned no usable \"gaps_found\" flag"
+      gaps = ExerciseSection::PseudocodeToCode.normalize_critique(parsed["gaps"])
+      raise ProviderError::InvalidResponseError, "Pseudocode critique claimed gaps but returned none usable" if gaps_found && gaps.empty?
+
+      log_pseudocode_critique(user, gaps_found, gaps)
+      { gaps_found: gaps_found, gaps: gaps_found ? gaps : [] }
     end
-
-    gaps = ExerciseSection::PseudocodeToCode.normalize_critique(parsed["gaps"])
-    raise ProviderError::InvalidResponseError, "Pseudocode critique claimed gaps but returned none usable" if gaps_found && gaps.empty?
-
-    log_pseudocode_critique(user, gaps_found, gaps)
-    { gaps_found: gaps_found, gaps: gaps_found ? gaps : [] }
   end
 
   def translate_pseudocode(user, exercise, section:, pseudocode:)
     prompt = PseudocodePrompt.translate(problem_statement: problem_statement(exercise, section), pseudocode: pseudocode,
                                         language_label: LanguagePrompts.for(exercise.language)[:label])
-    result = call_and_log(user, AiService.request_for("pseudocode_translate", **prompt))
+    call_and_read(user, AiService.request_for("pseudocode_translate", **prompt)) do |result|
+      code = UserText.normalize(text_or_raise(result, subject: "pseudocode translation"))
+      if code.length > MAX_GENERATED_CODE_LENGTH
+        raise ProviderError::InvalidResponseError,
+              "Pseudocode translation came back too long to be usable (#{code.length} characters)"
+      end
 
-    code = UserText.normalize(text_or_raise(result, subject: "pseudocode translation"))
-    if code.length > MAX_GENERATED_CODE_LENGTH
-      raise ProviderError::InvalidResponseError,
-            "Pseudocode translation came back too long to be usable (#{code.length} characters)"
+      code
     end
-
-    code
   end
 
   def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE)
     request = AiService.request_for("judge_section", **SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked))
-    result = call_and_log(user, request, deadline: deadline)
-    log_raw = kind.judge_solve_options.nil? && kind.judge_variant(section).nil?
-    raw = parse_json_object(result[:text], subject: "#{kind.key} verdict", log_raw: log_raw)
-    JudgeVerdict.parse(raw, kind: kind, section: section)
+    call_and_read(user, request, deadline: deadline) do |result|
+      log_raw = kind.judge_solve_options.nil? && kind.judge_variant(section).nil?
+      raw = parse_json_object(result[:text], subject: "#{kind.key} verdict", log_raw: log_raw)
+      JudgeVerdict.parse(raw, kind: kind, section: section)
+    end
   end
 
   def judge_review_prose(user, kind, review, coach:)
     projection = ReviewProseVerdict.project(review)
-    result = call_and_log(user, AiService.request_for("judge_review",
-      **ReviewProseJudgePrompt.generate(kind: kind, coach: coach, projection: projection)))
-    raw = parse_json_object(result[:text], subject: "review prose verdict", log_raw: false)
-    ReviewProseVerdict.parse(raw, projection: projection)
+    call_and_read(user, AiService.request_for("judge_review",
+      **ReviewProseJudgePrompt.generate(kind: kind, coach: coach, projection: projection))) do |result|
+      raw = parse_json_object(result[:text], subject: "review prose verdict", log_raw: false)
+      ReviewProseVerdict.parse(raw, projection: projection)
+    end
   end
 
   def extract_learner_items(user, buckets:, day:, sections:, note:, explanation:, open_items:, earlier_items:)
     concepts = buckets.index_with { |bucket| ConceptBucket.vocabulary_for(bucket) }
-    result = call_and_log(user, AiService.request_for("extract_learner_items",
+    call_and_read(user, AiService.request_for("extract_learner_items",
       **LearnerItemsPrompt.generate(concepts: concepts, sections: sections, note: note, explanation: explanation,
-                                    open_items: open_items, earlier_items: earlier_items)))
-    raw = parse_json_object(result[:text], subject: "learner items", log_raw: false)
-    LearnerItemsReply.parse(raw, day: day, buckets: buckets)
+                                    open_items: open_items, earlier_items: earlier_items))) do |result|
+      raw = parse_json_object(result[:text], subject: "learner items", log_raw: false)
+      LearnerItemsReply.parse(raw, day: day, buckets: buckets)
+    end
   end
 
   def explanation_reply(user, concept:, phrasing:, explanation:)
-    result = call_and_log(user, AiService.request_for("explanation_reply",
-      **ExplanationReplyPrompt.generate(concept: concept, phrasing: phrasing, explanation: explanation)))
-    ExplanationReply.parse(parse_json_object(result[:text], subject: "explanation reply", log_raw: false))
+    call_and_read(user, AiService.request_for("explanation_reply",
+      **ExplanationReplyPrompt.generate(concept: concept, phrasing: phrasing, explanation: explanation))) do |result|
+      ExplanationReply.parse(parse_json_object(result[:text], subject: "explanation reply", log_raw: false))
+    end
   end
 
   def self.error_code_for(error) = error.is_a?(ProviderError) ? error.class.error_code : ProviderError.error_code
@@ -407,7 +411,9 @@ class AiService
 
   def generate_problem_set(user, purpose, language, prompt, subject:, deadline: GenerationDeadline::NONE)
     request = AiService.request_for(purpose, system: build_system_prompt(language), prompt: prompt)
-    parse_json_object(call_and_log(user, request, deadline: deadline)[:text], subject: subject, log_raw: false)
+    call_and_read(user, request, deadline: deadline) do |result|
+      parse_json_object(result[:text], subject: subject, log_raw: false)
+    end
   end
 
   def generation_prompt(user, language, plan:, history:, delivered_history:, difficulty:, ladders:,
@@ -441,8 +447,9 @@ class AiService
 
   def problem_statement(exercise, section) = exercise.problem_set.dig(section.to_s, "problem_statement")
 
-  def duck_call(user, exercise, section, **turn)
-    call_and_log(user, AiService.request_for("duck_thread", **DuckPrompt.generate(section_data: exercise.problem_set[section.to_s], **turn)))
+  def duck_call(user, exercise, section, **turn, &read)
+    request = AiService.request_for("duck_thread", **DuckPrompt.generate(section_data: exercise.problem_set[section.to_s], **turn))
+    call_and_read(user, request, &read)
   end
 
   def log_pseudocode_critique(user, gaps_found, gaps)
@@ -601,11 +608,12 @@ class AiService
     variant = ExerciseSection.for(section).grading_variant(data)
     return grade_variant(variant, user, exercise, daily_response, section, context) if variant
 
-    result = call_and_log(user, AiService.request_for("review_response",
+    call_and_read(user, AiService.request_for("review_response",
       system: context, prompt: build_review_section_prompt(exercise, daily_response, section)
-    ))
-    parse_json_object(result[:text], subject: "#{section} review", log_raw: false)
-      .except(ReviewProseVerdict::ORIGINAL_KEY, "rubric").merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
+    )) do |result|
+      parse_json_object(result[:text], subject: "#{section} review", log_raw: false)
+        .except(ReviewProseVerdict::ORIGINAL_KEY, "rubric").merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
+    end
   end
 
   def grade_variant(variant, user, exercise, response, section, context)
@@ -619,10 +627,11 @@ class AiService
 
     request = AiService.request_for("review_response", system: context,
       prompt: ReviewPrompt.for_variant(variant, key: section, section: data))
-    result = call_and_log(user, SensitiveRequest.new(**request.to_h))
-    variant.parse(parse_json_object(result[:text], subject: "#{section} review", log_raw: false), section: data)
-  rescue ExerciseSection::InvalidGrade => error
-    raise ProviderError::InvalidResponseError, error.message
+    call_and_read(user, SensitiveRequest.new(**request.to_h)) do |result|
+      variant.parse(parse_json_object(result[:text], subject: "#{section} review", log_raw: false), section: data)
+      rescue ExerciseSection::InvalidGrade => error
+        raise ProviderError::InvalidResponseError, error.message
+    end
   end
 
   def authorized_variant_grade?(user, exercise, response, section)
@@ -632,12 +641,12 @@ class AiService
   end
 
   def assess_difficulty(user, exercise, sections:)
-    result = call_and_log(user, AiService.request_for("assess_difficulty",
+    call_and_read(user, AiService.request_for("assess_difficulty",
       **DifficultyPrompt.generate(coach: LanguagePrompts.for(exercise.language)[:coach],
-                                  sections: sections.to_h { |section| [ section, exercise.problem_set[section.to_s] ] })))
-
-    assessed = parse_json_object(result[:text], subject: "difficulty assessment")
-    sections.to_h { |section| [ section, DailyResponse.usable_difficulty(assessed[section]) ] }.compact
+                                  sections: sections.to_h { |section| [ section, exercise.problem_set[section.to_s] ] }))) do |result|
+      assessed = parse_json_object(result[:text], subject: "difficulty assessment")
+      sections.to_h { |section| [ section, DailyResponse.usable_difficulty(assessed[section]) ] }.compact
+    end
   end
 
   def recognition_subject(group_key)
@@ -761,14 +770,27 @@ class AiService
     Rails.logger.warn("[usage] #{self.class} has no price for #{model}; cost_usd left null")
   end
 
+  def call_and_read(user, request, deadline: GenerationDeadline::NONE)
+    result = call_and_log(user, request, deadline: deadline)
+    yield result
+  rescue ProviderError => error
+    attribute_call_error(error, request)
+    raise
+  end
+
   def call_and_log(user, request, deadline: GenerationDeadline::NONE)
     client = @provider_operation&.alternative_for(request.purpose, @provider_route) || self
     client.execute_bound_request(user, request, deadline: deadline)
   rescue ProviderError => error
-    error.purpose ||= request.purpose
+    attribute_call_error(error, request)
     raise
   ensure
     @last_model = client&.last_model || client&.model_for(request.purpose)
+  end
+
+  def attribute_call_error(error, request)
+    error.provider ||= provider_for(request.purpose)&.provider_key
+    error.purpose ||= request.purpose
   end
 
   def provider_for(purpose) = @provider_operation&.provider_for(purpose) || self.class

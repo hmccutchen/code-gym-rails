@@ -481,3 +481,7 @@ Explicit operations use the sensitive transport boundary, including for
 providers that echo a private model ID in an error. Invalid JSON logs
 omit response excerpts. Model IDs are stored in owned usage and
 provenance records.
+
+`call_and_read` keeps provider and purpose attribution through reply
+decoding and validation. A malformed reply keeps the usage recorded by
+the dispatched call and does not trigger another request.

@@ -60,11 +60,14 @@ RSpec.describe GenerateDailyExercisesJob, "with explicit model routes" do
     expect(user.api_usages).to be_empty
   end
 
-  it "reports a rejected judge credential and does not attribute it to the legacy provider" do
-    judge_error = ProviderError::AuthenticationError.new("The saved key was rejected").tap do |error|
+  let(:judge_error) do
+    ProviderError::AuthenticationError.new("The saved key was rejected").tap do |error|
       error.provider = "anthropic"
       error.purpose = "judge_section"
     end
+  end
+
+  it "reports a rejected judge credential and does not attribute it to the legacy provider" do
     service = instance_double(AiService)
     allow(AiService).to receive(:for).with(user).and_return(service)
     allow(service).to receive(:generate_judged_exercise).and_raise(judge_error)
@@ -74,6 +77,43 @@ RSpec.describe GenerateDailyExercisesJob, "with explicit model routes" do
     expect(user.reload).to have_attributes(generating_since: nil, last_generation_failure_provider: "anthropic",
       generation_failure_route: hash_including("provider" => "anthropic", "model" => "current-judge", "responsibility" => "judging"))
     expect(user.generation_key_held?).to be(true)
+  end
+
+  context "when scheduled generation finds a recorded judge hold" do
+    around { |example| travel_to(Time.utc(2026, 7, 13, 15)) { example.run } }
+
+    before do
+      user.with_lock do
+        user.ensure_provider_credential_revision!("anthropic")
+        KeyHold::AFTER.times { user.record_generation_failure!(judge_error) }
+      end
+    end
+
+    it "skips generation while the hold matches the current judge route" do
+      expect(AiService).not_to receive(:for)
+
+      described_class.perform_now(user_id: user.id, scheduled: true)
+
+      expect(user.reload).to have_attributes(generating_since: nil, last_generation_failure: "bad_key")
+    end
+
+    it "can start when the held judge model has changed" do
+      user.update!(ai_model_preferences: user.ai_model_preferences.deep_merge("overrides" => { "judging" => { "model" => "next-judge" } }))
+      expect(AiService).to receive(:for).with(user).and_raise(SetupError, "Fixture has no catalog")
+
+      described_class.perform_now(user_id: user.id, scheduled: true)
+
+      expect(user.reload).to have_attributes(generating_since: nil, last_generation_failure: "setup")
+    end
+
+    it "can start when the held judge credential revision is stale" do
+      user.update_columns(provider_credential_revisions: user.provider_credential_revisions.merge("anthropic" => SecureRandom.uuid))
+      expect(AiService).to receive(:for).with(user).and_raise(SetupError, "Fixture has no catalog")
+
+      described_class.perform_now(user_id: user.id, scheduled: true)
+
+      expect(user.reload).to have_attributes(generating_since: nil, last_generation_failure: "setup")
+    end
   end
 
   def record_current_judge_failure

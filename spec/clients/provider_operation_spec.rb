@@ -172,6 +172,31 @@ RSpec.describe "Explicit AI model routing" do
       [ "generate_exercise", "openai", nil ], [ "judge_section", "anthropic", "authentication" ])
   end
 
+  it "attributes malformed draft JSON to the selected provider and purpose" do
+    owner.update!(ai_model_preferences: { "default" => { "provider" => "anthropic", "model" => "future-claude" } })
+    install_catalog("anthropic", "future-claude", { "generation" => {}, "judging" => { "thinking" => { "type" => "disabled" } } })
+    install_transport(ClaudeService, "x-api-key") { [ 200, {}, provider_success_body(ClaudeService, text: "{") ] }
+
+    expect { AiService.for(owner).generate_judged_exercise(owner) }
+      .to raise_error(ProviderError::InvalidResponseError) do |error|
+        expect(error).to have_attributes(provider: "anthropic", purpose: "generate_exercise")
+      end
+    expect(owner.api_usages.sole).to have_attributes(provider: "anthropic", purpose: "generate_exercise")
+  end
+
+  it "attributes a decoded but unusable reference to the selected assistance route" do
+    install_catalog("gemini", "future-gemini", { "assistance" => {} })
+    owner.update!(ai_model_preferences: owner.ai_model_preferences.deep_merge(
+      "overrides" => { "assistance" => { "provider" => "gemini", "model" => "future-gemini" } }))
+    install_transport(GeminiService, "x-goog-api-key") { [ 200, {}, provider_success_body(GeminiService, text: "{}") ] }
+
+    expect { AiService.for(owner).generate_concept_reference(owner, "memoization", "ruby_rails") }
+      .to raise_error(ProviderError::InvalidResponseError) do |error|
+        expect(error).to have_attributes(provider: "gemini", purpose: "generate_concept_reference")
+      end
+    expect(owner.api_usages.sole).to have_attributes(provider: "gemini", purpose: "generate_concept_reference")
+  end
+
   it "fences a rotated judge credential before paying to draft" do
     install_catalog("openai", "future-openai", { "generation" => { "effort" => "none" } })
     install_catalog("anthropic", "future-claude", { "judging" => { "effort" => "low" } })
