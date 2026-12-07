@@ -137,6 +137,7 @@ RSpec.describe "Adding an exercise", type: :system do
     first.update_columns(created_at: 2.days.ago)
     page.execute_script('window.dispatchEvent(new Event("focus"))')
     expect(page).to have_text("The exercise wasn't added")
+    expect(page).to have_no_link("Open AI model settings")
 
     begin_addition
 
@@ -144,6 +145,19 @@ RSpec.describe "Adding an exercise", type: :system do
     expect(requests.size).to eq(2)
     expect(requests.first.status).to eq("failed")
     expect(requests.last.request_uuid).not_to eq(first.request_uuid)
+  end
+
+  it "offers a Settings link after Add fails for an explicit model configuration" do
+    user.update!(ai_model_preferences: { "default" => { "provider" => "fake", "model" => "unavailable" } })
+    visit root_path
+    expect(page).to have_no_link("Open AI model settings")
+    begin_addition
+    operation = user.daily_exercises.sole.exercise_additions.sole
+    operation.update!(status: "failed")
+    page.execute_script('window.dispatchEvent(new Event("focus"))')
+
+    expect(page).to have_text("The exercise wasn't added")
+    expect(page).to have_link("Open AI model settings", href: setup_path(anchor: "ai-models"))
   end
 
   it "reuses the request identity when acceptance succeeded but its reply was lost" do

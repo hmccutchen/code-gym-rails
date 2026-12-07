@@ -347,7 +347,9 @@ class User < ApplicationRecord
   end
 
   def save_ai_model_preferences!(preferences)
+    prior_targets = AiModelPreferences.generation_targets(self)
     self.ai_model_preferences = preferences
+    clear_superseded_generation_failure(prior_targets)
     clear_outdated_generation_hold
     save!
   end
@@ -578,6 +580,18 @@ class User < ApplicationRecord
     self.class.where(id: id).where.not(empty_hold).update_all(empty_hold)
     assign_attributes(empty_hold)
     clear_attribute_changes(empty_hold.keys)
+  end
+
+  def clear_superseded_generation_failure(prior_targets)
+    targets = AiModelPreferences.generation_targets(self)
+    return if prior_targets == targets
+
+    if KeyHold.counts?(last_generation_failure) && generation_failure_route.present? && !KeyHold.current?(self)
+      forget_generation_failure_from(generation_failure_route["provider"])
+    elsif last_generation_failure == "setup"
+      changed_providers = prior_targets ? (prior_targets.to_a - targets.to_a).filter_map { |_role, target| target&.fetch("provider") } : [ provider ]
+      forget_generation_failure_from(*changed_providers)
+    end
   end
 
   def clear_outdated_generation_hold

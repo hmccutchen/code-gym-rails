@@ -21,6 +21,8 @@ ignores older responses; scope and revision checks reject replies for another
 set or an older structure. Active work keeps polling, and focus or visibility
 can refresh a terminal page. Polling never recovers or changes operations.
 Expiry is displayed as a retryable failure, with recovery left to a mutation.
+For an explicitly configured account, a failed or expired operation also
+shows a link to model settings. The link does not identify the failure cause.
 When terminal reconciliation remains incomplete, the controller retries the
 status read once at the normal poll interval, then offers Check readiness
 again. Wrong-scope and not-current replies stop polling. Disconnect cancels

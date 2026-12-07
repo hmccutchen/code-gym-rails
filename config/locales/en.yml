@@ -113,7 +113,7 @@ en:
         operator: "The person who runs Coding Gym doesn't look at keys, but could technically decrypt one, so use a key with a spend limit set at your provider."
       sent:
         heading: "Where your work goes"
-        provider: "With Provider defaults, the provider selected in Settings handles all AI requests. If you choose models for different responsibilities, exercise prompts go to the generation and judging providers, submitted answers go to the grading provider, and questions or conversations go to the assistance provider. Each request uses your saved key for that provider, and its data policy covers what it keeps."
+        provider: "With Provider defaults, the provider selected in Settings handles all AI requests. If you choose models for different responsibilities, exercise prompts go to the generation and judging providers, submitted answers go to the grading provider, and questions or conversations go to the assistance provider. If you request a review follow-up or another explanation, the assistance provider receives the submitted answer and relevant review feedback. For the optional review wording check, grader feedback goes to the judging provider when its model is approved for that check. Each request uses your saved key for that provider, and its data policy covers what it keeps."
         email: "Email goes out through Resend: your login codes, a notice when you turn your authenticator app on or off or make new recovery codes, and a copy of a review, which is sent only when you press the button asking for one."
       device:
         heading: "On your device"

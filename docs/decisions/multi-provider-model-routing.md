@@ -119,9 +119,12 @@ Credential and billing failures only count toward the generation hold
 for the affected current generation or judge target. A hold from a previous
 model or credential cannot block an otherwise eligible scheduled run.
 
-Deploy both readers and workers before enabling the Settings writer. From that point, this compatible release is the minimum rollback
-version. Keep the schema and account deletion handling when rolling back
-any release that has written catalogs or preferences.
+Deploy the compatible readers on web and worker before enabling the Settings
+writer. PR 3 is the minimum inference reader once explicit preferences exist.
+A rollback also needs a supported way for learners to reset or replace a
+saved choice. If reverting the Settings writer would remove that ability,
+fix forward. Keep the schema and account deletion handling when rolling
+back any release that has written catalogs or preferences.
 
 
 ## Default model and responsibility overrides

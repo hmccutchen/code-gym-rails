@@ -46,6 +46,14 @@ RSpec.describe "Privacy page", type: :request do
     expect(text).not_to include("%{")
   end
 
+  it "discloses what is sent to the selected assistance and optional prose judging providers" do
+    get privacy_path
+    sent = page.at_css("#privacy-sent").parent.text
+
+    expect(sent).to include("follow-up or another explanation, the assistance provider receives the submitted answer and relevant review feedback")
+    expect(sent).to include("grader feedback goes to the judging provider when its model is approved")
+  end
+
   it "states how daily recall records are used and when they are deleted" do
     get privacy_path
     stored = page.at_css("section[aria-labelledby='privacy-stored']").text

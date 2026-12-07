@@ -173,6 +173,31 @@ RSpec.describe "AI model preferences", type: :request do
     expect(ScheduledGeneration.users).to include(owner)
   end
 
+  it "clears today's notice and hold when the failed generation model is replaced" do
+    catalog(owner, "openai", "available-model")
+    owner.update!(ai_model_preferences: { "default" => configured_default.merge("model" => "old-model") })
+    billing_failure(owner)
+    login_as(owner)
+
+    submit_settings(default: "openai:available-model")
+
+    expect(owner.reload).to have_attributes(generation_failure_route: nil, generation_account_failures: 0,
+      last_generation_failure: nil, last_generation_error_date: nil)
+  end
+
+  it "clears today's setup failure after an unavailable generation model is replaced" do
+    catalog(owner, "openai", "available-model")
+    owner.update!(ai_model_preferences: { "default" => configured_default.merge("model" => "unavailable-model") })
+    owner.record_generation_failure!(SetupError::ModelRoute.new(
+      provider: "openai", purpose: "generate_exercise", reason: :unavailable))
+    login_as(owner)
+
+    submit_settings(default: "openai:available-model")
+
+    expect(owner.reload.generation_failed_today?).to be(false)
+    expect(owner.last_generation_failure).to be_nil
+  end
+
   it "preserves the generation hold when only the learning assistance model changes" do
     catalog(owner, "openai", "available-model")
     save_key(owner, "anthropic", "sk-ant-assistance")

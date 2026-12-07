@@ -11,6 +11,10 @@
   <button type="button" class="btn btn-secondary" data-exercise-addition-target="trigger"
           data-action="exercise-addition#open" aria-haspopup="dialog" <%= "hidden" if available.empty? %>><%= t("exercise_additions.trigger") %></button>
   <p role="status" aria-live="polite" data-exercise-addition-target="status"></p>
+  <% if current_user.ai_model_preferences.present? %>
+    <%= link_to t("provider_failures.setup.model_settings_link"), setup_path(anchor: "ai-models"),
+          data: { exercise_addition_target: "settings" }, hidden: true %>
+  <% end %>
   <dialog class="daily-kind-sheet" aria-labelledby="exercise-addition-title" data-exercise-addition-target="sheet"
           data-action="cancel->exercise-addition#escape click->exercise-addition#backdrop pointerdown->exercise-addition#press">
     <div class="daily-kind-sheet-body">
