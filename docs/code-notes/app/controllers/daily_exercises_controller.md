@@ -12,7 +12,7 @@ The button posts the page's `draft_scope`, and `#set_to_regenerate` refuses with
 
 The claim is taken by `DailyExercise#claim_regeneration!`, which checks the posted scope again under `#with_response_locked` (user, then exercise, then response) and takes the claim in that same lock. A Start over that lands between the first check and the claim advances the draft revision, so the second check refuses with `regenerate_stale` and nothing is claimed; without it, the job would replace the reset set and delete the draft typed after the reset, since `PracticeGeneration.commit_replacement` checks the claim and the settings but not the scope. The same lock checks `DailyResponse#replace_blocker`, and the claim passes `regenerated_at: nil`, the once-per-day gate. When the job can't be enqueued, the action releases its own claim, so nobody waits behind a spinner that never clears.
 
-Before claiming regeneration, the action asks `ExerciseAdditionRequest` to
+Before claiming regeneration, the action asks `ExerciseAdditionLifecycle` to
 recover an expired addition. Recovery checks for an expired candidate before
 trying its advisory lock. `claim_regeneration!` then independently refuses an
 active addition under the exercise/response locks, so Add cannot start between

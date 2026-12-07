@@ -102,10 +102,10 @@ RSpec.describe ExerciseAdditionRequest do
   it "recovers a dead worker only after its deadline" do
     addition = request.addition
     addition.update!(status: "running", claimed_at: Time.current)
-    expect(described_class.recover!(exercise)).to eq(:unchanged)
+    expect(ExerciseAdditionLifecycle.recover!(exercise)).to eq(:unchanged)
     addition.update!(claimed_at: DailyExercise::REGENERATION_STALE_AFTER.ago - 1.second)
 
-    expect(described_class.recover!(exercise)).to eq(:recovered)
+    expect(ExerciseAdditionLifecycle.recover!(exercise)).to eq(:recovered)
     expect(addition.reload.status).to eq("failed")
   end
 end

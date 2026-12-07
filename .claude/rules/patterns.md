@@ -131,7 +131,7 @@ says what a deviation from one requires.
   under the row lock before anything is written, since a claim that went
   stale may now belong to another caller. The pseudocode critique claim is a
   key inside a JSON column, so it lives on `DailyResponse`
-  (`#claim_pseudocode_critique!`) and keeps the same token rule under the row
+  (`#claim_pseudocode_critique!`, in the `PseudocodeRounds` concern) and keeps the same token rule under the row
   lock, taking the claim through `DailyExercise#with_response_locked`. The
   generation claim on `User` (`generating_since`) is re-checked that way before a failure is written; the set itself is guarded by its
   date under the user lock in `PracticeGeneration.commit_new`, so a job whose

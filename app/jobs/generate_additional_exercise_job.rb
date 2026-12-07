@@ -9,7 +9,7 @@ class GenerateAdditionalExerciseJob < ApplicationJob
     user = addition.daily_exercise.user
     Time.use_zone(user.effective_time_zone) do
       unless_account_deleted(user) do
-        AdvisoryLock.hold(ExerciseAdditionRequest.claim_key(addition.daily_exercise)) { execute(addition) }
+        AdvisoryLock.hold(ExerciseAdditionLifecycle.claim_key(addition.daily_exercise)) { execute(addition) }
       end
     end
   end
@@ -23,25 +23,25 @@ class GenerateAdditionalExerciseJob < ApplicationJob
     user, addition, token = claimed
     provider_state = PracticeGeneration::ProviderState.capture(user)
     context = PracticeGeneration.capture_addition(user, addition: addition, claim: token)
-    return ExerciseAdditionRequest.fail!(addition, claim: token) unless context
+    return ExerciseAdditionLifecycle.fail!(addition, claim: token) unless context
 
     generate(user, addition, token, context)
   rescue ProviderError::AllSectionsRejectedError
-    ExerciseAdditionRequest.fail!(addition, claim: token) if token
+    ExerciseAdditionLifecycle.fail!(addition, claim: token) if token
   rescue ProviderError, SetupError => error
     if token
-      ExerciseAdditionRequest.fail!(addition, claim: token) do |fresh|
+      ExerciseAdditionLifecycle.fail!(addition, claim: token) do |fresh|
         provider_state.report_failure(fresh) { fresh.record_generation_failure!(error, counts_toward_key_hold: false) }
       end
     end
     Rails.logger.warn("[exercise_addition_failed] addition=#{addition.id} error=#{error.class}")
   rescue StandardError
-    ExerciseAdditionRequest.fail!(addition, claim: token) if token
+    ExerciseAdditionLifecycle.fail!(addition, claim: token) if token
     raise
   end
 
   def claim(addition)
-    ExerciseAdditionRequest.with_locked(addition.daily_exercise) do |user, exercise, _response|
+    ExerciseAdditionLifecycle.with_locked(addition.daily_exercise) do |user, exercise, _response|
       current = exercise.exercise_additions.lock.find_by(id: addition.id)
       current&.expire!
       token = current&.claim_once!
@@ -56,6 +56,6 @@ class GenerateAdditionalExerciseJob < ApplicationJob
       deadline: deadline, schedule_context: context)
     result = PracticeGeneration.commit_append(user, addition: addition, claim: token,
       context: context, judged: judged, drafted_by: service)
-    ExerciseAdditionRequest.fail!(addition, claim: token) unless result.status == :saved
+    ExerciseAdditionLifecycle.fail!(addition, claim: token) unless result.status == :saved
   end
 end
