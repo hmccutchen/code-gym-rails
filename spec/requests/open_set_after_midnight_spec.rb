@@ -145,8 +145,17 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
 
       form = Nokogiri::HTML(response.body).at_css("form[action='#{generate_path}']")
       expect(form).to be_present
-      expect(form.text).to include(I18n.t("dashboard.exercise.generate_todays_set"))
+      expect(form.text).to include(I18n.t("dashboard.generation_failed.try_again"))
       expect(response.body).to include(ERB::Util.html_escape(I18n.t("dashboard.exercise.overrun_generation_failed", error: "")))
+    end
+
+    it "shows the generating page after Try again, whatever the hour" do
+      user.update!(last_generation_error_date: Date.current, last_generation_error: "Couldn't generate a new set.")
+
+      post generate_path
+      expect { follow_redirect! }.not_to have_enqueued_job(GenerateDailyExercisesJob)
+
+      expect(Nokogiri::HTML(response.body).at_css("[data-controller~='generating']")).to be_present
     end
 
     it "offers no retry beside the open set when nothing failed" do

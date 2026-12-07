@@ -39,6 +39,8 @@ class DailyExercise < ApplicationRecord
   # The same rule as UnopenedSets.unopened?, in SQL; daily_exercise_spec holds the two equal.
   scope :unopened_before, ->(today) { where(opened_at: nil, date: ...today).where.missing(:daily_response) }
 
+  def dated_before_today? = date < Date.current
+
   def self.acknowledge_unopened!(today:, at: Time.current) = unopened_before(today).update_all(opened_at: at)
 
   def self.set_id_from_scope(scope) = scope.to_s[DRAFT_SCOPE_FORMAT, 1]

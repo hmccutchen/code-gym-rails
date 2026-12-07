@@ -404,7 +404,6 @@ en:
     exercise:
       regeneration_failed: "Couldn't generate a new set: %{error}"
       overrun_generation_failed: "Couldn't generate today's set: %{error}"
-      generate_todays_set: "Try again"
       reviewed: "Today's set has been reviewed, so it can't be replaced — tomorrow's set builds on it."
       already_regenerated: "You've already generated a new set today."
       regenerate: "Generate new set"

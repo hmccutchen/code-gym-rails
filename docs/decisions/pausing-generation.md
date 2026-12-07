@@ -99,7 +99,9 @@ on a dashboard load that would otherwise start generation does so, and the
 new set ends the old one; the hourly hand-out does the same on its own.
 When the dashboard would not start generation (today's generation failed,
 a weekend), it keeps showing the overrun set, since nothing
-newer exists. An account with no usable key is the exception: it never
+newer exists. The Try again button beside the overrun set is a manual
+trigger: the next load hands the overrun set out and shows the generating
+page, whatever the hour. An account with no usable key is the exception: it never
 reaches the dashboard, because `ApplicationController#require_provider` sends
 it to the key screen first, and that screen wins over an overrun set. While
 the dashboard shows a set dated before today, its header shows that set's

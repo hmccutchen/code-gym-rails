@@ -553,7 +553,7 @@ class User < ApplicationRecord
     return nil if paused_generation_at?
 
     latest = daily_exercises.includes(:daily_response).order(date: :desc).first
-    return nil unless latest && latest.date < Date.current
+    return nil unless latest&.dated_before_today?
 
     submitted_at = latest.daily_response&.submitted_at
     latest if submitted_at.nil? || submitted_at >= Date.current.beginning_of_day

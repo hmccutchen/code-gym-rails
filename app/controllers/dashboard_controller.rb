@@ -30,7 +30,6 @@ class DashboardController < ApplicationController
     @exercise&.mark_opened!
     load_learner_note_boxes if @response&.submitted? && learner_notes_on?
     @regeneration_failed = @exercise.present? && current_user.generation_failed_today?
-    @overrun_set_shown = @exercise.present? && @exercise.date < Date.current
     @content_state = settle_missing_set if @exercise.nil?
   end
 
@@ -76,7 +75,10 @@ class DashboardController < ApplicationController
   end
 
   def handed_out_over?(exercise)
-    exercise.date < Date.current && ScheduledGeneration.due?(current_user) && todays_missing_set_state == :start_generation
+    return false unless exercise.dated_before_today?
+
+    state = todays_missing_set_state
+    state == :generating || (state == :start_generation && ScheduledGeneration.due?(current_user))
   end
 
   def todays_missing_set_state

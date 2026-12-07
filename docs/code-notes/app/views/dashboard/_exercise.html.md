@@ -168,6 +168,6 @@ already usable. A submitted dashboard omits the shell.
 
 When today's generation failed and the page shows an overrun set (dated
 before today), the failure banner carries a "Try again" button posting to
-`POST /generate`, which works because no set is dated today. The server sets
-`@overrun_set_shown`; the banner copy says "today's set" there instead of "a
+`POST /generate`, which works because no set is dated today. The view asks
+`exercise.dated_before_today?`; the banner copy says "today's set" there instead of "a
 new set". A failure beside today's own set keeps the regenerate row's button.
