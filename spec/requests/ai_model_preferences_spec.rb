@@ -62,6 +62,20 @@ RSpec.describe "AI model preferences", type: :request do
       "overrides" => { "judging" => { "provider" => "anthropic", "model" => "judge:dated" } })
   end
 
+  it "loads a provider catalog once when the default and override use different models from it" do
+    snapshot = catalog(owner, "openai", "available-model")
+    snapshot.update!(entries: snapshot.entries + [
+      { "id" => "judge-model", "status" => "compatible", "routes" => everything.slice("judging") }
+    ])
+    login_as(owner)
+    expect(ProviderModelCatalog).to receive(:for_connection).with(owner, "openai").once.and_call_original
+
+    submit_settings(default: "openai:available-model", overrides: { judging: "openai:judge-model" })
+
+    expect(owner.reload.ai_model_preferences).to eq("default" => configured_default,
+      "overrides" => { "judging" => { "provider" => "openai", "model" => "judge-model" } })
+  end
+
   it "rejects an unsupported inherited responsibility without saving a partial configuration" do
     catalog(owner, "openai", "available-model", routes: everything.except("judging"))
     login_as(owner)

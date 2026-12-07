@@ -5,7 +5,9 @@ baseline, reading the model catalogs, and writing preferences. Catalog
 publication and key replacement already take that same lock. The write is
 therefore checked against one current version of the saved credentials and
 catalogs. The account's last complete catalog can still supply compatibility
-during a temporary discovery failure.
+during a temporary discovery failure. Validation loads each provider's
+current-credential catalog once per save and looks up the selected models
+in memory.
 
 Each effective responsibility needs positive compatibility for its exact
 target. The default and overrides are saved together. Blank overrides are

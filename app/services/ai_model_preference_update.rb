@@ -15,6 +15,7 @@ class AiModelPreferenceUpdate
 
   def initialize(user)
     @user = user
+    @entries_by_provider = {}
   end
 
   def update(default:, overrides:, reset:)
@@ -48,15 +49,10 @@ class AiModelPreferenceUpdate
   end
 
   def available?(preferences)
-    entries = {}
-    default = preferences.default_target
-    entries[default] = entry_for(default)
-    return false if ModelCompatibility.available_responsibilities(entries.fetch(default)).empty?
+    return false if ModelCompatibility.available_responsibilities(entry_for(preferences.default_target)).empty?
 
     AiModelPreferences::RESPONSIBILITIES.all? do |responsibility|
-      target = preferences.target_for(responsibility)
-      entries[target] = entry_for(target) unless entries.key?(target)
-      ModelCompatibility.usable_route(entries.fetch(target), responsibility)
+      ModelCompatibility.usable_route(entry_for(preferences.target_for(responsibility)), responsibility)
     end
   end
 
@@ -64,7 +60,11 @@ class AiModelPreferenceUpdate
     provider, model = target.values_at("provider", "model")
     return unless @user.stored_providers.include?(provider) && AiProvider.find(provider).available?
 
-    ProviderModelCatalog.entry_for(@user, provider, model)
+    entries = @entries_by_provider.fetch(provider) do
+      catalog = ProviderModelCatalog.for_connection(@user, provider)
+      @entries_by_provider[provider] = catalog&.entries.to_a.index_by { |entry| entry["id"] }
+    end
+    entries[model]
   end
 
   def save(preferences)
