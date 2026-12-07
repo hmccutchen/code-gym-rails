@@ -1,8 +1,13 @@
 # Coverage exception
 
-This additive policy remains only for users without protected-practice
-enrollment. Enrolled users replace one place within the chosen capacity;
-they never call this sampler. See `protected-practice-opportunities.md`.
+**Status: retired.** New sets start with one exercise
+([Single initial exercise](single-initial-exercise.md)), so no plan adds a
+coverage section. #862 deleted `CoverageException`, its history loader, its
+`[coverage]` log line and the `coverage` field on `DailyPlan::Result`.
+Historical rows keep `plan_notes["coverage"]` and `"coverage_reason"`, and
+`DailyExercise#coverage_shown` still reads them for the dashboard line
+described below. The rest of this page records the retired policy as it
+stood.
 
 at two sections a day has no optional slot, so
 `SectionRotation`'s starvation guarantee has nothing to act on.
@@ -37,8 +42,8 @@ section to a sparse day, so adding nothing is the right answer, and taking
 rotation's fallback would weaken "never show me this kind" for the sake of
 symmetry. This was decided on 2026-10-16 while building per-user daily
 kinds (PR 1 of the daily kind swap), and the difference is not an
-inconsistency to fix. `spec/models/coverage_exception_spec.rb` ("never
-adds a kind the user excluded") pins it with `pattern`, a slot holding one
+inconsistency to fix. The retired spec ("never
+adds a kind the user excluded") pinned it with `pattern`, a slot holding one
 kind, where rotation's fallback would have added it.
 
 **The cap counts calendar weekdays, not delivered rows.** Weekends never

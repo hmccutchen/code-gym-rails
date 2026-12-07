@@ -87,3 +87,91 @@ RSpec.describe PracticeSchedule::Note, "language-aware continuation" do
     end
   end
 end
+
+RSpec.describe PracticeSchedule::Note, "historical format one" do
+  include LegacyPracticeNotes
+
+  let(:daily) { DailyKinds::DEFAULT }
+
+  def note(pair: daily) = format_one_note(regular: pair.map(&:key))
+
+  it "reads a recorded variety turn with its omission and cursor" do
+    recorded = format_one_note(selected: %w[code_review pattern], sequence: 4, initial_ready: true, phase: 0,
+      omitted: "design_comparison")
+
+    expect(described_class.decode(recorded)).to eq(recorded)
+    expect(recorded["continuation"]).to include("next_phase" => 1, "next_kind_index" => 1, "last_omitted_kind" => "design_comparison")
+  end
+
+  it "rejects malformed or unknown notes instead of inventing a fresh cycle" do
+    [ nil, [], { "version" => 99 }, note.deep_merge("continuation" => { "next_kind_index" => -1 }),
+      note.merge("phase" => PracticeSchedule::Turns::CYCLE), note.merge("omitted_kind" => "pattern") ].each do |bad|
+      expect { described_class.decode(bad) }.to raise_error(ArgumentError)
+    end
+    expect(described_class.decode({})).to eq({})
+  end
+
+  it "raises on invalid identities and incompatible kind buckets rather than omitting assignments" do
+    recorded = note
+    assigned = recorded.fetch("selected_kinds").first
+    valid = { "concept" => "memoization", "bucket" => "ruby_rails", "reason" => "support", "adjustment" => "support" }
+    recorded["assignments"] = { assigned => valid }
+    expect(described_class.decode(recorded)).to eq(recorded)
+    [ { "concept" => nil }, { "concept" => :memoization }, { "concept" => "invented" },
+      { "bucket" => [] }, { "bucket" => "invented" } ].each do |change|
+      bad = recorded.deep_dup
+      bad["assignments"][assigned].merge!(change)
+      expect { described_class.decode(bad) }.to raise_error(ArgumentError)
+    end
+    wrong_kind = note(pair: [ ExerciseSection::Architecture, ExerciseSection::Pattern ])
+    wrong_kind["assignments"] = { "architecture" => valid }
+    expect { described_class.decode(wrong_kind) }.to raise_error(ArgumentError)
+  end
+
+  it "refuses an ordinary kind assignment to a globally valid special-bucket identity" do
+    recorded = note
+    recorded["assignments"] = { "code_review" => {
+      "concept" => "sync_vs_async", "bucket" => "architecture", "reason" => "support", "adjustment" => "support"
+    } }
+
+    expect { described_class.decode(recorded) }.to raise_error(ArgumentError, "Invalid practice schedule format")
+  end
+
+  [ [ "code_review", "architecture", "sync_vs_async" ], [ "architecture", "ruby_rails", "memoization" ] ].each do |kind, bucket, concept|
+    it "refuses service-only #{kind}/#{bucket} identities even when the global pair is valid" do
+      recorded = note
+      recorded["continuation"]["service"] = { kind => {
+        "last_lane" => "practice", "last_maintenance" => nil,
+        "concepts" => [ { "concept" => concept, "bucket" => bucket, "sequence" => recorded.fetch("sequence") } ]
+      } }
+
+      expect(recorded["assignments"]).to eq({})
+      expect { described_class.decode(recorded) }.to raise_error(ArgumentError, "Invalid practice schedule format")
+    end
+  end
+
+  it "accepts Ruby, JavaScript and special-kind assignments with matching service identities" do
+    [ [ "code_review", "ruby_rails", "memoization" ], [ "code_review", "javascript", "closures" ],
+      [ "architecture", "architecture", "sync_vs_async" ] ].each do |kind, bucket, concept|
+      recorded = note(pair: [ ExerciseSection.for(kind), ExerciseSection::Pattern ])
+      recorded["assignments"] = { kind => { "concept" => concept, "bucket" => bucket, "reason" => "support", "adjustment" => "support" } }
+      recorded["continuation"]["service"] = { kind => {
+        "last_lane" => "practice", "last_maintenance" => nil,
+        "concepts" => [ { "concept" => concept, "bucket" => bucket, "sequence" => recorded.fetch("sequence") } ]
+      } }
+
+      expect(described_class.decode(recorded)).to eq(recorded)
+    end
+  end
+
+  it "retains valid service for a registered kind absent from the current selected set" do
+    recorded = note
+    recorded["continuation"]["service"] = { "architecture" => {
+      "last_lane" => "practice", "last_maintenance" => nil,
+      "concepts" => [ { "concept" => "sync_vs_async", "bucket" => "architecture", "sequence" => recorded.fetch("sequence") } ]
+    } }
+
+    expect(recorded["selected_kinds"]).not_to include("architecture")
+    expect(described_class.decode(recorded)).to eq(recorded)
+  end
+end

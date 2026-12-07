@@ -6356,35 +6356,6 @@ RSpec.describe AiService, "waiting retention checks" do
   end
 end
 
-RSpec.describe AiService, "the coverage exception" do
-  let(:user) { User.create!(email: "coverage@example.com", provider: "fake", api_keys: { "fake" => "fake-test-key" }) }
-
-  def lines_from(prefix)
-    lines = []
-    allow(Rails.logger).to receive(:info) { |msg| lines << msg if msg.is_a?(String) && msg.start_with?(prefix) }
-    FakeService.new("fake-key").generate_judged_exercise(user, language: "ruby_rails").problem_set
-    lines
-  end
-
-  before do
-    allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: nil, fourth: :plan_review)
-    addition = CoverageException::Addition.new(kind: ExerciseSection::PlanReview, reason: :gap)
-    allow(DailyPlan).to receive(:for).and_wrap_original do |original, *args, **kwargs|
-      original.call(*args, **kwargs).with(coverage: addition)
-    end
-  end
-
-  it "logs the added kind and why" do
-    expect(lines_from("[coverage]")).to eq([ "[coverage] user=#{user.id} kind=plan_review reason=gap" ])
-  end
-
-  it "carries the addition in the diagnostics payload" do
-    payload = JSON.parse(lines_from("[difficulty_diagnostics]").last.delete_prefix("[difficulty_diagnostics] "))
-
-    expect(payload["requested"]["coverage"]).to eq("kind" => "plan_review", "reason" => "gap")
-  end
-end
-
 RSpec.describe AiService, "the day's size" do
   let(:user) { User.create!(email: "set-size@example.com", provider: "fake", api_keys: { "fake" => "fake-test-key" }) }
 

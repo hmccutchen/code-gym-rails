@@ -1019,8 +1019,6 @@ RSpec.describe DailyPlan::Result, "#notes" do
   it "always records the pair, and otherwise only what applied" do
     expect(result.notes).to eq(pair)
     expect(result(shared_concept: "feature_envy").notes).to eq(pair.merge("shared_concept" => "feature_envy"))
-    gap = CoverageException::Addition.new(kind: ExerciseSection::Pattern, reason: :gap)
-    expect(result(coverage: gap).notes).to eq(pair.merge("coverage" => "pattern", "coverage_reason" => "gap"))
   end
 
   it "records the day's daily kinds by key, in place order" do
@@ -1030,12 +1028,10 @@ RSpec.describe DailyPlan::Result, "#notes" do
     expect(DailyKinds.recorded(result(daily_kinds: daily).notes)).to eq(daily)
   end
 
-  it "records the planned size beside a coverage addition" do
+  it "records the planned size and its reason" do
     size = DaySize.for(setting: nil, gate: CompetencyGate::Plan.new(count: 2, reason: :held, safety_hold: false, evidence: {}))
-    gap = CoverageException::Addition.new(kind: ExerciseSection::Pattern, reason: :gap)
 
-    expect(result(size: size, coverage: gap).notes)
-      .to eq(pair.merge("size" => 2, "size_reason" => "gate", "coverage" => "pattern", "coverage_reason" => "gap"))
+    expect(result(size: size).notes).to eq(pair.merge("size" => 2, "size_reason" => "gate"))
   end
 end
 
@@ -1203,7 +1199,7 @@ RSpec.describe DailyPlan, "protected weekend variety hosts" do
     expect(plan.kinds.map(&:key)).to eq([ replacement ])
     expect(plan.daily_kinds.map(&:key)).to eq(pair)
     expect(plan.code_review_mode).to eq(:bug_hunt)
-    expect(plan.coverage).to be_nil
+    expect(plan.notes).not_to include("coverage", "coverage_reason")
     final_hosts = DayHosts.new("ruby_rails", mode: plan.code_review_mode, gotcha: plan.code_review_gotcha,
       featured_concept: plan.featured_concept)
     plan.assignments.each do |key, entry|

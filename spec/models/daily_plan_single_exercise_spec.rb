@@ -5,7 +5,6 @@ RSpec.describe DailyPlan, "one initial exercise" do
 
   it "plans one exercise for every historical count without replaying capacity" do
     expect(CompetencyGate).not_to receive(:for)
-    expect(CoverageException).not_to receive(:for)
 
     [ nil, *User::DAILY_SECTION_COUNTS ].each do |count|
       user.update!(daily_section_count: count)
@@ -13,7 +12,7 @@ RSpec.describe DailyPlan, "one initial exercise" do
 
       expect(plan.kinds.size).to eq(1)
       expect(plan.size).to have_attributes(count: 1, reason: :single)
-      expect(plan.coverage).to be_nil
+      expect(plan.notes(kind_rungs: {})).not_to include("coverage", "coverage_reason")
       expect(plan.shared_concept).to be_nil
       expect(user.reload.daily_section_count).to eq(count)
     end

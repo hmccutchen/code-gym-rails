@@ -2169,7 +2169,7 @@ RSpec.describe User, "#carry_held_set_forward!", type: :model do
     end
   end
 
-  it "moves the plan notes with the set, so the coverage cap and the dashboard lines follow it" do
+  it "moves the plan notes with the set, so the dashboard lines follow it" do
     travel_to(wednesday) do
       held = exercise_on(Date.current - 1)
       held.update!(plan_notes: { "coverage" => "plan_review", "shared_concept" => "feature_envy" })

@@ -177,7 +177,7 @@ RSpec.describe "Conventions held over the repository's own files" do
   end
 
   it "reads a file as listed by its full path and an unknown file as unlisted" do
-    expect(mapped?("app/models/coverage_exception/history.rb")).to be(true)
+    expect(mapped?("app/models/exercise_section/code_review/bug_hunt/prompt.rb")).to be(true)
     expect(mapped?("app/models/definitely_not_a_file_xyz.rb")).to be(false)
   end
 end

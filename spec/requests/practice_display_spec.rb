@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Protected-practice display", type: :request do
+  include LegacyPracticeNotes
   let(:user) { create_user_with_key }
 
   before { login_as(user) }
@@ -100,18 +101,16 @@ RSpec.describe "Protected-practice display", type: :request do
   end
 
   it "shows only delivered variety and the approved generic adjustment, qualified for unchanged settings" do
-    selected = PracticeSchedule.plan(context: nil, count: 2, setting: nil, daily: DailyKinds::DEFAULT,
-      preferences: KindPreferences.none, evidence: { initial_reviewed_sets: 2, pending: [], struggle: {} },
-      hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [])
-    replacement = (selected.notes.fetch("selected_kinds") - selected.notes.fetch("regular_kinds")).sole
-    today = exercise_on(Date.current, note: selected.notes)
-    rungs = selected.kinds.to_h { |kind| [ kind.key, "junior" ] }
+    note = format_one_note(selected: %w[code_review pattern], initial_ready: true, phase: 0, omitted: "design_comparison")
+    replacement = (note.fetch("selected_kinds") - note.fetch("regular_kinds")).sole
+    today = exercise_on(Date.current, note: note)
+    rungs = note.fetch("selected_kinds").index_with { "junior" }
     adjustments = PracticeAdjustment.resolve(assignments: rungs.keys.index_with { { mode: "simplified" } },
       difficulty: KindDifficulty.none, rungs: rungs, reduced: {})
     data = ProblemSetIngest.call(FakeService::EXERCISE_PROBLEM_SET.deep_dup, language: "ruby_rails",
-      expected_keys: selected.kinds.map(&:key), daily: DailyKinds::DEFAULT, pitched_at: rungs, assignments: adjustments).problem_set
+      expected_keys: rungs.keys, daily: DailyKinds::DEFAULT, pitched_at: rungs, assignments: adjustments).problem_set
     today.update!(problem_set: data)
-    expect(today.active_section_keys).to match_array(selected.notes.fetch("selected_kinds"))
+    expect(today.active_section_keys).to match_array(note.fetch("selected_kinds"))
     expect(today.active_section_keys).to include(replacement)
     get root_path
     expect(response.body).to include("Practice adjusted from your reviewed feedback.",

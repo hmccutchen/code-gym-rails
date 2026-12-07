@@ -1,5 +1,8 @@
 # What the plan did, on the row
 
+No current plan writes `coverage` or `coverage_reason`: #862 removed
+the coverage exception, and those keys survive only on historical rows.
+
 `daily_exercises.plan_notes` (jsonb,
 default `{}`, null false) records `{"size" => count, "size_reason" =>
 "setting" | "completion" | "gate" | "brake"}` and `{"daily_kinds" =>
