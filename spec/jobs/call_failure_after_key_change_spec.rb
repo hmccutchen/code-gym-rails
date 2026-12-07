@@ -117,9 +117,9 @@ RSpec.describe "A failure for a call's own provider, found when its key changed"
 
     it "is not found when a second run of the job fails on the new key first, since its release ends the claim" do
       reports = watch_reports
-      provider_calls(-> { replace_key; RegenerateExerciseJob.perform_now(user_id: user.id); raise bad_key }, failing)
+      provider_calls(-> { replace_key; RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: exercise.id); raise bad_key }, failing)
 
-      RegenerateExerciseJob.perform_now(user_id: user.id)
+      RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: exercise.id)
 
       expect(reports).to eq([ { key_changed: false, own_failure: false } ])
       expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "anthropic")
@@ -129,7 +129,7 @@ RSpec.describe "A failure for a call's own provider, found when its key changed"
       reports = watch_reports
       provider_calls(-> { replace_key; GenerateDailyExercisesJob.perform_now(user_id: user.id); raise bad_key })
 
-      RegenerateExerciseJob.perform_now(user_id: user.id)
+      RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: exercise.id)
 
       expect(reports).to eq([ { key_changed: true, own_failure: false } ])
       expect(user.reload.generation_failed_today?).to be(false)

@@ -177,7 +177,7 @@ RSpec.describe GenerateDailyExercisesJob, "with explicit model routes" do
       raise ProviderError::AllSectionsRejectedError
     end
 
-    RegenerateExerciseJob.perform_now(user_id: user.id)
+    RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: exercise.id)
 
     expect(exercise.reload.regenerating_since).to be_nil
     expect(user.reload).to have_attributes(last_generation_failure: "out_of_credit", last_generation_failure_provider: "anthropic",

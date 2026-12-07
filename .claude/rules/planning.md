@@ -205,7 +205,8 @@ read it before changing that area.
   `UnopenedSets.unopened?` are one rule, held equal by a spec. The key hold is a separate rule
   (`.claude/rules/providers.md`). A held unsubmitted set and its draft response move to
   today (`User#carry_held_set_forward!`, `#recover_held_set`) under
-  `DailyExercise#with_response_locked`, clearing both regeneration columns; a
+  `DailyExercise#with_response_locked`, clearing both regeneration columns
+  and taking a queued or running Add's date along; a
   submitted response ends the move, and it is skipped when today already has a
   set. At most one set carries forward, so an older stray still breaks
   `#current_streak`, and re-pausing never moves the `#held_exercise` floor.

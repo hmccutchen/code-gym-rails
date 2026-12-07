@@ -147,13 +147,13 @@ RSpec.describe "DailyExercises", type: :request do
       expect(response.body).to include("Today&#39;s set has been reviewed")
     end
 
-    it "enqueues the job without calling the provider inline" do
-      create_exercise
+    it "enqueues the job for the set it claimed, without calling the provider inline" do
+      exercise = create_exercise
       allow(AiService).to receive(:for)
 
       expect {
         post_regenerate
-      }.to have_enqueued_job(RegenerateExerciseJob).with(user_id: user.id)
+      }.to have_enqueued_job(RegenerateExerciseJob).with(user_id: user.id, exercise_id: exercise.id)
 
       expect(AiService).not_to have_received(:for)
       expect(response).to redirect_to(root_path)

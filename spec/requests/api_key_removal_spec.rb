@@ -245,11 +245,11 @@ RSpec.describe "Removing a stored key on Setup", type: :request do
 
     it "answers ready after a regeneration that outlived its key releases its claim, having recorded nothing" do
       login_as(user)
-      DailyExercise.create!(user: user, date: Date.current, generated_at: 1.hour.ago, language: "ruby_rails",
-                            problem_set: { "code_review" => { "question" => "old" } }, regenerating_since: Time.current)
+      exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: 1.hour.ago, language: "ruby_rails",
+                                       problem_set: { "code_review" => { "question" => "old" } }, regenerating_since: Time.current)
       provider_raising_after(ProviderError::AuthenticationError.new("invalid x-api-key")) { delete setup_key_path("anthropic") }
 
-      RegenerateExerciseJob.new.perform(user_id: user.id)
+      RegenerateExerciseJob.new.perform(user_id: user.id, exercise_id: exercise.id)
       get dashboard_status_path
 
       expect(JSON.parse(response.body)).to eq("status" => "ready")

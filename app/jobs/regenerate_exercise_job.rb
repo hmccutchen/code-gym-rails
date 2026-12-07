@@ -2,17 +2,17 @@
 class RegenerateExerciseJob < ApplicationJob
   queue_as :provider_calls
 
-  def perform(user_id:)
+  def perform(user_id:, exercise_id:)
     user = User.active.find_by(id: user_id)
     return unless user
 
-    Time.use_zone(user.effective_time_zone) { unless_account_deleted(user) { regenerate(user) } }
+    Time.use_zone(user.effective_time_zone) { unless_account_deleted(user) { regenerate(user, exercise_id) } }
   end
 
   private
 
-  def regenerate(user)
-    exercise = user.daily_exercises.for_date.first
+  def regenerate(user, exercise_id)
+    exercise = user.daily_exercises.find_by(id: exercise_id)
     return unless exercise&.regenerating_since
 
     # The claim's timestamp is this worker's token; a cleared and retaken claim is present but not ours.
