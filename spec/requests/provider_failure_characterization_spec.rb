@@ -129,7 +129,7 @@ RSpec.describe "Provider failures as users see them", type: :request do
       exercise.update!(regenerating_since: Time.current)
       stub_gemini(FAILURES["daily-quota 429"])
 
-      RegenerateExerciseJob.new.perform(user_id: user.id)
+      RegenerateExerciseJob.new.perform(user_id: user.id, exercise_id: exercise.id)
 
       expect(exercise.reload.regenerating_since).to be_nil
       expect(exercise.regenerated_at).to be_nil

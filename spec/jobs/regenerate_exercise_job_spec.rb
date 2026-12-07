@@ -20,6 +20,10 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                           regenerating_since: Time.current)
   end
 
+  def perform_job(exercise = user.daily_exercises.order(:id).last)
+    described_class.new.perform(user_id: user.id, exercise_id: exercise&.id)
+  end
+
   def judged_set(problem_set, dropped: [])
     AiService::JudgedSet.new(problem_set: problem_set, dropped_sections: dropped, outcomes: {}, plan_notes: {})
   end
@@ -42,7 +46,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     claimed_exercise
     stub_provider({ "code_review" => { "question" => "new", "concept" => "n_plus_one" } })
 
-    expect { described_class.new.perform(user_id: user.id) }
+    expect { perform_job }
       .to have_enqueued_job(GenerateConceptReferenceJob)
       .with(concept: "n_plus_one", language: "ruby_rails", user_id: user.id)
       .at_priority(JobPriority::BACKGROUND)
@@ -54,7 +58,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     allow(ConceptReference).to receive(:missing_for).and_raise(ActiveRecord::ConnectionNotEstablished, "connection lost")
     allow(Rails.logger).to receive(:error)
 
-    expect { described_class.new.perform(user_id: user.id) }.not_to raise_error
+    expect { perform_job }.not_to raise_error
 
     expect(exercise.reload.problem_set.dig("code_review", "question")).to eq("new")
     expect(user.reload.last_generation_error).to be_nil
@@ -64,7 +68,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
   it "leaves the replacement set's write-ups behind a scheduled set enqueued later, in Solid Queue's claim order" do
     claimed_exercise
     stub_provider({ "code_review" => { "question" => "new", "concept" => "n_plus_one" } })
-    described_class.new.perform(user_id: user.id)
+    perform_job
     teammate = create_user_with_key(email: "regen-teammate@example.com")
     GenerateDailyExercisesJob.set(priority: JobPriority::SCHEDULED).perform_later(user_id: teammate.id, scheduled: true)
 
@@ -79,7 +83,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       stub_provider(ProviderError::AuthenticationError.new("401 invalid x-api-key"))
       allow(Rails.logger).to receive(:error)
 
-      2.times { described_class.new.perform(user_id: user.id) }
+      2.times { perform_job }
 
       expect(user.reload).to have_attributes(last_generation_failure: "bad_key", generation_account_failures: 0)
       expect(ScheduledGeneration.users).to include(user)
@@ -90,7 +94,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       user.update_columns(generation_account_failures: KeyHold::AFTER)
       stub_provider({ "code_review" => { "question" => "new" } })
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload.generation_account_failures).to eq(0)
     end
@@ -115,7 +119,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       exercise = claimed_exercise
       provider_raising_after(ProviderError::AuthenticationError.new("401 invalid x-api-key")) { remove_key_in_use }
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload).to have_attributes(provider: "openai", generation_failed_today?: false, last_generation_failure: nil,
                                              last_generation_failure_provider: nil)
@@ -130,7 +134,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         User.find(user.id).record_generation_failure!(ProviderError::AuthenticationError.new("401 invalid key"))
       end
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "openai")
       expect(user.generation_failure_message(surface: :regeneration)).to include("GPT didn't accept your API key")
@@ -142,7 +146,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       remove_key_in_use
       allow(Rails.logger).to receive(:error)
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload).to have_attributes(provider: nil, generation_failed_today?: false)
       expect(exercise.reload.regenerating_since).to be_nil
@@ -160,7 +164,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         User.find(user.id).record_generation_failure!(ProviderError::AuthenticationError.new("401 invalid key"))
       end
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "anthropic")
       expect(exercise.reload.regenerating_since).to be_present
@@ -172,7 +176,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         exercise.update_columns(regenerating_since: exercise.regenerating_since + 90.seconds)
       end
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload.generation_failed_today?).to be(false)
     end
@@ -183,7 +187,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         exercise.update_columns(regenerating_since: exercise.regenerating_since + 90.seconds)
       end
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload.generation_failed_today?).to be(false)
     end
@@ -192,7 +196,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       claimed_exercise
       provider_raising_after(SetupError.new("unsupported language")) { remove_key_in_use }
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload.generation_failed_today?).to be(false)
     end
@@ -201,7 +205,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       claimed_exercise
       provider_raising_after(ProviderError::AuthenticationError.new("401 invalid x-api-key")) { User.find(user.id).update!(language: "javascript") }
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload).to have_attributes(generation_failed_today?: true, last_generation_failure: "bad_key",
                                              last_generation_failure_provider: "anthropic")
@@ -211,7 +215,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       claimed_exercise
       provider_raising_after(ProviderError::AllSectionsRejectedError.new("all rejected")) { remove_key_in_use }
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload.last_generation_error).to eq(RegenerateExerciseJob::KEPT_SET_MESSAGES.fetch(:all_rejected))
     end
@@ -223,7 +227,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         User.find(user.id).record_generation_failure!(ProviderError::AuthenticationError.new("401 invalid key"))
       end
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(user.reload).to have_attributes(last_generation_failure: "bad_key", last_generation_failure_provider: "openai",
                                              last_generation_error: nil, generation_account_failures: 1)
@@ -247,7 +251,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         User.find(user.id).update!(skill_level: "senior")
         judged_set({ "code_review" => { "question" => "paid replacement" } }).with(schedule_context: schedule_context)
       end
-      described_class.new.perform(user_id: user.id)
+      perform_job
       expect(exercise.reload.attributes.except("regenerating_since", "updated_at")).to eq(old_set)
       expect(exercise.regenerating_since).to be_nil
       expect(draft.reload.attributes).to eq(old_draft)
@@ -268,14 +272,14 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     it "names the user by id on success" do
       claimed_exercise
       stub_provider({ "code_review" => { "question" => "new" } })
-      described_class.new.perform(user_id: user.id)
+      perform_job
       expect_logged_by_id
     end
 
     it "names the user by id on failure" do
       claimed_exercise
       stub_provider(ProviderError.new("boom"))
-      described_class.new.perform(user_id: user.id)
+      perform_job
       expect_logged_by_id
     end
 
@@ -289,7 +293,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         exercise.update_columns(regenerating_since: nil)
         result
       end
-      described_class.new.perform(user_id: user.id)
+      perform_job
       expect_logged_by_id
     end
 
@@ -300,7 +304,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current,
                               submitted_at: Time.current, answers: { "code_review" => "a" * 20 }, **attributes)
         stub_provider({ "code_review" => { "question" => "new" } })
-        described_class.new.perform(user_id: user.id)
+        perform_job
         expect_logged_by_id
       end
     end
@@ -310,7 +314,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise = claimed_exercise
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     exercise.reload
     expect(exercise.problem_set).to eq("code_review" => { "question" => "new" })
@@ -323,7 +327,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise.update!(dropped_sections: [ "pattern" ])
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.dropped_sections).to eq([])
   end
@@ -338,7 +342,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       with_practice_context(result, user: caller, language: language, schedule_context: schedule_context)
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.plan_notes).to eq("shared_concept" => "long_method")
   end
@@ -348,7 +352,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise.update!(plan_notes: { "coverage" => "plan_review" })
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.plan_notes).to eq({})
   end
@@ -367,7 +371,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       result
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "old" })
     expect(exercise.regenerated_at).to be_nil
@@ -391,7 +395,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       result
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "old" })
     expect(exercise.regenerating_since).to be_within(1.second).of(newer_claim)
@@ -408,7 +412,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       raise ProviderError::TimeoutError, "slow"
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.regenerating_since).to be_within(1.second).of(newer_claim)
   end
@@ -419,7 +423,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                           answers: { "code_review" => "a" * 20 })
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.daily_response).to be_nil
   end
@@ -432,7 +436,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                                      ai_review: { "code_review" => { "rating" => "developing" } })
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(DailyResponse.exists?(reviewed.id)).to be true
     expect(reviewed.reload.ai_review).to eq("code_review" => { "rating" => "developing" })
@@ -446,7 +450,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                           ai_review: { "code_review" => { "rating" => "developing" } })
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     exercise.reload
     expect(exercise.regenerated_at).to be_nil
@@ -466,7 +470,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       original.call(*args, **kwargs).tap { exercise.update_columns(regenerating_since: retaken) }
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload).to have_attributes(generation_failed_today?: false, last_generation_error: nil)
     expect(exercise.reload.regenerating_since).to eq(retaken)
@@ -479,7 +483,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                           reviewing_since: 10.seconds.ago)
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload.last_generation_error).to eq(described_class::KEPT_SET_MESSAGES.fetch(:reviewing))
     expect(user.last_generation_error).not_to include("landed")
@@ -493,7 +497,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                                       reviewing_since: 10.seconds.ago)
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(DailyResponse.exists?(in_flight.id)).to be true
     expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "old" })
@@ -506,7 +510,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                                       reviewing_since: (DailyResponse::REVIEW_CLAIM_STALE_AFTER + 1.minute).ago)
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(DailyResponse.exists?(abandoned.id)).to be false
     expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "new" })
@@ -525,7 +529,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       result
     end
 
-    expect { described_class.new.perform(user_id: user.id) }.not_to raise_error
+    expect { perform_job }.not_to raise_error
 
     exercise.reload
     expect(exercise.problem_set).to eq("code_review" => { "question" => "new" })
@@ -538,7 +542,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise.update!(language: "javascript")
     fake_service = stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(fake_service).to have_received(:generate_judged_exercise).with(user, hash_including(language: "javascript"))
   end
@@ -551,7 +555,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         user: caller, language: language, schedule_context: schedule_context)
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(exercise.reload.dropped_sections).to eq([])
   end
@@ -560,7 +564,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise = claimed_exercise
     stub_provider(ProviderError.new("boom"))
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     exercise.reload
     expect(exercise.problem_set).to eq("code_review" => { "question" => "old" })
@@ -575,7 +579,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise = claimed_exercise
     allow(AiService).to receive(:for).with(user).and_raise(SetupError, "User #{user.id} has no recognized AI provider configured")
 
-    expect { described_class.new.perform(user_id: user.id) }.not_to raise_error
+    expect { perform_job }.not_to raise_error
     expect(exercise.reload.regenerating_since).to be_nil
     expect(exercise.problem_set).to eq("code_review" => { "question" => "old" })
     expect(user.reload.last_generation_failure).to eq("setup")
@@ -585,7 +589,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise = claimed_exercise
     user.update_columns(provider: "nonsense")
 
-    expect { described_class.new.perform(user_id: user.id) }.not_to raise_error
+    expect { perform_job }.not_to raise_error
     expect(exercise.reload.regenerating_since).to be_nil
     expect(user.reload.last_generation_failure).to eq("setup")
   end
@@ -594,14 +598,14 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     claimed_exercise
     stub_provider(ProviderError.new("boom"))
 
-    expect { described_class.new.perform(user_id: user.id) }.not_to raise_error
+    expect { perform_job }.not_to raise_error
   end
 
   it "records a rejected key as bad_key and renders it in the user's words, not the provider's" do
     claimed_exercise
     stub_provider(ProviderError::AuthenticationError.new("401 invalid x-api-key"))
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload.last_generation_failure).to eq("bad_key")
     expect(user.generation_failure_message(surface: :regeneration))
@@ -612,7 +616,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     claimed_exercise
     stub_provider(ProviderError::RateLimitError.new("rate limited"))
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload.last_generation_failure).to eq("short_rate_limit")
   end
@@ -621,7 +625,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     claimed_exercise
     stub_provider(ProviderError::RateLimitError.new("rate limited", retry_after: 120).tap { |e| e.provider = "anthropic" })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload).to have_attributes(last_generation_failure_provider: "anthropic", last_generation_retry_after: 120)
     user.update!(provider: "gemini", api_keys: { "gemini" => "AIzaTestKey" })
@@ -635,7 +639,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     claimed_exercise
     stub_provider(ProviderError::TimeoutError.new("Network error calling Claude: Net::ReadTimeout with #<TCPSocket:(closed)>"))
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload.last_generation_failure).to eq("timeout")
     expect(user.generation_failure_message(surface: :regeneration)).not_to include("TCPSocket")
@@ -647,7 +651,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                                            answers: { "code_review" => "important work" })
     stub_provider(ProviderError.new("timeout"))
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(DailyResponse.exists?(daily_response.id)).to be(true)
     expect(daily_response.reload.answers).to eq("code_review" => "important work")
@@ -663,7 +667,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       method.call(**attributes)
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(DailyResponse.exists?(daily_response.id)).to be(true)
     expect(daily_response.reload.answers).to eq("code_review" => "important work")
@@ -679,7 +683,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     claimed_exercise
     stub_provider({ "code_review" => { "question" => "new" } })
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(user.reload.last_generation_error).to be_nil
     expect(user.last_generation_error_date).to be_nil
@@ -690,7 +694,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise.update!(regenerating_since: nil)
     allow(AiService).to receive(:for)
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(AiService).not_to have_received(:for)
     expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "old" })
@@ -701,7 +705,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     user.anonymize!
     allow(AiService).to receive(:for)
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(AiService).not_to have_received(:for)
   end
@@ -711,7 +715,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       claimed_exercise
       fake_service = stub_provider({ "code_review" => { "question" => "new" } })
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(fake_service).to have_received(:generate_judged_exercise)
         .with(user, hash_including(deadline: an_instance_of(GenerationDeadline)))
@@ -730,7 +734,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         user: caller, language: language, schedule_context: schedule_context)
     end
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     expect(handed.ends_at).to eq(claim + DailyExercise::REGENERATION_DEADLINE)
   end
@@ -739,7 +743,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise = claimed_exercise
     stub_provider(ProviderError::DeadlineError.new("generate_exercise"))
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     exercise.reload
     expect(exercise.problem_set).to eq("code_review" => { "question" => "old" })
@@ -752,7 +756,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     exercise = claimed_exercise
     stub_provider(ProviderError::AllSectionsRejectedError.new)
 
-    described_class.new.perform(user_id: user.id)
+    perform_job
 
     exercise.reload
     expect(exercise.problem_set).to eq("code_review" => { "question" => "old" })
@@ -770,10 +774,48 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                                        regenerating_since: Time.current)
       stub_provider({ "code_review" => { "question" => "new" } })
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "new" })
     end
+  end
+
+  it "finishes the regeneration claimed before midnight on the set it claimed, so the open set stops showing generating", :own_clock do
+    exercise = travel_to(Time.utc(2026, 10, 13, 23, 59, 0)) { claimed_exercise }
+    stub_provider({ "code_review" => { "question" => "new" } })
+
+    travel_to(Time.utc(2026, 10, 14, 0, 1, 0)) do
+      perform_job(exercise)
+
+      expect(exercise.reload).to have_attributes(date: Date.new(2026, 10, 13), regenerating_since: nil, regenerating?: false)
+      expect(exercise.problem_set).to eq("code_review" => { "question" => "new" })
+    end
+  end
+
+  it "calls no provider and leaves the set alone when the set was carried forward before the job ran", :own_clock do
+    exercise = travel_to(Time.utc(2026, 10, 13, 23, 59, 0)) do
+      claimed_exercise.tap { |set| set.create_daily_response!(user: user, date: set.date, answers: { "code_review" => "draft" }) }
+    end
+    fake_service = stub_provider({ "code_review" => { "question" => "new" } })
+
+    travel_to(Time.utc(2026, 10, 14, 0, 1, 0)) do
+      user.pause_generation!(source: "manual")
+      perform_job(exercise)
+    end
+
+    expect(fake_service).not_to have_received(:generate_judged_exercise)
+    expect(exercise.reload).to have_attributes(date: Date.new(2026, 10, 14), regenerating_since: nil,
+      problem_set: { "code_review" => { "question" => "old" } })
+    expect(exercise.daily_response.answers).to eq("code_review" => "draft")
+  end
+
+  it "does nothing when the set it claimed is gone" do
+    exercise = claimed_exercise
+    fake_service = stub_provider({ "code_review" => { "question" => "new" } })
+    exercise.destroy!
+
+    expect { perform_job(exercise) }.not_to raise_error
+    expect(fake_service).not_to have_received(:generate_judged_exercise)
   end
 
   describe "the judge's solves" do
@@ -798,7 +840,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       JudgeSolve.record!(exercise, [ live_solve ])
       stub_judged([ live_solve(judge_pick: "a", matched: false) ])
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       exercise.reload
       expect(exercise.judge_solves.group(:set_generated_at).count.keys)
@@ -812,7 +854,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       replaced = JudgeSolve.record!(exercise, [ live_solve ]).sole
       stub_judged([ live_solve(judge_pick: "a", matched: false) ])
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
       DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, submitted_at: Time.current,
                             answers: { "design_comparison" => "a" * 20 },
                             ai_review: { "design_comparison" => { "rating" => "solid" } })
@@ -825,7 +867,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       exercise = claimed_exercise
       stub_judged([ live_solve ]) { exercise.update_columns(regenerating_since: nil) }
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(JudgeSolve.count).to eq(0)
     end
@@ -836,7 +878,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
                             answers: { "code_review" => "a" * 20 }, ai_review: { "code_review" => { "rating" => "developing" } })
       stub_judged([ live_solve ])
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(JudgeSolve.count).to eq(0)
     end
@@ -846,7 +888,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
         claimed_exercise
         stub_judged([ live_solve ])
 
-        described_class.new.perform(user_id: user.id)
+        perform_job
 
         expect(JudgeSolve.count).to eq(1)
       end
@@ -857,7 +899,7 @@ RSpec.describe RegenerateExerciseJob, type: :job do
       stub_judged([ live_solve(revert_reason: "judge_failed") ])
       allow(Rails).to receive(:logger).and_return(ActiveSupport::Logger.new(logged))
 
-      described_class.new.perform(user_id: user.id)
+      perform_job
 
       expect(exercise.reload.problem_set).to eq("code_review" => { "question" => "new" })
       expect(exercise.regenerating_since).to be_nil

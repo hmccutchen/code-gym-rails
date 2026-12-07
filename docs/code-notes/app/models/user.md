@@ -143,6 +143,9 @@ there is nothing to move; the locked path reads again. A held row that cannot
 be saved is logged and left in place, because raising would return a 500 on
 every dashboard load while the user is paused.
 
+The move is `#carry_forward`, which takes the set's queued or running Add
+with it (see `#recover_held_set`).
+
 `only:` names the set the caller may move. When the held set is another one,
 nothing moves. Start over passes the response's set, so a request about an
 older stray set never moves the held set as a side effect.
@@ -303,6 +306,13 @@ It must run under `#with_lock` and in the user's zone. Both callers,
 `#resume_generation!` and `#carry_held_set_forward!`, provide both. The same
 holds for `#carry_forward`, which `GenerationPause#hold_overrun_set` also
 calls from inside `#pause_generation!`.
+
+`#carry_forward` moves the set, its draft response and any queued or
+running Add (`ExerciseAddition`) to today in one step under
+`DailyExercise#with_response_locked`, and clears both regeneration columns.
+The Add moves because its job commits only while the Add's date matches the
+set's, so an Add left behind would be discarded after its paid call (#904).
+A finished Add keeps the day it ran.
 
 ## `#held_exercise`
 

@@ -43,7 +43,7 @@ RSpec.describe "Every path that writes a daily exercise records its pair" do
     legacy = DailyExercise.create!(user: user, date: Date.current, generated_at: 1.hour.ago, language: "ruby_rails",
                                    problem_set: { "code_review" => { "question" => "old" } }, regenerating_since: Time.current)
 
-    RegenerateExerciseJob.perform_now(user_id: user.id)
+    RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: legacy.id)
 
     expect(legacy.reload.plan_notes["daily_kinds"]).to eq(pair)
     expect(legacy.plan_notes["kind_rungs"]).to eq(KindDifficulty.for(user).rungs(skill_level: user.skill_level))

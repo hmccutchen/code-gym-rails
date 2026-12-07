@@ -138,6 +138,27 @@ RSpec.describe GenerateDailyExercisesJob do
     end
   end
 
+  it "keeps the overrun set when a manual pause moves it to today while the job's provider call runs" do
+    tuesday_set = DailyExercise.create!(user: user, date: Date.new(2026, 11, 10), generated_at: Time.utc(2026, 11, 10, 8),
+      language: "ruby_rails", problem_set: { "code_review" => { "question" => "tuesday's" } })
+    draft = tuesday_set.create_daily_response!(user: user, date: tuesday_set.date, answers: { "code_review" => "my draft" })
+    service = stub_provider
+    allow(service).to receive(:generate_judged_exercise) do |caller, language:, schedule_context:|
+      User.find(user.id).pause_generation!(source: "manual")
+      judged = AiService::JudgedSet.new(problem_set: { "code_review" => { "question" => "wednesday's" } },
+        dropped_sections: [], outcomes: {}, plan_notes: {})
+      with_practice_context(judged, user: caller, language: language, schedule_context: schedule_context)
+    end
+
+    travel_to(Time.utc(2026, 11, 11, 8, 5)) { described_class.new.perform(user_id: user.id) }
+
+    expect(service).to have_received(:generate_judged_exercise).once
+    expect(user.daily_exercises.sole).to eq(tuesday_set)
+    expect(tuesday_set.reload).to have_attributes(date: Date.new(2026, 11, 11), problem_set: { "code_review" => { "question" => "tuesday's" } })
+    expect(draft.reload).to have_attributes(date: Date.new(2026, 11, 11), answers: { "code_review" => "my draft" })
+    expect(user.reload).to have_attributes(paused_generation_at?: true, last_generation_error: nil, generating_since: nil)
+  end
+
   it "creates a DailyExercise from the provider's generated problem set" do
     stub_provider
 

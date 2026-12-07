@@ -149,7 +149,7 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       items = items_from_the_day
       stub_new_set
 
-      RegenerateExerciseJob.new.perform(user_id: user.id)
+      RegenerateExerciseJob.new.perform(user_id: user.id, exercise_id: exercise.id)
 
       expect(exercise.reload.problem_set.dig("code_review", "question")).to eq("A new bug")
       expect(exercise.active_section_keys).to eq([ "code_review" ])
@@ -164,7 +164,7 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       allow_any_instance_of(DailyExercise).to receive(:update!).and_raise(ActiveRecord::RecordInvalid)
       allow(Rails.logger).to receive(:error)
 
-      RegenerateExerciseJob.new.perform(user_id: user.id)
+      RegenerateExerciseJob.new.perform(user_id: user.id, exercise_id: exercise.id)
 
       expect(LearnerNote.exists?(note.id)).to be(true)
       expect(items[:only_note].reload.evidence.size).to eq(2)
@@ -174,7 +174,7 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       exercise = todays_set(submitted: false, regenerating_since: Time.current)
       old_scope = exercise.draft_scope
       stub_new_set
-      RegenerateExerciseJob.new.perform(user_id: user.id)
+      RegenerateExerciseJob.new.perform(user_id: user.id, exercise_id: exercise.id)
       login_as(user)
 
       exercise.reload.create_daily_response!(user: user, date: Date.current, submitted_at: Time.current,
@@ -189,7 +189,7 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
       exercise = todays_set(regenerating_since: Time.current)
       old_response = exercise.daily_response
       stub_new_set
-      RegenerateExerciseJob.new.perform(user_id: user.id)
+      RegenerateExerciseJob.new.perform(user_id: user.id, exercise_id: exercise.id)
       exercise.reload.create_daily_response!(user: user, date: Date.current, submitted_at: Time.current,
                                              answers: { "code_review" => "a" * 20 })
       LearnerNote.create!(user: user, daily_exercise: exercise, body: "A note on the new set.")

@@ -616,6 +616,7 @@ class User < ApplicationRecord
 
         held.update!(date: Date.current, regenerated_at: nil, regenerating_since: nil)
         response&.update!(date: Date.current)
+        held.exercise_additions.active.update_all(date: Date.current, updated_at: Time.current)
         clear_stale_generation_error!
         held
       end

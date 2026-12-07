@@ -37,7 +37,7 @@ class DailyExercisesController < ApplicationController
     current_user.clear_generation_failure!
     # The claim is committed, so release it on an enqueue failure or the user waits behind a spinner nobody clears.
     begin
-      RegenerateExerciseJob.perform_later(user_id: current_user.id)
+      RegenerateExerciseJob.perform_later(user_id: current_user.id, exercise_id: exercise.id)
     rescue StandardError => e
       Rails.logger.error("Failed to enqueue RegenerateExerciseJob for user #{current_user.id}: #{e.class}: #{e.message}")
       exercise.release_regenerating!(claim)
