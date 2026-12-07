@@ -13,7 +13,8 @@ is not generation progress.
 `HELD_SET_LOOKUP` says, as it always has. That method re-reads today's set
 outside the query cache after the move: a load that lost the race to another
 tab's move used to re-read a cached nil and show the paused panel.
-`#status` and `#freshness` read `User#todays_exercise`, the same by-date read.
+`#freshness` reads `User#current_exercise`; `#status` reads `User#todays_exercise`,
+unless the page names the set it is waiting on (see "Which set `#status` answers for").
 
 `#load_todays_set` gives the stored response `current_user` as its user, so the review's
 short version reads the exposure index the page already built for the
@@ -65,6 +66,20 @@ stays silent, since nobody expects yesterday's set to still be there. The
 `shown` parameter is only ever compared with the signed-in user's own set
 for today, so a made-up scope or another account's scope learns nothing: it
 gets the same `stale` answer as any other value and is never `replaced`.
+
+## Which set `#status` answers for
+
+While `#show` renders a regenerating set as the generating panel, it hands
+that set to `dashboard/_generating`, which polls `GET /dashboard/status?set=<id>`.
+`#status` then answers for that set, found among the signed-in user's own sets
+(another account's id finds nothing and falls back), whatever its date. A
+regeneration claimed at 23:59 and finished at 00:01 used to leave the poll on
+`pending`, because no set was dated the new day (#921).
+
+With no `set`, `#status` keeps reading today's set. That is the case where
+the panel waits for a new day's set, and an overrun set from yesterday must not
+answer `ready` for it: `#show` would render the generating panel again and the
+page would reload on every poll.
 
 `#status` also treats a regenerating set as not ready and keeps its own line
 for it. `#status` answers `pending` for a regenerating set even when today's

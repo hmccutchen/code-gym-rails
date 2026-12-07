@@ -60,4 +60,52 @@ RSpec.describe "GET /dashboard/status", type: :request do
 
     expect(JSON.parse(response.body)).to eq("status" => "pending")
   end
+
+  context "when the page waits on a set that is being regenerated" do
+    let(:monday) { Time.zone.local(2026, 12, 14) }
+    let!(:exercise) do
+      travel_to(monday.change(hour: 23, min: 59)) do
+        DailyExercise.create!(user: user, date: Date.current, problem_set: { "code_review" => {} },
+                              generated_at: Time.current, regenerating_since: Time.current)
+      end
+    end
+
+    def poll_after_midnight(set_id)
+      travel_to(monday + 1.day + 1.minute) do
+        login_as(user)
+        yield if block_given?
+        get dashboard_status_path(set: set_id)
+      end
+    end
+
+    it "stays pending while that set is still regenerating after midnight" do
+      poll_after_midnight(exercise.id)
+
+      expect(JSON.parse(response.body)).to eq("status" => "pending")
+    end
+
+    it "returns ready once that set's regeneration finishes after midnight" do
+      poll_after_midnight(exercise.id) { exercise.update!(regenerating_since: nil, regenerated_at: Time.current) }
+
+      expect(JSON.parse(response.body)).to eq("status" => "ready")
+    end
+
+    it "ignores a set id that belongs to another account" do
+      other = DailyExercise.create!(user: create_user_with_key(email: "other@example.com"), date: Date.current,
+                                    problem_set: { "code_review" => {} }, generated_at: Time.current)
+
+      poll_after_midnight(other.id)
+
+      expect(JSON.parse(response.body)).to eq("status" => "pending")
+    end
+  end
+
+  it "stays pending while a new day's set generates beside yesterday's set" do
+    DailyExercise.create!(user: user, date: Date.current - 1, problem_set: { "code_review" => {} },
+                          generated_at: 1.day.ago)
+
+    get dashboard_status_path
+
+    expect(JSON.parse(response.body)).to eq("status" => "pending")
+  end
 end

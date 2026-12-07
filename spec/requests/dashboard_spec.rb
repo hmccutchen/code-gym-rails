@@ -1676,6 +1676,15 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
       expect(response.body).not_to include("STALE-SET-MARKER")
     end
 
+    it "polls for the claimed set by id, so the answer follows that set past midnight" do
+      exercise = claimed_exercise
+
+      get root_path
+
+      poller = Nokogiri::HTML(response.body).at_css("[data-controller='generating']")
+      expect(poller["data-generating-url-value"]).to eq(dashboard_status_path(set: exercise.id))
+    end
+
     it "reports pending rather than ready, though the row exists throughout" do
       claimed_exercise
 

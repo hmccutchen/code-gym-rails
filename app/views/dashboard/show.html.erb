@@ -22,7 +22,7 @@
   <div id="dashboard-content">
     <% case @content_state %>
     <% when :generating %>
-      <%= render "dashboard/generating" %>
+      <%= render "dashboard/generating", waiting_on: @regenerating_set %>
     <% when :generation_failed %>
       <%= render "dashboard/generation_failed", message: current_user.generation_failure_message(surface: :generation) %>
     <% when :paused %>

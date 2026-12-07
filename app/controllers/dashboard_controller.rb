@@ -25,7 +25,10 @@ class DashboardController < ApplicationController
     load_submitted_day_notes
     @daily_kind_pickers = DailyKindSwap::Picker.for_day(current_user, exercise: @exercise, response: @response)
 
-    return @content_state = :generating if @exercise&.regenerating?
+    if @exercise&.regenerating?
+      @regenerating_set = @exercise
+      return @content_state = :generating
+    end
 
     @exercise&.mark_opened!
     load_learner_note_boxes if @response&.submitted? && learner_notes_on?
@@ -35,7 +38,7 @@ class DashboardController < ApplicationController
 
   # GET /dashboard/status — polled by dashboard/_generating.
   def status
-    exercise = current_user.todays_exercise
+    exercise = waited_on_set || current_user.todays_exercise
 
     if exercise&.regenerating?
       render json: { status: "pending" }
@@ -58,6 +61,10 @@ class DashboardController < ApplicationController
   end
 
   private
+
+  def waited_on_set
+    params[:set].presence && current_user.daily_exercises.find_by(id: params[:set])
+  end
 
   def freshness_reply(outcome)
     reply = FRESHNESS_REPLIES.fetch(outcome)
