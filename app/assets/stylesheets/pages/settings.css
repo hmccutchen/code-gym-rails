@@ -51,6 +51,19 @@
 .display-hint { flex-basis: 100%; margin-top: 0; }
 
 
+.model-settings { min-width: 0; }
+.model-field { margin-bottom: 1rem; }
+.model-field label { display: block; margin-bottom: .3rem; color: var(--muted); font-size: .85rem; }
+.model-settings select { width: 100%; min-height: 44px; padding: .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: var(--input-font-size); }
+.model-settings details { margin-block: .75rem; }
+.model-settings summary { min-height: 44px; align-content: center; cursor: pointer; }
+.model-settings .card-note, .model-catalog li { overflow-wrap: anywhere; }
+.model-catalog + .model-catalog { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }
+.model-catalog ul { padding-inline-start: 1.15rem; }
+.model-catalog li + li { margin-top: .5rem; }
+.model-catalog .btn { min-height: 44px; }
+.model-catalog li .card-note { display: block; margin: 0; }
+
 @media (min-width: 900px) {
   .settings-page { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .settings-page > h1, .settings-page > details.card { grid-column: 1 / -1; }

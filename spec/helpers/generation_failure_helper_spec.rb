@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe GenerationFailureHelper, type: :helper do
-  describe "#review_failure_sentence" do
+  describe "#review_failure" do
     let(:user) { create_user_with_key }
     let(:failed_at) { 1.minute.ago.change(usec: 0) }
 
@@ -19,11 +19,11 @@ RSpec.describe GenerationFailureHelper, type: :helper do
     end
 
     it "words a stored failure by its kind" do
-      expect(helper.review_failure_sentence(response_with("kind" => "short_rate_limit"))).to eq(sentence_for("short_rate_limit"))
+      expect(helper.review_failure(response_with("kind" => "short_rate_limit")).full).to eq(sentence_for("short_rate_limit"))
     end
 
     it "words a row with no kind as other, whatever older field it carries" do
-      sentence = helper.review_failure_sentence(response_with("code" => "rate_limit"))
+      sentence = helper.review_failure(response_with("code" => "rate_limit")).full
 
       expect(sentence).to eq(sentence_for("other"))
       expect(sentence).not_to eq(sentence_for("short_rate_limit"))

@@ -110,7 +110,9 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/clients/model_discovery/endpoint_evidence.rb` and `app/clients/model_discovery/format_evidence.rb` — exact model IDs, endpoint support and judging response formats from public OpenAI and Gemini documentation
 - `app/models/model_compatibility.rb` and `app/models/model_compatibility/policy.rb` — catalog status, lifecycle and eligible responsibilities from native and public evidence
 - `app/models/model_compatibility/claude.rb`, `app/models/model_compatibility/gemini.rb` and `app/models/model_compatibility/openai.rb` — provider-specific endpoint, format and reasoning compatibility
-- `app/models/ai_model_preferences.rb` — reads the default and sparse responsibility overrides, including the effective generation and judging targets
+- `app/models/ai_model_preferences.rb` — reads the default and sparse responsibility overrides, validates model control values and signs the settings baseline
+- `app/controllers/ai_model_preferences_controller.rb` and `app/services/ai_model_preference_update.rb` — signed-in preference saves and explicit reset, with atomic validation of the baseline and current catalog
+- `app/helpers/ai_model_choices_helper.rb` — renders the provider-grouped selects, effective choices and catalog status from settings data
 - `app/models/provider_model_catalog.rb` and `app/services/provider_catalog_refresh.rb` — current-credential catalog snapshot, refresh claim, cooldowns and atomic publication
 - `app/controllers/provider_model_catalogs_controller.rb` — signed-in, no-store catalog reader and explicit refresh POST under Setup
 - `app/jobs/enqueue_provider_model_catalogs_job.rb` and `app/jobs/refresh_provider_model_catalog_job.rb` — bounded periodic hand-out and background provider-listing work
@@ -267,6 +269,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/assets/stylesheets/components/table_scroll.css` — `.table-scroll`, the box each admin table scrolls sideways in on a phone, linked by `component_stylesheet "table_scroll"` on the judge solves and suggested concepts pages
 - `app/views/api_keys/_display_preferences.html.erb` — the Display disclosure on Setup; applies a choice to the page at once, then saves it
 - `app/views/shared/_pull_to_refresh.html.erb` — the installed app's pull-to-refresh indicator and gesture; inert outside standalone mode, which it reads from the layout's media query through the indicator's visibility
+- `app/javascript/controllers/model_settings_notice_controller.js` — reveals the model settings repair link when a provider reply asks for it
 - `app/javascript/code_gym/request.js` — the one way a page script sends a request, and what it may show when one fails; a reply whose `status` is `not_current` also raises one `code-gym:set-not-current` window event carrying the banner sentence; loaded through importmap from the layout's `javascript_importmap_tags`
 - `app/javascript/code_gym/save_status.js` / `app/views/shared/_save_status_banner.html.erb` — the save banner's failures by control, the per-control save queue (in order, or collapsing to the latest, and retrying a save that got no reply when the caller opts in), and `pending()`; `watchUnsent` probes and `unsaved()` say whether anything typed would be lost, and `leaveDiscarding` leaves once in-flight saves land, whatever failed; the banner markup sits in `<body>`
 - `app/javascript/code_gym/draft_store.js` — the dashboard's one copy of unsent answers on the device: its key, its shape and `DraftCopy`, the rules for restoring, rewriting and clearing it; cleared on every signed-out page and on a submitted dashboard

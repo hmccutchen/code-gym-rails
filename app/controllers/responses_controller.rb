@@ -57,10 +57,10 @@ class ResponsesController < ApplicationController
     when :already_reviewed then redirect_to review_anchor, notice: t("flash.responses.already_reviewed")
     when :busy             then redirect_to root_path, alert: t("flash.responses.review_already_running")
     when :set_cleared      then redirect_to root_path, alert: t("flash.responses.set_cleared_during_review")
-    when :provider_error   then redirect_to root_path, alert: provider_failure_text(outcome.error, :review).full
+    when :provider_error   then redirect_to_review_failure(provider_failure_text(outcome.error, :review))
     when :ready            then redirect_to review_anchor, notice: t("flash.responses.review_ready")
     when :partial          then redirect_to review_anchor, notice: partial_review_notice(outcome)
-    when :failed           then redirect_to root_path, alert: review_failure_text(outcome.failures, :review).full
+    when :failed           then redirect_to_review_failure(review_failure_text(outcome.failures, :review))
     else raise ArgumentError, "Unhandled review outcome: #{outcome.status.inspect}"
     end
   end
@@ -185,6 +185,10 @@ class ResponsesController < ApplicationController
   end
 
   private
+
+  def redirect_to_review_failure(text)
+    redirect_to root_path, flash: { alert: text.full, **model_settings_repair(text) }
+  end
 
   def stale_answer_sections(exercise)
     submitted = response_params[:answers]&.slice(*exercise.active_section_keys)

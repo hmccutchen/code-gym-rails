@@ -2,6 +2,7 @@
 <% if @regeneration_failed %>
   <div class="flash alert regeneration-failed">
     <%= regeneration_failure_line(current_user) %>
+    <%= model_settings_repair_link(current_user, current_user.last_generation_failure) %>
   </div>
 <% end %>
 <% submitted = response.persisted? && response.submitted? %>

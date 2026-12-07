@@ -261,26 +261,22 @@ RSpec.describe "ApiKeys", type: :request do
   end
 
   describe "cards" do
-    def card_titles
-      Nokogiri::HTML(response.body).css("main .phone-page > .card").map { |c| c.at_xpath("./h2 | ./div[contains(@class, 'card-heading')]/h2 | ./summary")&.text&.strip }
+    def cards_by_title
+      Nokogiri::HTML(response.body).css("main .phone-page > .card").index_by do |card|
+        card.at_xpath("./h2 | ./div[contains(@class, 'card-heading')]/h2 | ./summary")&.text&.strip
+      end
     end
 
-    def first_cards
-      Nokogiri::HTML(response.body).css("main .phone-page > .card").first(2)
-    end
-
-    it "opens with Connection and Your day" do
+    it "places AI models after Connection once a provider key is saved" do
       login_as(create_user_with_key)
       get setup_path
-      expect(card_titles.first(2)).to eq([ "Connection", "Your day" ])
+      expect(cards_by_title.keys).to eq([ "Connection", "AI models", "Your day", "Exercise mix", "Display" ])
     end
 
-    it "orders the cards Connection, Your day, Exercise mix, Display" do
-      [ create_user_with_key(email: "with-key@example.com"), user ].each do |each_user|
-        login_as(each_user)
-        get setup_path
-        expect(card_titles).to eq([ "Connection", "Your day", "Exercise mix", "Display" ])
-      end
+    it "orders the remaining cards for an account without a saved key" do
+      login_as(user)
+      get setup_path
+      expect(cards_by_title.keys).to eq([ "Connection", "Your day", "Exercise mix", "Display" ])
     end
 
     it "tags Connection with Tap Save to apply, outside its heading" do
@@ -294,7 +290,7 @@ RSpec.describe "ApiKeys", type: :request do
     it "puts the key guide inside Connection for a user with no key and no exercises" do
       login_as(user)
       get setup_path
-      expect(first_cards.first.at_css(".key-guide")).to be_present
+      expect(cards_by_title.fetch("Connection").at_css(".key-guide")).to be_present
     end
 
     it "keeps hint only inside the guides" do
@@ -318,10 +314,10 @@ RSpec.describe "ApiKeys", type: :request do
     it "marks the Connection and Your day notes as card notes" do
       login_as(create_user_with_key)
       get setup_path
-      expect(first_cards.size).to eq(2)
-      first_cards.each { |card| expect(card.css(".hint")).to be_empty }
-      expect(first_cards.sum { |card| card.css(".card-note").size }).to eq(9)
-      preview_status = first_cards.last.at_css('[data-profile-preferences-target="trackPanel"][hidden] .card-note[role="status"]')
+      connection, day = cards_by_title.values_at("Connection", "Your day")
+      [ connection, day ].each { |card| expect(card.css(".hint")).to be_empty }
+      expect([ connection, day ].sum { |card| card.css(".card-note").size }).to eq(9)
+      preview_status = day.at_css('[data-profile-preferences-target="trackPanel"][hidden] .card-note[role="status"]')
       expect(preview_status["data-profile-preferences-target"]).to eq("trackStatus")
       expect(preview_status.text).to be_empty
     end

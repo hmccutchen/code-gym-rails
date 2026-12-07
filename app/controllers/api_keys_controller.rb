@@ -30,6 +30,14 @@ class ApiKeysController < ApplicationController
     ProviderCatalogRefresh.providers_for(current_user).each do |provider|
       RefreshProviderModelCatalogJob.request(user_id: current_user.id, provider: provider)
     end
+    current_user.reload
+    return redirect_to(login_path, alert: t("flash.application.login_required")) if current_user.anonymized?
+
+    prepare_model_settings
+  rescue ActiveRecord::RecordNotFound
+    raise if User.exists?(current_user.id)
+
+    redirect_to login_path, alert: t("flash.application.login_required")
   end
 
   # PATCH /setup
@@ -54,7 +62,11 @@ class ApiKeysController < ApplicationController
     outcome = remove_key(params[:provider])
     return redirect_to(login_path, alert: t("flash.application.login_required")) unless outcome
 
-    message = t(KEY_REMOVAL_MESSAGES.fetch(outcome), provider: removed, in_use: current_user.provider_label)
+    message_key = KEY_REMOVAL_MESSAGES.fetch(outcome)
+    if outcome != :not_stored && current_user.ai_model_preferences
+      message_key = "flash.api_keys.key_removed.explicit"
+    end
+    message = t(message_key, provider: removed, in_use: current_user.provider_label)
     redirect_to setup_path, (outcome == :not_stored ? :alert : :notice) => message
   end
 
@@ -100,7 +112,17 @@ class ApiKeysController < ApplicationController
 
   def skip_check? = params[:skip_check] == SKIP_CHECK
 
+  def prepare_model_settings
+    no_store
+    @model_catalogs = ProviderCatalogRefresh.providers_for(current_user).index_with do |provider|
+      ProviderModelCatalog.for_connection(current_user, provider)
+    end
+    @stale_model_catalog_ids = ProviderModelCatalog.stale(Time.current).where(id: @model_catalogs.values.compact.map(&:id)).pluck(:id).to_set
+    @model_preferences_baseline = AiModelPreferences.baseline(current_user)
+  end
+
   def render_key_alert(message, status: :unprocessable_content, offer_unchecked_save: false)
+    prepare_model_settings
     @offer_unchecked_save = offer_unchecked_save
     @key_error = message
     flash.now[:alert] = message

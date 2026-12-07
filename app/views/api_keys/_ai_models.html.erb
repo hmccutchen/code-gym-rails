@@ -1,0 +1,49 @@
+<%# locals: (catalogs:, stale_catalog_ids:, preferences:, baseline:) %>
+<section class="card model-settings" id="ai-models" aria-labelledby="ai-models-heading">
+  <h2 id="ai-models-heading"><%= t("ai_model_choices.heading") %></h2>
+  <% default_options = ai_model_options(catalogs, target: preferences&.default_target) %>
+  <%= form_with url: setup_model_preferences_path, method: :patch, scope: :model_preferences do |f| %>
+    <%= f.hidden_field :baseline, value: baseline %>
+    <div class="model-field">
+      <%= f.label :default, t("ai_model_choices.default_label") %>
+      <%= f.select :default, default_options, { include_blank: t("ai_model_choices.choose_model") },
+            required: true, aria: { describedby: ("provider-defaults-note" unless preferences) } %>
+      <% unless preferences %>
+        <p class="card-note" id="provider-defaults-note"><%= t("ai_model_choices.provider_defaults_note") %></p>
+      <% end %>
+    </div>
+
+    <details id="model-overrides">
+      <summary><%= t("ai_model_choices.advanced") %></summary>
+      <%= f.fields_for :overrides do |overrides| -%>
+        <% AiModelPreferences::RESPONSIBILITIES.each do |role| %>
+          <% target = preferences&.override_target_for(role) %>
+          <div class="model-field">
+            <%= overrides.label role, t("ai_model_choices.responsibilities.#{role}") %>
+            <%= overrides.select role, ai_model_options(catalogs, target: target, responsibility: role),
+                  { include_blank: t("ai_model_choices.use_default") }, aria: { describedby: "model-current-#{role}" } %>
+            <p class="card-note" id="model-current-<%= role %>"><%= t("ai_model_choices.current_choice",
+                  choice: ai_model_current_choice(catalogs, preferences&.target_for(role), responsibility: role,
+                    default_provider: current_user.provider, provider_defaults: preferences.nil?)) %></p>
+          </div>
+        <% end %>
+      <% end %>
+    </details>
+
+    <%= f.submit t("ai_model_choices.save"), class: "btn btn-primary btn-block", disabled: default_options.empty? %>
+    <% if preferences %>
+      <p class="card-note" id="model-defaults-reset-note">
+        <% if current_user.provider_ready? %>
+          <%= t("ai_model_choices.reset_provider", provider: current_user.provider_label) %>
+        <% else %>
+          <%= t("ai_model_choices.reset_key_needed") %>
+        <% end %>
+      </p>
+      <%= f.button t("ai_model_choices.reset"), type: "submit", name: "model_preferences[reset]", value: "1",
+            formnovalidate: true, class: "btn btn-ghost btn-block", aria: { describedby: "model-defaults-reset-note" } %>
+    <% end %>
+  <% end %>
+
+  <%= render "api_keys/model_catalogs", catalogs: catalogs, stale_catalog_ids: stale_catalog_ids,
+        expanded: default_options.empty? if catalogs.any? %>
+</section>

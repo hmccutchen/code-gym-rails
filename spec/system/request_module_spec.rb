@@ -39,6 +39,26 @@ RSpec.describe "The shared request module", type: :system do
     expect(messages).to eq([ "The app's sentence.", "Fallback." ])
   end
 
+  it "reveals the Settings link when a request reports an explicit model setup error" do
+    user.update!(ai_model_preferences: { "default" => { "provider" => "openai", "model" => "fixture-retired-model" } })
+    visit setup_path
+    wait_for_js
+    expect(page).to have_no_css('[data-controller="model-settings-notice"]', visible: true)
+
+    run(<<~JS)
+      const original = window.fetch;
+      window.fetch = () => Promise.resolve(new Response(JSON.stringify({
+        status: "error", error: "Check your configured model.", repair_model_settings: true
+      }), { status: 503 }));
+      await CodeGymRequest.send("POST", "/anything", {});
+      window.fetch = original;
+    JS
+
+    within('[data-controller="model-settings-notice"]') do
+      expect(page).to have_link(I18n.t("provider_failures.setup.model_settings_link"), href: setup_path(anchor: "ai-models"))
+    end
+  end
+
   it "sends a key's queued saves one at a time, in order, and counts the waiting ones as pending" do
     result = run(<<~JS)
       const original = window.fetch;

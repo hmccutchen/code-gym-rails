@@ -1,7 +1,7 @@
 # app/views/api_keys/_saved_keys.html.erb
 
-Takes no locals; it reads `current_user`. `edit.html.erb` renders it only
-when the account has a stored key.
+Takes `provider_defaults:` and reads `current_user`. `edit.html.erb`
+renders it when the account has a stored key.
 
 ## Outside the Setup form
 
@@ -19,10 +19,12 @@ The button is rendered disabled and the controller enables it when it
 connects, so the form cannot post before the confirmation is in place.
 The page needed no new script.
 
-The message is chosen by `User#key_removal_outcome`, the value the
-controller words its notice from after the removal, so the question and the
-answer agree: a plain removal, a switch to the provider
-`User#provider_after_removing` names, or the last key, where sets stop.
+In Provider defaults mode, `User#key_removal_outcome` guides both the
+confirmation and the notice. The active provider can switch to the saved
+provider that `User#provider_after_removing` names. In explicit mode the
+confirmation explains that models using the removed key will need another
+key or a model choice. The active-provider badge appears in Provider
+defaults mode.
 
 ## Names
 

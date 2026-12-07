@@ -119,8 +119,29 @@ Credential and billing failures only count toward the generation hold
 for the affected current generation or judge target. A hold from a previous
 model or credential cannot block an otherwise eligible scheduled run.
 
-The Account model preference writer and picker arrive in the next release.
-Deploy both readers and workers before allowing explicit preferences to be
-saved. From that point, this compatible release is the minimum rollback
+Deploy both readers and workers before enabling the Settings writer. From that point, this compatible release is the minimum rollback
 version. Keep the schema and account deletion handling when rolling back
 any release that has written catalogs or preferences.
+
+
+## Default model and responsibility overrides
+
+The AI models card in Settings offers one default and five optional
+responsibility overrides. An omitted override inherits the default.
+Provider defaults remain the mode for accounts without saved choices.
+Resetting to that mode is a separate action in the same form.
+
+The signed-in update validates the complete proposed selection under the
+User lock. It compares a signed baseline of the preferences, active
+legacy provider when applicable and saved connection identities. The
+current revision's catalog decides which responsibilities each model can
+serve. A stale form or an incompatible target leaves the whole prior
+selection in place. Saving a preference makes no inference call.
+A changed target clears a hold only if the hold no longer matches.
+
+Key changes and model selection are separate. When a selected key is
+removed, Settings still shows the saved target and allows repair or reset.
+The runtime never substitutes another paid provider or model. Settings
+serves private catalog details with `no-store`, and form parameters
+are filtered. The catalog refresh and existing per-key save remain
+metadata requests.

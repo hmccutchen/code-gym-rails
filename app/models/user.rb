@@ -315,7 +315,7 @@ class User < ApplicationRecord
     write_keys(api_keys.to_h.merge(provider => key), key_saved_times.merge(provider => Time.current.utc.iso8601(6)),
                provider_credential_revisions.to_h.merge(provider => SecureRandom.uuid))
     put_key_in_use(provider)
-    clear_outdated_explicit_hold
+    clear_outdated_generation_hold
   end
 
   KEY_REMOVAL_OUTCOMES = %i[not_stored removed switched last_removed].freeze
@@ -342,8 +342,14 @@ class User < ApplicationRecord
     write_keys(api_keys.except(name), key_saved_times, provider_credential_revisions.to_h)
     use_provider(successor)
     forget_generation_failure_from(name)
-    clear_outdated_explicit_hold
+    clear_outdated_generation_hold
     outcome
+  end
+
+  def save_ai_model_preferences!(preferences)
+    self.ai_model_preferences = preferences
+    clear_outdated_generation_hold
+    save!
   end
 
   def use_provider(name)
@@ -574,8 +580,8 @@ class User < ApplicationRecord
     clear_attribute_changes(empty_hold.keys)
   end
 
-  def clear_outdated_explicit_hold
-    return if ai_model_preferences.nil? || KeyHold.current?(self)
+  def clear_outdated_generation_hold
+    return if KeyHold.current?(self)
 
     self.generation_account_failures = 0
     self.generation_failure_route = nil

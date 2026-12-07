@@ -44,6 +44,9 @@ export async function send(method, url, body, options) {
 
   const data = await read(response);
   announceNotCurrent(data);
+  if (data?.repair_model_settings === true && ((!response.ok && appMessage(data)) || data.failed === "setup")) {
+    window.dispatchEvent(new CustomEvent("code-gym:model-settings-needed"));
+  }
   if (response.ok) return { ok: true, status: response.status, data: data, message: null, signedOut: false };
   return { ok: false, status: response.status, data: data, message: appMessage(data) || fallback, signedOut: false };
 }

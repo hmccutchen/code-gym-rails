@@ -9,3 +9,9 @@ legacy provider or a different paid model.
 Generation reads only its draft and judge targets when comparing settings
 across capture and commit. The route resolver independently checks their
 catalog evidence and credentials before dispatch.
+
+Setup uses the normalized default and override readers to show the saved
+choices. The baseline is an opaque HMAC over the account ID, stored
+preferences, current saved credential identities, and the active provider
+when the account uses Provider defaults. Verification happens under the
+account lock. The form receives the digest only.

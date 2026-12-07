@@ -34,6 +34,11 @@ read it before changing that area.
   resolver honors prepared explicit targets for their responsibilities.
   The legacy provider in use governs accounts in Provider defaults.
   Do not substitute another paid target for an unavailable explicit model.
+- **Model preferences** (`docs/decisions/multi-provider-model-routing.md`):
+  Settings validates the complete default and override selection under the
+  User lock using a signed baseline and current-revision catalog evidence.
+  Removing a key leaves an explicit target available for repair in Settings.
+  Keep these private pages out of caches and preference parameters out of logs.
 - **Per-user API keys** (`docs/decisions/per-user-api-keys.md`): Each user
   keeps one encrypted key per provider in `users.api_keys`; a key's prefix
   picks its provider, and `user.provider` names the one in use for Provider defaults.

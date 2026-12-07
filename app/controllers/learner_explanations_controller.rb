@@ -80,7 +80,7 @@ class LearnerExplanationsController < ApplicationController
   def render_reply_failure(exercise, error)
     text = provider_failure_text(error, :explanation_reply)
     Rails.logger.warn("[learner_explanation] reply failed=#{text.kind} user #{current_user.id}")
-    render_reply_box(exercise) { |html| render_json_error(text.full, status: :service_unavailable, failure: text.kind, html: html) }
+    render_reply_box(exercise) { |html| render_json_error(text.full, status: :service_unavailable, failure: text.kind, html: html, **model_settings_repair(text)) }
   end
 
   def render_reply_refusal(exercise, outcome)

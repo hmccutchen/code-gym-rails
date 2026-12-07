@@ -5,7 +5,18 @@ module GenerationFailureHelper
     user.last_generation_failure.present? ? message : t("dashboard.exercise.regeneration_failed", error: message)
   end
 
-  def review_failure_sentence(response)
+  def model_settings_repair_link(user, kind)
+    return if user.ai_model_preferences.nil? || kind != "setup"
+
+    link_to t("provider_failures.setup.model_settings_link"), setup_path(anchor: "ai-models")
+  end
+
+  def grading_provider_label(user)
+    preferences = AiModelPreferences.for(user)
+    preferences ? AiProvider.label(preferences.target_for(:grading)&.fetch("provider")) : user.provider_label
+  end
+
+  def review_failure(response)
     failure = response.review_errors.values.max_by { |entry| entry["at"].to_s }
     return if failure.nil?
 
@@ -13,6 +24,6 @@ module GenerationFailureHelper
     failed_at = failure["at"].present? ? Time.zone.parse(failure["at"]) : response.updated_at
     surface = response.reviewed? ? :review_partial : :review
     ProviderFailureText.new(kind, provider: failure["provider"] || response.user.provider, surface: surface, failed_at: failed_at,
-                            zone: response.user.effective_time_zone, retry_after: failure["retry_after"]).full
+                            zone: response.user.effective_time_zone, retry_after: failure["retry_after"])
   end
 end
