@@ -12,7 +12,13 @@ module LegacyLearningTrack
 end
 
 RSpec.configure do |config|
-  config.include LegacyLearningTrack
-  config.before(:each, :legacy_learning_track) { ActiveRecord::Base.connection.add_column(:users, :learning_track, :string) }
-  config.after(:each, :legacy_learning_track) { User.reset_column_information }
+  config.include LegacyLearningTrack, :legacy_learning_track
+  config.before(:each, :legacy_learning_track) do
+    ActiveRecord::Base.connection.add_column(:users, :learning_track, :string)
+    ActiveRecord::Base.connection.clear_cache!
+  end
+  config.after(:each, :legacy_learning_track) do
+    User.reset_column_information
+    ActiveRecord::Base.connection.clear_cache!
+  end
 end
