@@ -1676,6 +1676,22 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
       expect(response.body).not_to include("STALE-SET-MARKER")
     end
 
+    it "polls today's set, not yesterday's claimed set, once 8am hands that set over to a new day" do
+      travel_to(Time.zone.local(2026, 12, 15, 8, 1)) do
+        login_as(user)
+        DailyExercise.create!(user: user, date: Date.current - 1, generated_at: 1.day.ago,
+                              problem_set: { "code_review" => { "question" => "STALE-SET-MARKER" } },
+                              regenerating_since: 1.minute.ago)
+
+        get root_path
+        poller = Nokogiri::HTML(response.body).at_css("[data-controller='generating']")
+        expect(poller["data-generating-url-value"]).to eq(dashboard_status_path)
+
+        get poller["data-generating-url-value"]
+        expect(JSON.parse(response.body)).to eq("status" => "pending")
+      end
+    end
+
     it "polls for the claimed set by id, so the answer follows that set past midnight" do
       exercise = claimed_exercise
 

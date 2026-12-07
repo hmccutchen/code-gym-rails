@@ -76,6 +76,9 @@ that set to `dashboard/_generating`, which polls `GET /dashboard/status?set=<id>
 regeneration claimed at 23:59 and finished at 00:01 used to leave the poll on
 `pending`, because no set was dated the new day (#921).
 
+For a named set, `ready` means only that its claim is gone; `#show` decides
+what the reload renders, including a failure banner.
+
 With no `set`, `#status` keeps reading today's set. That is the case where
 the panel waits for a new day's set, and an overrun set from yesterday must not
 answer `ready` for it: `#show` would render the generating panel again and the

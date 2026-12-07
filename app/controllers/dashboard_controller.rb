@@ -25,10 +25,7 @@ class DashboardController < ApplicationController
     load_submitted_day_notes
     @daily_kind_pickers = DailyKindSwap::Picker.for_day(current_user, exercise: @exercise, response: @response)
 
-    if @exercise&.regenerating?
-      @regenerating_set = @exercise
-      return @content_state = :generating
-    end
+    return @content_state = :generating if @exercise&.regenerating?
 
     @exercise&.mark_opened!
     load_learner_note_boxes if @response&.submitted? && learner_notes_on?
