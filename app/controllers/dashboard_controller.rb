@@ -30,6 +30,7 @@ class DashboardController < ApplicationController
     @exercise&.mark_opened!
     load_learner_note_boxes if @response&.submitted? && learner_notes_on?
     @regeneration_failed = @exercise.present? && current_user.generation_failed_today?
+    @overrun_set_shown = @exercise.present? && @exercise.date < Date.current
     @content_state = settle_missing_set if @exercise.nil?
   end
 

@@ -114,7 +114,7 @@ explanation box and its reply, Add (`ExerciseAdditionRequest.current?`,
 which reads `#current_exercise` with the held set left out in place of its
 old "dated today" check), the daily recall offer and the daily-kind swap's
 note. Start over treats it as current: `DailyExercise#start_over!` refuses
-with `start_over_not_today` only when the response's set is not the
+with `start_over_not_current` only when the response's set is not the
 current one, read the same way under the locks it already takes, user,
 then exercise, then response. Regenerate is not offered on a set dated
 before today (`DailyExercise#regeneration_offered?`), since

@@ -170,7 +170,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
 
       delete start_over_response_path(draft)
 
-      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_today"))
+      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_current"))
       expect(draft.reload.date).to eq(yesterday)
     end
 
@@ -181,7 +181,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
 
       delete start_over_response_path(stray_draft)
 
-      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_today"))
+      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_current"))
       expect(stray_draft.reload.date).to eq(yesterday - 2)
     end
 
@@ -192,7 +192,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
 
       delete start_over_response_path(stray_draft)
 
-      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_today"))
+      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_current"))
       expect(held.reload.date).to eq(yesterday)
       expect(draft.reload.date).to eq(yesterday)
     end

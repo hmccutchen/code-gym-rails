@@ -163,3 +163,11 @@ Stimulus adds and removes the window listener with the controller.
 The editable branch renders a hidden recall shell before the exercise
 form. The separate offer request can finish after the practice form is
 already usable. A submitted dashboard omits the shell.
+
+## Failed generation beside an overrun set
+
+When today's generation failed and the page shows an overrun set (dated
+before today), the failure banner carries a "Try again" button posting to
+`POST /generate`, which works because no set is dated today. The server sets
+`@overrun_set_shown`; the banner copy says "today's set" there instead of "a
+new set". A failure beside today's own set keeps the regenerate row's button.

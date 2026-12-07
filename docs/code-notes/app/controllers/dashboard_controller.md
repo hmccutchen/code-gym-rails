@@ -97,6 +97,8 @@ missing-set state once (`#todays_missing_set_state`), and this check and
 is dated with the set, and the page header shows the set's date. The rule
 is the "A running account's set left open past midnight" section of
 `docs/decisions/pausing-generation.md`.
+`#show` also sets `@overrun_set_shown`, which lets the failure banner on
+`dashboard/_exercise` offer a retry beside the overrun set.
 
 ## `#settle_missing_set`
 

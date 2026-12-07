@@ -255,7 +255,7 @@ en:
       review_partial: "%{reviewed} of %{total} sections reviewed. %{reason}"
       set_cleared_during_review: "This set was cleared while the review was running — nothing was saved."
       start_over_after_review: "This set has already been reviewed — nothing to start over."
-      start_over_not_today: "You can only start over on today's set."
+      start_over_not_current: "You can only start over on the current set."
       start_over_while_reviewing: "A review is being generated for this — try again in a moment."
       start_over_while_adding: "Wait for the exercise to finish being added before starting over."
       start_over_stale: "This page is out of date. Refresh it before starting over."
@@ -403,6 +403,8 @@ en:
       locked: "Available after you attempt this section"
     exercise:
       regeneration_failed: "Couldn't generate a new set: %{error}"
+      overrun_generation_failed: "Couldn't generate today's set: %{error}"
+      generate_todays_set: "Try again"
       reviewed: "Today's set has been reviewed, so it can't be replaced — tomorrow's set builds on it."
       already_regenerated: "You've already generated a new set today."
       regenerate: "Generate new set"

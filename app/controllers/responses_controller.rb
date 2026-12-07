@@ -77,7 +77,7 @@ class ResponsesController < ApplicationController
     outcome = @response.daily_exercise.start_over!(response_id: @response.id)
     case outcome
     when :reviewed then redirect_to root_path, alert: t("flash.responses.start_over_after_review")
-    when :not_today then redirect_to root_path, alert: t("flash.responses.start_over_not_today")
+    when :not_current then redirect_to root_path, alert: t("flash.responses.start_over_not_current")
     when :reviewing then redirect_to root_path, alert: t("flash.responses.start_over_while_reviewing")
     when :addition_busy then redirect_to root_path, alert: t("flash.responses.start_over_while_adding")
     when :stale then render_stale_answers(t("flash.responses.start_over_stale"))
