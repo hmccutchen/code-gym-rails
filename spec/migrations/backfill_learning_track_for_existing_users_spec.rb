@@ -3,7 +3,7 @@ require "rails_helper"
 migration_path = Rails.root.join("db/migrate/20261001120100_backfill_learning_track_for_existing_users.rb")
 require migration_path.to_s
 
-RSpec.describe BackfillLearningTrackForExistingUsers do
+RSpec.describe BackfillLearningTrackForExistingUsers, :legacy_learning_track do
   def account(email, learning_track)
     User.create!(email: email).tap { |user| write_learning_track(user, learning_track) }
   end

@@ -2,7 +2,7 @@ class PracticeGeneration::Addition
   include PracticeGeneration::Shared
 
   def self.capture(user, addition:, claim:)
-    ExerciseAdditionRequest.with_locked(addition.daily_exercise) do |fresh, exercise, response|
+    ExerciseAdditionLifecycle.with_locked(addition.daily_exercise) do |fresh, exercise, response|
       operation = exercise.exercise_additions.lock.find_by(id: addition.id)
       next unless fresh.id == user.id && eligible?(fresh, exercise, response, operation, claim)
 
@@ -18,12 +18,12 @@ class PracticeGeneration::Addition
   def self.eligible?(user, exercise, response, addition, claim)
     addition && addition.status == "running" && addition.claimed_at == claim && !addition.expired? &&
       addition.date == exercise.date && addition.draft_scope == exercise.draft_scope &&
-      ExerciseAdditionRequest.current?(user, exercise) && !response&.submitted? && !exercise.regenerating? &&
+      ExerciseAdditionLifecycle.current?(user, exercise) && !response&.submitted? && !exercise.regenerating? &&
       user.provider_ready? && ExerciseAddition.available_kinds(user, exercise).any? { |kind| kind.key == addition.kind }
   end
 
   def commit(addition, claim)
-    ExerciseAdditionRequest.with_locked(addition.daily_exercise) do |fresh, exercise, response|
+    ExerciseAdditionLifecycle.with_locked(addition.daily_exercise) do |fresh, exercise, response|
       operation = exercise.exercise_additions.lock.find_by(id: addition.id)
       next outcome(:superseded, exercise) unless append_current?(fresh, exercise, response, operation, claim)
 

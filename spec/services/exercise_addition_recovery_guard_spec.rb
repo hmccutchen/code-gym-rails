@@ -18,14 +18,14 @@ RSpec.describe "Recovery leaves a live addition's worker free to start" do
     addition = exercise.exercise_additions.create!(request_uuid: SecureRandom.uuid, kind: "pattern",
       draft_scope: exercise.draft_scope, date: exercise.date)
     entered, release = Queue.new, Queue.new
-    allow(ExerciseAdditionRequest).to receive(:recover_locked!).and_wrap_original do |method, *arguments|
+    allow(ExerciseAdditionLifecycle).to receive(:recover_locked!).and_wrap_original do |method, *arguments|
       entered << :locked
       wait_for(release)
       method.call(*arguments)
     end
     recovery = Thread.new do
       ActiveRecord::Base.connection_pool.with_connection do
-        ExerciseAdditionRequest.recover!(DailyExercise.find(exercise.id))
+        ExerciseAdditionLifecycle.recover!(DailyExercise.find(exercise.id))
         entered << :finished
       end
     end

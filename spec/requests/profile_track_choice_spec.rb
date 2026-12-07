@@ -22,7 +22,6 @@ RSpec.describe "PATCH /profile track choice", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(user.reload).to have_attributes(skill_level: level, track_chosen_at: Time.current, section_kind_levels: {})
-      expect(read_learning_track(user)).to be_nil
       expect(user.level_suggestion_cutoffs).to eq({})
       expect(user.level_suggestion_events).to be_empty
       expect(user.first_run?).to be false

@@ -397,7 +397,8 @@ RSpec.describe AiService do
         {
           "blank text (text_or_raise)" => [ "  ", ->(svc, user, reference) { svc.explain_concept_differently(user, reference) } ],
           "unparsable JSON (parse_json_response)" => [ "SECRET REPLY {not json", ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ],
-          "a JSON array (parse_json_object)" => [ '["SECRET REPLY"]', ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ]
+          "a JSON array (parse_json_object)" => [ '["SECRET REPLY"]', ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ],
+          "an object missing a field (call-site check)" => [ '{"tagline": "SECRET REPLY"}', ->(svc, user, _reference) { svc.generate_recognition_guide(user, "code_smell") } ]
         }.each do |shape, (text, invoke)|
           it "writes an invalid_response line for #{shape} without its text or the key" do
             svc = ClaudeService.new("sk-ant-secret-key")

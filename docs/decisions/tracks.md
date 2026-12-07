@@ -109,7 +109,8 @@ validation and the `first_run?` read gone. A release that drops the column
 while code still reads it would raise `MissingAttributeError` on every
 `first_run?` check between the migration and the new code taking traffic,
 which is why the drop waits one more release, as `RemoveApiKeyFromUsers`
-and `RemoveTrackLeftoversFromUsers` did. Rolling back one release is safe
+and `RemoveTrackLeftoversFromUsers` did. `DropLearningTrackFromUsers` is that
+drop; its `down` raises, since the release before it ignores the column. Rolling back one release is safe
 either way, since #398's code reads `track_chosen_at` first; rolling back
 two re-asks accounts that chose under the ignoring release. A post that
 carries `learning_track` still comes from a page rendered before tracks

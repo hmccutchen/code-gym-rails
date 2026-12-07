@@ -393,10 +393,12 @@ RSpec.describe GenerateConceptReferenceJob, type: :job do
         text: reference_hash.merge("explanation" => false).to_json, input_tokens: 10, output_tokens: 20,
         model: "claude-sonnet-5-5"
       )
-      expect(Rails.logger).to receive(:warn).with(/Failed to generate concept reference/)
+      allow(Rails.logger).to receive(:warn)
 
       described_class.perform_now(concept: row.concept, language: row.language, user_id: user.id, refresh: true)
 
+      expect(Rails.logger).to have_received(:warn).with(/\[provider_failure\] subject="concept reference".*failure=invalid_response/)
+      expect(Rails.logger).to have_received(:warn).with(/Failed to generate concept reference/)
       expect(row.reload.attributes).to eq(before)
       expect(row).not_to be_complete
     end

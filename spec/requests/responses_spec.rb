@@ -1824,7 +1824,7 @@ RSpec.describe "Responses", type: :request do
       delete start_over_response_path(daily_response)
 
       expect(response).to redirect_to(root_path)
-      expect(flash[:alert]).to eq("You can only start over on today's set.")
+      expect(flash[:alert]).to eq("You can only start over on the current set.")
       expect(DailyResponse.exists?(daily_response.id)).to be true
     end
 

@@ -1,6 +1,28 @@
 require "rails_helper"
 
 RSpec.describe GenerationFailureHelper, type: :helper do
+  describe "#regeneration_failure_line" do
+    let(:user) { create_user_with_key }
+
+    def line_for(source, dated)
+      attrs = { last_generation_error_date: Date.current, last_generation_error: "Out of tokens" }
+      attrs[:last_generation_failure] = "short_rate_limit" if source == :provider
+      user.assign_attributes(attrs)
+      helper.regeneration_failure_line(user, DailyExercise.new(date: dated))
+    end
+
+    {
+      [ :provider, Date.current ] => "the new set wasn't generated",
+      [ :provider, Date.current - 1 ] => "nothing was generated",
+      [ :legacy, Date.current ] => "Couldn't generate a new set: Out of tokens",
+      [ :legacy, Date.current - 1 ] => "Couldn't generate today's set: Out of tokens"
+    }.each do |(source, dated), wording|
+      it "words a #{source} failure beside a set dated #{dated == Date.current ? 'today' : 'before today'}" do
+        expect(line_for(source, dated)).to include(wording)
+      end
+    end
+  end
+
   describe "#review_failure" do
     let(:user) { create_user_with_key }
     let(:failed_at) { 1.minute.ago.change(usec: 0) }

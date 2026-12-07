@@ -20,7 +20,7 @@ class ResponsesController < ApplicationController
     exercise = current_set
     return reply_set_not_current unless exercise
 
-    ExerciseAdditionRequest.recover!(exercise) if submitting?
+    ExerciseAdditionLifecycle.recover!(exercise) if submitting?
     outcome = save_answers_under_lock(exercise)
     return redirect_to(login_path, alert: t("flash.application.login_required")) if outcome == :deleted
     return render_stale_answers(**stale_set_banner(exercise)) if outcome == :stale
@@ -73,11 +73,11 @@ class ResponsesController < ApplicationController
   # DELETE /responses/:id/start_over
   def start_over
     carry_held_set_forward_if_named
-    ExerciseAdditionRequest.recover!(@response.daily_exercise)
+    ExerciseAdditionLifecycle.recover!(@response.daily_exercise)
     outcome = @response.daily_exercise.start_over!(response_id: @response.id)
     case outcome
     when :reviewed then redirect_to root_path, alert: t("flash.responses.start_over_after_review")
-    when :not_today then redirect_to root_path, alert: t("flash.responses.start_over_not_today")
+    when :not_current then redirect_to root_path, alert: t("flash.responses.start_over_not_current")
     when :reviewing then redirect_to root_path, alert: t("flash.responses.start_over_while_reviewing")
     when :addition_busy then redirect_to root_path, alert: t("flash.responses.start_over_while_adding")
     when :stale then render_stale_answers(t("flash.responses.start_over_stale"))

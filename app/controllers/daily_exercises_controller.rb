@@ -30,7 +30,7 @@ class DailyExercisesController < ApplicationController
     exercise, refusal = set_to_regenerate
     return redirect_to root_path, alert: t(refusal) if refusal
 
-    ExerciseAdditionRequest.recover!(exercise)
+    ExerciseAdditionLifecycle.recover!(exercise)
     claim, refused = exercise.claim_regeneration!(shown_scope: params[:draft_scope])
     return redirect_to root_path, alert: t(REGENERATION_REFUSED.fetch(refused)) if refused
 

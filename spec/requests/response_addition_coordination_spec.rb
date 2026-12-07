@@ -60,7 +60,7 @@ RSpec.describe "Response coordination with exercise additions", type: :request d
   end
 
   it "rechecks an addition accepted after recovery and before the submit lock" do
-    allow(ExerciseAdditionRequest).to receive(:recover!).and_wrap_original do |original, current|
+    allow(ExerciseAdditionLifecycle).to receive(:recover!).and_wrap_original do |original, current|
       original.call(current)
       addition
     end
@@ -74,7 +74,7 @@ RSpec.describe "Response coordination with exercise additions", type: :request d
 
   it "does not treat an expired lease as permission to submit while recovery is busy" do
     pending = addition(created_at: (DailyExercise::JOB_PICKUP_MARGIN + 1.second).ago)
-    allow(ExerciseAdditionRequest).to receive(:recover!).with(exercise).and_return(:busy)
+    allow(ExerciseAdditionLifecycle).to receive(:recover!).with(exercise).and_return(:busy)
 
     post responses_path, params: payload, as: :json
 
@@ -120,7 +120,7 @@ RSpec.describe "Response coordination with exercise additions", type: :request d
 
   it "rechecks the manifest after the request loaded the set" do
     shown = payload
-    allow(ExerciseAdditionRequest).to receive(:recover!).and_wrap_original do |original, current|
+    allow(ExerciseAdditionLifecycle).to receive(:recover!).and_wrap_original do |original, current|
       original.call(current)
       exercise.update!(problem_set: exercise.problem_set.merge("pattern" => { "question" => "Explain the pattern" }),
         section_order: %w[code_review pattern])

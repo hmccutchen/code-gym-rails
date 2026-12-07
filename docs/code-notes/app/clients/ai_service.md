@@ -193,9 +193,13 @@ because the row is written before the reply is read. The shared readers
 blank reply, unparsable JSON or a JSON value that isn't an object through
 `#invalid_reply!`, which writes the same line with the reply's subject in
 place of the purpose and `failure=invalid_response`, then raises. Both go
-through `#write_failure_line`, the one home of the line's format. A reply
-that parses but lacks an expected field is refused at its call site and
-writes no line.
+through `#write_failure_line`, the one home of the line's format. So does
+every reply check inside `AiService` itself: a concept reference, ladder or
+recognition guide missing a field, a pseudocode critique with no usable flag
+or gaps, a translation that is too long and a review variant the grader
+refuses. The reply boundaries in the models (`ExplanationReply`, `DuckReply`,
+`LearnerItemsReply`, `ProblemSetIngest`) can't reach `AiService` and still
+write no line (#893).
 
 A `duck_thread` reply cut off under `allow_truncated` is shown as a partial
 reply, so it gets no failure code and no line.

@@ -52,9 +52,9 @@ read it before changing that area.
   writes event rows through `LevelChange`, in one transaction, before and
   after the save; `User` has no level callbacks, so a save outside
   `ProfileUpdate` records none. Suggestions never reach principal
-  engineer. `track_chosen_at` is a flag, not a clock. `users.learning_track`
-  is in `User.ignored_columns` and nothing reads or writes it; the next
-  release drops it. A post carrying `learning_track` still gets a 422.
+  engineer. `track_chosen_at` is a flag, not a clock. The
+  `users.learning_track` column is dropped (`DropLearningTrackFromUsers`).
+  A post carrying `learning_track` still gets a 422.
 - **Future graduation** (`docs/decisions/tracks.md`): The approved #709
   direction is not implemented. Per-kind advancement earns harder
   opportunities; an overall track-change offer needs broad, sustained

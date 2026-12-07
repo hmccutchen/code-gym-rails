@@ -9,9 +9,11 @@ through `DailyResponse`. The constants it reads, `AI_RATING_FIELD` and
 ## `.reviewed` and `.section_reviewed_condition`
 
 These state `#reviewed?` and `#section_reviewed?` in SQL, for queries that
-can't load each response. `.reviewed` is `ai_review` neither NULL nor `{}`.
-`ResponseReview` only ever writes a Hash, so that matches `ai_review.present?`
-for every value the column holds. `CompetencyGate::Evidence` uses it as a coarse filter only.
+can't load each response. `.reviewed` is `ai_review` neither NULL nor one of the JSON values Ruby's
+`present?` calls blank (`null`, `{}`, `[]`, `""`, `false`), so it matches
+`#reviewed?` for every shape `daily_response_reviewed_parity_spec` lists.
+`ResponseReview` only ever writes a Hash. A whitespace-only JSON string is the
+one known gap (`present?` rejects it, the SQL accepts it); nothing writes one. `CompetencyGate::Evidence` uses it as a coarse filter only.
 `.section_reviewed_condition(section)`
 takes an Arel node for the section key and tests
 `jsonb_typeof(ai_review -> section) = 'object'`, which is what

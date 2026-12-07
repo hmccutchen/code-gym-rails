@@ -3,7 +3,7 @@ require "rails_helper"
 migration_path = Rails.root.join("db/migrate/20261016130000_add_track_chosen_at_to_users.rb")
 require migration_path.to_s
 
-RSpec.describe AddTrackChosenAtToUsers do
+RSpec.describe AddTrackChosenAtToUsers, :legacy_learning_track do
   let(:connection) { ActiveRecord::Base.connection }
 
   after { User.reset_column_information }

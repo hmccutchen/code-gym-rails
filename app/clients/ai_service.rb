@@ -190,9 +190,7 @@ class AiService
       reference = parse_json_object(result[:text], subject: "concept reference")
 
       missing = ConceptReference::REFERENCE_FIELDS.reject { |field| reference[field].is_a?(String) && reference[field].strip.present? }
-      if missing.any?
-        raise ProviderError::InvalidResponseError, "Concept reference missing required field(s): #{missing.join(', ')}"
-      end
+      invalid_reply!("Concept reference missing required field(s): #{missing.join(', ')}", subject: "concept reference") if missing.any?
 
       normalize_optional_reference_fields!(reference)
 
@@ -208,7 +206,7 @@ class AiService
       ladder = ConceptReference::LADDER_FIELDS.index_with { |field| usable_optional_text(reply[field], ConceptReference::MAX_LADDER_RUNG_LENGTH) }
 
       missing = ladder.select { |_field, rung| rung.nil? }.keys
-      raise ProviderError::InvalidResponseError, "Concept ladder missing usable rung(s): #{missing.join(', ')}" if missing.any?
+      invalid_reply!("Concept ladder missing usable rung(s): #{missing.join(', ')}", subject: "concept ladder") if missing.any?
 
       ladder
     end
@@ -221,7 +219,7 @@ class AiService
       RecognitionGuide::FIELDS.each { |field| guide[field] = usable_optional_text(guide[field], MAX_CONCEPT_GUIDE_LENGTH) }
 
       missing = RecognitionGuide::FIELDS.select { |field| guide[field].nil? }
-      raise ProviderError::InvalidResponseError, "Recognition guide missing usable field(s): #{missing.join(', ')}" if missing.any?
+      invalid_reply!("Recognition guide missing usable field(s): #{missing.join(', ')}", subject: "recognition guide") if missing.any?
 
       guide.slice(*RecognitionGuide::FIELDS)
     end
@@ -283,11 +281,11 @@ class AiService
       parsed     = parse_json_object(result[:text], subject: "pseudocode critique", log_raw: false)
       gaps_found = parsed["gaps_found"]
       unless [ true, false ].include?(gaps_found)
-        raise ProviderError::InvalidResponseError, "Pseudocode critique returned no usable \"gaps_found\" flag"
+        invalid_reply!("Pseudocode critique returned no usable \"gaps_found\" flag", subject: "pseudocode critique")
       end
 
       gaps = ExerciseSection::PseudocodeToCode.normalize_critique(parsed["gaps"])
-      raise ProviderError::InvalidResponseError, "Pseudocode critique claimed gaps but returned none usable" if gaps_found && gaps.empty?
+      invalid_reply!("Pseudocode critique claimed gaps but returned none usable", subject: "pseudocode critique") if gaps_found && gaps.empty?
 
       log_pseudocode_critique(user, gaps_found, gaps)
       { gaps_found: gaps_found, gaps: gaps_found ? gaps : [] }
@@ -300,8 +298,7 @@ class AiService
     call_and_read(user, AiService.request_for("pseudocode_translate", **prompt)) do |result|
       code = UserText.normalize(text_or_raise(result, subject: "pseudocode translation"))
       if code.length > MAX_GENERATED_CODE_LENGTH
-        raise ProviderError::InvalidResponseError,
-              "Pseudocode translation came back too long to be usable (#{code.length} characters)"
+        invalid_reply!("Pseudocode translation came back too long to be usable (#{code.length} characters)", subject: "pseudocode translation")
       end
 
       code
@@ -624,7 +621,7 @@ class AiService
     call_and_read(user, SensitiveRequest.new(**request.to_h)) do |result|
       variant.parse(parse_json_object(result[:text], subject: "#{section} review", log_raw: false), section: data)
       rescue ExerciseSection::InvalidGrade => error
-        raise ProviderError::InvalidResponseError, error.message
+        invalid_reply!(error.message, subject: "#{section} review")
     end
   end
 

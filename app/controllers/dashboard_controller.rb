@@ -75,7 +75,10 @@ class DashboardController < ApplicationController
   end
 
   def handed_out_over?(exercise)
-    exercise.date < Date.current && ScheduledGeneration.due?(current_user) && todays_missing_set_state == :start_generation
+    return false unless exercise.dated_before_today?
+
+    state = todays_missing_set_state
+    state == :generating || (state == :start_generation && ScheduledGeneration.due?(current_user))
   end
 
   def todays_missing_set_state

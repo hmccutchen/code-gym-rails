@@ -24,7 +24,7 @@ RSpec.describe User, "track", type: :model do
       expect(user.first_run?).to be false
     end
 
-    it "no longer reads learning_track, which the migrations folded into track_chosen_at" do
+    it "no longer reads learning_track, which the migrations folded into track_chosen_at", :legacy_learning_track do
       user = new_account
       write_learning_track(user, "none")
 
@@ -40,19 +40,17 @@ RSpec.describe User, "track", type: :model do
   end
 
   describe "#choose_track" do
-    it "records the choice and its level, and no longer writes learning_track" do
+    it "records the choice and its level" do
       user = new_account
       user.choose_track("mid_level")
       user.save!
 
       expect(user.reload).to have_attributes(skill_level: "mid_level", track_chosen_at: Time.current)
       expect(user.first_run?).to be false
-      expect(read_learning_track(user)).to be_nil
     end
   end
 
-  it "ignores learning_track until the next release drops the column" do
-    expect(User.column_names).not_to include("learning_track")
-    expect(ActiveRecord::Base.connection.column_exists?(:users, :learning_track)).to be(true)
+  it "has no learning_track column" do
+    expect(ActiveRecord::Base.connection.column_exists?(:users, :learning_track)).to be(false)
   end
 end
