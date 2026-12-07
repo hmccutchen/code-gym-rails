@@ -462,7 +462,7 @@ RSpec.describe AiService do
 
       svc.send(:call_and_log, user, AiService::Request.build(purpose: "duck_thread", system: "s", prompt: "p"))
 
-      expect(ApiUsage.last).to have_attributes(provider: double_class.provider_key, http_status: 200, failure: nil, quota_id: nil, house_key: false)
+      expect(ApiUsage.last).to have_attributes(provider: double_class.provider_key, http_status: 200, failure: nil, quota_id: nil)
     end
 
     it "writes one zero-token row for a failed call and re-raises the same error" do

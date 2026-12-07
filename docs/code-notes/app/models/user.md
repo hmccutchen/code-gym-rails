@@ -173,10 +173,9 @@ challenge and the daily cap's count, which deletion erases.
 ## The free-trial columns
 
 `invite_code_id`, `trial_started_at`, `trial_ends_at` and
-`trial_consented_at` are in `ignored_columns`. The free trial that wrote them
-was removed, and a follow-up migration deletes the trial accounts and drops
-the columns. Until then nothing reads or writes them, and deleting an account
-removes `invite_code_id` with the `users` row.
+`trial_consented_at` were left from the removed free trial.
+`DeleteTrialAccountsAndHouseKeyUsage` deleted the trial accounts, and
+`DropTrialColumns` dropped the columns a release later.
 
 ## `#stored_providers`
 

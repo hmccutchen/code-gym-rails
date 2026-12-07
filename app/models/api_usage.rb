@@ -20,9 +20,8 @@ class ApiUsage < ApplicationRecord
     def priced? = !cost_usd.nil?
   end
 
-  # Rows the removed free trial billed to the shared house key stay out until a migration deletes them.
   def self.own_key_totals(user, since:)
-    where(user: user, house_key: false, created_at: since..)
+    where(user: user, created_at: since..)
       .group(:provider)
       .order(:provider)
       .pluck(:provider, Arel.sql("COUNT(*)"),
