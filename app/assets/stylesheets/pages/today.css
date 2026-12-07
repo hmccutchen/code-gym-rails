@@ -21,7 +21,6 @@ textarea.code-answer { font-family: "Fira Code", "Cascadia Code", monospace; fon
 .today-side .regenerate-row, .today-side #submit-row { margin: 0; }
 .flash.regeneration-failed { margin-bottom: 1.5rem; }
 .auto-saved { font-size: .8rem; color: var(--muted); }
-.trial-banner.hint { margin: -1rem 0 1.5rem; }
 .automatic-pause { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
 .automatic-pause p { flex: 1 1 18rem; margin: 0; border-left: 3px solid var(--accent); padding-left: .6rem; }
 .automatic-pause-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -55,7 +54,6 @@ textarea.code-answer { font-family: "Fira Code", "Cascadia Code", monospace; fon
 
 @media (max-width: 599.98px) {
   .today-page .page-header, .today-page .section, .today-page .flash.regeneration-failed { margin-bottom: 16px; }
-  .today-page .trial-banner.hint { margin: 0 0 16px; }
 
   #submit-row { gap: 4px; }
   #submit-row #submit-answers { width: 100%; min-height: 48px; }

@@ -217,12 +217,6 @@ RSpec.describe DailyKindSwap do
         .to eq("Only one of Plan Review, Ambiguity Hunt and Pseudocode to Code can be a daily section.")
     end
 
-    it "refuses an ended trial, since no next set can come" do
-      allow(user).to receive(:trial_ended?).and_return(true)
-
-      expect(expect_refused(:trial_ended).message).to start_with("Your trial has ended")
-    end
-
     it "answers a validation failure on a legacy row as a refusal and keeps the stored pair" do
       user.update_columns(daily_section_count: 9)
 

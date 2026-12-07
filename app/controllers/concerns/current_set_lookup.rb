@@ -35,8 +35,7 @@ module CurrentSetLookup
 
   def missing_set_state(manual_trigger:)
     MissingSetState.for(
-      trial_ended: current_user.trial_ended?, provider_ready: current_user.provider_ready?,
-      manual_trigger: manual_trigger, failed_today: current_user.generation_failed_today?,
+      provider_ready: current_user.provider_ready?, manual_trigger: manual_trigger, failed_today: current_user.generation_failed_today?,
       weekend: Date.current.on_weekend?, paused: current_user.paused_generation_at?
     )
   end

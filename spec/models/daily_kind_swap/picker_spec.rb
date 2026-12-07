@@ -185,13 +185,19 @@ RSpec.describe DailyKindSwap::Picker do
     end
   end
 
-  it "offers no options to an ended trial, only the reason, and drops the first-time hint" do
-    allow_any_instance_of(User).to receive(:trial_ended?).and_return(true)
-    picker = pickers["code_review"]
+  [ [], %w[architecture code_review], %w[pattern pattern], %w[retired code_review], %w[plan_review ambiguity_hunt],
+    %w[challenge plan_review security_review parsons_problem], "code_review" ].each do |stored|
+    it "finds the place's own kind unchanged and offers every kind for stored kinds #{stored.inspect}" do
+      user.update_column(:daily_section_kinds, stored)
+      pair = DailyKinds.pair(user.reload)
 
-    expect(picker.options).to be_empty
-    expect(picker.closed).to start_with("Your trial has ended")
-    expect(picker.hint?).to be(false)
+      DailyKinds::COUNT.times do |place|
+        expect(DailyKindSwap.refusal(user, place: place, kind: pair[place].key)).to eq(:unchanged)
+        picker = described_class.new(user, place: place, exercise: exercise)
+        expect(picker.options.map { |option| option.kind.key }).to eq(ExerciseSection.all.map(&:key))
+        expect(picker.options.select(&:now?).map { |option| option.kind.key }).to eq([ pair[place].key ])
+      end
+    end
   end
 
   it "adds the paused sentence to the next-set line while generation is paused" do

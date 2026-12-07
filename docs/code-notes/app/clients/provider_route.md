@@ -1,7 +1,8 @@
 # `ProviderRoute`
 
-The learner entry point resolves the active provider and credential through
-`AiProvider` and `ProviderCredential`. The operation captures the account's
+The learner entry point resolves the active provider through `AiProvider` and
+reads that provider's key from the account's saved keys. An alternate route
+needs that provider's own saved key and raises `SetupError` without one. The operation captures the account's
 bindings and resolves each inference responsibility before dispatch. Legacy
 accounts inherit the same provider for every purpose. The provider client
 holds the credential privately and builds a separate transport for each

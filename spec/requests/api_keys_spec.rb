@@ -276,7 +276,7 @@ RSpec.describe "ApiKeys", type: :request do
     end
 
     it "orders the cards Connection, Your day, Exercise mix, Display" do
-      [ create_user_with_key(email: "with-key@example.com"), user, create_trial_user ].each do |each_user|
+      [ create_user_with_key(email: "with-key@example.com"), user ].each do |each_user|
         login_as(each_user)
         get setup_path
         expect(card_titles).to eq([ "Connection", "Your day", "Exercise mix", "Display" ])
@@ -313,12 +313,6 @@ RSpec.describe "ApiKeys", type: :request do
       page = Nokogiri::HTML(response.body)
       expect(page.css("#exercise-mix .mix-note")).to be_empty
       expect(page.css("#exercise-mix .card-note strong").map(&:text)).to eq([ I18n.t("exercise_mix.frequency_heading"), I18n.t("exercise_mix.difficulty_heading") ])
-    end
-
-    it "puts the trial note inside Connection while a trial runs" do
-      login_as(create_trial_user)
-      get setup_path
-      expect(first_cards.first.text).to include(I18n.t("api_keys.edit.trial_note.title"))
     end
 
     it "marks the Connection and Your day notes as card notes" do
@@ -529,14 +523,6 @@ RSpec.describe "ApiKeys", type: :request do
 
       page = Nokogiri::HTML(response.body)
       expect(page.css("fieldset.mix-difficulty.mix-suggested").map { |box| box["data-kind"] }).to match_array(%w[code_review pattern])
-    end
-
-    it "hides the bulk button from a trial account" do
-      login_as(create_trial_user)
-
-      get setup_path
-
-      expect(Nokogiri::HTML(response.body).at_css("#mix-ladder-preparation[hidden]")).to be_present
     end
 
     it "shows a bulk button while any section's level has gaps, targeted or not, and hides it once none do" do

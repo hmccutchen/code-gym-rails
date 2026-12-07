@@ -1,26 +1,24 @@
 ---
 paths:
-  - "app/controllers/{sessions,trials,accounts,application,second_factor_challenges,authenticators,recovery_codes,privacy}_controller.rb"
-  - "app/controllers/concerns/{login_code_requests,preview_auto_login,sign_in_completion,authenticator_changes,pending_trial_session,recent_sign_in}.rb"
-  - "app/models/{invite_code,pending_trial,provider_credential,trial_allowance,trial_mode,trial_status,house_keys,user,account_data,privacy_notice}.rb"
+  - "app/controllers/{sessions,accounts,application,second_factor_challenges,authenticators,recovery_codes,privacy}_controller.rb"
+  - "app/controllers/concerns/{login_code_requests,preview_auto_login,sign_in_completion,authenticator_changes,recent_sign_in}.rb"
+  - "app/models/{user,account_data,privacy_notice}.rb"
   - "app/models/concerns/signed_in_sessions.rb"
   - "app/models/user/authenticator.rb"
   - "app/clients/{preview_environment,preview_mail,lazy_cache_store,unfinished_jobs}.rb"
   - "app/services/{preview_seed,account_deletion}.rb"
-  - "app/views/{sessions,trials,user_mailer,second_factor_challenges,authenticators,recovery_codes,privacy}/**"
-  - "app/views/dashboard/{_trial_banner,_trial_ended}.html.erb"
+  - "app/views/{sessions,user_mailer,second_factor_challenges,authenticators,recovery_codes,privacy}/**"
   - "app/views/accounts/_authenticator.html.erb"
   - "app/helpers/authenticator_setups_helper.rb"
   - "app/mailers/user_mailer.rb"
   - "app/javascript/controllers/copy_text_controller.js"
-  - "app/views/api_keys/{_trial_note,_key_guide}.html.erb"
+  - "app/views/api_keys/_key_guide.html.erb"
   - "lib/boot/app_host.rb"
-  - "script/mint_invite_code.rb"
   - "railway.toml"
-  - "spec/**/*{session,login,trial,invite,preview,app_host,account_deletion,user_data_coverage,privacy}*"
+  - "spec/**/*{session,login,preview,app_host,account_deletion,user_data_coverage,privacy}*"
 ---
 
-# Sign-in, trials and preview apps
+# Sign-in, accounts and preview apps
 
 [Daily recall](../../docs/decisions/daily-recall.md) keeps an account's
 offers and outcomes until account deletion. `AccountData` removes them
@@ -31,18 +29,16 @@ Each entry states what a change must not break. An entry that names a
 `docs/decisions/` doc has its full reasoning, measurements and history there;
 read it before changing that area.
 
-- **Invite codes and trials** (`docs/decisions/invite-codes-and-trials.md`):
-  An invite code starts a trial on a house key. `InviteCode#redeem!` takes a
-  seat in one statement, and the seat is taken only when the emailed code is
-  entered. `ProviderCredential.for` picks the key, `TrialAllowance.check!`
-  runs before every house-key call, and generation, judges and mastery code
-  never read trial state (`trial_isolation_spec`); trial branches render only
-  for `User#on_trial?`. Trials are paused: the login page carries no trial
-  link, while the routes and gates stay in place.
+- **No free trials**: every account runs on its own provider key. The free
+  trial, its invite codes and the shared house key were removed; sign-up
+  never needed a code. `users.invite_code_id`, `trial_started_at`,
+  `trial_ends_at` and `trial_consented_at` are in `User.ignored_columns`,
+  and the `invite_codes` table and `api_usages.house_key` stay, until a
+  follow-up migration deletes the old trial accounts and house-key usage
+  rows and drops them.
 - **Deleting an account** (`docs/decisions/deleting-an-account.md`):
   `AccountDeletion` removes the `users` row and every row that belongs to
-  the person, usage rows included, and gives back the invite seat
-  (`User#give_back_invite_seat!`). `AccountData::FATES` is the one list of
+  the person, usage rows included. `AccountData::FATES` is the one list of
   each table's fate, read by the service and by
   `user_data_coverage_spec`, which fails on a table or column that refers
   to a user with no entry; a new one needs the owner's decision before it
@@ -80,7 +76,7 @@ read it before changing that area.
   `offline-answer-saving.md`, `the-learn-tab.md`,
   `learn-content-per-user.md` and `learner-notes.md`, all under
   `docs/decisions/`.
-- **Account usage card**: `/account` shows this calendar month's own-key spend in dollars, a weekday projection held until the 4th, while generation is paused, and whenever a provider has no priced rows, and per-provider dollars from `ApiUsage.own_key_totals` and `MonthlySpend`, in the user's zone. House-key rows stay out, since the account's key did not pay for them, and rows with no price are counted as unpriced (`docs/code-notes/app/models/monthly_spend.md`).
+- **Account usage card**: `/account` shows this calendar month's own-key spend in dollars, a weekday projection held until the 4th, while generation is paused, and whenever a provider has no priced rows, and per-provider dollars from `ApiUsage.own_key_totals` and `MonthlySpend`, in the user's zone. Rows the removed free trial billed to the shared house key stay out until the follow-up migration deletes them, and rows with no price are counted as unpriced (`docs/code-notes/app/models/monthly_spend.md`).
 - **Passwordless sign-in** (`docs/decisions/passwordless-sign-in.md`): an
   account signs in with its address and then the emailed code, or the
   authenticator in place of that code once it is on; no password column is

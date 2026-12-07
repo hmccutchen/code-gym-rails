@@ -174,9 +174,9 @@ nothing met yet is not one of them: exposures count only submitted responses,
 so a pick made later cannot match a set that is still unsubmitted.
 
 **Why generation may read it.** `FeaturedConcept.for` reads exposures and the
-`RungLedger`, which come from reviewed answers. It reads no track, suggestion
-or trial state and never `ConceptMastery`, so `level_suggestion_isolation_spec`
-and `trial_isolation_spec` do not cover it. It writes the row the dashboard
+`RungLedger`, which come from reviewed answers. It reads no track or suggestion
+state and never `ConceptMastery`, so `level_suggestion_isolation_spec` does
+not cover it. It writes the row the dashboard
 would have written on the first visit of the week, and it replaces or removes a
 stale row exactly as the dashboard does. The prompt never names the concept: the pick only shortens the closed
 list a hiding kind may choose from.

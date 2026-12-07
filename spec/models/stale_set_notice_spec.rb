@@ -11,7 +11,7 @@ RSpec.describe StaleSetNotice do
   end
 
   it "says Reload shows today's page wherever it starts nothing" do
-    %i[weekend generation_failed trial_ended awaiting_provider].each do |state|
+    %i[weekend generation_failed awaiting_provider].each do |state|
       expect(key(missing_set: state)).to eq("dashboard.stale_set.shows_today"), state.inspect
     end
   end
@@ -26,7 +26,7 @@ RSpec.describe StaleSetNotice do
 
   it "says generation is paused when paused with nothing to carry forward" do
     expect(key(paused: true, missing_set: :weekend)).to eq("dashboard.stale_set.paused")
-    expect(key(paused: true, missing_set: :trial_ended)).to eq("dashboard.stale_set.paused")
+    expect(key(paused: true, missing_set: :awaiting_provider)).to eq("dashboard.stale_set.paused")
   end
 
   it "says only to reload when the shown set was already submitted" do
@@ -39,7 +39,7 @@ RSpec.describe StaleSetNotice do
   end
 
   it "has a sentence for every state MissingSetState returns when no generation was just asked for" do
-    flags = %i[trial_ended provider_ready failed_today weekend paused]
+    flags = %i[provider_ready failed_today weekend paused]
     [ true, false ].repeated_permutation(flags.size).each do |values|
       inputs = flags.zip(values).to_h
       state = MissingSetState.for(manual_trigger: false, **inputs)

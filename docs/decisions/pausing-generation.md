@@ -98,7 +98,7 @@ instead of starting on-demand generation for today, until
 on a dashboard load that would otherwise start generation does so, and the
 new set ends the old one; the hourly hand-out does the same on its own.
 When the dashboard would not start generation (today's generation failed,
-an ended trial, a weekend), it keeps showing the overrun set, since nothing
+a weekend), it keeps showing the overrun set, since nothing
 newer exists. An account with no usable key is the exception: it never
 reaches the dashboard, because `ApplicationController#require_provider` sends
 it to the key screen first, and that screen wins over an overrun set. While

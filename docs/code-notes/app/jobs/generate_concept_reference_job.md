@@ -112,8 +112,7 @@ run ahead of a teammate's daily set. At `JobPriority::SCHEDULED` they would
 tie with the sets, and Solid Queue breaks a tie by job id, so a write-up
 enqueued in an earlier hour, or early in the hourly hand-out, would run
 before a set enqueued after it. `JobPriority::BULK` would have put them in
-front of every set still waiting. It queues nothing for a trial account
-(`User#writes_learn_content?`). Which pairs still need a write-up is
+front of every set still waiting. Which pairs still need a write-up is
 `ConceptReference.missing_for`, the same answer Learn's prepare button uses.
 
 ## `.queue_for_new_set`

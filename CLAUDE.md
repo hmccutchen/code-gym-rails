@@ -288,13 +288,10 @@ rather than only catching it afterward:
 - No new behavior without a test; no assertion weakened to make one pass.
 - No comment left false by the change that touched it.
 - No read across an isolation boundary. Each is pinned by a spec:
-  - Nothing under `app/models`, `app/services`, `app/jobs`, `app/prompts` or
-    `app/clients` reads trial state, apart from the trial and key models,
-    `User` and `AccountData` (`trial_isolation_spec`, which names them).
   - Generation, review, both judges, `ConceptMastery` and `KindDifficulty`
     never read track or suggestion state (`level_suggestion_isolation_spec`).
   - `AccountData`, the account-deletion fate map, names tables only to
-    delete them, so the trial, level-suggestion and duck-thread isolation
+    delete them, so the level-suggestion and duck-thread isolation
     specs allow it; `user_data_coverage_spec` lets only `AccountDeletion`
     use it.
   - Among models, services, jobs, prompts and clients, only the learner
@@ -403,7 +400,7 @@ area whose copy you change.
 - `.claude/rules/answers.md`: what counts as answered, autosave, offline saving, submit, folding, the reviewed-response invariant.
 - `.claude/rules/review.md`: the grading rubric, the review prose judge, the post-hoc difficulty note.
 - `.claude/rules/learn.md`: the Learn tab, concept references and guides, hand-written text, the Progress page, the weekly featured concept.
-- `.claude/rules/accounts.md`: emailed-code login and its limits, invite codes and trials, preview apps, host resolution.
+- `.claude/rules/accounts.md`: emailed-code login and its limits, account deletion, preview apps, host resolution.
 - `.claude/rules/pages.md`: history paging, server-side highlighting, the home-screen app and pull-to-refresh, display preferences, push reminders.
 - `.claude/rules/patterns.md`, `request-flow.md`, `models.md`, `tests.md`,
   `deployment.md`: the adopted patterns, the request flow, the model table,

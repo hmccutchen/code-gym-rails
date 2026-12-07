@@ -1,19 +1,4 @@
 module AuthHelpers
-  # Returns the record and the raw code, as the minting script prints it.
-  def mint_trial_code(seats: 1, days: 7, cap: 12, expires_at: 1.week.from_now)
-    InviteCode.mint(seats: seats, expires_at: expires_at, trial_days: days, daily_request_cap: cap)
-  end
-
-  def create_trial_user(email: nil, time_zone: "UTC", provider: "fake", cap: 12, days: 7,
-                        house_key: "fake-house-key")
-    invite, _code = mint_trial_code(cap: cap, days: days)
-    stub_env(HouseKeys.variable(provider, "API_KEY") => house_key)
-    User.create!(email: email || "trial-#{SecureRandom.hex(4)}@example.com",
-                 time_zone: time_zone, **chosen_track(true)).tap do |user|
-      user.start_trial!(invite: invite, provider: provider, consented_at: Time.current)
-    end
-  end
-
   # Accounts have chosen a track, as the dual-write release writes it, unless a first-run spec passes track_chosen: false.
   def create_user_with_key(email: "dev@example.com", time_zone: "UTC", track_chosen: true)
     user = User.create!(email: email, time_zone: time_zone, **chosen_track(track_chosen))

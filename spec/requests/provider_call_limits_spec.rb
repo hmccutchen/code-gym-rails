@@ -1,11 +1,14 @@
 require "rails_helper"
 
-# :null_store never trips limits, so these swap in a real store; the limits guard a trial's house key.
+# :null_store never trips limits, so these swap in a real store.
 RSpec.describe "Per-user request limits", type: :request do
-  let(:user) { create_trial_user }
+  let(:user) { create_user_with_key }
+  let(:keyless_stand_in) { true }
 
+  # Every account that reaches these endpoints now has its own key, so the limited case is stubbed in.
   before do
     allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    allow_any_instance_of(ApplicationController).to receive(:own_key?).and_return(false) if keyless_stand_in
     login_as(user)
   end
 
@@ -64,18 +67,20 @@ RSpec.describe "Per-user request limits", type: :request do
     it "counts each user separately" do
       ProviderCallLimits::HOURLY.times { critique }
 
-      login_as(create_trial_user(email: "other@example.com"))
+      login_as(create_user_with_key(email: "other@example.com"))
       critique
 
       expect(response).not_to have_http_status(:too_many_requests)
     end
 
-    it "never limits an account with its own key" do
-      login_as(create_user_with_key(email: "own@example.com"))
+    context "with the account's own key" do
+      let(:keyless_stand_in) { false }
 
-      (ProviderCallLimits::DAILY + 1).times { critique }
+      it "never limits it" do
+        (ProviderCallLimits::DAILY + 1).times { critique }
 
-      expect(response).not_to have_http_status(:too_many_requests)
+        expect(response).not_to have_http_status(:too_many_requests)
+      end
     end
   end
 
@@ -88,11 +93,14 @@ RSpec.describe "Per-user request limits", type: :request do
       expect(flash[:alert]).to match(/several times in the last hour/)
     end
 
-    it "never limits an account with its own key" do
-      login_as(create_user_with_key(email: "own@example.com"))
-      (DailyExercisesController::GENERATE_PER_HOUR + 1).times { post generate_path }
+    context "with the account's own key" do
+      let(:keyless_stand_in) { false }
 
-      expect(flash[:alert]).to be_nil
+      it "never limits it" do
+        (DailyExercisesController::GENERATE_PER_HOUR + 1).times { post generate_path }
+
+        expect(flash[:alert]).to be_nil
+      end
     end
   end
 end

@@ -63,7 +63,7 @@ class ApplicationController < ActionController::Base
 
   def require_provider
     return unless logged_in?
-    return if current_user.provider_ready? || current_user.trial?
+    return if current_user.provider_ready?
     return if controller_name == "api_keys" || controller_name == "sessions"
 
     redirect_to setup_path, notice: t("flash.application.api_key_needed")

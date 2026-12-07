@@ -88,7 +88,7 @@ which the reload runs.
 `#load_todays_set` drops an overrun set (one dated before today) only when
 the scheduled hand-out is due and the day's missing-set state would start
 generation, so `#settle_missing_set` then starts today's set. Before 8am,
-or when nothing would start (a failure today, an ended trial, a weekend),
+or when nothing would start (a failure today, a weekend),
 the overrun set stays on the page. An account with no usable key never
 gets here: `ApplicationController#require_provider` sends it to the key
 screen first, so that screen wins over an overrun set. `#show` asks for the
@@ -103,7 +103,7 @@ is the "A running account's set left open past midnight" section of
 The plain values come from `CurrentSetLookup#missing_set_state`, which the out-of-date sentence also reads, so the banner and the reload ask `MissingSetState` the same question.
 
 `MissingSetState` decides what a day with no set shows, and its order is the
-rule: an ended trial first, then a missing provider, a fresh manual trigger
+rule: a missing provider first, then a fresh manual trigger
 (the `flash[:generating]` that `DailyExercisesController` sets), today's
 failure, the weekend, and the pause. The controller only reads the user and
 the clock into plain values, enqueues `GenerateDailyExercisesJob` when the
@@ -111,6 +111,5 @@ state is `:start_generation` and shows that as `:generating`. A regenerating
 set shows `:generating` too, before any of that runs, so the view reads
 `@content_state` for what the content area shows. No request reaches
 `:awaiting_provider`: `ApplicationController#require_provider` lets through
-only a user who is `provider_ready?` or `trial?`, and a keyless trial that
-isn't active is `trial_ended?`, which comes first. The view has no branch for
-it, so a change that makes it reachable needs one.
+only a user who is `provider_ready?`. The view has no branch for it, so a
+change that makes it reachable needs one.

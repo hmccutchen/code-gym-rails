@@ -49,7 +49,6 @@ class DailyKindSwap
   end
 
   def shape_refusal
-    return :trial_ended if @user.trial_ended?
     return :invalid_place unless DailyKinds.place?(@place)
 
     :unknown_kind unless @kind

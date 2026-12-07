@@ -86,7 +86,7 @@ These points about how the gem works shaped the file:
 Other convention specs stay, because archspec sees only method calls and
 named constants: a model taking `session` as an argument, a level write
 spelled as an `update!` key, a `fetch` in JavaScript, and the isolation specs'
-word matches such as `where(trial_ends_at: …)`.
+word matches such as `level_suggestion_cutoffs`.
 
 The `:rails` preset has no loop check, so `Archspec.rb` adds `no_cycles`
 across every component except `clients`. Each folder uses only the folders
@@ -119,8 +119,8 @@ it. It did not move to `ReviewPrompt`: raising it is a decision about
 evidence, not about the rubric's wording.
 
 **The isolation specs scan every layer below the views.**
-`trial_isolation_spec`, `level_suggestion_isolation_spec`,
-`duck_thread_isolation_spec` and `section_kind_guide_spec` used to scan
+`level_suggestion_isolation_spec`, `duck_thread_isolation_spec` and
+`section_kind_guide_spec` used to scan
 `app/{services,jobs}` plus a few named models, so a decision object moved to
 `app/models` would have dropped out of them. They now scan every file under
 `app/models`, `app/services`, `app/jobs`, `app/prompts` and `app/clients`

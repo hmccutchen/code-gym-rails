@@ -6,7 +6,7 @@
 
 Every caller names the factor that passed: `:emailed_code` from `SessionsController#verify_code`, `:authenticator` from the second step. `complete_sign_in` raises `WrongFactor` unless the factor is the account's own (`User#sign_in_factor`), so it refuses the emailed code for an account with the authenticator on, and any other factor. The controllers already route such an account to the authenticator step; this is the check that holds if a later sign-in path forgets to. Nothing rescues it, on purpose: a fired guard is a programming error, and a 500 is the right answer to it.
 
-`complete_sign_in` takes the pending trial and `return_to` before `start_new_session_for` runs `reset_session`, since the reset discards both. It then sets `session[:user_id]` and `session[:signed_in_at]` (`SignedInSessions`).
+`start_new_session_for` reads `return_to` before it runs `reset_session`, since the reset discards it. It then sets `session[:user_id]` and `session[:signed_in_at]` (`SignedInSessions`).
 
 ## The stamp predates the code check
 
@@ -14,18 +14,18 @@ The session's `signed_in_at` is the time the controller read before checking the
 
 ## The pending second factor
 
-When the account has the authenticator on, the address alone reaches `start_second_factor_challenge` from `SessionsController#create`, and an emailed code from the trial form reaches it from `#verify_code`. It does not sign in. It issues a challenge on the user row and stores `session[:pending_second_factor]`, holding the user id and the challenge's issue time.
+When the account has the authenticator on, the address alone reaches `start_second_factor_challenge` from `SessionsController#create`, and an emailed code asked for before the authenticator was turned on reaches it from `#verify_code`. It does not sign in. It issues a challenge on the user row and stores `session[:pending_second_factor]`, holding the user id and the challenge's issue time.
 
 - The marker only says which challenge this browser holds. The count of wrong codes is on the row (`second_factor_challenge_failures`), so replaying an earlier copy of the cookie can't bring back a zero count.
 - The marker sets no `user_id`, so `current_user` and every page treat the browser as signed out until the second step passes.
 - The pending emailed-code keys are removed (`PendingLogin#forget_pending_login`): the code was used, or none was sent.
-- `return_to` and a pending trial stay in place for the second step to read.
+- `return_to` stays in place for the second step to read.
 
 ## A repeated sign-in post
 
 A double tap that lands before the page's scripts connect posts the same form twice, and both posts carry the cookie from before the first one answered. The first signs in; the second finds the code already spent. The browser shows the second response, so a good code read as wrong.
 
-`remember_sign_in` keeps, for `REPEAT_WINDOW`, an HMAC of what the first post proved: for the emailed code, the address, this browser's `pending_login_at` and the code; for the authenticator step, the user id, the challenge's issue time and the random `browser` value from this browser's marker, and the code. The random value matters because two browsers that send the address within `User::Authenticator::DOUBLE_TAP_WINDOW` share one challenge time, so the time alone would let one browser reuse the other's accepted code. `recent_sign_in` accepts a later post carrying exactly that proof, and the repeat takes the same branch the first post did, so a repeated emailed code for an authenticator account still goes to the authenticator step. A repeat that finishes the sign-in drops a pending trial, since the first post already started or refused it. A repeat that still needs the authenticator step keeps it, because the trial starts only once that step passes.
+`remember_sign_in` keeps, for `REPEAT_WINDOW`, an HMAC of what the first post proved: for the emailed code, the address, this browser's `pending_login_at` and the code; for the authenticator step, the user id, the challenge's issue time and the random `browser` value from this browser's marker, and the code. The random value matters because two browsers that send the address within `User::Authenticator::DOUBLE_TAP_WINDOW` share one challenge time, so the time alone would let one browser reuse the other's accepted code. `recent_sign_in` accepts a later post carrying exactly that proof, and the repeat takes the same branch the first post did, so a repeated emailed code for an authenticator account still goes to the authenticator step.
 
 These details keep the repeat from doing more than the first post did:
 

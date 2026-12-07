@@ -45,13 +45,15 @@ line, is the refusal's own sentence. `already_daily` has no note, because
 its badge already says it. So the picker restates no pair rule; a new
 refusal reason shows up here with its message and no code change.
 
-## A refusal of the current kind closes the picker
+## The place's own kind is always "Now"
 
-When asking about the place's own kind is refused for anything but
-`unchanged`, the refusal is about the account rather than a choice. Today
-that is `trial_ended`. The picker then offers no options, shows the reason in
-place of the future-preferences line, and drops the hint, since the hint invites a
-swap the account can't make.
+The picker reads its pair from `DailyKinds.pair` and `DailyKindSwap` reads
+the same normalized stored kinds, and `.for_day` builds a picker only for a
+place inside the pair. Asking about the place's own kind is therefore always
+`unchanged`, so every picker lists every kind with exactly one "Now". The
+picker spec pins this across odd stored values. The ended free trial was the
+one refusal that applied to the whole account; with it gone, the picker has
+no closed state.
 
 ## The hint
 

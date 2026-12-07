@@ -87,23 +87,6 @@ RSpec.describe "Page stylesheets", type: :request do
     end
   end
 
-  describe "the trial pages, which share the form field and trial sheets" do
-    before { allow(TrialMode).to receive(:providers).and_return(%w[anthropic]) }
-
-    it "links them on the signed-out start page" do
-      reset!
-      get new_trial_path
-      expect_component_sheets("form_field", "trial")
-    end
-
-    it "links them on the signed-in trial page" do
-      user.update!(api_keys: {}, provider: nil)
-      get trial_path
-      expect(response).to have_http_status(:ok)
-      expect_component_sheets("form_field", "trial")
-    end
-  end
-
   it "links no page sheet on a page that has none" do
     [ learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one") ].each do |path|
       get path

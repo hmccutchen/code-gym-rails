@@ -1,8 +1,11 @@
 # Per-user request limits
 
-These limits guard a trial's house key, so an account
-with a key of its own is never held to them (`ApplicationController#own_key?`,
-the `unless:` on each limit below). Every endpoint that bills one provider
+These limits were written to guard the free trial's shared house key, so an
+account with a key of its own is never held to them
+(`ApplicationController#own_key?`, the `unless:` on each limit below). The
+free trial has been removed, so every account that reaches these endpoints
+has its own key and none is held to them now; whether to remove them is an
+open question for the owner. Every endpoint that bills one provider
 call (`ResponsesController`'s duck, follow-ups, explain
 differently and pseudocode critique, and
 `ConceptReferencesController#explain_differently`) declares
@@ -23,7 +26,7 @@ live.
 The three Learn prepare actions have no hourly cap. The one they had
 (`PREPARE_PER_HOUR`, 10 presses an hour) skipped accounts with a key of their
 own, and since L2 of `docs/decisions/learn-content-per-user.md` a trial
-account on the house key writes no Learn content, so the cap reached only
+account on the house key wrote no Learn content, so the cap reached only
 presses refused before anything was queued. It was removed as dead code
 (#792), under the owner's go-ahead to follow the recommendation.
 Saving a key in Setup allows `ApiKeysController::KEY_SAVES_PER_HOUR` (10)
@@ -31,8 +34,7 @@ saves an hour per account and `KEY_SAVES_PER_HOUR_BY_IP` (30) per address.
 Each such save asks a provider about the key
 (`docs/decisions/per-user-api-keys.md`), so without a cap the form would
 test keys for anyone. It counts only a save that carries a key, and it
-applies to own-key accounts too, since it guards other people's keys and
-not the house key.
+applies to own-key accounts too, since it guards other people's keys.
 These caps are starting values, not measured ones. All of them use
 `LazyCacheStore`, so the test env's `:null_store` never trips them and a
 spec that exercises one swaps in a real store.

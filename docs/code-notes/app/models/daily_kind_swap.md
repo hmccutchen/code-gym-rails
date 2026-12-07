@@ -6,9 +6,13 @@ is shaped the way it is.
 
 ## Why it lives in `app/models`
 
-It reads `DailyExercise#regeneration_offered?`, which reads trial state, and
-CLAUDE.md keeps trial state out of `app/services`. It sits
-beside `ConceptDrills`, the other user-locked write that is not a record.
+It sits beside `ConceptDrills`, the other user-locked write that is not a
+record. It was placed here while `DailyExercise#regeneration_offered?` read
+free-trial state, which CLAUDE.md kept out of `app/services`. That trial is
+gone, so that reason no longer holds. One constraint still does:
+`DailyKindSwap::Picker` lives in `app/models` and builds a `DailyKindSwap`,
+and `Archspec.rb` forbids models from using services, so moving this class
+means moving the Picker with it (#901).
 
 ## The order of the checks
 

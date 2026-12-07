@@ -14,9 +14,11 @@ class ProviderRoute
       raise SetupError, "User #{user.id} has the test-only #{provider.provider_key} provider outside a local environment"
     end
 
-    credential = active_only ? ProviderCredential.for(user) : ProviderCredential.from_saved_key(user, provider_key)
-    route = new(user.id, user.provider_credential_identity(provider_key), credential.house, active_only: active_only)
-    Binding.new(provider: provider, route: route, factory: -> { provider.new(credential.key) })
+    key = user.api_keys&.dig(provider_key)
+    raise SetupError, "No stored key for the selected provider" if key.blank? && !active_only
+
+    route = new(user.id, user.provider_credential_identity(provider_key), active_only: active_only)
+    Binding.new(provider: provider, route: route, factory: -> { provider.new(key) })
   end
   private_class_method :bind
 
@@ -51,10 +53,10 @@ class ProviderRoute
     def binding_for(purpose) = overrides.fetch(CallProfiles.responsibility_for(purpose), primary)
   end
 
-  attr_reader :credential_identity, :house_key
+  attr_reader :credential_identity
 
-  def initialize(owner_id, credential_identity, house_key, active_only:)
-    @owner_id, @credential_identity, @house_key = owner_id, credential_identity, house_key
+  def initialize(owner_id, credential_identity, active_only:)
+    @owner_id, @credential_identity = owner_id, credential_identity
     @active_only = active_only
     freeze
   end
@@ -69,7 +71,7 @@ class ProviderRoute
     return false unless user && user.provider_credential_identity(provider) == credential_identity
     return false if @active_only && user.provider != provider
 
-    ProviderCredential.current?(user, provider: provider, key: key, house: house_key)
+    key.present? && user.api_keys&.dig(provider) == key
   end
 
   class Attempt < Faraday::Middleware

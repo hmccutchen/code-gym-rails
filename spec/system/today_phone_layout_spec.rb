@@ -54,12 +54,6 @@ RSpec.describe "Today's phone layout", type: :system do
       expect(sideways_overflow).to eq(0)
     end
 
-    it "keeps a trial's banner 16px under the title block" do
-      visit_today(user: create_trial_user)
-
-      expect(rect(".trial-banner")["top"] - rect(".today-page .page-header")["bottom"]).to be_within(0.5).of(16)
-    end
-
     it "moves the cards in to a side inset wider than 16px, keeping the heading and Submit on the cards' text" do
       set_safe_area(left: 20, right: 20)
       visit_today

@@ -63,10 +63,10 @@ window.
 
 ## `#regeneration_offered?`
 
-The regenerate button's four conditions: the set is dated today, the
-response is not reviewed, the day has not already regenerated, and the trial
-has not ended. An overrun set, dated before today, is never offered it,
-since `RegenerateExerciseJob` replaces only today's set. The dashboard's
+The regenerate button's three conditions: the set is dated today, the
+response is not reviewed, and the day has not already regenerated. An overrun
+set, dated before today, is never offered it, since `RegenerateExerciseJob`
+replaces only today's set. The dashboard's
 button reads it, and `DailyKindSwap` reads it plus "nothing submitted" before
 offering its "Want it in today's set?" line, so the two cannot drift. The line
 is stricter than the button on purpose: the button still shows on a submitted

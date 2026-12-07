@@ -257,7 +257,7 @@ RSpec.describe "Holding scheduled generation for an account whose key keeps fail
 
     def missing_set_state
       user.reload
-      MissingSetState.for(trial_ended: user.trial_ended?, provider_ready: user.provider_ready?, manual_trigger: false,
+      MissingSetState.for(provider_ready: user.provider_ready?, manual_trigger: false,
                           failed_today: user.generation_failed_today?, weekend: false, paused: user.paused_generation_at?)
     end
 

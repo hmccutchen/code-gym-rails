@@ -125,7 +125,7 @@ class DailyExercise < ApplicationRecord
   end
 
   def regeneration_offered?(response)
-    date == Date.current && !(response&.persisted? && response.reviewed?) && regenerated_at.nil? && !user.trial_ended?
+    date == Date.current && !(response&.persisted? && response.reviewed?) && regenerated_at.nil?
   end
 
   def mark_opened!
