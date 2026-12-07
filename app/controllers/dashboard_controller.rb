@@ -35,7 +35,7 @@ class DashboardController < ApplicationController
 
   # GET /dashboard/status — polled by dashboard/_generating.
   def status
-    exercise = current_user.todays_exercise
+    exercise = waited_on_set || current_user.todays_exercise
 
     if exercise&.regenerating?
       render json: { status: "pending" }
@@ -58,6 +58,10 @@ class DashboardController < ApplicationController
   end
 
   private
+
+  def waited_on_set
+    params[:set].presence && current_user.daily_exercises.find_by(id: params[:set])
+  end
 
   def freshness_reply(outcome)
     reply = FRESHNESS_REPLIES.fetch(outcome)

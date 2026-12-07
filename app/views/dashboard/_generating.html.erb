@@ -1,8 +1,9 @@
 <%# Outlasts both first-time generation and a regeneration claim going stale, whichever is longer %>
 <% poll_interval_s = 3.0 %>
+<%# Required locals: waiting_on (the DailyExercise being regenerated, or nil while a new day's set generates). %>
 <div class="section today-state"
      data-controller="generating"
-     data-generating-url-value="<%= dashboard_status_path %>"
+     data-generating-url-value="<%= dashboard_status_path(set: waiting_on&.id) %>"
      data-generating-interval-value="<%= (poll_interval_s * 1000).to_i %>"
      data-generating-max-attempts-value="<%= ([User::GENERATION_STALE_AFTER, DailyExercise::REGENERATION_STALE_AFTER].max.to_i / poll_interval_s).ceil + 1 %>"
      data-generating-slow-hint-value="<%= t("dashboard.generating.slow_hint") %>">
