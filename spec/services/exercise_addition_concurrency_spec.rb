@@ -46,17 +46,17 @@ RSpec.describe "Exercise addition coordination on PostgreSQL" do
     addition.update!(status: "running", claimed_at: DailyExercise::REGENERATION_STALE_AFTER.ago - 1.second)
     entered, release = Queue.new, Queue.new
     worker = connection_thread do
-      AdvisoryLock.hold(ExerciseAdditionRequest.claim_key(exercise)) { entered << true; wait_for(release) }
+      AdvisoryLock.hold(ExerciseAdditionLifecycle.claim_key(exercise)) { entered << true; wait_for(release) }
     end
     wait_for(entered)
 
-    expect(ExerciseAdditionRequest.recover!(exercise)).to eq(:busy)
+    expect(ExerciseAdditionLifecycle.recover!(exercise)).to eq(:busy)
     expect(request.status).to eq(:busy)
     expect(addition.reload.status).to eq("running")
     release << true
     worker.join
 
-    expect(ExerciseAdditionRequest.recover!(exercise)).to eq(:recovered)
+    expect(ExerciseAdditionLifecycle.recover!(exercise)).to eq(:recovered)
     expect(addition.reload.status).to eq("failed")
   ensure
     release << true if release
@@ -84,7 +84,7 @@ RSpec.describe "Exercise addition coordination on PostgreSQL" do
     end
     GenerateAdditionalExerciseJob.perform_now(addition_id: addition.id)
     expect(calls.size).to eq(1)
-    expect(ExerciseAdditionRequest.recover!(exercise)).to eq(:unchanged)
+    expect(ExerciseAdditionLifecycle.recover!(exercise)).to eq(:unchanged)
     expect(addition.reload.status).to eq("running")
     release << true
     worker.join

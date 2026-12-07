@@ -2,51 +2,6 @@ class ExerciseAdditionRequest
   Outcome = Data.define(:status, :addition)
 
   def self.call(**options) = new(**options).call
-  def self.claim_key(exercise) = "exercise_addition/#{exercise.id}"
-
-  def self.current?(user, exercise)
-    Time.use_zone(user.effective_time_zone) do
-      user.current_exercise(held: false)&.id == exercise.id
-    end
-  end
-
-  def self.with_locked(exercise)
-    return unless exercise
-
-    User.transaction do
-      user = User.active.lock.find_by(id: exercise.user_id)
-      current = user&.daily_exercises&.find_by(id: exercise.id)
-      next unless current
-
-      current.with_response_locked { |response| yield user, current, response }
-    end
-  end
-
-  def self.recover!(exercise)
-    return :unchanged unless exercise.exercise_additions.active.first&.expired?
-
-    result = :deleted
-    held = AdvisoryLock.hold(claim_key(exercise)) do
-      with_locked(exercise) { |_user, current, _response| result = recover_locked!(current) }
-    end
-    held ? result : :busy
-  end
-
-  def self.recover_locked!(exercise)
-    addition = exercise.exercise_additions.active.lock.first
-    return :unchanged unless addition&.expired?
-
-    addition.expire!
-    :recovered
-  end
-
-  def self.fail!(addition, claim:)
-    with_locked(addition.daily_exercise) do |user, exercise, _response|
-      failed = exercise.exercise_additions.lock.find_by(id: addition.id)&.fail_claim!(claim)
-      yield user if failed && block_given?
-      failed
-    end
-  end
 
   def initialize(user:, exercise:, request_uuid:, kind:, draft_scope:, revision:, enqueue:)
     @enqueue = enqueue
@@ -59,7 +14,7 @@ class ExerciseAdditionRequest
     return outcome(:invalid) unless ExerciseAddition::UUID_FORMAT.match?(@uuid.to_s)
 
     result = outcome(:deleted)
-    held = AdvisoryLock.hold(self.class.claim_key(@exercise)) { result = accept }
+    held = AdvisoryLock.hold(ExerciseAdditionLifecycle.claim_key(@exercise)) { result = accept }
     return replay_while_busy || outcome(:busy) unless held
 
     ActiveRecord.after_all_transactions_commit { result = enqueue(result) } if result.status == :accepted
@@ -69,13 +24,13 @@ class ExerciseAdditionRequest
   private
 
   def accept
-    self.class.with_locked(@exercise) do |user, exercise, response|
+    ExerciseAdditionLifecycle.with_locked(@exercise) do |user, exercise, response|
       refusal = identity_refusal(user, exercise)
       next outcome(refusal) if refusal
       prior = exercise.exercise_additions.lock.find_by(request_uuid: @uuid)
       next outcome(:replayed, prior) if prior
 
-      self.class.recover_locked!(exercise)
+      ExerciseAdditionLifecycle.recover_locked!(exercise)
       refusal = acceptance_refusal(user, exercise, response)
       next outcome(refusal) if refusal
       outcome(:accepted, exercise.exercise_additions.create!(request_uuid: @uuid, kind: @kind,
@@ -85,7 +40,7 @@ class ExerciseAdditionRequest
 
   def identity_refusal(user, exercise)
     return :stale unless exercise.draft_scope == @scope.to_s
-    :not_current unless self.class.current?(user, exercise)
+    :not_current unless ExerciseAdditionLifecycle.current?(user, exercise)
   end
 
   def acceptance_refusal(user, exercise, response)
@@ -113,7 +68,7 @@ class ExerciseAdditionRequest
     result
   rescue StandardError => error
     Rails.logger.warn("[exercise_addition_enqueue] addition=#{result.addition.id} error=#{error.class}")
-    self.class.with_locked(@exercise) do |_user, exercise, _response|
+    ExerciseAdditionLifecycle.with_locked(@exercise) do |_user, exercise, _response|
       exercise.exercise_additions.lock.find_by(id: result.addition.id)&.fail_queued!
     end
     outcome(:failed, result.addition)

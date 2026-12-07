@@ -110,7 +110,7 @@ set gets `current` until a newer set exists and `stale` after it.
 
 **What acts on it.** Every per-set request finds it: autosave, submit, the
 readiness check, the duck send and Clear, the pseudocode critique, the
-explanation box and its reply, Add (`ExerciseAdditionRequest.current?`,
+explanation box and its reply, Add (`ExerciseAdditionLifecycle.current?`,
 which reads `#current_exercise` with the held set left out in place of its
 old "dated today" check), the daily recall offer and the daily-kind swap's
 note. Start over treats it as current: `DailyExercise#start_over!` refuses
