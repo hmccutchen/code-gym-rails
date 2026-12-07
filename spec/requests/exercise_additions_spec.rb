@@ -113,6 +113,52 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(exercise.exercise_additions.sole.date).to eq(Date.current)
   end
 
+  describe "an unpaused set left open past midnight, with HELD_SET_LOOKUP off" do
+    let(:yesterday) { Date.new(2026, 11, 17) }
+
+    around { |example| travel_to(Time.utc(2026, 11, 18, 2)) { example.run } }
+
+    before do
+      stub_env("HELD_SET_LOOKUP" => nil)
+      exercise.update!(date: yesterday)
+      exercise.create_daily_response!(user: user, date: yesterday, answers: { "pattern" => "draft" })
+    end
+
+    def add(scope = exercise.draft_scope)
+      post exercise_additions_path, params: { request_uuid: SecureRandom.uuid, kind: "code_review",
+        draft_scope: scope, revision: 1 }.to_json, headers: json
+    end
+
+    it "accepts and completes the Add without moving the set or its draft off their date" do
+      add
+      expect(response).to have_http_status(:accepted)
+
+      GenerateAdditionalExerciseJob.perform_now(addition_id: exercise.exercise_additions.sole.id)
+
+      expect(exercise.exercise_additions.sole.status).to eq("succeeded")
+      expect(exercise.reload.active_section_keys).to eq(%w[pattern code_review])
+      expect(exercise.date).to eq(yesterday)
+      expect(exercise.daily_response.reload.date).to eq(yesterday)
+    end
+
+    it "dates the addition with the set's own day" do
+      add
+
+      expect(exercise.exercise_additions.sole.date).to eq(yesterday)
+    end
+
+    it "refuses the old set once a newer set dated today exists" do
+      user.daily_exercises.create!(date: Date.current, language: "ruby_rails", generated_at: Time.current,
+        problem_set: { "pattern" => FakeService::EXERCISE_PROBLEM_SET.fetch("pattern") }, section_order: %w[pattern])
+
+      add
+
+      expect(response).to have_http_status(:not_found)
+      expect(exercise.exercise_additions).to be_empty
+      expect(exercise.reload.date).to eq(yesterday)
+    end
+  end
+
   it "rejects a malformed request identity without enqueueing paid work" do
     expect do
       post exercise_additions_path, params: { request_uuid: "invalid", kind: "code_review",

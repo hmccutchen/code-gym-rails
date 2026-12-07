@@ -20,10 +20,10 @@ RSpec.describe "Protected practice on PostgreSQL", type: :model do
 
   def await(queue) = Timeout.timeout(10) { queue.pop }
 
-  def judged(context, single: false)
+  def judged(context)
     options = { context: context[:note], daily: DailyKinds::DEFAULT, preferences: KindPreferences.none, evidence: context[:evidence],
       hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [] }
-    selected = single ? PracticeSchedule.single_plan(**options) : PracticeSchedule.plan(**options, count: DailyKinds::COUNT, setting: nil)
+    selected = PracticeSchedule.single_plan(**options)
     AiService::JudgedSet.new(problem_set: selected.kinds.to_h { |kind| [ kind.key, { "question" => "q" } ] },
       dropped_sections: [], outcomes: {}, schedule_context: context,
       plan_notes: { "daily_kinds" => DailyKinds::DEFAULT.map(&:key), "practice_schedule" => selected.notes })
@@ -132,14 +132,14 @@ RSpec.describe "Protected practice on PostgreSQL", type: :model do
     worker&.join
   end
 
-  [ [ 0, false ], [ 1, false ], [ 0, true ], [ 1, true ] ].each do |offset, single|
-    it "commits one successor for single=#{single} when concurrent captures target dates #{offset} day apart" do
+  [ 0, 1 ].each do |offset|
+    it "commits one successor when concurrent captures target dates #{offset} day apart" do
       ready, release = Queue.new, Queue.new
       threads = [ 0, offset ].map do |day|
         connected do
           caller = User.find(user.id)
           context = PracticeGeneration.capture(caller, date: Date.current + day)
-          draft = judged(context, single: single)
+          draft = judged(context)
           ready << true
           await(release)
           PracticeGeneration.commit_new(caller, context: context, judged: draft, language: "ruby_rails", drafted_by: FakeService.new("fake-key"))
@@ -151,12 +151,10 @@ RSpec.describe "Protected practice on PostgreSQL", type: :model do
       expect(user.daily_exercises.count).to eq(1)
       exercise = user.daily_exercises.sole
       expect(exercise.practice_schedule["sequence"]).to eq(1)
-      if single
-        expect(exercise.practice_schedule["version"]).to eq(3)
-        expect(exercise.section_order.size).to eq(1)
-        expect(exercise.problem_set.keys).to eq(exercise.section_order)
-        expect(exercise.practice_schedule.dig("continuation", "kind_service", "ruby_rails")).to eq(exercise.section_order.sole => 1)
-      end
+      expect(exercise.practice_schedule["version"]).to eq(3)
+      expect(exercise.section_order.size).to eq(1)
+      expect(exercise.problem_set.keys).to eq(exercise.section_order)
+      expect(exercise.practice_schedule.dig("continuation", "kind_service", "ruby_rails")).to eq(exercise.section_order.sole => 1)
     ensure
       threads&.size&.times { release << true }
       threads&.each(&:join)

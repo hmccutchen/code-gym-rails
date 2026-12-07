@@ -198,9 +198,8 @@ This replaces the old mean/stretch rule and its capped drop credit.
 The cost of the rotation trade is the reverse
 of the loop it prevents: a kind the judge keeps rejecting can go unseen for
 a long time without the starvation guarantee noticing. Nothing in the
-rotation compensates, on purpose. The one exception is a two-section
-Automatic day, where the coverage exception reads delivered dates and so
-may add such a kind back, at most once in five weekdays. Drop rate per kind is read off the
+rotation compensates, on purpose. (The coverage exception that once added
+such a kind back on a two-section Automatic day was retired in #862.) Drop rate per kind is read off the
 `[difficulty_diagnostics]` line's `judge:` entries, which are keyed by
 section key and carry `dropped: true`; rejection rate per principle comes
 off `principle` and the `retry_principle` list in the same entries, each

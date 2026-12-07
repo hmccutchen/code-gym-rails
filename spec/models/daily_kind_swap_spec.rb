@@ -155,8 +155,15 @@ RSpec.describe DailyKindSwap do
       expect(recorded(place: 0, kind: "architecture")).to have_attributes(today_section: "answered", planned_size: 3)
     end
 
-    it "still records no set for an unsubmitted earlier set when generation isn't paused" do
+    it "reads an unsubmitted earlier set as current when generation isn't paused" do
       todays_set.update!(date: Date.yesterday)
+
+      expect(recorded).to have_attributes(today_section: "unanswered")
+    end
+
+    it "records no set once that earlier set was submitted on its own day" do
+      earlier = todays_set.tap { |set| set.update!(date: Date.yesterday) }
+      response_for(earlier, answers: { "code_review" => "x" * 20 }).update!(submitted_at: 1.day.ago)
 
       expect(recorded).to have_attributes(today_section: "no_set", planned_size: nil)
     end

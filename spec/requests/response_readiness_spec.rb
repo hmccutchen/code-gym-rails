@@ -107,7 +107,16 @@ RSpec.describe "Read-only response readiness", type: :request do
     expect(saved.reload.attributes).to eq(before_attributes)
   end
 
-  it "does not read yesterday's set after rollover" do
+  it "reads yesterday's open set after rollover, without moving it, until a newer set exists" do
+    travel 1.day do
+      check
+      expect(response).to have_http_status(:ok)
+      expect(exercise.reload.date).to eq(Date.current - 1)
+    end
+  end
+
+  it "does not read yesterday's set after rollover once it was submitted on its day" do
+    saved.update!(submitted_at: Time.current)
     travel 1.day do
       check
       expect(response).to have_http_status(:not_found)

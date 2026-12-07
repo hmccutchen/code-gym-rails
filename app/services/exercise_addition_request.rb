@@ -6,7 +6,7 @@ class ExerciseAdditionRequest
 
   def self.current?(user, exercise)
     Time.use_zone(user.effective_time_zone) do
-      exercise.date == Date.current && user.todays_or_held_exercise&.id == exercise.id
+      user.current_exercise(held: false)&.id == exercise.id
     end
   end
 

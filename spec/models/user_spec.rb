@@ -1314,7 +1314,7 @@ RSpec.describe User, type: :model do
     end
   end
 
-  describe "#todays_or_held_exercise" do
+  describe "#current_exercise" do
     include ActiveSupport::Testing::TimeHelpers
 
     let(:user) { User.create!(email: "viewer@example.com", time_zone: "UTC") }
@@ -1324,7 +1324,7 @@ RSpec.describe User, type: :model do
     it "reads today's set first" do
       travel_to(Time.utc(2026, 7, 22, 12)) do
         today = exercise_on(Date.current)
-        expect(user.todays_or_held_exercise).to eq(today)
+        expect(user.current_exercise).to eq(today)
       end
     end
 
@@ -1333,13 +1333,75 @@ RSpec.describe User, type: :model do
         held = exercise_on(Date.current - 1)
         user.update!(paused_generation_at: 2.days.ago)
 
-        expect(user.todays_or_held_exercise).to eq(held)
+        expect(user.current_exercise).to eq(held)
         expect(held.reload.date).to eq(Date.current - 1)
       end
     end
 
     it "is nil with no set today and nothing held" do
-      expect(user.todays_or_held_exercise).to be_nil
+      expect(user.current_exercise).to be_nil
+    end
+
+    it "leaves the held set out when told to" do
+      travel_to(Time.utc(2026, 7, 22, 12)) do
+        exercise_on(Date.current - 1)
+        user.update!(paused_generation_at: 2.days.ago)
+
+        expect(user.current_exercise(held: false)).to be_nil
+      end
+    end
+
+    describe "for a running account with no set today" do
+      def respond_to_set(exercise, submitted_at:)
+        user.daily_responses.create!(daily_exercise: exercise, date: exercise.date, answers: { "code_review" => "a" * 20 },
+                                     submitted_at: submitted_at)
+      end
+
+      it "reads the newest earlier set while it is unsubmitted, where it sits" do
+        travel_to(Time.utc(2026, 7, 22, 2)) do
+          exercise_on(Date.current - 2)
+          open_set = exercise_on(Date.current - 1)
+
+          expect(user.current_exercise(held: false)).to eq(open_set)
+          expect(open_set.reload.date).to eq(Date.current - 1)
+        end
+      end
+
+      it "keeps reading it once it was submitted late, today" do
+        travel_to(Time.utc(2026, 7, 22, 2)) do
+          late = exercise_on(Date.current - 1)
+          respond_to_set(late, submitted_at: Time.current)
+
+          expect(user.current_exercise).to eq(late)
+        end
+      end
+
+      it "reads nothing once that set was submitted on its own day" do
+        travel_to(Time.utc(2026, 7, 22, 2)) do
+          on_time = exercise_on(Date.current - 1)
+          respond_to_set(on_time, submitted_at: 3.hours.ago)
+
+          expect(user.current_exercise).to be_nil
+        end
+      end
+
+      it "never reads past an older unsubmitted set to a newer submitted one" do
+        travel_to(Time.utc(2026, 7, 22, 2)) do
+          exercise_on(Date.current - 2)
+          respond_to_set(exercise_on(Date.current - 1), submitted_at: 3.hours.ago)
+
+          expect(user.current_exercise).to be_nil
+        end
+      end
+
+      it "reads today's set once a newer set exists" do
+        travel_to(Time.utc(2026, 7, 22, 9)) do
+          exercise_on(Date.current - 1)
+          today = exercise_on(Date.current)
+
+          expect(user.current_exercise).to eq(today)
+        end
+      end
     end
   end
 
@@ -2107,7 +2169,7 @@ RSpec.describe User, "#carry_held_set_forward!", type: :model do
     end
   end
 
-  it "moves the plan notes with the set, so the coverage cap and the dashboard lines follow it" do
+  it "moves the plan notes with the set, so the dashboard lines follow it" do
     travel_to(wednesday) do
       held = exercise_on(Date.current - 1)
       held.update!(plan_notes: { "coverage" => "plan_review", "shared_concept" => "feature_envy" })
@@ -2258,10 +2320,20 @@ RSpec.describe User, "#current_exercise!", type: :model do
     expect(held.reload.date).to eq(Date.current - 1)
   end
 
-  it "returns nil when nothing is held" do
-    exercise_on(Date.current - 1)
+  it "returns nil when nothing is held and the last set was submitted on its own day" do
+    finished = exercise_on(Date.current - 1)
+    user.daily_responses.create!(daily_exercise: finished, date: finished.date, answers: { "code_review" => "a" * 20 },
+                                 submitted_at: 1.day.ago)
 
     expect(user.current_exercise!(carry: true)).to be_nil
+  end
+
+  it "returns a running account's unsubmitted earlier set without moving it, whether or not told to carry" do
+    open_set = exercise_on(Date.current - 1)
+
+    expect(user.current_exercise!(carry: false)).to eq(open_set)
+    expect(user.current_exercise!(carry: true)).to eq(open_set)
+    expect(open_set.reload.date).to eq(Date.current - 1)
   end
 
   it "keeps evidence dates true: never moves a set whose response was submitted after the held read" do

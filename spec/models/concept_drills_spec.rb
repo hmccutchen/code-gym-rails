@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe ConceptDrills do
+  include LegacyPracticeNotes
+
   let(:user) { User.create!(email: "drills@example.com") }
 
   def row(concept, bucket = "ruby_rails")
@@ -9,15 +11,12 @@ RSpec.describe ConceptDrills do
 
   describe "Start outcomes" do
     it "refuses a valid drill before any write when a persisted schedule has an incompatible kind/bucket identity" do
-      selected = PracticeSchedule.plan(context: nil, count: DailyKinds::COUNT, setting: DailyKinds::COUNT, daily: DailyKinds::DEFAULT,
-        preferences: KindPreferences.none, evidence: { initial_reviewed_sets: 0, pending: [], struggle: {} },
-        hosts: DayHosts.new("ruby_rails", mode: :application_code), rotation_history: [], due: [], drills: [])
-      note = selected.notes
+      note = format_one_note
       note["assignments"] = { "code_review" => {
         "concept" => "sync_vs_async", "bucket" => "architecture", "reason" => "support", "adjustment" => "support"
       } }
       exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current,
-        problem_set: selected.kinds.to_h { |kind| [ kind.key, { "question" => "Explain the decision." } ] },
+        problem_set: note.fetch("selected_kinds").index_with { { "question" => "Explain the decision." } },
         plan_notes: { "practice_schedule" => note })
       expect(user.concept_masteries.count).to eq(0)
 

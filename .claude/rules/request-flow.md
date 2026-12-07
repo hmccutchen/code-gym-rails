@@ -93,8 +93,9 @@ User opens dashboard:
        GET /dashboard/freshness?shown=<draft scope>, and
        DashboardController#freshness reads the user's current set and
        maps its own answer (DailyExercise#freshness_against) to the
-       reply. The current set is today's; under HELD_SET_LOOKUP a paused
-       user's held set counts too (User#todays_or_held_exercise), read
+       reply. The current set is User#current_exercise: today's, else a
+       running account's overrun set; under HELD_SET_LOOKUP a paused
+       user's held set counts too, read
        where it sits and never moved. The reply is stale only when that
        set exists, is not regenerating and is not the set shown, and
        replaced as well when the set shown is an earlier write of the
@@ -123,8 +124,8 @@ User opens dashboard:
        (Coding Challenge / Architecture Decision / Security Review / Parsons
        Problem), and a rotating fourth (Plan Review / Ambiguity Hunt /
        Pseudocode to Code) compete for the remaining slots, which today's
-       count and rotation fill. A two-section Automatic day can gain one
-       optional section under the coverage exception
+       count and rotation fill. (The coverage exception that once added an
+       optional section to a two-section day was retired in #862.)
 
 Editable dashboard renders:
   └→ daily-recall controller checks the practice draft, then posts the

@@ -3,16 +3,15 @@ class DailyPlan
   Result = Data.define(:daily_kinds, :rotation, :reinforcement, :due_checks, :established,
                         :fourth_reinforcement, :fourth_due_checks, :fourth_established,
                         :code_review_mode, :code_review_source, :code_review_files, :code_review_gotcha, :pr_review_target, :featured_concept, :scenario_flavor,
-                        :shared_concept, :coverage, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments) do
+                        :shared_concept, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments) do
     def initialize(pr_review_target: nil, **attributes)
       super(pr_review_target: pr_review_target&.dup&.freeze, **{ selected_kinds: nil, practice_schedule: nil, assignments: {} }.merge(attributes))
     end
 
     def notes(kind_rungs: nil)
       { "daily_kinds" => daily_kinds.map(&:key), "size" => size&.count, "size_reason" => size&.reason&.to_s,
-        "brake" => (true if size&.brake?), "coverage" => coverage&.kind&.key, "coverage_reason" => coverage&.reason&.to_s,
-        "shared_concept" => shared_concept, "bug_hunt" => code_review_gotcha&.id, "kind_rungs" => kind_rungs,
-        "practice_schedule" => practice_schedule }.compact
+        "brake" => (true if size&.brake?), "shared_concept" => shared_concept, "bug_hunt" => code_review_gotcha&.id,
+        "kind_rungs" => kind_rungs, "practice_schedule" => practice_schedule }.compact
     end
 
     def kinds = selected_kinds || ExerciseSection.for_plan(daily: daily_kinds, rotation: rotation)
@@ -81,7 +80,7 @@ class DailyPlan
     source = code_review_source_for(user, language, code_review_mode)
     single = source || !ExerciseSection::CodeReview.multi_file_mode?(code_review_mode)
 
-    Result.new(daily_kinds: daily, rotation: rotation, **tracks, coverage: nil, size: size,
+    Result.new(daily_kinds: daily, rotation: rotation, **tracks, size: size,
                selected_kinds: selection.kinds, practice_schedule: (selection.notes if context.fetch(:active)),
                assignments: context.fetch(:active) ? selection.assignments : {},
                code_review_mode: code_review_mode, code_review_source: source,

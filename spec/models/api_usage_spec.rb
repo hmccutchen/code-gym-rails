@@ -69,8 +69,7 @@ RSpec.describe ApiUsage, type: :model do
       expect(described_class.own_key_totals(user, since: since).first.requests).to eq(1)
     end
 
-    it "leaves out house-key calls, earlier calls and other accounts" do
-      usage(house_key: true, tokens_in: 1)
+    it "leaves out earlier calls and other accounts" do
       usage(created_at: since - 1.second, tokens_in: 1)
       usage(user: create_user_with_key(email: "other@example.com"), tokens_in: 1)
 

@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe PracticeSchedule::SingleSlot do
+  include LegacyPracticeNotes
+
   let(:daily) { DailyKinds::DEFAULT }
   let(:hosts) { DayHosts.new("ruby_rails", mode: :application_code) }
   let(:evidence) { { initial_reviewed_sets: 0, struggle: {}, pending: [] } }
@@ -111,8 +113,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
   end
 
   it "retains valid prior practice service when translating format one" do
-    legacy = PracticeSchedule.plan(context: nil, count: 2, setting: 2, daily: daily,
-      preferences: preferences, evidence: evidence, hosts: hosts, rotation_history: [], due: [], drills: []).notes
+    legacy = format_one_note(regular: daily.map(&:key))
     legacy["continuation"]["service"] = { "pattern" => { "last_lane" => "maintenance", "last_maintenance" => "retention", "concepts" => [] } }
     selected = plan(previous: legacy)
     expect(selected.notes["sequence"]).to eq(legacy["sequence"] + 1)
@@ -158,8 +159,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
   end
 
   it "translates a format-one replacement without advancing sequence or guessing lane language" do
-    legacy = PracticeSchedule.plan(context: nil, count: 2, setting: 2, daily: daily,
-      preferences: preferences, evidence: evidence, hosts: hosts, rotation_history: [], due: [], drills: []).notes
+    legacy = format_one_note(regular: daily.map(&:key))
     legacy["continuation"]["service"] = { "pattern" => { "last_lane" => "maintenance", "last_maintenance" => "drill", "concepts" => [] } }
 
     selected = plan(previous: legacy, replacing: true)

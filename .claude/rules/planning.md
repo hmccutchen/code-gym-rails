@@ -11,16 +11,15 @@ paths:
   - "app/models/concept_mastery/**"
   - "app/models/adaptation_history.rb"
   - "spec/models/adaptation_history_spec.rb"
-  - "app/models/{daily_plan,section_rotation,competency_gate,day_size,coverage_exception,shared_concept,day_hosts,reviewed_section_results,weighted_roll,generation_ladders}.rb"
+  - "app/models/{daily_plan,section_rotation,competency_gate,day_size,shared_concept,day_hosts,reviewed_section_results,weighted_roll,generation_ladders}.rb"
   - "app/models/competency_gate/**"
-  - "app/models/coverage_exception/**"
   - "app/models/{concept_mastery,kind_preferences,kind_difficulty,concept_drills,concept_hosts,ladder_coverage,exercise_history_entry,user,daily_exercise,concept_exposure_index}.rb"
   - "app/controllers/{concept_drills,accounts,profile,api_keys}_controller.rb"
   - "app/forms/profile_update.rb"
   - "app/controllers/concerns/exercise_mix_ladders.rb"
   - "app/views/api_keys/**"
   - "app/javascript/controllers/exercise_mix_controller.js"
-  - "spec/**/*{daily_plan,section_rotation,competency_gate,day_size,coverage_exception,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
+  - "spec/**/*{daily_plan,section_rotation,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
   - "app/controllers/dashboard_controller.rb"
   - "app/views/dashboard/**"
   - "app/jobs/{generate_daily_exercises_job,regenerate_exercise_job}.rb"
@@ -210,6 +209,15 @@ read it before changing that area.
   submitted response ends the move, and it is skipped when today already has a
   set. At most one set carries forward, so an older stray still breaks
   `#current_streak`, and re-pausing never moves the `#held_exercise` floor.
+  A manual pause re-dates an unsubmitted overrun set and its draft to the
+  pause day under the same locks (`GenerationPause#hold_overrun_set`), so
+  the pause holds the set that was current; an automatic pause moves
+  nothing. A set that fails a check other than its date stays put, with a
+  warning, and the pause still lands.
+  A running account's open set is otherwise never moved: it stays current where it
+  sits until submitted or replaced, and the dashboard waits for
+  `ScheduledGeneration.due?` before generating past it (the "A running
+  account's set left open past midnight" section of the same doc).
 - **Personalization loop** (`docs/decisions/personalization-loop.md`):
   `DailyResponse#assessed_sections` requires submitted, answered, validly
   graded sections; valid partial reviews contribute immediately.

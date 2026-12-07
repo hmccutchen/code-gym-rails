@@ -149,7 +149,7 @@ older stray set never moves the held set as a side effect.
 
 ## `#current_exercise!`
 
-`#todays_exercise` is the one by-date read, used here, as the default in `#todays_or_held_exercise`, and by `DashboardController`. Today's set, or, when there is none and `carry:` is true, the held set after `#carry_held_set_forward!` moved it. It re-reads today's set after the move rather than trusting the move's return value, because a concurrent request may have moved it first and this call then moves nothing. The re-read runs inside `uncached`: the first read put a nil for the same query in the request's query cache, and a call that moves nothing writes nothing to clear it, so a cached re-read would answer that the set is gone. The caller passes `HeldSetLookup.enabled?`, since a model may not read `app/clients`. The `A held set stays current` entry in `.claude/rules/answers.md` has the rule.
+`#todays_exercise` is the one by-date read, used by `#current_exercise` (as its default) and by `DashboardController`. `#current_exercise!` returns `#current_exercise(held: false)`, today's set or the overrun set, or, when there is neither and `carry:` is true, the held set after `#carry_held_set_forward!` moved it. It re-reads today's set after the move rather than trusting the move's return value, because a concurrent request may have moved it first and this call then moves nothing. The re-read runs inside `uncached`: the first read put a nil for the same query in the request's query cache, and a call that moves nothing writes nothing to clear it, so a cached re-read would answer that the set is gone. The caller passes `HeldSetLookup.enabled?`, since a model may not read `app/clients`. The `A held set stays current` entry in `.claude/rules/answers.md` has the rule.
 
 ## `#anonymize!`
 
@@ -173,10 +173,9 @@ challenge and the daily cap's count, which deletion erases.
 ## The free-trial columns
 
 `invite_code_id`, `trial_started_at`, `trial_ends_at` and
-`trial_consented_at` are in `ignored_columns`. The free trial that wrote them
-was removed, and a follow-up migration deletes the trial accounts and drops
-the columns. Until then nothing reads or writes them, and deleting an account
-removes `invite_code_id` with the `users` row.
+`trial_consented_at` were left from the removed free trial.
+`DeleteTrialAccountsAndHouseKeyUsage` deleted the trial accounts, and
+`DropTrialColumns` dropped the columns a release later.
 
 ## `#stored_providers`
 
@@ -282,10 +281,28 @@ holds an unsubmitted exercise breaks the streak; today never does.
 both this method and the time zone validation treat blank as "not yet
 detected" and fall back to the team default.
 
+## `#current_exercise` and `#overrun_exercise`
+
+`#current_exercise` answers which set is current, for paused and running
+accounts: today's set, else `#overrun_exercise`, else the held set unless
+`held: false`. The overrun set and the held set never both exist, since the
+first needs no pause and the second needs one, so their order does not
+matter. `#overrun_exercise` reads only the newest set, so a newer set,
+submitted or not, ends every older one. It returns that set while it is
+unsubmitted or was submitted today in the user's zone, which keeps a set
+finished late on the dashboard with its review. Nothing moves it while the
+account runs; a manual pause re-dates an unsubmitted one to the pause day
+(`GenerationPause#hold_overrun_set`) so the pause holds it. It is
+private, since `#current_exercise` is the one public answer. The rule
+is the "A running account's set left open past midnight" section of
+`docs/decisions/pausing-generation.md`.
+
 ## `#recover_held_set`
 
 It must run under `#with_lock` and in the user's zone. Both callers,
-`#resume_generation!` and `#carry_held_set_forward!`, provide both.
+`#resume_generation!` and `#carry_held_set_forward!`, provide both. The same
+holds for `#carry_forward`, which `GenerationPause#hold_overrun_set` also
+calls from inside `#pause_generation!`.
 
 ## `#held_exercise`
 

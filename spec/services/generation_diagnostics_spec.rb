@@ -9,8 +9,7 @@ RSpec.describe GenerationDiagnostics do
   let(:due) { Struct.new(:concept) }
   let(:plan) do
     plan_for(**rotation, due_checks: [ due.new("caching") ], fourth_due_checks: [ due.new("rollout_plan") ],
-             shared_concept: "caching", waiting_checks: [ { bucket: "ruby_rails", concept: "memoization", reason: "rested" } ],
-             coverage: Struct.new(:kind, :reason).new(ExerciseSection::Challenge, "gap"), size: size)
+             shared_concept: "caching", waiting_checks: [ { bucket: "ruby_rails", concept: "memoization", reason: "rested" } ], size: size)
   end
   let(:draft) do
     ExerciseDraft::Draft.new(user: user, skill_level: user.skill_level, language: "ruby_rails", problem_set: {}, plan: plan, kinds: kinds,
@@ -64,7 +63,7 @@ RSpec.describe GenerationDiagnostics do
     end
 
     expect(lines.map { |line| line[/\A\[\w+\]/] }.uniq)
-      .to contain_exactly("[set_size]", "[unusable_section]", "[planted_key]", "[retention]", "[shared_concept]", "[coverage]", "[difficulty_diagnostics]")
+      .to contain_exactly("[set_size]", "[unusable_section]", "[planted_key]", "[retention]", "[shared_concept]", "[difficulty_diagnostics]")
     expect(lines).to all(satisfy { |line| line.exclude?(sentinel) })
   end
 

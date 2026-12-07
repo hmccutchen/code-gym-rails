@@ -140,7 +140,7 @@ read it before changing that area.
   claims (`DailyResponse#claim_pseudocode_critique!`). Finding none answers
   `errors.set_not_current` with a 404 through `#render_set_not_current`,
   switch or no switch.
-  `DashboardController#freshness` only reads (`#todays_or_held_exercise`),
+  `DashboardController#freshness` only reads (`User#current_exercise`),
   so freshness never writes. Under `STALE_SET_BANNER` it adds the
   `out_of_date` answer, which never reloads the page by itself, and every
   not-current reply carries `status: "not_current"` and `banner:`, the
@@ -150,15 +150,25 @@ read it before changing that area.
   itself on `stale`, from freshness or an answer save's 409, only while
   `saveStatus.unsaved()` is false. A 409 from an answer save carries the freshness reply's sentence. Reload and discard changes clears the tab's draft copy first.
   Unsent duck or explanation text counts through `watchUnsent`, never
-  `watch`, so it never holds a reload gate. Yesterday's unsubmitted set stays lost from
-  view after a reload without a pause, by the owner's decision of
-  2026-11-19: it happens only when someone works past midnight without
-  pausing, and the banner says so before they reload. Detail is in
+  `watch`, so it never holds a reload gate. Detail is in
   `docs/code-notes/app/controllers/dashboard_controller.md`,
   `docs/code-notes/app/controllers/responses_controller.md`,
   `docs/code-notes/app/controllers/daily_exercises_controller.md`,
   `docs/code-notes/app/javascript/controllers/fresh_day_controller.md` and
   `docs/code-notes/app/models/user.md`.
+- **An overrun set stays current**
+  (`docs/decisions/pausing-generation.md`, "A running account's set left
+  open past midnight"): the owner decided it on 2026-12-04 for #829. An open
+  set stays current until it is submitted or a newer set exists, with no
+  switch. `User#current_exercise` is the one answer for paused and running
+  accounts: today's set, else `#overrun_exercise` (a running account's
+  newest set, dated before today, unsubmitted or submitted today), else the
+  held set. The overrun set is not moved while the account runs, and its
+  response is dated with it, so a late submission counts for the set's own
+  day. A manual pause re-dates an unsubmitted overrun set to the pause day,
+  so the pause holds it; an automatic pause moves nothing. The dashboard
+  shows it instead of starting generation until `ScheduledGeneration.due?`.
+  Start over treats it as current; Regenerate is not offered on it.
 - **Parsons input**: drag (SortableJS, CDN) is the primary reorder mechanism;
   up/down arrow buttons are injected by script only if that import fails or
   stalls for 3s. Because dragging is pointer-only, every block is focusable and

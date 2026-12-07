@@ -269,6 +269,18 @@ RSpec.describe LevelSuggestion::Evidence do
       expect(LevelSuggestion.for(user)).to be_nil
     end
 
+    [ [ 4, false ], [ 5, true ] ].each do |normal_days, steps|
+      it "#{steps ? 'steps' : 'does not step'} a kind with one eased result and #{normal_days} normal ones" do
+        user.update_column(:skill_level, "junior")
+        day(0, { "code_review" => { rung: "junior", eased: true } })
+        normal_days.times { |n| day(n + 1, { "code_review" => { rung: "junior" } }) }
+
+        kinds = LevelSuggestion.for(user)&.steps&.map(&:kind).to_a
+
+        expect(kinds.include?("code_review")).to eq(steps)
+      end
+    end
+
     it "offers nothing at a principal engineer skill level" do
       user.update_column(:skill_level, "principal_engineer")
       5.times { |n| day(n, { "code_review" => { rung: "principal_engineer" } }) }

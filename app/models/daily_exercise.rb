@@ -125,7 +125,7 @@ class DailyExercise < ApplicationRecord
   end
 
   def regeneration_offered?(response)
-    !(response&.persisted? && response.reviewed?) && regenerated_at.nil?
+    date == Date.current && !(response&.persisted? && response.reviewed?) && regenerated_at.nil?
   end
 
   def mark_opened!
@@ -145,7 +145,7 @@ class DailyExercise < ApplicationRecord
 
         blocker = response.replace_blocker
         next :reviewed if blocker == :reviewed
-        next :not_today unless response.date == Date.current
+        next :not_today unless user.current_exercise(held: false)&.id == id
         next :reviewing if blocker == :reviewing
         next :addition_busy if addition_pending?
 
