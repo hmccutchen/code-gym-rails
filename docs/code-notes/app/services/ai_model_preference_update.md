@@ -12,7 +12,8 @@ target. The default and overrides are saved together. Blank overrides are
 omitted so those responsibilities inherit the default. The explicit reset
 clears the preference column and returns the account to Provider defaults.
 
-Generation hold cleanup runs in the same save. A hold whose route still
-matches is preserved. Setup does not clear the last reported provider failure,
-which can describe another responsibility and does not persist enough route
-identity to distinguish that case reliably.
+Generation failure cleanup runs in the same save. When an effective draft
+or judge target changes, the save can clear a setup notice from the prior
+provider for that target or a key or billing notice tied to an obsolete hold
+route. A hold that still matches the current route is preserved, as are
+notices from unrelated providers.
