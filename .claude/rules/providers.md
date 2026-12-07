@@ -219,7 +219,7 @@ read it before changing that area.
   columns, so each provider subclass subtracts what its API counts inside
   input. `failure` comes from `AiService.failure_code_for`. A row with a
   failure code also writes a `[provider_failure]` log line, and so does a
-  reply the shared reply readers refuse (`invalid_response`), whose row
+  reply the shared reply readers or `AiService`'s own field checks refuse (`invalid_response`), whose row
   keeps no failure code. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay

@@ -3,7 +3,7 @@ require "rails_helper"
 migration_path = Rails.root.join("db/migrate/20261016140000_repeat_track_chosen_at_backfill.rb")
 require migration_path.to_s
 
-RSpec.describe RepeatTrackChosenAtBackfill do
+RSpec.describe RepeatTrackChosenAtBackfill, :legacy_learning_track do
   def migrate(direction)
     ActiveRecord::Migration.suppress_messages { described_class.new.migrate(direction) }
   end

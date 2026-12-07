@@ -1,4 +1,4 @@
-# Reads and writes users.learning_track, which User ignores until the next release drops the column.
+# Adds users.learning_track inside the example's transaction, for specs of the migrations that read or wrote it.
 module LegacyLearningTrack
   def write_learning_track(user, value)
     ActiveRecord::Base.connection.exec_update(
@@ -11,4 +11,8 @@ module LegacyLearningTrack
   end
 end
 
-RSpec.configure { |config| config.include LegacyLearningTrack }
+RSpec.configure do |config|
+  config.include LegacyLearningTrack
+  config.before(:each, :legacy_learning_track) { ActiveRecord::Base.connection.add_column(:users, :learning_track, :string) }
+  config.after(:each, :legacy_learning_track) { User.reset_column_information }
+end

@@ -13,9 +13,9 @@ RSpec.describe CreateDailyRecalls do
   def table_schema
     {
       columns: connection.columns(:daily_recalls).map { |column| [ column.name, column.sql_type, column.null, column.default ] },
-      indexes: connection.indexes(:daily_recalls).map { |index| [ index.name, index.columns, index.unique ] },
-      foreign_keys: connection.foreign_keys(:daily_recalls).map { |key| [ key.column, key.to_table ] },
-      checks: connection.check_constraints(:daily_recalls).map { |check| [ check.name, check.expression ] }
+      indexes: connection.indexes(:daily_recalls).map { |index| [ index.name, index.columns, index.unique ] }.sort_by(&:first),
+      foreign_keys: connection.foreign_keys(:daily_recalls).map { |key| [ key.column, key.to_table ] }.sort,
+      checks: connection.check_constraints(:daily_recalls).map { |check| [ check.name, check.expression ] }.sort
     }
   end
 
