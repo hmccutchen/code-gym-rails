@@ -34,7 +34,13 @@ row. The table has no application model or writer in the compatibility release.
    schema release. Before the resolver relies on credential revisions for
    dispatch or retries, drain or fence any process that can change a key
    without updating its revision.
-3. Verify the catalog and explicit-route readers on all web and worker
+3. Upgrade or stop older queue consumers before enabling PR 3's recurring
+   hand-out or web catalog producers. Both `default` and `provider_calls`
+   need workers that recognize the new job classes. With compatible
+   workers verified, deploy PR 3 web. To roll back below PR 3 before
+   explicit settings exist, stop new web and recurring producers first,
+   then drain the catalog jobs while compatible workers can consume them.
+4. Verify the catalog and explicit-route readers on all web and worker
    processes before shipping settings writes. Drain or fence older
    processes and in-flight work that could ignore explicit preferences.
 
@@ -71,3 +77,50 @@ partial review retries. Optional prose judging cannot change that label.
 Existing pricing tables still supply per-call rates. A newly reported model
 with no exact rate leaves cost unknown. Existing historical rows retain
 their recorded values.
+
+## Authenticated catalog and explicit-route readers
+
+Each supported saved key gets an account-owned catalog. Native listings
+establish which exact IDs the key can see. Public RubyLLM metadata and
+provider endpoint documentation supply capabilities where the native API
+does not. Public requests have fixed origins and carry no account data.
+A title, model family resemblance, or a generic structured-output flag
+does not establish support for the request Coding Gym sends. A listed
+model can be compatible for some responsibilities and unverified or
+incompatible for others. Listed lifecycle facts and snapshots that
+disappear after a complete listing are separate. A failed or incomplete
+listing keeps the last successful entries.
+
+A successful key save discards the replaced connection's catalog under the
+user lock. Setup bootstraps missing or stale catalogs, and the authenticated
+catalog endpoint reads the current revision only. Manual refresh and the
+recurring hand-out share the same cooldown and claim. The worker queues
+only the account ID, provider and credential revision. It checks the owner
+and claim before each page. It releases database row locks over the GETs,
+then republishes under owner-first locks. A replaced or removed key, a
+deleted account or a superseded claim drops the result. Discovery writes no
+inference usage. The first catalog for a historical key initializes its
+credential revision. An already running operation that captured the empty
+revision can be superseded once; a later operation captures the new one.
+Private model identifiers stored in catalogs and model
+route fields are covered by filtering and account deletion.
+
+A stored explicit route can use only its named provider, exact ID and
+current own-key credential. The default is inherited where there is no
+override. The provider transport checks the credential and catalog binding
+before each HTTP attempt. A setting change leaves unrelated responsibilities
+alone. Daily generation, Add and regeneration preflight both mandatory
+responsibilities and compare their captured models and credentials at
+commit. A setup refusal makes no draft call. A model-specific inference
+denial marks that connection's entry unavailable. Subsequent lists
+alone cannot establish that inference access returned. Re-saving the key
+starts a new revision, which can be evaluated against a fresh list.
+Credential and billing failures only count toward the generation hold
+for the affected current generation or judge target. A hold from a previous
+model or credential cannot block an otherwise eligible scheduled run.
+
+The Account model preference writer and picker arrive in the next release.
+Deploy both readers and workers before allowing explicit preferences to be
+saved. From that point, this compatible release is the minimum rollback
+version. Keep the schema and account deletion handling when rolling back
+any release that has written catalogs or preferences.

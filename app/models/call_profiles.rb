@@ -68,15 +68,17 @@ module CallProfiles
     "duck_thread"                 => { responsibility: :assistance, max_tokens: DUCK_RESPONSE_MAX_TOKENS, cache_system: true, allow_truncated: true },
     "pseudocode_critique"         => { responsibility: :assistance, max_tokens: PSEUDOCODE_CRITIQUE_MAX_TOKENS },
     "pseudocode_translate"        => { responsibility: :grading },
-    "judge_section"               => { responsibility: :judging, max_tokens: JUDGE_MAX_TOKENS },
-    "judge_review"                => { responsibility: :judging, max_tokens: REVIEW_JUDGE_MAX_TOKENS, read_timeout: REVIEW_JUDGE_READ_TIMEOUT, single_attempt: true },
+    "judge_section"               => { responsibility: :judging, response_schema: true, max_tokens: JUDGE_MAX_TOKENS },
+    "judge_review"                => { responsibility: :judging, response_schema: true, max_tokens: REVIEW_JUDGE_MAX_TOKENS, read_timeout: REVIEW_JUDGE_READ_TIMEOUT, single_attempt: true },
     "extract_learner_items"       => { responsibility: :personalization, max_tokens: LEARNER_ITEMS_MAX_TOKENS },
     "explanation_reply"           => { responsibility: :grading, max_tokens: EXPLANATION_REPLY_MAX_TOKENS }
   }.freeze
 
-  def self.fetch(purpose) = BY_PURPOSE.fetch(purpose).except(:responsibility)
+  def self.fetch(purpose) = BY_PURPOSE.fetch(purpose).except(:responsibility, :response_schema)
 
   def self.responsibility_for(purpose) = BY_PURPOSE.fetch(purpose).fetch(:responsibility)
+
+  def self.requires_response_schema_for?(purpose) = BY_PURPOSE.fetch(purpose).fetch(:response_schema, false)
 
   def self.call_budget_seconds(read_timeout)
     (read_timeout * (RETRY_MAX + 1)) + (RETRY_MAX * RETRY_MAX_INTERVAL)

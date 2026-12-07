@@ -18,6 +18,12 @@ class AiProvider
 
   def self.daily_quota_reset_at(key, failed_at) = (find(key.to_s) || AiService).daily_quota_reset_at(failed_at)
 
+  MODEL_ID = %r{\A[a-zA-Z0-9][a-zA-Z0-9_:./-]{0,254}\z}
+
+  def self.model_id?(value)
+    value.is_a?(String) && value.bytesize <= 255 && MODEL_ID.match?(value) && !detect(value)
+  end
+
   MAX_KEY_LENGTH = 512
 
   # A key travels in an HTTP header, so anything but one run of printable ASCII is refused before a provider sees it.

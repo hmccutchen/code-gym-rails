@@ -490,3 +490,21 @@ negative rate raises at boot rather than on a call.
 ## `#build_review_section_prompt`
 
 It gathers values only: the section, `DailyResponse#answer_for`, `DailyResponse#answered?` and the rung from `#review_rung`. `ReviewPrompt.for_section` chooses between the graded and the walkthrough prompt (#583). It is the one reader of `ReviewApproachParagraph.enabled?` and `ReviewMissReason.enabled?`, which it hands over as `approach:` and `why:`, so the prompt class never reads the environment. Every mode of `script/model_comparison.rb` that grades a section (`review`, `review_calibration` and `review_stability`, which the regrade script runs) builds its prompts through this method, so they follow the switch too. The `review_prose` modes call only the prose judge. Unset both variables in the shell to compare today's prompt.
+
+## Explicit model operations
+
+An explicit operation starts with an orchestration service that has no
+transport. Fan-out creates its own clients through the operation's
+captured bindings. Drafting and judging preflight the required routes
+before generation. Optional prose grading runs only with the approved
+Claude model and controls. An unusable optional judge leaves the original
+grader feedback.
+
+Explicit operations use the sensitive transport boundary, including for
+providers that echo a private model ID in an error. Invalid JSON logs
+omit response excerpts. Model IDs are stored in owned usage and
+provenance records.
+
+`call_and_read` keeps provider and purpose attribution through reply
+decoding and validation. A malformed reply keeps the usage recorded by
+the dispatched call and does not trigger another request.

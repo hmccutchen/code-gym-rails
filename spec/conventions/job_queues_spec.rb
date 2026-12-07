@@ -19,7 +19,9 @@ RSpec.describe "The queue each job runs on" do
 
   def job_classes = job_files.map { |path| job_class(path) }
 
-  def provider_job_classes = job_files.select { |path| File.read(path).include?("AiService") }.map { |path| job_class(path) }
+  def provider_job_classes
+    job_files.select { |path| File.read(path).match?(/\b(?:AiService|ProviderCatalogRefresh\.new)\b/) }.map { |path| job_class(path) }
+  end
 
   def mailer_queue = ApplicationMailer.deliver_later_queue_name || ActiveJob::Base.default_queue_name
 
@@ -34,7 +36,8 @@ RSpec.describe "The queue each job runs on" do
   it "finds the job classes, the provider jobs among them and an environment block to check" do
     expect(job_classes).to include(GenerateDailyExercisesJob, EnqueueDueGenerationsJob, SendPushReminderJob, SweepDuckThreadsJob)
     expect(provider_job_classes).to contain_exactly(GenerateDailyExercisesJob, RegenerateExerciseJob, GenerateAdditionalExerciseJob,
-                                                    GenerateConceptReferenceJob, GenerateRecognitionGuideJob, ExtractLearnerItemsJob)
+                                                    GenerateConceptReferenceJob, GenerateRecognitionGuideJob, ExtractLearnerItemsJob,
+                                                    RefreshProviderModelCatalogJob)
     expect(worker_environments.keys).to include("production", "development", "test")
   end
 
@@ -57,6 +60,15 @@ RSpec.describe "The queue each job runs on" do
     expect(hand_outs.size).to eq(parsed("recurring.yml").size)
     expect(hand_outs.map { |task| recurring_queue(task) }.uniq).to eq([ general_queue ])
     expect(hand_outs.map { |_key, options| options.keys }.flatten).not_to include("queue")
+  end
+
+  it "runs the production catalog hand-out on the general queue and executes metadata calls in the background" do
+    hand_out = parsed("recurring.yml").fetch("production").find { |_key, task| task["class"] == "EnqueueProviderModelCatalogsJob" }
+
+    expect(hand_out).to be_present
+    expect(EnqueueProviderModelCatalogsJob.queue_name).to eq(general_queue)
+    expect(recurring_queue(hand_out)).to eq(general_queue)
+    expect(RefreshProviderModelCatalogJob.new.priority).to eq(JobPriority::BACKGROUND)
   end
 
   it "schedules no provider job directly, so a recurring task never lands on the provider queue" do

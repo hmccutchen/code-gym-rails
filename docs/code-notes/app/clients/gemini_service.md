@@ -32,3 +32,14 @@ absent cached or thought count is normal and reads as 0. The output column
 holds output and thought tokens together, added through `UsageCounts#sum`, so
 two counts whose total does not fit the column read as 0 and mark the counts
 unknown instead of losing the row.
+
+## Explicit models
+
+A compatible explicit selection keeps the Interactions endpoint and its
+structured response format. Capped calls retain the existing output
+budget and use the compatible thinking level when supplied by the catalog.
+
+Explicit conversational requests send prior turns as typed Interactions
+steps with storage off. Provider defaults keep the original flattened
+history. A first turn is still a string in either mode. [Interactions REST
+reference](https://aistudio.google.com/api-reference/interactions-api/create-interaction.md)

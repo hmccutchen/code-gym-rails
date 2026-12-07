@@ -109,7 +109,7 @@ en:
       key:
         heading: "Your API key"
         storage: "Each key you save is stored encrypted, and the app never shows it again after you save it. You can remove it in Setup at any time."
-        use: "It's used only for requests your own account makes: writing your sets, reviewing your answers, answering your questions, and writing the concept write-ups and guides on Learn."
+        use: "It's used only for requests your own account makes: writing your sets, reviewing your answers, answering your questions, and writing the concept write-ups and guides on Learn. Coding Gym also uses the key to check which models it can access. It stores the last successful list until you replace or remove the key or delete your account."
         operator: "The person who runs Coding Gym doesn't look at keys, but could technically decrypt one, so use a key with a spend limit set at your provider."
       sent:
         heading: "Where your work goes"
@@ -120,7 +120,7 @@ en:
         body: "Your browser keeps a copy of answers you haven't sent until they're saved, and you stay signed in for %{days} days after your last visit."
       cost:
         heading: "What it costs you"
-        billing: "Your provider bills every request to your key. The Account page shows an estimate of this month's spend for Anthropic keys, and a request count for the others."
+        billing: "Your provider bills AI requests according to your plan. Checking model availability uses no inference tokens. The Account page shows an estimate of this month's spend for Anthropic keys, and a request count for the others."
         schedule: "On weekdays, a set is generated with your key each morning, along with the concept write-ups it needs, whether or not you open the app."
         pause: "If %{count} sets in a row go unopened, generation pauses until you resume it with one tap on the dashboard."
       reminders:
@@ -128,7 +128,7 @@ en:
         body: "If you turn on reminders, your browser's push service delivers them without being able to read them. Turning reminders off, or deleting your account, stops them on all your devices."
       deleting:
         heading: "Deleting your account"
-        body: "\"Delete my account\" on the Account page removes your account and everything tied to it: your answers, reviews, conversations, recall records, concept write-ups and guides, usage records and keys. It can't be undone."
+        body: "\"Delete my account\" on the Account page removes your account and everything tied to it: your answers, reviews, conversations, recall records, concept write-ups and guides, usage records, saved model lists and keys. It can't be undone."
         leftovers: "Server logs, which don't include your email address, are kept for up to %{log_days} days. Copies held outside Coding Gym, such as emails you were sent and what your AI provider keeps, are not affected."
       log_in: "Log in"
   sessions:

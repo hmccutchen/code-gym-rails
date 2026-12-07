@@ -73,7 +73,7 @@ class ExtractLearnerItemsJob < ApplicationJob
 
   def no_call_reason(user, exercise, note, duck)
     if !LearnerNotes.on_for?(user) then user.api_key_present? ? "off" : "no_key"
-    elsif KeyHold.holds?(user.generation_account_failures) then "key_hold"
+    elsif user.ai_model_preferences.nil? && user.generation_key_held? then "key_hold"
     elsif duck_sections(exercise, duck).empty? && !note&.something_to_read? then "nothing_to_read"
     end
   end

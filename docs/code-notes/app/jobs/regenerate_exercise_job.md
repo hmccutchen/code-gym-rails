@@ -22,11 +22,11 @@ The superseded path releases the claim without the user lock. It records
 no message, and the token-checked release is a single atomic update, so it
 needs none.
 
-A regeneration captures the credential identity before the call. It
-records a provider or setup failure through `User#report_call_failure`
-inside the lock. Removal, rotation, switching provider, and saving the
-same key again can supersede an in-flight failure. A successful response
-clears a hold only while the captured credential is still in use. The
+A regeneration captures the participating model targets and credential
+identities before the call. It records a provider or setup failure inside
+the lock if the captured provider state is current. Changes to the captured
+targets, key removal and rotation can supersede an in-flight failure. A
+successful response clears a hold while that state is current. The
 quality-check notice still explains why the set was kept when a key change
 leaves another provider in use and no newer outcome. It leaves today's
 newer failure or message intact. Review-blocked notices describe the set's

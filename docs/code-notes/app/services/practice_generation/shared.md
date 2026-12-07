@@ -18,11 +18,11 @@ inside them.
 ## Context shape
 
 `Shared#current?` reads these `@context` keys: `:user_id`, `:settings`,
-`:active`, `:latest_id`, `:predecessor` and `:credential_identity`. Only `PracticeGeneration.capture`
+`:active`, `:latest_id`, `:predecessor` and `:provider_state`. Only `PracticeGeneration.capture`
 writes them, which is why `Addition.capture` builds on it and does not make
-its own context. The guard compares the active credential identity with the
-snapshot and checks each credential bound to the judged result before any
-commit. Identities contain no raw keys.
+its own context. The guard compares the current provider state with the captured state,
+including participating model targets in explicit mode, and checks the
+credentials bound to the judged result. Identities contain no raw keys.
 
 `Shared` also names `PracticeGeneration::Outcome` and
 `PracticeGeneration::SETTINGS`, which stay on `PracticeGeneration`. Both

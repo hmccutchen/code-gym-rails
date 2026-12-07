@@ -500,3 +500,13 @@ person who moved to another provider was still held behind that message.
   unavailable provider and `ApiKeysController` has no `rescue_from` for it.
   No provider with a key pattern is restricted today, so the path is
   unreachable from Setup; add the rescue when one is.
+
+## Catalog refresh after a key save
+
+The fast validation GET remains separate from discovery. After the saved
+revision commits, Setup can queue a bounded, paginated listing on the
+background provider queue. The current revision's last complete result is
+stored privately and is removed when the key is replaced or removed.
+Discovery requests contain the key only in the corresponding provider's
+header and do not create inference usage. See
+[multi-provider model routing](multi-provider-model-routing.md).

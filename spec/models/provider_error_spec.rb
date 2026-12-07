@@ -4,16 +4,19 @@ RSpec.describe ProviderError do
   it "carries the HTTP status, quota id and retry wait it was raised with, and a writable provider" do
     error = described_class.new("slow down", http_status: 429, quota_id: "PerDay", retry_after: 30)
     error.provider = "gemini"
+    error.purpose = "assess_difficulty"
 
-    expect(error).to have_attributes(message: "slow down", http_status: 429, quota_id: "PerDay", retry_after: 30, provider: "gemini")
+    expect(error).to have_attributes(message: "slow down", http_status: 429, quota_id: "PerDay", retry_after: 30, provider: "gemini",
+                                   purpose: "assess_difficulty")
   end
 
   it "keeps the subclass tree the inherited codes follow" do
     expect(ProviderError::CredentialChangedError.superclass).to eq(ProviderError::CredentialCheckError)
+    expect(ProviderError::ModelRouteChangedError.superclass).to eq(ProviderError::CredentialCheckError)
     expect(ProviderError::TruncatedResponseError.superclass).to eq(ProviderError::InvalidResponseError)
     expect(ProviderError::UnusableSectionError.superclass).to eq(ProviderError::InvalidResponseError)
     expect(ProviderError::DeadlineError.superclass).to eq(ProviderError::TimeoutError)
-    %w[CredentialCheckError AuthenticationError RateLimitError BillingError NetworkError TimeoutError
+    %w[CredentialCheckError ModelUnavailableError AuthenticationError RateLimitError BillingError NetworkError TimeoutError
        InvalidResponseError RefusalError UnsupportedRouteError AllSectionsRejectedError].each do |name|
       expect(ProviderError.const_get(name).superclass).to eq(described_class)
     end
@@ -30,6 +33,8 @@ RSpec.describe ProviderError do
     "ProviderError"                           => [ "other", "provider_error", nil, nil ],
     "ProviderError::CredentialCheckError"     => [ "other", "provider_error", nil, "outage" ],
     "ProviderError::CredentialChangedError"   => [ "other", "provider_error", nil, "setup" ],
+    "ProviderError::ModelRouteChangedError"   => [ "other", "provider_error", nil, "setup" ],
+    "ProviderError::ModelUnavailableError"    => [ "other", "provider_error", nil, "setup" ],
     "ProviderError::AuthenticationError"      => [ "authentication", "authentication", nil, "bad_key" ],
     "ProviderError::RateLimitError"           => [ "rate_limit", "rate_limit", nil, nil ],
     "ProviderError::BillingError"             => [ "out_of_credit", "out_of_credit", nil, "out_of_credit" ],
@@ -70,6 +75,6 @@ RSpec.describe ProviderError do
     unknown = ObjectSpace.each_object(Class).select { |klass| klass <= ProviderError && klass.leaves_tokens_unknown? }
 
     expect(unknown).to contain_exactly(ProviderError::TimeoutError, ProviderError::CredentialCheckError,
-                                       ProviderError::CredentialChangedError)
+                                       ProviderError::CredentialChangedError, ProviderError::ModelRouteChangedError)
   end
 end

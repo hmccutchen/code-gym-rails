@@ -45,7 +45,7 @@ class GenerateDailyExercisesJob < ApplicationJob
   def set_today?(user) = DailyExercise.exists?(user: user, date: Date.current)
 
   def generate_for(user, claim)
-    credential_used = user.provider_credential_identity
+    provider_state = PracticeGeneration::ProviderState.capture(user)
     date     = Date.current
     language = user.language_for_today
     service  = AiService.for(user)
@@ -57,16 +57,16 @@ class GenerateDailyExercisesJob < ApplicationJob
       persist_failure(user, claim) { user.record_generation_message!(SUPERSEDED_MESSAGE) unless user.generation_failed_today? }
       return
     end
-    user.record_generation_success!(for_credential: credential_used)
+    provider_state.record_success(user)
     GenerateConceptReferenceJob.queue_for_new_set(user, result.exercise) if result.status == :saved
 
     Rails.logger.info(result.status == :duplicate ? skipped_duplicate(user) : "Generated exercise for user #{user.id} on #{Date.current}")
   rescue ProviderError::AllSectionsRejectedError => e
     Rails.logger.error("Failed to generate exercise for user #{user.id}: #{e.message}")
-    persist_failure(user, claim) { report_failure(user, credential_used) { user.record_generation_message!(e.message, provider: user.provider) } }
+    persist_failure(user, claim) { report_failure(user, provider_state) { user.record_generation_message!(e.message, provider: provider_state.draft_provider) } }
   rescue ProviderError, SetupError => e
     Rails.logger.error("Failed to generate exercise for user #{user.id} (#{ProviderFailure.classify(e)}): #{e.message}")
-    persist_failure(user, claim) { report_failure(user, credential_used) { user.record_generation_failure!(e) } }
+    persist_failure(user, claim) { report_failure(user, provider_state) { user.record_generation_failure!(e) } }
   rescue ActiveRecord::RecordNotUnique
     Rails.logger.info(skipped_duplicate(user))
   rescue ActiveRecord::RecordInvalid => e
@@ -75,8 +75,8 @@ class GenerateDailyExercisesJob < ApplicationJob
   end
 
   # A page may be polling for this set, so a call whose key changed still ends in a failure the poll can report.
-  def report_failure(user, credential_used, &)
-    user.report_call_failure(credential_used, when_key_changed: -> { user.record_generation_message!(SUPERSEDED_MESSAGE) }, &)
+  def report_failure(user, provider_state, &)
+    provider_state.report_failure(user, when_changed: -> { user.record_generation_message!(SUPERSEDED_MESSAGE) }, &)
   end
 
   def skipped_duplicate(user) = "Skipped duplicate generation for user #{user.id} on #{Date.current} (already generated concurrently)"

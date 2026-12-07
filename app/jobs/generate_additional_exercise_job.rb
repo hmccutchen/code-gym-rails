@@ -21,7 +21,7 @@ class GenerateAdditionalExerciseJob < ApplicationJob
     return unless claimed
 
     user, addition, token = claimed
-    credential_used = user.provider_credential_identity
+    provider_state = PracticeGeneration::ProviderState.capture(user)
     context = PracticeGeneration.capture_addition(user, addition: addition, claim: token)
     return ExerciseAdditionRequest.fail!(addition, claim: token) unless context
 
@@ -31,7 +31,7 @@ class GenerateAdditionalExerciseJob < ApplicationJob
   rescue ProviderError, SetupError => error
     if token
       ExerciseAdditionRequest.fail!(addition, claim: token) do |fresh|
-        fresh.report_call_failure(credential_used) { fresh.record_generation_failure!(error, counts_toward_key_hold: false) }
+        provider_state.report_failure(fresh) { fresh.record_generation_failure!(error, counts_toward_key_hold: false) }
       end
     end
     Rails.logger.warn("[exercise_addition_failed] addition=#{addition.id} error=#{error.class}")

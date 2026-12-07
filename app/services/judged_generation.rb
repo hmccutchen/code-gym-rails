@@ -17,11 +17,12 @@ class JudgedGeneration
   Retry = Data.define(:section, :draft_model)
   RefusedRetry = Data.define(:cause)
 
-  def self.call(user:, draft:, providers:, finish:)
-    new(user, draft, providers, finish).call
+  def self.call(user:, draft:, providers:, finish:, explicit_routes: false)
+    new(user, draft, providers, finish, explicit_routes: explicit_routes).call
   end
 
-  def initialize(user, draft, providers, finish)
+  def initialize(user, draft, providers, finish, explicit_routes:)
+    @explicit_routes = explicit_routes
     @user      = user
     @draft     = draft
     @providers = providers
@@ -289,9 +290,9 @@ class JudgedGeneration
     provider = @providers.call
     verdict  = provider.judge_section.call(@user, kind, section, rung: rung_for(kind), locked: @draft.difficulty.locked?(kind))
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
-  rescue ProviderError::CredentialCheckError
-    raise
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
+    raise if abort_on_provider_failure?(e)
+
     reason = AiService.judge_fallback_reason(e)
     Rails.logger.warn("[judge_fallback] user=#{@user.id} section=#{kind.key} reason=#{reason}#{fallback_detail(e)}")
     [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
@@ -309,14 +310,22 @@ class JudgedGeneration
   def retry_section(kind, concept, cause)
     result = @providers.call.retry_section.call(@draft, kind, concept, cause)
     result.is_a?(Hash) ? Retry.new(section: result, draft_model: nil) : result
-  rescue ProviderError::CredentialCheckError
-    raise
   rescue ProviderError::UnusableSectionError => e
     Rails.logger.warn("[judge_retry_unusable] user=#{@user.id} section=#{kind.key}: #{e.message}")
     RefusedRetry.new(cause: e.code)
   rescue ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
+    raise if abort_on_provider_failure?(e)
+
     Rails.logger.warn("[judge_retry_failed] user=#{@user.id} section=#{kind.key}: #{e.message}")
     nil
+  end
+
+  def abort_on_provider_failure?(error)
+    case error
+    when ProviderError::CredentialCheckError, ProviderError::ModelUnavailableError then true
+    when ProviderError::AuthenticationError, ProviderError::BillingError, ProviderError::UnsupportedRouteError then @explicit_routes
+    else false
+    end
   end
 
   def elapsed_ms(started)

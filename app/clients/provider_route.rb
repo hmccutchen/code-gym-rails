@@ -1,13 +1,24 @@
 class ProviderRoute
-  MODEL_ID = %r{\A[a-zA-Z0-9][a-zA-Z0-9_:./-]{0,254}\z}
+  def self.build_service(user)
+    preferences = AiModelPreferences.for(user)
+    return build_explicit_service(user, preferences) if preferences
 
-  def self.build_service(user, responsibility_providers: {})
     primary = bind(user, user.provider, active_only: true)
-    overrides = responsibility_providers.transform_values { |provider| bind(user, provider, active_only: false) }.freeze
-    Operation.new(primary: primary, overrides: overrides).open(primary)
+    Operation.new(primary: primary, bindings: {}.freeze, preferences: nil).open(primary)
   end
 
-  def self.bind(user, provider_key, active_only:)
+  def self.build_explicit_service(user, preferences)
+    entries = {}
+    bindings = AiModelPreferences::RESPONSIBILITIES.to_h do |responsibility|
+      target = preferences.target_for(responsibility)
+      entries[target] = ProviderModelCatalog.entry_for(user, *target.values_at("provider", "model")) if target && !entries.key?(target)
+      [ responsibility, bind_model(user, target, responsibility, entry: entries[target]) ]
+    end
+    operation = Operation.new(primary: nil, bindings: bindings.freeze, preferences: preferences)
+    AiService.new(nil, provider_operation: operation)
+  end
+
+  def self.bind(user, provider_key, active_only:, model_route: nil, responsibility: nil)
     provider = AiProvider.find(provider_key)
     raise SetupError, "User #{user.id} has no recognized AI provider configured" unless provider
     unless provider.available?
@@ -17,78 +28,157 @@ class ProviderRoute
     key = user.api_keys&.dig(provider_key)
     raise SetupError, "No stored key for the selected provider" if key.blank? && !active_only
 
-    route = new(user.id, user.provider_credential_identity(provider_key), active_only: active_only)
-    Binding.new(provider: provider, route: route, factory: -> { provider.new(key) })
+    route = new(user.id, user.provider_credential_identity(provider_key), active_only: active_only,
+      model_route: model_route, responsibility: responsibility)
+    Binding.new(provider: provider, route: route, factory: -> { provider.new(key) },
+      verify: -> { route.check_attempt!(key: key, previous_attempt: false) })
   end
-  private_class_method :bind
+
+  def self.bind_model(user, target, responsibility, entry:)
+    return FailedBinding.new(provider: nil, reason: :invalid_target) unless target
+
+    provider_key, model = target.values_at("provider", "model")
+    provider = AiProvider.find(provider_key)
+    return FailedBinding.new(provider: provider, reason: :invalid_target) unless provider.available?
+    return FailedBinding.new(provider: provider, reason: :missing_key) unless user.stored_providers.include?(provider_key)
+
+    controls = ModelCompatibility.usable_route(entry, responsibility)
+    unless controls
+      status = ModelCompatibility.effective_status(entry)
+      reason = status == "compatible" ? :unsupported_responsibility : status.to_sym
+      return FailedBinding.new(provider: provider, reason: reason)
+    end
+
+    bind(user, provider_key, active_only: false, model_route: normalized_route(model, controls), responsibility: responsibility)
+  end
+
+  def self.normalized_route(model, controls)
+    controls.deep_transform_values(&:freeze).with_indifferent_access.merge(model: model)
+      .tap { |route| route.each_value(&:freeze) }.freeze
+  end
+  private_class_method :build_explicit_service, :bind, :bind_model, :normalized_route
 
   def self.reported_model(value, key:)
-    return unless value.is_a?(String) && value.bytesize <= 255 && MODEL_ID.match?(value)
+    return unless AiProvider.model_id?(value)
     return if key.present? && value.include?(key)
-    return if AiProvider.detect(value)
 
     value.freeze
   end
 
-  Binding = Data.define(:provider, :route, :factory)
+  Binding = Data.define(:provider, :route, :factory, :verify)
+  FailedBinding = Data.define(:provider, :reason)
 
-  Operation = Data.define(:primary, :overrides) do
+  Operation = Data.define(:primary, :bindings, :preferences) do
+    def explicit? = !preferences.nil?
+
     def open(binding)
       binding.factory.call.tap { |service| service.bind_provider_route(binding.route, self) }
     end
 
     def alternative_for(purpose, current)
-      binding = binding_for(purpose)
+      binding = require_binding!(purpose)
       open(binding) unless binding.route.equal?(current)
     end
 
     def provider_for(purpose) = binding_for(purpose).provider
 
+    def model_for(purpose) = require_binding!(purpose).route.model_route.fetch(:model)
+
     def credentials_for(*purposes)
-      purposes.map { |purpose| binding_for(purpose).route.credential_identity }.uniq.freeze
+      purposes.filter_map do |purpose|
+        binding = binding_for(purpose)
+        binding.route.credential_identity if binding.is_a?(Binding)
+      end.uniq.freeze
+    end
+
+    def judges_review_prose?
+      binding = binding_for("judge_review")
+      return false unless binding.is_a?(Binding)
+      return binding.provider.judges_review_prose? unless explicit?
+
+      binding.provider.explicit_review_prose?(binding.route.model_route)
+    end
+
+    def preflight!(*purposes)
+      purposes.uniq { |purpose| CallProfiles.responsibility_for(purpose) }.each do |purpose|
+        binding = require_binding!(purpose)
+        binding.verify.call
+      rescue ProviderError => error
+        error.provider = binding.provider.provider_key
+        error.purpose = purpose
+        raise
+      end
     end
 
     private
 
-    def binding_for(purpose) = overrides.fetch(CallProfiles.responsibility_for(purpose), primary)
+    def require_binding!(purpose)
+      binding = binding_for(purpose)
+      return binding if binding.is_a?(Binding)
+
+      raise SetupError::ModelRoute.new(provider: binding.provider&.provider_key, purpose: purpose, reason: binding.reason)
+    end
+
+    def binding_for(purpose) = bindings.fetch(CallProfiles.responsibility_for(purpose), primary)
   end
 
-  attr_reader :credential_identity
+  attr_reader :credential_identity, :model_route
 
-  def initialize(owner_id, credential_identity, active_only:)
+  def initialize(owner_id, credential_identity, active_only:, model_route:, responsibility:)
     @owner_id, @credential_identity = owner_id, credential_identity
-    @active_only = active_only
+    @active_only, @model_route, @responsibility = active_only, model_route, responsibility
     freeze
   end
+
+  def inspect = "#<#{self.class.name}>"
 
   def check_owner!(user)
     raise SetupError, "Provider route does not belong to this account" unless user.id == @owner_id
   end
 
-  def current?(key:)
-    user = User.uncached { User.active.find_by(id: @owner_id) }
-    provider = credential_identity.first
-    return false unless user && user.provider_credential_identity(provider) == credential_identity
-    return false if @active_only && user.provider != provider
+  def check_attempt!(key:, previous_attempt:)
+    User.uncached do
+      user = User.active.find_by(id: @owner_id)
+      provider = credential_identity.first
+      unless current_credential?(user, provider, key)
+        raise ProviderError::CredentialChangedError.new(previous_attempt:)
+      end
+      if model_route && !current_model?(user, provider)
+        raise ProviderError::ModelRouteChangedError.new(previous_attempt:)
+      end
+    end
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed, ActiveRecord::QueryCanceled
+    raise ProviderError::CredentialCheckError.new(previous_attempt:), cause: nil
+  end
 
-    key.present? && user.api_keys&.dig(provider) == key
+  def note_model_denial!(user)
+    ProviderModelCatalog.mark_unavailable!(user, credential_identity.first, model_route.fetch(:model),
+      credential_revision: credential_identity[1])
+  rescue ActiveRecord::ActiveRecordError => error
+    Rails.logger.warn("[model_denial_not_saved] user_id=#{user.id} error=#{error.class}")
+  end
+
+  private
+
+  def current_credential?(user, provider, key)
+    user && user.provider_credential_identity(provider) == credential_identity &&
+      (!@active_only || user.provider == provider) && key.present? && user.api_keys&.dig(provider) == key
+  end
+
+  def current_model?(user, provider)
+    model = model_route.fetch(:model)
+    entry = ProviderModelCatalog.entry_for(user, provider, model)
+    controls = ModelCompatibility.usable_route(entry, @responsibility)
+    controls && controls == model_route.except(:model)
   end
 
   class Attempt < Faraday::Middleware
     def on_request(env)
       context = env.request.context
-      return unless context && (current = context[:credential_current])
-      raise ProviderError::CredentialChangedError.new(previous_attempt: context[:provider_attempted]) unless verified?(current, context)
+      return unless context && (verify = context[:verify_provider_attempt])
 
+      verify.call(context[:provider_attempted])
       context[:provider_attempted] = true
-    end
-
-    private
-
-    def verified?(current, context)
-      current.call
-    rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed, ActiveRecord::QueryCanceled
-      raise ProviderError::CredentialCheckError.new(previous_attempt: context[:provider_attempted]), cause: nil
     end
   end
 end

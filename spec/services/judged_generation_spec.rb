@@ -57,7 +57,59 @@ RSpec.describe JudgedGeneration do
     { "status" => "reject", "principle" => principle, "evidence" => "quoted", "reason" => "because" }
   end
 
-  def run = described_class.call(user: user, draft: draft, providers: providers, finish: finish)
+  def run(**options) = described_class.call(user: user, draft: draft, providers: providers, finish: finish, **options)
+
+  it "stops when the configured judge reports that its model is unavailable" do
+    verdicts["pattern"] = [ ProviderError::ModelUnavailableError.new ]
+
+    expect { run }.to raise_error(ProviderError::ModelUnavailableError)
+    expect(retry_calls).to be_empty
+    expect(finished).to be_empty
+  end
+
+  it "stops when the configured drafting model disappears before a retry" do
+    verdicts["pattern"] = [ reject ]
+    retried_sections["pattern"] = ProviderError::ModelUnavailableError.new
+
+    expect { run }.to raise_error(ProviderError::ModelUnavailableError)
+    expect(finished).to be_empty
+  end
+
+  [ ProviderError::AuthenticationError, ProviderError::BillingError, ProviderError::UnsupportedRouteError ].each do |failure|
+    it "aborts explicit judging on a hard route error (#{failure.name}) without losing attribution" do
+      error = failure.new
+      error.provider = "anthropic"
+      error.purpose = "judge_section"
+      verdicts["pattern"] = [ error ]
+
+      expect { run(explicit_routes: true) }.to raise_error(failure) do |raised|
+        expect(raised).to equal(error)
+        expect(raised).to have_attributes(provider: "anthropic", purpose: "judge_section")
+      end
+      expect(retry_calls).to be_empty
+      expect(finished).to be_empty
+    end
+
+    it "aborts an explicit rejected-section retry on a hard route error (#{failure.name})" do
+      verdicts["pattern"] = [ reject ]
+      retried_sections["pattern"] = failure.new
+
+      expect { run(explicit_routes: true) }.to raise_error(failure)
+      expect(finished).to be_empty
+    end
+  end
+
+  it "keeps the Provider defaults fallback after a judge rejects its credential" do
+    verdicts["pattern"] = [ ProviderError::AuthenticationError.new ]
+
+    expect(run.problem_set).to have_key("pattern")
+  end
+
+  it "keeps the transient explicit judge fallback within existing section rules" do
+    verdicts["pattern"] = [ ProviderError::TimeoutError.new ]
+
+    expect(run(explicit_routes: true).problem_set).to have_key("pattern")
+  end
 
   describe "bounded PR Review admission" do
     let(:plan) { super().with(code_review_mode: :pr_review, pr_review_target: case_class) }

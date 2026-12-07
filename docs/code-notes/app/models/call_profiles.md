@@ -159,3 +159,10 @@ read timeout, single attempt and allowed truncation appear in no body, so
 `ai_service_request_spec` pins them, by driving each purpose's real caller and
 comparing the request it sends with the settings its call site passed before
 the profiles existed.
+
+## Catalog compatibility
+
+Model compatibility reads the same profiles for output caps and grouping.
+The schema flag marks the purposes that send a native structured response
+format. The inference request builder receives the profile without this
+catalog metadata. Prompt-directed JSON uses the existing validation paths.

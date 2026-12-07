@@ -23,6 +23,8 @@ Rails.application.routes.draw do
   get   "setup", to: "api_keys#edit"
   patch "setup", to: "api_keys#update"
   delete "setup/keys/:provider", to: "api_keys#destroy", as: :setup_key
+  get   "setup/model_catalogs", to: "provider_model_catalogs#index", as: :setup_model_catalogs, defaults: { format: :json }
+  post  "setup/model_catalogs/:provider/refresh", to: "provider_model_catalogs#refresh", as: :refresh_setup_model_catalog, defaults: { format: :json }
 
   get "welcome", to: "welcome#show"
 
