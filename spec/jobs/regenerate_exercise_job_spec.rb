@@ -792,6 +792,23 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     end
   end
 
+  it "calls no provider and leaves the set alone when the set was carried forward before the job ran", :own_clock do
+    exercise = travel_to(Time.utc(2026, 10, 13, 23, 59, 0)) do
+      claimed_exercise.tap { |set| set.create_daily_response!(user: user, date: set.date, answers: { "code_review" => "draft" }) }
+    end
+    fake_service = stub_provider({ "code_review" => { "question" => "new" } })
+
+    travel_to(Time.utc(2026, 10, 14, 0, 1, 0)) do
+      user.pause_generation!(source: "manual")
+      perform_job(exercise)
+    end
+
+    expect(fake_service).not_to have_received(:generate_judged_exercise)
+    expect(exercise.reload).to have_attributes(date: Date.new(2026, 10, 14), regenerating_since: nil,
+      problem_set: { "code_review" => { "question" => "old" } })
+    expect(exercise.daily_response.answers).to eq("code_review" => "draft")
+  end
+
   it "does nothing when the set it claimed is gone" do
     exercise = claimed_exercise
     fake_service = stub_provider({ "code_review" => { "question" => "new" } })

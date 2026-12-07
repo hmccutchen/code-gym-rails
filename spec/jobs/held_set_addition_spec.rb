@@ -48,6 +48,20 @@ RSpec.describe "An Add queued on a set that a manual pause moves past midnight",
     expect(addition.reload).to have_attributes(date: monday + 1, status: "running")
   end
 
+  it "commits an Add that was running when the set moved, onto the moved set" do
+    allow_any_instance_of(FakeService).to receive(:generate_judged_exercise).and_wrap_original do |original, *args, **options|
+      User.find(user.id).pause_generation!(source: "manual")
+      original.call(*args, **options)
+    end
+
+    travel_to(after_midnight) { GenerateAdditionalExerciseJob.perform_now(addition_id: addition.id) }
+
+    expect(open_set.reload.date).to eq(monday + 1)
+    expect(addition.reload).to have_attributes(date: monday + 1, status: "succeeded", claimed_at: nil)
+    expect(open_set.active_section_keys).to eq(%w[code_review pattern])
+    expect(open_set.daily_response.answers).to eq("code_review" => "draft")
+  end
+
   it "leaves a finished Add on the day it ran" do
     addition.update!(status: "succeeded")
 
