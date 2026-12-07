@@ -90,8 +90,7 @@ says what a deviation from one requires.
   `DayHosts` for selection, assignment and concept eligibility.
   `ProblemSetIngest` normalizes provider output and returns a `Result`.
   These collaborators run without a database or persistence side effects.
-  The same holds for the historical `CompetencyGate` and `SectionRotation`
-  calculations.
+  The same holds for the historical `CompetencyGate` calculation.
 - **Single authority per fact** — `DailyExercise#active_section_keys` for how
   many sections a day has, `ConceptVocabulary` for the concept lists and which
   of them a kind may be asked for, `ConceptBucket` for which vocabulary a

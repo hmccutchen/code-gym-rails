@@ -187,18 +187,15 @@ slots. Every reader takes the pair:
   one of them.
 - `ProblemSetIngest` (`daily:`) prunes, counts slots and finds a successor
   after an unusable section from the plan's layout.
-- `SectionRotation.for(..., daily:)` counts `daily.size` mandatory slots
-  and rotates `optional_slots`.
+- The retired `SectionRotation.for(..., daily:)` counted `daily.size` mandatory slots
+  and rotated `optional_slots`.
 - The retired coverage exception (removed in #862) picked from
   `optional_slots`, and treated a two-section day as `count <= DailyKinds::COUNT`.
 - `SharedConcept.pick(..., daily:)` shares a concept across the pair. A
   fourth kind cannot tag a language concept, so a pair holding one never
   shares.
-- `ExerciseSection.for_plan(daily:, rotation:)` lists the day's kinds;
-  `DailyPlan::Result#kinds` is the one call site the generation prompt,
+- `DailyPlan::Result#kinds` lists the day's kinds and is the one call site the generation prompt,
   `ExerciseDraft.call` and `script/forced_concept_drafts.rb` read.
-  `slot_kinds` refuses a rotation that names a slot the pair leaves no room
-  for.
 - `DailyPlan::Result#rotation` holds what the rotation (and any coverage
   addition) chose per optional slot. `#fourth` is the day's fourth kind,
   daily or rotated, since the fourth track plans either the same way.

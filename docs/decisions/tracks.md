@@ -28,8 +28,8 @@ difficulty-lock protections remain unchanged. A junior can practise
 architecture through a simpler problem, and a senior can still benefit
 from a code-ordering exercise.
 
-Today, `SectionRotation` selects optional kinds using history, weights and
-exclusions; `DailyPlan` does not use track or per-kind difficulty to bias
+Today, `PracticeSchedule::SingleSlot` selects the kind using history, weights and
+exclusions (the retired `SectionRotation` did so for optional kinds); `DailyPlan` does not use track or per-kind difficulty to bias
 the mix. `KindDifficulty#rung_for` resolves each kind's target or baseline,
 and `GenerationPrompt::DifficultyGuidance` expresses those levels.
 Each kind now supplies concrete expectations beside the shared rung

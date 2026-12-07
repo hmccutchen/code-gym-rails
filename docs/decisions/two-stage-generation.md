@@ -188,7 +188,7 @@ nothing writes or reads it, so it is no longer a server stamp.
 
 **The rotation trade is stated rather than compensated for.** A dropped
 section still reads as scheduled: `User#recent_exercise_history` puts the
-dropped keys back into `section_keys`, so `SectionRotation` sees the kind as
+dropped keys back into `section_keys`, so the retired `SectionRotation` saw the kind as
 shown and its staleness does not grow from a delivery failure.
 Workload now gives drops no completion credit. Its unified fold reads real
 active core volume, assigned base count and qualified completion. A full

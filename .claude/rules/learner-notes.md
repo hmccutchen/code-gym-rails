@@ -113,8 +113,7 @@ this area.
   The purpose is `explanation_reply` (250-token cap, the default read
   timeout, no caching, each provider's default route). The reply is the
   provider's words, so extraction and generation never read it.
-  `POST /learner_explanation/reply` sits behind `ProviderCallLimits`, like
-  the duck, and makes no call with the switch or setting off or without the
+  `POST /learner_explanation/reply` makes no call with the switch or setting off or without the
   account's own key; the key hold does not stop it, and a failure never
   counts toward the hold. A failure is worded by `ProviderFailureText` on
   the `explanation_reply` surface (`ProviderFailureRendering`, so a

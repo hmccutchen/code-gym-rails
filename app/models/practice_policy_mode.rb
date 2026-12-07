@@ -2,11 +2,15 @@ module PracticePolicyMode
   INITIATE_PRACTICE_POLICY = true
 
   def self.display_status(user)
-    active?(user) ? :active : :inactive
+    validate_stored_records!(user)
+    :active
   rescue ArgumentError => error
     Rails.logger.warn("[practice_display] user_id=#{user.id} error=#{error.class.name}")
     :unavailable
   end
+
+  def self.validate_stored_records!(user) = active?(user)
+  private_class_method :validate_stored_records!
 
   # Writers call this under the user lock; no enrollment result survives a provider call.
   def self.active?(user, initiate: INITIATE_PRACTICE_POLICY)

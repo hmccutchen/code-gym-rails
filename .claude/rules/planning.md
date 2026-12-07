@@ -19,7 +19,7 @@ paths:
   - "app/controllers/concerns/exercise_mix_ladders.rb"
   - "app/views/api_keys/**"
   - "app/javascript/controllers/exercise_mix_controller.js"
-  - "spec/**/*{daily_plan,section_rotation,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
+  - "spec/**/*{daily_plan,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
   - "app/controllers/dashboard_controller.rb"
   - "app/views/dashboard/**"
   - "app/jobs/{generate_daily_exercises_job,regenerate_exercise_job}.rb"
@@ -153,7 +153,9 @@ read it before changing that area.
   `daily_exercises.plan_notes` records the planned size and reason on every
   plan and the regular pair (`daily_kinds`), plus captured server
   `kind_rungs` (`DailyPlan::Result#notes`). Historical notes may contain
-  coverage, shared concept and `brake` fields. The server writes notes with
+  coverage, shared concept and `brake` fields. Nothing reads `brake` now;
+  `DailyExercise#coverage_shown` and `#shared_concept_shown?` still read the
+  other two for the dashboard. The server writes notes with
   the producing plan and reads them as stored. Regeneration writes notes
   from the replacement plan.
 - **Shared concept on a real struggle**

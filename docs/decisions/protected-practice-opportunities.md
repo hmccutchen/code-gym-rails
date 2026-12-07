@@ -208,14 +208,15 @@ still asks the learner to write a plan; hidden concepts and planted answers
 stay hidden and planted counts do not change. Judges strip server stamps
 and graders use their existing explicit context fields.
 
-Policy-dependent text on inactive pages and in prompts retains legacy wording.
+Policy-dependent text in prompts retains legacy wording; the pages show only the
+protected-practice copy, since the initiation switch is on.
 Shared labels name regular choices without promising delivery in every set.
 Enrolled Welcome, Setup,
 Learn and swap copy describes replacement within capacity and competing
 drills. Setup distinguishes equal shares in protected Automatic two-section
 rounds from weighted ordinary rotating places in three/four-section sets.
 Weights break initial-order ties in the protected round; fixed chosen places
-stay chosen. Its policy-dependent help follows the same active, inactive and
+stay chosen. Its policy-dependent help follows the same active and
 unavailable display status as the intro. A dashboard variety note names a
 replacement only when the stored selection and delivered active kinds agree,
 and qualifies the next-pair statement with unchanged settings. Delivered

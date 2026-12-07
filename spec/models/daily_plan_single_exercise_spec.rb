@@ -59,11 +59,6 @@ RSpec.describe DailyPlan, "one initial exercise" do
     expect(plan.reinforcement).to include(include(concept: "service_boundaries", bucket: "architecture"))
   end
 
-  it "does not apply adaptive workload reductions from the retired count policy" do
-    expect(described_class.size_for(user).reduction?).to be(false)
-    expect(described_class.size_for(user).brake?).to be(false)
-  end
-
   context "when the regular pair includes an unselected weekend bug hunt" do
     let(:trap) { BugHuntGotchas.find("rb_memo_falsy") }
 

@@ -14,7 +14,7 @@ at two sections a day has no optional slot, so
 `CoverageException` (pure) adds one optional section when the setting is
 Automatic, the day's count leaves no optional slot (`count <=
 DailyKinds::COUNT`), the struggle brake is
-off (`DaySize::Decision#brake?`, true while the gate's reason is `:brake`,
+off (the retired `DaySize::Decision#brake?`, true while the gate's reason is `:brake`,
 even on a day completion alone would also have held at two), and no exercise dated on the previous `CAP_WEEKDAYS` (4)
 weekdays carries `plan_notes["coverage"]`. It picks (a) the kind able to
 host the most overdue waiting check at or past

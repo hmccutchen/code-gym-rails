@@ -4,7 +4,7 @@ RSpec.describe GenerationDiagnostics do
   let(:user) { User.create!(email: "diagnostics@example.com") }
   let(:sentinel) { "ANSWER-KEY-SENTINEL" }
   let(:rotation) { { pattern: :pattern, third: :challenge, fourth: :plan_review } }
-  let(:kinds) { ExerciseSection.for_plan(daily: DailyKinds::DEFAULT, rotation: rotation) }
+  let(:kinds) { kinds_for_rotation(daily: DailyKinds::DEFAULT, rotation: rotation) }
   let(:size) { Struct.new(:diagnostics, :count, :reason).new({ count: kinds.size }, kinds.size, "automatic") }
   let(:due) { Struct.new(:concept) }
   let(:plan) do

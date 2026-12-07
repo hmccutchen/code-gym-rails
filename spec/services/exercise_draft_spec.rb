@@ -184,7 +184,7 @@ RSpec.describe ExerciseDraft do
 
   it "keeps a trusted PR Review target private and stable between draft and retry" do
     user.update!(skill_level: "mid_level")
-    plan = plan_for(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "acceptable", size: DaySize.for(setting: 4))
+    plan = plan_for(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "acceptable", size: DaySize::Decision.new(count: 4, reason: :setting, setting: 4, gate: nil))
     allow(DailyPlan).to receive(:for).and_return(plan)
     allow(ProblemSetIngest).to receive(:call).and_call_original
     reply["code_review"] = {
@@ -208,7 +208,7 @@ RSpec.describe ExerciseDraft do
 
   it "selects the variant in the ordinary drafting path after capturing difficulty" do
     user.update!(skill_level: "mid_level")
-    plan = plan_for(code_review_mode: :application_code, size: DaySize.for(setting: 4))
+    plan = plan_for(code_review_mode: :application_code, size: DaySize::Decision.new(count: 4, reason: :setting, setting: 4, gate: nil))
     allow(DailyPlan).to receive(:for).and_return(plan)
     allow(WeightedRoll).to receive(:pick).with({ "ordinary" => 0.60, "acceptable" => 0.20, "flawed" => 0.20 }).and_return("flawed")
     allow(ProblemSetIngest).to receive(:call).and_call_original
@@ -221,7 +221,7 @@ RSpec.describe ExerciseDraft do
   end
 
   it "refuses invalid trusted PR Review scope or targets before a provider call" do
-    plan = plan_for(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "acceptable", size: DaySize.for(setting: 4))
+    plan = plan_for(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "acceptable", size: DaySize::Decision.new(count: 4, reason: :setting, setting: 4, gate: nil))
     allow(DailyPlan).to receive(:for).and_return(plan)
     expect { described_class.call(user, language: "ruby_rails", provider: provider) }.to raise_error(ArgumentError, /planned scope/)
     draft = draft_for(mode: :application_code).with(plan: plan.with(pr_review_target: "mixed"))

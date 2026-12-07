@@ -2,7 +2,7 @@
 
 a user's stated multiplier
 (`KindPreferences::MULTIPLIERS`, x0.25..x4, default x1) leans
-`SectionRotation#pick_kind`'s weighted roll and nothing else — it is applied
+the retired `SectionRotation.pick_kind`'s weighted roll and nothing else — it is applied
 only inside the branch the starvation guarantee returns before reaching, so
 a low weight can shrink a kind's odds but can never starve it. Exclusion is a
 separate, stronger action: it removes a kind from the pool everywhere the
@@ -25,7 +25,7 @@ without room for all of them. The effect depends on the daily kinds,
 exclusions, recent history and number of optional places; it is not a fixed
 percentage. A slot's frequency also differs from the frequency of each
 kind within it. Setup describes this tradeoff without numerical promises.
-This describes ordinary `SectionRotation`; `DailyPlan` can separately add a
+This describes the retired `SectionRotation`; `DailyPlan` can separately add a
 coverage section.
 
 Excluded kinds must stay out of slot ranking as well as selection. Otherwise

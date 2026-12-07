@@ -118,8 +118,8 @@ is worded to be true of a 404 or a 429 as much as of a timeout.
   assigned only when the form posted one.
 - **It does not go through `call_and_log`.** It has no prompt, purpose or
   `AiService::Request`, so it reads no generation deadline.
-  `ApiKeysController` does not declare `ProviderCallLimits`, so a check never
-  counts toward the shared provider-call limits.
+  `ApiKeysController` is held only to its own key-save caps, and no
+  other provider-call limit exists.
 - **It writes no usage row.** The readiness spec proposed a row under a new
   purpose. The Account page counts rows without asking what they were for,
   so its request count and its "unpriced" count (`ApiUsage.own_key_totals`)

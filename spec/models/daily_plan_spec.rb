@@ -25,7 +25,6 @@ RSpec.describe DailyPlan do
       decision = described_class.size_for(user)
       expect(decision).to have_attributes(count: 1, reason: :single)
       expect(decision.diagnostics[:gate]).to be_nil
-      expect(decision.brake?).to be(false)
     end
   end
 
@@ -1029,9 +1028,7 @@ RSpec.describe DailyPlan::Result, "#notes" do
   end
 
   it "records the planned size and its reason" do
-    size = DaySize.for(setting: nil, gate: CompetencyGate::Plan.new(count: 2, reason: :held, safety_hold: false, evidence: {}))
-
-    expect(result(size: size).notes).to eq(pair.merge("size" => 2, "size_reason" => "gate"))
+    expect(result(size: DaySize.initial).notes).to eq(pair.merge("size" => 1, "size_reason" => "single"))
   end
 end
 

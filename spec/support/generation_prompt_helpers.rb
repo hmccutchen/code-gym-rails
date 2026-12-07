@@ -8,12 +8,23 @@ module GenerationPromptHelpers
     shared_concept: nil, waiting_checks: nil, size: nil
   }.freeze
 
-  # pattern:, third: and fourth: fill the default pair's rotation, so a spec names a day the way SectionRotation rolls one.
+  # pattern:, third: and fourth: fill the default pair's rotation, so a spec names a day by the kinds in its optional slots.
   def plan_for(**overrides)
     rolled   = overrides.extract!(:pattern, :third, :fourth)
-    rotation = PLAN_DEFAULTS[:rotation].merge(rolled)
+    rotation = overrides.delete(:rotation) || PLAN_DEFAULTS[:rotation].merge(rolled)
+    daily    = overrides.fetch(:daily_kinds, PLAN_DEFAULTS[:daily_kinds])
 
-    DailyPlan::Result.new(**PLAN_DEFAULTS.merge(rotation: rotation, **overrides))
+    DailyPlan::Result.new(**PLAN_DEFAULTS.merge(rotation: rotation, selected_kinds: kinds_for_rotation(daily: daily, rotation: rotation), **overrides))
+  end
+
+  def kinds_for_rotation(daily:, rotation:)
+    chosen = daily.to_h { |kind| [ kind.key.to_sym, kind.key ] }.merge(rotation.compact.transform_values(&:to_s))
+    ExerciseSection.layout(daily: daily).filter_map do |slot, eligible|
+      next if chosen[slot].nil?
+
+      eligible.find { |kind| kind.key == chosen[slot] } ||
+        raise(ArgumentError, "#{chosen[slot].inspect} is not one of: #{eligible.map(&:key).join(', ')}")
+    end
   end
 
   # The real curated method, bound to a service that can never open a connection; never a reimplementation.
