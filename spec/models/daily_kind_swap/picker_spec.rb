@@ -112,7 +112,6 @@ RSpec.describe DailyKindSwap::Picker do
     end
 
     it "describes future recommendation eligibility even on a historical two-section set" do
-      stub_const("PracticePolicyMode::INITIATE_PRACTICE_POLICY", false)
       exercise(size: 2)
 
       expect(option(pickers["code_review"], "challenge").consequences.warning)
@@ -120,7 +119,6 @@ RSpec.describe DailyKindSwap::Picker do
     end
 
     it "does not promise automatic workload growth on an available swap" do
-      stub_const("PracticePolicyMode::INITIATE_PRACTICE_POLICY", false)
       exercise(size: 2)
       candidate = option(pickers["code_review"], "pattern")
       expect(candidate).to be_available

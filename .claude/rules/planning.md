@@ -19,7 +19,7 @@ paths:
   - "app/controllers/concerns/exercise_mix_ladders.rb"
   - "app/views/api_keys/**"
   - "app/javascript/controllers/exercise_mix_controller.js"
-  - "spec/**/*{daily_plan,section_rotation,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
+  - "spec/**/*{daily_plan,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
   - "app/controllers/dashboard_controller.rb"
   - "app/views/dashboard/**"
   - "app/jobs/{generate_daily_exercises_job,regenerate_exercise_job}.rb"
@@ -153,7 +153,9 @@ read it before changing that area.
   `daily_exercises.plan_notes` records the planned size and reason on every
   plan and the regular pair (`daily_kinds`), plus captured server
   `kind_rungs` (`DailyPlan::Result#notes`). Historical notes may contain
-  coverage, shared concept and `brake` fields. The server writes notes with
+  coverage, shared concept and `brake` fields. Nothing reads `brake` now;
+  `DailyExercise#coverage_shown` and `#shared_concept_shown?` still read the
+  other two for the dashboard. The server writes notes with
   the producing plan and reads them as stored. Regeneration writes notes
   from the replacement plan.
 - **Shared concept on a real struggle**
@@ -205,7 +207,8 @@ read it before changing that area.
   `UnopenedSets.unopened?` are one rule, held equal by a spec. The key hold is a separate rule
   (`.claude/rules/providers.md`). A held unsubmitted set and its draft response move to
   today (`User#carry_held_set_forward!`, `#recover_held_set`) under
-  `DailyExercise#with_response_locked`, clearing both regeneration columns; a
+  `DailyExercise#with_response_locked`, clearing both regeneration columns
+  and taking a queued or running Add's date along; a
   submitted response ends the move, and it is skipped when today already has a
   set. At most one set carries forward, so an older stray still breaks
   `#current_streak`, and re-pausing never moves the `#held_exercise` floor.

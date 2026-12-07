@@ -48,18 +48,6 @@ The kinds a plan can ever hold for a pair: the pair plus every kind in its optio
 
 A slot holding only one candidate is left out, because a weight there could change nothing. It reads the pair's optional slots, so a daily kind is never rotatable.
 
-## `.for_plan`
-
-This works from the plan's daily kinds and `DailyPlan`'s rolled symbols, before the provider is contacted.
-
-## `.slot_kinds`
-
-A rotation naming a slot the pair leaves no room for raises, rather than dropping that kind silently. The result is keyed by slot. `.for_plan` drops omitted slots, so reading its result by position names the wrong kind.
-
-## `.slot_kind`
-
-An ineligible rolled symbol raises an `ArgumentError`, because a silently missing section is worse than a failed generation.
-
 ## `.find`
 
 `.find` never raises, since a provider can put arbitrary keys in a jsonb payload.

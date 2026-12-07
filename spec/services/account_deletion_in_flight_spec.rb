@@ -43,7 +43,7 @@ RSpec.describe "Work in flight when an account is deleted", type: :model do
     exercise.update!(regenerating_since: Time.current)
     delete_account_during_the_provider_call
 
-    expect { RegenerateExerciseJob.perform_now(user_id: user.id) }.not_to raise_error
+    expect { RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: exercise.id) }.not_to raise_error
 
     expect(DailyExercise.exists?(exercise.id)).to be(false)
     expect(ApiUsage.where(user_id: user.id).count).to eq(0)
@@ -116,7 +116,7 @@ RSpec.describe "Work in flight when an account is deleted", type: :model do
     expect {
       GenerateDailyExercisesJob.perform_now(user_id: user_id)
       GenerateDailyExercisesJob.perform_now(user_id: user_id, scheduled: true)
-      RegenerateExerciseJob.perform_now(user_id: user_id)
+      RegenerateExerciseJob.perform_now(user_id: user_id, exercise_id: exercise.id)
       SendPushReminderJob.perform_now(user_id: user_id, kind: :nudge)
       GenerateConceptReferenceJob.perform_now(concept: "n_plus_one", language: "ruby_rails", user_id: user_id)
       GenerateRecognitionGuideJob.perform_now(group_key: RecognitionGuide::GROUP_KEYS.first, user_id: user_id)

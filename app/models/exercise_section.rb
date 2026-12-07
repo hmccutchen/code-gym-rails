@@ -94,27 +94,6 @@ class ExerciseSection
     optional_slots(daily: daily).values.select { |kinds| kinds.size > 1 }.flatten
   end
 
-  def self.for_plan(daily:, rotation:)
-    slot_kinds(daily: daily, rotation: rotation).values.compact
-  end
-
-  def self.slot_kinds(daily:, rotation:)
-    slots = layout(daily: daily)
-    stray = rotation.compact.keys - optional_slots(daily: daily).keys
-    raise ArgumentError, "#{stray.inspect} are not optional slots beside #{daily.map(&:key).inspect}" if stray.any?
-
-    chosen = daily.to_h { |kind| [ kind.key.to_sym, kind.key.to_sym ] }.merge(rotation)
-    slots.to_h { |slot, eligible| [ slot, slot_kind(chosen.fetch(slot), eligible) ] }
-  end
-
-  def self.slot_kind(rolled, eligible)
-    return nil if rolled.nil?
-
-    eligible.find { |kind| kind.key == rolled.to_s } ||
-      raise(ArgumentError, "#{rolled.inspect} is not one of: #{eligible.map(&:key).join(', ')}")
-  end
-  private_class_method :slot_kind
-
   def self.find(key)
     all.find { |section| section.key == key.to_s }
   end

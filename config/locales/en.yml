@@ -69,7 +69,6 @@ en:
       mid_level: "Problems that don't point at themselves, so you find them by reading closely."
       senior: "A problem alongside a real constraint or a second issue, where the right answer depends on context."
     note: "You can change this any time in Setup, and set a level for each kind of section. Senior is the highest level Coding Gym suggests; choose Principal engineer in Setup if you want it."
-    daily_sections: "Each new session starts with one substantial exercise. Your regular preferences start with %{sections} and guide recommendations alongside other eligible kinds."
   tracks:
     stale_page: "This page is out of date. Reload it to continue."
     kept_own_level: "These sections kept their own level: %{sections}. Choose Your track for any of them in the Exercise mix to have it follow the track."
@@ -252,7 +251,6 @@ en:
       addition_in_progress: "Wait for the exercise to finish being added before regenerating."
       nothing_to_regenerate: "This set is no longer current, so it wasn't replaced."
       regenerate_stale: "This page was out of date, so nothing was replaced."
-      generate_limited: "You've asked for a new set several times in the last hour. Try again later."
       already_reviewed: "Today's set has already been reviewed — that review is already part of your concept tracking, so it can't be replaced. Tomorrow's set will build on it."
       review_in_progress: "A review is being generated for today's set — try again in a moment."
       already_regenerated: "You've already generated a new set today."
@@ -329,7 +327,6 @@ en:
       next: "Try again. If it keeps happening, check that your %{provider} account can use the API."
   errors:
     set_not_current: "This set is no longer current. Reload the page to get today's set."
-    provider_calls_limited: "You've reached the limit on AI requests for now. Try again later."
     section_not_in_exercise: "That section isn't part of this exercise."
     responses:
       addition_busy: "An exercise is still being added. Try submitting again when it finishes."
@@ -486,9 +483,7 @@ en:
       stop_group: "Stop drilling this group"
       stop_named: "Stop drilling %{name}"
       marker: "drilling"
-      offer: "Drilling puts this at the front of the line whenever a section that can host it comes up. The review and your self-ratings decide when it clears on its own. An unfinished review can reserve the slot. It never changes how hard the problems are — that's the difficulty setting on Setup."
       drilling_in_group: "You're drilling this as part of %{group}."
-      drilling: "You're drilling this. The review and your self-ratings decide when it clears on its own. An unfinished review can reserve the slot."
       waiting: "Drilling, but waiting: this went badly several sessions running, so your sets are resting it for a couple of sessions. The drill picks it back up after that."
       paused_note: "This concept is set aside right now: it went badly several sessions running, so your sets are resting it for a couple of sessions. Drilling it brings it back straight away, eased as it was before the rest, until you master it."
       full: "You're already drilling %{drills}. Stop one of those to drill this."
@@ -614,14 +609,11 @@ en:
       unfilled: "Choose a kind for each extra section before saving %{count} daily sections. If this page was open before an update, reload it first."
   exercise_mix:
     summary: "Exercise mix"
-    intro: "Each new session starts with one exercise. Your regular sections guide recommendations; other eligible kinds also appear. How hard sets difficulty. How often helps order eligible kinds. Changes save automatically."
     fixed_group: "Your regular sections"
     single_group: "Also eligible: %{kind}"
     rotating_group: "Other eligible kinds: %{kinds}"
     frequency_heading: "How often (groups with several kinds)"
-    exclude_body_weak: "Skipping is a stronger, different action than turning a slider down. A slider at Much less lowers a kind's chance when eligible kinds have similar practice needs and recent use. It does not guarantee how often the kind appears, and the kind stays eligible."
     exclude_body_strong: "Skip removes an optional kind from rotation until you turn Skip off. It does not affect your regular sections."
-    exclude_body_frequency: "Skipping removes an optional kind from recommendations. With fewer optional kinds left, the ones that remain can come up more often. Your regular sections stay eligible even if you skip them here."
     exclude_label: "Skip this kind"
     last_in_slot: "At least one section in this group has to stay in rotation."
     conflict: "Your exercise mix was changed in another tab. This page has been updated to match."

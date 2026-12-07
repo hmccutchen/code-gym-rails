@@ -1,8 +1,5 @@
 class ConceptReferencesController < ApplicationController
-  include ProviderCallLimits
   include ProviderFailureRendering
-
-  limit_provider_calls only: :explain_differently
 
   # Equal to DailyResponse::MAX_ALTERNATES_PER_SECTION by coincidence; they bound different things, so keep them separate.
   MAX_ALTERNATES_PER_CONCEPT = 2

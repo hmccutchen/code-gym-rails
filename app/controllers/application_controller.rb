@@ -46,10 +46,6 @@ class ApplicationController < ActionController::Base
     t("second_factor_challenges.locked", time: l(retry_at.in_time_zone(user.effective_time_zone), format: :long))
   end
 
-  def own_key?
-    current_user.api_key_present?
-  end
-
   def require_login
     unless logged_in?
       session[:return_to] = request.fullpath if page_navigation?

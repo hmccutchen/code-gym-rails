@@ -8,15 +8,6 @@ RSpec.describe ApplicationHelper, type: :helper do
     helper.define_singleton_method(:current_user) { owner }
   end
 
-  it "retains inactive copy verbatim with initiation off" do
-    stub_const("PracticePolicyMode::INITIATE_PRACTICE_POLICY", false)
-    expect(helper.practice_copy("exercise_mix.intro")).to eq(I18n.t("exercise_mix.intro"))
-    expect(helper.practice_copy("learn.drill.offer")).to eq(I18n.t("learn.drill.offer"))
-    %w[exclude_body_weak exclude_body_frequency].each do |key|
-      expect(helper.practice_copy("exercise_mix.#{key}")).to eq(I18n.t("exercise_mix.#{key}"))
-    end
-  end
-
   it "shows active copy for an untouched user under the source-controlled default" do
     expect(helper.practice_copy("exercise_mix.intro")).to eq(I18n.t("protected_practice.exercise_mix.intro"))
     expect(helper.practice_copy("learn.drill.offer")).to eq(I18n.t("protected_practice.learn.drill.offer"))

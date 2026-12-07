@@ -1,8 +1,6 @@
 class ExerciseAdditionsController < ApplicationController
   include CurrentSetLookup
-  include ProviderCallLimits
 
-  limit_provider_calls only: :create
   rescue_from ActiveRecord::RecordNotFound, with: :render_set_not_current
 
   def index

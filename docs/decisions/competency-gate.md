@@ -77,8 +77,8 @@ day. Growth may occur on the second recovery day if normal proof still holds.
 `Plan#safety_hold` persists across ordinary held transitions, through
 recovery and after a single actual skip until two full proofs. The
 additive `CoverageException` remained in this release (#862 later removed
-it), and `DaySize::Decision#brake?` read this hold so coverage could not
-bypass it.
+it), and a since-retired `DaySize::Decision#brake?` read this hold so coverage
+could not bypass it.
 Protected-practice scheduling and removing additive coverage are separate
 approved future work, not implemented here.
 

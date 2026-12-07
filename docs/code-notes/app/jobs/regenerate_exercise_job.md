@@ -2,6 +2,15 @@
 
 ## `#regenerate`
 
+The job finds its set by the id the controller enqueued it with, never by
+today's date. A regeneration claimed just before midnight can run after it,
+when the set is a running account's overrun set and no set is dated today;
+a date lookup then found nothing, never released the claim, and the
+dashboard showed "generating" until the claim went stale (#896). Found by
+id, the job finishes the replacement on the set it claimed, and the commit
+still checks that set's date against the date it captured. A set carried
+forward mid-call has its claim cleared, so the job discards its draft.
+
 `PracticeGeneration` checks mode/settings and the original token under
 user, exercise and response locks before anything is written. A
 superseded or blocked set writes nothing, so the transaction ends without a

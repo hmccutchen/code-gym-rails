@@ -1,12 +1,12 @@
 module ApplicationHelper
   def practice_display_status
-    @practice_display_status ||= current_user.present? ? PracticePolicyMode.display_status(current_user) : :inactive
+    @practice_display_status ||= current_user.present? ? PracticePolicyMode.display_status(current_user) : :active
   end
 
   def practice_copy(key, **values)
     return t("protected_practice.unavailable") if practice_display_status == :unavailable
 
-    t(practice_display_status == :active ? "protected_practice.#{key}" : key, **values)
+    t("protected_practice.#{key}", **values)
   end
 
   def practice_notes(exercise)

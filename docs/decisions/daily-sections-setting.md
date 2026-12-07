@@ -11,10 +11,10 @@ records the earlier behavior for historical data and clients.
 or a fixed count in `User::DAILY_SECTION_COUNTS`, which runs from
 `DailyKinds::FEWEST` (1) to `ExerciseSection::MAX_SECTIONS`. Setup shows it as a
 radio group that autosaves through `PATCH /profile`. A fixed count is an
-override of the count only: `DaySize.for` returns it before completion or
+override of the count only: the retired `DaySize.for` returned it before completion or
 the gate is consulted, so no change to either can reach a user who chose
 one. Automatic uses the unified competency gate's count, with core
-completion and recovery inside that fold. `SectionRotation` still picks
+completion and recovery inside that fold. The retired `SectionRotation.for` picked
 which optional kinds fill the day either way. Fixed sizing performs no gate
 replay query; `[set_size]` reports nil for that unqueried gate.
 Weights, exclusions, difficulty targets and locks are unaffected, and
@@ -65,7 +65,7 @@ saves nothing, because Active Record's integer cast would turn `""` or
 and a JSON `2.0` equals 2. The model checks the range only when the value
 changes, like the other validations that read moving constants, so a save
 that posts back a count stored under a wider range is accepted.
-`DaySize.for` clamps a stored count to the current range on read, so such a
+The retired `DaySize.for` clamped a stored count to the current range on read, so such a
 row still plans a day the set can actually hold.
 
 **It replaced the `adaptive_set_size` boolean, and every account reads

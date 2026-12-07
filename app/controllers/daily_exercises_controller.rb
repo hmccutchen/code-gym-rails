@@ -9,12 +9,6 @@ class DailyExercisesController < ApplicationController
     addition_busy:       "flash.daily_exercises.addition_in_progress"
   }.freeze
 
-  GENERATE_PER_HOUR = 3
-
-  rate_limit to: GENERATE_PER_HOUR, within: 1.hour, by: -> { current_user.id },
-             with: -> { redirect_to root_path, alert: t("flash.daily_exercises.generate_limited") },
-             store: LazyCacheStore.new, name: "generate", only: :generate, unless: :own_key?
-
   # POST /generate — for days the dashboard's weekday trigger skips; redirects without enqueuing if today's set exists.
   def generate
     current_user.carry_held_set_forward!
@@ -37,7 +31,7 @@ class DailyExercisesController < ApplicationController
     current_user.clear_generation_failure!
     # The claim is committed, so release it on an enqueue failure or the user waits behind a spinner nobody clears.
     begin
-      RegenerateExerciseJob.perform_later(user_id: current_user.id)
+      RegenerateExerciseJob.perform_later(user_id: current_user.id, exercise_id: exercise.id)
     rescue StandardError => e
       Rails.logger.error("Failed to enqueue RegenerateExerciseJob for user #{current_user.id}: #{e.class}: #{e.message}")
       exercise.release_regenerating!(claim)

@@ -26,7 +26,7 @@ paths:
   - "app/views/responses/_answered_sections.html.erb"
   - "app/javascript/controllers/comparison_answer_controller.js"
   - "spec/**/exercise_section/**"
-  - "spec/**/*{design_comparison,generation_prompt,section_rotation}*"
+  - "spec/**/*{design_comparison,generation_prompt}*"
 ---
 
 # Generation, judging and section kinds

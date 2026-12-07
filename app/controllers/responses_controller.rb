@@ -1,9 +1,7 @@
 class ResponsesController < ApplicationController
-  include ProviderCallLimits
   include ProviderFailureRendering
   include CurrentSetLookup
 
-  limit_provider_calls only: [ :explain_differently, :follow_ups, :duck_thread, :pseudocode_critique ]
   before_action :set_response, only: [ :review, :review_status, :email_review, :explain_differently, :follow_ups, :start_over ]
   before_action :require_reviewed_section!, only: [ :explain_differently, :follow_ups ]
 

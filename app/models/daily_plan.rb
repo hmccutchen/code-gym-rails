@@ -10,11 +10,11 @@ class DailyPlan
 
     def notes(kind_rungs: nil)
       { "daily_kinds" => daily_kinds.map(&:key), "size" => size&.count, "size_reason" => size&.reason&.to_s,
-        "brake" => (true if size&.brake?), "shared_concept" => shared_concept, "bug_hunt" => code_review_gotcha&.id,
+        "shared_concept" => shared_concept, "bug_hunt" => code_review_gotcha&.id,
         "kind_rungs" => kind_rungs, "practice_schedule" => practice_schedule }.compact
     end
 
-    def kinds = selected_kinds || ExerciseSection.for_plan(daily: daily_kinds, rotation: rotation)
+    def kinds = selected_kinds
 
     def fourth = kinds.find(&:fourth?)&.key&.to_sym
 

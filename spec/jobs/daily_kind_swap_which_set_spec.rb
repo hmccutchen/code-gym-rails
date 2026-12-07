@@ -73,7 +73,7 @@ RSpec.describe "Which set a daily kind swap first applies to" do
       swap!
       today.update!(regenerating_since: Time.current)
 
-      RegenerateExerciseJob.perform_now(user_id: user.id)
+      RegenerateExerciseJob.perform_now(user_id: user.id, exercise_id: today.id)
 
       expect(pair_of(today)).to eq(new_pair)
     end
