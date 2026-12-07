@@ -19,8 +19,6 @@ class User < ApplicationRecord
   has_many :recognition_guides
   has_many :provider_model_catalogs
 
-  self.ignored_columns += %w[learning_track]
-
   serialize :api_keys, coder: JSON
   encrypts :api_keys
   encrypts :otp_secret
