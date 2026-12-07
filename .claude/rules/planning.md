@@ -153,7 +153,9 @@ read it before changing that area.
   `daily_exercises.plan_notes` records the planned size and reason on every
   plan and the regular pair (`daily_kinds`), plus captured server
   `kind_rungs` (`DailyPlan::Result#notes`). Historical notes may contain
-  coverage, shared concept and `brake` fields, which are ignored. The server writes notes with
+  coverage, shared concept and `brake` fields. Nothing reads `brake` now;
+  `DailyExercise#coverage_shown` and `#shared_concept_shown?` still read the
+  other two for the dashboard. The server writes notes with
   the producing plan and reads them as stored. Regeneration writes notes
   from the replacement plan.
 - **Shared concept on a real struggle**
