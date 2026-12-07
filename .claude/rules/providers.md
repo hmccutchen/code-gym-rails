@@ -3,7 +3,7 @@ paths:
   - "app/clients/{ai_service,claude_service,gemini_service,openai_service,fake_service,lazy_cache_store,duck_narrowing,duck_concept_examples}.rb"
   - "app/prompts/{duck_prompt,follow_up_prompt}.rb"
   - "app/models/{ai_provider,call_profiles,api_usage,monthly_spend,provider_error,provider_failure,provider_failure_text,reset_clock,concept_reference_failures,user,duck_reply,duck_thread}.rb"
-  - "app/controllers/concerns/{provider_call_limits,provider_failure_rendering,json_errors}.rb"
+  - "app/controllers/concerns/{provider_failure_rendering,json_errors}.rb"
   - "app/controllers/{application,api_keys,responses,concept_references,daily_exercises}_controller.rb"
   - "app/helpers/generation_failure_helper.rb"
   - "app/javascript/code_gym/request.js"
@@ -158,19 +158,14 @@ read it before changing that area.
   owner. Detail is in `docs/code-notes/app/services/duck_answer.md` and
   `docs/code-notes/app/models/duck_reply.md`.
 - **Per-user request limits** (`docs/decisions/per-user-request-limits.md`):
-  Limits guarded the removed free trial's house key, so own-key accounts skip
-  them (`ApplicationController#own_key?`), and since every account that
-  reaches these endpoints now has its own key, none is held to them.
-  Every endpoint billing one provider call
-  declares `ProviderCallLimits`, one shared hourly and daily count that runs
-  before every other check. `/generate` is capped for accounts without a
-  key of their own. The Learn prepare actions have no cap, since one that
-  skipped own-key accounts limited nothing (#792). The
+  The shared hourly and daily provider-call count and the `/generate` cap
+  guarded the removed free trial's house key, and were removed with it
+  (#900): every account that reaches those endpoints has its own key. The
   per-user generation claim and queue permit, and Setup's key saves
   (`ApiKeysController::KEY_SAVES_PER_HOUR` per account,
   `KEY_SAVES_PER_HOUR_BY_IP` per address, since a checked save asks a
   provider about a key; a save without checking counts too) apply to all
-  accounts. All use `LazyCacheStore`.
+  accounts. Those use `LazyCacheStore`.
 - **The key hold** (`docs/decisions/pausing-generation.md`, "Holding the
   schedule for a key that keeps failing"): `User#record_generation_failure!`
   counts a failure classified as a kind in `KeyHold::KINDS` (bad key, out of

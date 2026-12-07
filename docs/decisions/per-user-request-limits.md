@@ -1,20 +1,13 @@
 # Per-user request limits
 
 These limits were written to guard the free trial's shared house key, so an
-account with a key of its own is never held to them
-(`ApplicationController#own_key?`, the `unless:` on each limit below). The
-free trial has been removed, so every account that reaches these endpoints
-has its own key and none is held to them now; whether to remove them is an
-open question for the owner. Every endpoint that bills one provider
-call (`ResponsesController`'s duck, follow-ups, explain
-differently and pseudocode critique, and
-`ConceptReferencesController#explain_differently`) declares
-`ProviderCallLimits`, which counts them together: `ProviderCallLimits::HOURLY`
-(60) per user per hour and `DAILY` (300) per day, in one fixed scope so the
-count is shared across both controllers. Each endpoint's own per-section or
-per-page cap still applies; the shared count runs before every other check,
-so a request those checks refuse still counts. `/generate` allows
-`DailyExercisesController::GENERATE_PER_HOUR` (3) presses an hour.
+account with a key of its own was never held to them. The free trial has been
+removed, so every account that reaches these endpoints has its own key and
+none was held to them. The shared provider-call count
+(`ProviderCallLimits`, 60 an hour and 300 a day per user, declared by every
+endpoint that bills one provider call) and `/generate`'s three presses an hour
+were removed as dead code (#900), under the owner's choice. Each endpoint's own
+per-section or per-page cap still applies.
 A bulk press (`prepare`, `prepare_ladders`) enqueues its jobs at
 `JobPriority::BACKGROUND` (20): behind a dashboard click and the
 single-concept write-up a person waits on (`JobPriority::CLICK`, 0, the
@@ -40,8 +33,7 @@ These caps are starting values, not measured ones. All of them use
 spec that exercises one swaps in a real store.
 
 The key-save caps and the generation claim and permit below apply to every
-account; the `/generate` cap skips an account with a key
-of its own, like the shared provider-call count. `GenerateDailyExercisesJob` takes a claim on its user
+account. `GenerateDailyExercisesJob` takes a claim on its user
 (`users.generating_since`, declared with `Claimable`) when it starts running
 and releases it when it ends, because every dashboard load with no set
 enqueues a job and each would run a full billed generation before the unique

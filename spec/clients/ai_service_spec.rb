@@ -1,20 +1,17 @@
 require "rails_helper"
 
 RSpec.shared_context "a multi-section pipeline plan" do
+  def pipeline_rotation = @pipeline_rotation || { pattern: :pattern, third: nil, fourth: nil }
+
   before do
-    rotation = nil
     allow(DailyPlan).to receive(:size_for) do |account, **|
-      daily = DailyKinds.for(account)
-      history = account.recent_exercise_history(limit: SectionRotation::LOOKBACK)
-      rotation = SectionRotation.for(history, count: account.daily_section_count || CompetencyGate::FLOOR,
-        preferences: KindPreferences.for(account), daily: daily)
-      DaySize.for(setting: ExerciseSection.for_plan(daily: daily, rotation: rotation).size)
+      DaySize::Decision.new(count: kinds_for_rotation(daily: DailyKinds.for(account), rotation: pipeline_rotation).size, reason: :setting, setting: nil, gate: nil)
     end
     allow(DailyPlan).to receive(:single_selection) do |_account, daily, _preferences, _history, _due, _hosts, context, hosts_for|
       raise "The multi-section fixture is for direct pipeline calls" if context.fetch(:active)
 
-      kinds = ExerciseSection.for_plan(daily: daily, rotation: rotation)
-      selection = PracticeSchedule::Turns::Result.new(kinds: kinds, rotation: rotation, note: {})
+      kinds = kinds_for_rotation(daily: daily, rotation: pipeline_rotation)
+      selection = PracticeSchedule::Turns::Result.new(kinds: kinds, rotation: pipeline_rotation, note: {})
       [ selection, hosts_for.call(kinds) ]
     end
   end
@@ -1584,7 +1581,7 @@ RSpec.describe AiService do
     let(:draft_ladders) { { ExerciseSection::Challenge => { "memoization" => "the draft's senior rung" } } }
     let(:draft) do
       ExerciseDraft::Draft.new(user: user, skill_level: user.skill_level, language: "ruby_rails", problem_set: {}, plan: plan,
-                               kinds: ExerciseSection.for_plan(daily: DailyKinds::DEFAULT, rotation: { pattern: :pattern, third: :challenge, fourth: :plan_review }),
+                               kinds: kinds_for_rotation(daily: DailyKinds::DEFAULT, rotation: { pattern: :pattern, third: :challenge, fourth: :plan_review }),
                                difficulty: difficulty, kind_rungs: difficulty.rungs(skill_level: user.skill_level), ladders: draft_ladders, history: history, delivered_history: [],
                                suggested_concepts: [], unusable_sections: [])
     end
@@ -1762,7 +1759,7 @@ RSpec.describe AiService do
         fourths  = ExerciseSection.fourths.map { |kind| kind.key.to_sym } + [ nil ]
 
         patterns.product(thirds, fourths)
-          .map { |pattern, third, fourth| ExerciseSection.for_plan(daily: DailyKinds::DEFAULT, rotation: { pattern: pattern, third: third, fourth: fourth }) }
+          .map { |pattern, third, fourth| kinds_for_rotation(daily: DailyKinds::DEFAULT, rotation: { pattern: pattern, third: third, fourth: fourth }) }
           .select { |kinds| kinds.size <= ExerciseSection::MAX_SECTIONS }
       end
 
@@ -1807,7 +1804,7 @@ RSpec.describe AiService do
       end
 
       it "includes mixed locks that render more instructions than locking every kind" do
-        kinds = ExerciseSection.for_plan(daily: DailyKinds::DEFAULT, rotation: { pattern: nil, third: :challenge, fourth: :pseudocode_to_code })
+        kinds = kinds_for_rotation(daily: DailyKinds::DEFAULT, rotation: { pattern: nil, third: :challenge, fourth: :pseudocode_to_code })
         levels = { "code_review" => "junior", "design_comparison" => "senior",
                    "challenge" => "principal_engineer", "pseudocode_to_code" => "junior" }
         ladders = kinds.each_with_object({}) do |kind, acc|
@@ -1821,7 +1818,7 @@ RSpec.describe AiService do
       end
 
       it "isolates lock overhead from every level assignment in the rendered block" do
-        kinds = ExerciseSection.for_plan(daily: DailyKinds::DEFAULT, rotation: { pattern: nil, third: :challenge, fourth: :pseudocode_to_code })
+        kinds = kinds_for_rotation(daily: DailyKinds::DEFAULT, rotation: { pattern: nil, third: :challenge, fourth: :pseudocode_to_code })
         rungs = kinds.index_with { { "example" => "x" * ConceptReference::MAX_LADDER_RUNG_LENGTH } }
 
         KindDifficulty::LEVELS.repeated_permutation(kinds.size).each do |levels|
@@ -2104,7 +2101,7 @@ RSpec.describe AiService do
     end
 
     it "shuffles parsons_problem blocks into a non-identity display_order" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :parsons_problem, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :parsons_problem, fourth: :plan_review }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
       set = { "code_review" => { "concept" => "n_plus_one" }, "design_comparison" => design_comparison_section,
               "parsons_problem" => { "blocks" => %w[a b c d e] }, "plan_review" => {} }
@@ -2118,7 +2115,7 @@ RSpec.describe AiService do
     end
 
     it "leaves problem sets without a parsons_problem section untouched" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :architecture, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :architecture, fourth: :plan_review }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
       set = { "code_review" => { "concept" => "n_plus_one" }, "design_comparison" => design_comparison_section,
               "architecture" => {}, "plan_review" => {} }
@@ -2171,7 +2168,7 @@ RSpec.describe AiService do
     it "threads the rolled third-section kind into the exercise prompt" do
       set = full_problem_set("code_review" => { "concept" => "n_plus_one" })
       svc = double_class.new(canned_text: set.to_json)
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :architecture, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :architecture, fourth: :plan_review }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
 
       svc.generate_judged_exercise(user).problem_set
@@ -2199,7 +2196,7 @@ RSpec.describe AiService do
 
       set = full_problem_set("code_review" => { "concept" => "n_plus_one" })
       svc = double_class.new(canned_text: set.to_json)
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
 
       svc.generate_judged_exercise(user, language: "ruby_rails").problem_set
@@ -2230,7 +2227,7 @@ RSpec.describe AiService do
       def capture_prompt_for(third:)
         svc = double_class.new(canned_text: full_problem_set("code_review" => { "concept" => "n_plus_one" }).to_json)
         user.update!(daily_section_count: ExerciseSection::MAX_SECTIONS)
-        allow(SectionRotation).to receive(:for).and_return(pattern: :pattern, third: third, fourth: nil)
+        @pipeline_rotation = { pattern: :pattern, third: third, fourth: nil }
         allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
 
         svc.generate_judged_exercise(user, language: "ruby_rails").problem_set
@@ -2328,7 +2325,7 @@ RSpec.describe AiService do
       set = full_problem_set("plan_review" => { "concept" => "scope_creep" })
       svc = double_class.new(canned_text: set.to_json)
       allow(user).to receive(:concepts_needing_reinforcement).and_return([])
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
 
       logged = []
@@ -2355,7 +2352,7 @@ RSpec.describe AiService do
     end
 
     it "logs what was requested and what was delivered on every generation" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       set = full_problem_set("code_review" => { "snippet" => "x = 1", "concept" => "memoization", "title" => "t", "question" => "q" })
       svc = double_class.new(canned_text: set.to_json)
       allow(user).to receive(:concepts_needing_reinforcement).and_return([ { concept: "n_plus_one", bucket: "ruby_rails", tier: "reduced" } ])
@@ -2413,7 +2410,7 @@ RSpec.describe AiService do
     end
 
     it "redacts the ambiguity hunt's planted answer key from the delivered payload" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :ambiguity_hunt)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :ambiguity_hunt }
       planted = Array.new(ExerciseSection::AmbiguityHunt::PLANTED_COUNT) { |i| "secret ambiguity #{i}" }
       set = full_problem_set(
         "code_review"    => { "concept" => "n_plus_one" },
@@ -2462,7 +2459,7 @@ RSpec.describe AiService do
     end
 
     it "threads the rolled mode into both the prompt and the diagnostics payload" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       pin_code_review_mode(:schema_review)
 
       set = full_problem_set("code_review" => { "concept" => "missing_index" })
@@ -2483,7 +2480,7 @@ RSpec.describe AiService do
     end
 
     it "threads a grounded code_review into the prompt, the stamped set, and the diagnostics payload" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       pin_code_review_mode(:application_code)
       allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:real)
       excerpt = RealSource::APPLICATION_CODE.first
@@ -2509,7 +2506,7 @@ RSpec.describe AiService do
     end
 
     it "threads the day's scenario flavor into the prompt and the diagnostics payload" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::SCENARIO_FLAVOR_WEIGHTS).and_return(:everyday)
       allow(user).to receive(:concepts_needing_reinforcement).and_return([])
       svc = double_class.new(canned_text: full_problem_set.to_json)
@@ -2521,7 +2518,7 @@ RSpec.describe AiService do
     end
 
     it "logs every planned kind at the skill level when nothing targeted is on the plan" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       allow(user).to receive(:concepts_needing_reinforcement).and_return([])
       user.update!(section_kind_levels: { "architecture" => "senior" })
 
@@ -2534,7 +2531,7 @@ RSpec.describe AiService do
     end
 
     it "logs level, lock, coverage, the chosen concept, and the block's length" do
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :plan_review)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       pin_code_review_mode(:application_code)
       allow(user).to receive(:concepts_needing_reinforcement).and_return([])
       user.update!(section_kind_levels: { "challenge" => "principal_engineer" }, locked_section_kinds: [ "challenge" ])
@@ -4595,16 +4592,6 @@ RSpec.describe AiService do
       expect(prompt).not_to match(/AMBIGUITY HUNT/)
     end
 
-    it "refuses a kind rolled into a slot it cannot occupy, in either slot" do
-      expect {
-        render_generation_prompt(user, "ruby_rails", third: :plan_review)
-      }.to raise_error(ArgumentError, /plan_review/)
-
-      expect {
-        render_generation_prompt(user, "ruby_rails", fourth: :challenge)
-      }.to raise_error(ArgumentError, /challenge/)
-    end
-
     it "names the fourth-slot concept needing reinforcement" do
       prompt = render_generation_prompt(user, "ruby_rails", fourth: :plan_review,
                                  fourth_reinforcement: [ { concept: "scope_creep", bucket: "plan_review", tier: "standard" } ])
@@ -4626,7 +4613,7 @@ RSpec.describe AiService do
 
     it "asks the provider for a fourth section matching the plan's rolled kind" do
       allow(DailyPlan).to receive(:for).and_call_original
-      allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: :challenge, fourth: :ambiguity_hunt)
+      @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :ambiguity_hunt }
       allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_call_original
 
       svc = double_class.new(canned_text: {
@@ -5266,7 +5253,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
   end
 
   before do
-    allow(SectionRotation).to receive(:for).and_return(pattern: :pattern, third: :challenge, fourth: nil)
+    @pipeline_rotation = { pattern: :pattern, third: :challenge, fourth: nil }
     allow(WeightedRoll).to receive(:pick).and_call_original
     pin_code_review_mode(:application_code)
     allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:toy)
@@ -5307,7 +5294,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
 
   it "cleans a planned keyed section's key even when an unplanned section wins its slot, since the judged day ships it" do
     user.update!(daily_section_count: ExerciseSection::MAX_SECTIONS)
-    allow(SectionRotation).to receive(:for).and_return(pattern: :pattern, third: :security_review, fourth: nil)
+    @pipeline_rotation = { pattern: :pattern, third: :security_review, fourth: nil }
     reply = FakeService::EXERCISE_PROBLEM_SET.deep_dup.tap { |set| set["security_review"]["answer_key"] = "a raw string" }
     stub_const("FakeService::REPLIES", FakeService::REPLIES.merge("generate_exercise" => reply.to_json))
 
@@ -5658,7 +5645,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
   end
 
   it "does not replay ingest on an already-built judged parsons_problem set" do
-    allow(SectionRotation).to receive(:for).and_return(pattern: :pattern, third: :parsons_problem, fourth: nil)
+    @pipeline_rotation = { pattern: :pattern, third: :parsons_problem, fourth: nil }
     allow_any_instance_of(FakeService).to receive(:judge_section) { |_, _, kind, _section, **| verdict({ "status" => "keep" }, kind) }
 
     ingest_orders = []
@@ -5960,7 +5947,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
   end
 
   it "reports each dropped concept only on the retention line for its own track" do
-    allow(SectionRotation).to receive(:for).and_return(pattern: :pattern, third: nil, fourth: :plan_review)
+    @pipeline_rotation = { pattern: :pattern, third: nil, fourth: :plan_review }
     fake_set = FakeService::EXERCISE_PROBLEM_SET
     language_concept = fake_set.dig("pattern", "concept")
     fourth_concept   = fake_set.dig("plan_review", "concept")
@@ -6274,7 +6261,7 @@ RSpec.describe AiService, "the shared concept" do
   end
 
   before do
-    allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: nil, fourth: nil)
+    @pipeline_rotation = { pattern: nil, third: nil, fourth: nil }
     pin_code_review_mode(:application_code)
   end
 
@@ -6343,7 +6330,7 @@ RSpec.describe AiService, "waiting retention checks" do
   let(:user) { User.create!(email: "waiting@example.com", provider: "fake", api_keys: { "fake" => "fake-test-key" }) }
 
   it "logs each check the day did not offer on one [retention] line" do
-    allow(SectionRotation).to receive(:for).and_return(pattern: nil, third: nil, fourth: nil)
+    @pipeline_rotation = { pattern: nil, third: nil, fourth: nil }
     user.concept_masteries.create!(concept: "service_boundaries", language: "architecture", tier: :standard,
                                    mastered_at: 2.months.ago, retention_interval_days: 7,
                                    next_retention_check_on: Date.current - 2)

@@ -1,11 +1,8 @@
 class LearnerExplanationsController < ApplicationController
-  include ProviderCallLimits
   include ProviderFailureRendering
   include LearnerNotesGate
   include LearnerNoteQuestions
   include CurrentSetLookup
-
-  limit_provider_calls only: [ :reply ]
 
   REFUSALS = {
     explained:     [ "learner_notes.explain.already_saved", :conflict ],

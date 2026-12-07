@@ -2,7 +2,7 @@
 
 a user's stated multiplier
 (`KindPreferences::MULTIPLIERS`, x0.25..x4, default x1) leans
-`SectionRotation#pick_kind`'s weighted roll and nothing else — it is applied
+the retired `SectionRotation.pick_kind`'s weighted roll and nothing else — it is applied
 only inside the branch the starvation guarantee returns before reaching, so
 a low weight can shrink a kind's odds but can never starve it. Exclusion is a
 separate, stronger action: it removes a kind from the pool everywhere the

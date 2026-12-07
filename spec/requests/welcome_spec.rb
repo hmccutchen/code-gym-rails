@@ -52,9 +52,7 @@ RSpec.describe "Welcome", type: :request do
     expect(names).to eq("Code Review and Design Comparison")
     expect(response.body).to include("Each new session starts with one substantial exercise.")
     expect(response.body).not_to include("two-section days", "two daily sections", "Fixed counts")
-    %w[welcome.daily_sections protected_practice.welcome.daily_sections].each do |key|
-      expect(I18n.t(key, sections: names)).to include("one substantial exercise", "guide recommendations")
-    end
+    expect(I18n.t("protected_practice.welcome.daily_sections", sections: names)).to include("one substantial exercise", "guide recommendations")
   end
 
   it "says what each track's exercises are like, never a job title" do

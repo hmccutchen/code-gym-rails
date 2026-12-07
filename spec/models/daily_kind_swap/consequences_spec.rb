@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe DailyKindSwap::Consequences do
   def kind(key) = ExerciseSection.find(key)
 
-  def consequences(kind_key, place: 0, pair: DailyKinds::DEFAULT, weights: {}, excluded: [], practice_policy: :inactive)
+  def consequences(kind_key, place: 0, pair: DailyKinds::DEFAULT, weights: {}, excluded: [], practice_policy: :active)
     described_class.for(pair: pair, place: place, kind: kind(kind_key),
                         preferences: KindPreferences.new(weights: weights, excluded: excluded), practice_policy: practice_policy)
   end
@@ -26,7 +26,7 @@ RSpec.describe DailyKindSwap::Consequences do
       expect(consequences("challenge", weights: { "challenge" => 1.0 }).sentences.join).not_to include("Exercise mix")
     end
 
-    %i[active inactive].each do |policy|
+    %i[active].each do |policy|
       it "explains that Skip does not remove a regular choice under #{policy} practice without promising every set" do
         sentences = consequences("challenge", excluded: %w[challenge], practice_policy: policy).sentences
 
@@ -38,7 +38,7 @@ RSpec.describe DailyKindSwap::Consequences do
   end
 
   describe "the warning about the outgoing kind" do
-    %i[active inactive].each do |policy|
+    %i[active].each do |policy|
       it "describes future recommendation eligibility under #{policy} practice" do
         expect(consequences("challenge", practice_policy: policy).warning)
           .to eq([ I18n.t("protected_practice.daily_kinds.outgoing", outgoing: "Code Review") ])

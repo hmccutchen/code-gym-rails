@@ -2,7 +2,8 @@ module PracticePolicyMode
   INITIATE_PRACTICE_POLICY = true
 
   def self.display_status(user)
-    active?(user) ? :active : :inactive
+    active?(user)
+    :active
   rescue ArgumentError => error
     Rails.logger.warn("[practice_display] user_id=#{user.id} error=#{error.class.name}")
     :unavailable

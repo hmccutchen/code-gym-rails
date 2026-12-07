@@ -54,7 +54,7 @@ RSpec.describe "Generation prompt over every reachable daily pair" do
       reachable_pairs.each do |pair|
         index_wise_rotations(pair).each do |rotation|
           yield render(pair, rotation, language), "#{language} #{pair.map(&:key)} #{rotation.compact}"
-          ExerciseSection.for_plan(daily: pair, rotation: rotation).each do |kind|
+          kinds_for_rotation(daily: pair, rotation: rotation).each do |kind|
             yield render(pair, rotation, language, only: kind), "#{language} #{pair.map(&:key)} retry #{kind.key}"
           end
         end
