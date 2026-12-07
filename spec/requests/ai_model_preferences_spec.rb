@@ -130,6 +130,21 @@ RSpec.describe "AI model preferences", type: :request do
     expect(owner.reload.ai_model_preferences).to eq("default" => configured_default)
   end
 
+  it "refuses to reset when another tab changes the provider advertised for that reset" do
+    save_key(owner, "anthropic", "sk-ant-alternative")
+    owner.update!(provider: "openai", ai_model_preferences: { "default" => configured_default })
+    login_as(owner)
+    baseline = AiModelPreferences.baseline(owner)
+
+    patch setup_path, params: { provider: "anthropic" }
+    expect(owner.reload).to have_attributes(provider: "anthropic", ai_model_preferences: { "default" => configured_default })
+
+    submit_settings(reset: "1", baseline: baseline)
+
+    expect(flash[:alert]).to eq(I18n.t("flash.ai_model_preferences.stale"))
+    expect(owner.reload.ai_model_preferences).to eq("default" => configured_default)
+  end
+
   it "refuses a stale target when the key was removed in another tab" do
     save_key(owner, "anthropic", "sk-ant-keep")
     catalog(owner, "openai", "available-model")

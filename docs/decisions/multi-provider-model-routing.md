@@ -135,8 +135,8 @@ Provider defaults remain the mode for accounts without saved choices.
 Resetting to that mode is a separate action in the same form.
 
 The signed-in update validates the complete proposed selection under the
-User lock. It compares a signed baseline of the preferences, active
-legacy provider when applicable and saved connection identities. The
+User lock. It compares a signed baseline of the preferences, the active
+legacy provider named by Reset and saved connection identities. The
 current revision's catalog decides which responsibilities each model can
 serve. A stale form or an incompatible target leaves the whole prior
 selection in place. Saving a preference makes no inference call.

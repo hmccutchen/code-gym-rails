@@ -9,9 +9,8 @@ class AiModelPreferences
   def self.generation_targets(user) = self.for(user)&.generation_targets
 
   def self.baseline(user)
-    active_provider = user.provider if user.ai_model_preferences.nil?
     credentials = user.stored_providers.map { |provider| user.provider_credential_identity(provider) }
-    state = [ "AI model preferences", user.id, user.ai_model_preferences, active_provider, credentials ]
+    state = [ "AI model preferences", user.id, user.ai_model_preferences, user.provider, credentials ]
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, state.to_json)
   end
 
