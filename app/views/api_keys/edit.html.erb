@@ -15,6 +15,7 @@
      data-profile-preferences-label-template-value="<%= t("exercise_mix.level_default", skill_level: "__LEVEL__") %>">
   <h1><%= t("api_keys.edit.heading") %></h1>
 
+  <% model_preferences = AiModelPreferences.for(current_user) %>
   <section class="card">
     <div class="card-heading">
       <h2><%= t("api_keys.edit.connection_heading") %></h2>
@@ -35,10 +36,10 @@
               autofocus: @key_error.present?, aria: { invalid: @key_error.present? || nil, describedby: ("api-key-error" if @key_error) } %>
         <p class="card-note"><%= t("api_keys.edit.api_key_hint_html") %></p>
         <% if current_user.stored_providers.any? %>
-          <p class="card-note"><%= t("api_keys.edit.saved_keys_hint") %></p>
+          <p class="card-note"><%= t(model_preferences ? "ai_model_choices.saved_keys_hint" : "api_keys.edit.saved_keys_hint") %></p>
         <% end %>
       </div>
-      <% if current_user.stored_providers.any? %>
+      <% if model_preferences.nil? && current_user.stored_providers.any? %>
         <fieldset class="field-group" id="provider-choice">
           <legend><%= t("api_keys.edit.provider_legend") %></legend>
           <div class="segmented">
@@ -66,8 +67,13 @@
         </div>
       <% end %>
     <% end %>
-    <%= render "api_keys/saved_keys" if current_user.stored_providers.any? %>
+    <%= render "api_keys/saved_keys", provider_defaults: model_preferences.nil? if current_user.stored_providers.any? %>
   </section>
+
+  <% if @model_catalogs.present? || model_preferences %>
+    <%= render "api_keys/ai_models", catalogs: @model_catalogs, stale_catalog_ids: @stale_model_catalog_ids,
+          preferences: model_preferences, baseline: @model_preferences_baseline %>
+  <% end %>
 
   <section class="card">
     <h2><%= t("api_keys.edit.your_day_heading") %></h2>

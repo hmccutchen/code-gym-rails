@@ -8,8 +8,12 @@
   <section class="card account-id-card">
     <p class="account-id">
       <span class="email"><%= current_user.email %></span>
-      <%= current_user.provider_label %> · <%= t("languages.#{current_user.language}") %>
+      <% if current_user.ai_model_preferences.nil? %>
+        <%= current_user.provider_label %> ·
+      <% end %>
+      <%= t("languages.#{current_user.language}") %>
     </p>
+    <%= link_to t("accounts.show.model_settings_link"), setup_path(anchor: "ai-models") %>
   </section>
 
   <section class="card">

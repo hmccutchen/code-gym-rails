@@ -88,6 +88,60 @@ RSpec.describe "Setup model catalogs", type: :request do
     expect(ProviderModelCatalog.exists?(catalog.id)).to be(false)
   end
 
+  it "returns to the model settings after an HTML refresh request" do
+    login_as(user)
+    expect(RefreshProviderModelCatalogJob).to receive(:request).with(user_id: user.id, provider: "openai", manual: true).and_return(:queued)
+
+    post refresh_setup_model_catalog_path(provider: "openai", format: :html)
+
+    expect(response).to redirect_to(setup_path(anchor: "ai-models"))
+    expect(flash[:notice]).to eq(I18n.t("flash.provider_model_catalogs.queued"))
+  end
+
+  it "returns to Settings with a repair message when a stale form names a removed key" do
+    login_as(user)
+    expect(RefreshProviderModelCatalogJob).not_to receive(:request)
+
+    post refresh_setup_model_catalog_path(provider: "gemini", format: :html)
+
+    expect(response).to redirect_to(setup_path(anchor: "ai-models"))
+    expect(flash[:alert]).to eq(I18n.t("flash.provider_model_catalogs.missing_connection"))
+  end
+
+  it "serves Settings with a private cache policy" do
+    login_as(user)
+
+    get setup_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.headers.fetch("Cache-Control")).to include("no-store")
+  end
+
+  it "uses the revision created by automatic discovery in the signed form baseline" do
+    user.update!(provider_credential_revisions: nil)
+    login_as(user)
+
+    get setup_path
+
+    expect(response).to have_http_status(:ok)
+    expect(user.reload.provider_credential_revision("openai")).to be_present
+    input = Nokogiri::HTML(response.body).at_css('input[name="model_preferences[baseline]"]')
+    expect(input["value"]).to eq(AiModelPreferences.baseline(user))
+  end
+
+  it "returns to sign-in if the account disappears during automatic catalog refresh" do
+    login_as(user)
+    expect(RefreshProviderModelCatalogJob).to receive(:request).with(user_id: user.id, provider: "openai") do
+      AccountDeletion.call(user)
+      :missing_connection
+    end
+
+    get setup_path
+
+    expect(response).to redirect_to(login_path)
+    expect(response.body).not_to include("sk-proj-catalog-owner")
+  end
+
   it "refuses to refresh an unsaved provider" do
     login_as(user)
     expect(RefreshProviderModelCatalogJob).not_to receive(:request)

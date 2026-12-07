@@ -13,6 +13,14 @@ module ProviderFailureRendering
 
   def render_provider_failure(error, surface)
     text = provider_failure_text(error, surface)
-    render_json_error(text.brief, status: :service_unavailable, failure: text.kind)
+    render_json_error(text.brief, status: :service_unavailable, failure: text.kind, **model_settings_repair(text))
+  end
+
+  def model_settings_repair(text)
+    if text.kind == "setup" && !current_user.ai_model_preferences.nil?
+      { repair_model_settings: true }
+    else
+      {}
+    end
   end
 end

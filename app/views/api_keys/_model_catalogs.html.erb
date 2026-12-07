@@ -1,0 +1,33 @@
+<%# locals: (catalogs:, stale_catalog_ids:, expanded:) %>
+<details id="model-catalogs"<%= " open" if expanded %>>
+  <summary><%= t("ai_model_choices.catalog_heading") %></summary>
+  <% catalogs.each do |provider, catalog| %>
+    <% provider_label = AiProvider.label(provider) %>
+    <section class="model-catalog">
+      <h3><%= provider_label %></h3>
+      <% catalog_status = ai_model_catalog_status(catalog, stale_ids: stale_catalog_ids) %>
+      <p class="card-note"><%= t("ai_model_choices.catalog_status.#{catalog_status}") %></p>
+      <% if catalog&.last_success_at %>
+        <p class="card-note"><%= t("ai_model_choices.catalog_checked_at") %>
+          <%= time_tag catalog.last_success_at, l(catalog.last_success_at.in_time_zone, format: :short) %>
+        </p>
+      <% end %>
+      <%= button_to t("ai_model_choices.refresh", provider: provider_label), refresh_setup_model_catalog_path(provider: provider, format: :html),
+            class: "btn btn-ghost btn-sm" %>
+      <% if catalog&.entries.present? %>
+        <ul>
+          <% catalog.entries.each do |entry| %>
+            <% status = ai_model_catalog_entry_status(entry) %>
+            <li>
+              <%= ai_model_name(entry) %>
+              <% if status %>
+                <span class="card-note"><%= t("ai_model_choices.catalog_statuses.#{status}", default: :"ai_model_choices.statuses.#{status}") %></span>
+              <% end %>
+              <span class="card-note"><%= ai_model_price(entry) %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+</details>

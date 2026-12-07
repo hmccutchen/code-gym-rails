@@ -102,7 +102,7 @@ en:
         kept: "Your sets, answers, reviews and usage records are kept until you delete your account."
         retention: "Thinking-partner conversations are deleted automatically once their set is more than %{duck_days} days old."
         recall: "When daily recall offers a question, Coding Gym stores which question it showed and what happened, including the answer you chose and whether it was correct. Recent recall records help select future recall questions. Coding Gym scores recall using its own question bank and keeps these records until you delete your account."
-        learner_notes: "If you turn on learner notes in Account, your saved explanations are stored. Notes saved before the note box was removed are also kept. After you submit, one request sent with your key reads any saved note or explanation for that set, along with your thinking-partner conversation and your answers for that day and your reminders from the last %{item_lookback_days} days, and keeps up to %{open_items} short reminders of what to practise next. Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the last %{listed_closed_days} days, and its Delete all button deletes every note, explanation and reminder, including the ones it no longer lists. Notes are deleted automatically after %{note_days} days, reminders %{item_days} days after they close, and everything is deleted with your account."
+        learner_notes: "If you turn on learner notes in Account, your saved explanations are stored. Notes saved before the note box was removed are also kept. After you submit, one request sent with your key reads any saved note or explanation for that set, along with your thinking-partner conversation and your answers for that day and your reminders from the last %{item_lookback_days} days, and keeps up to %{open_items} short reminders of what to practise next. Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the last %{listed_closed_days} days, and its Delete all button deletes every note, explanation and reminder, including the ones it no longer lists. Notes are deleted automatically after %{note_days} days, reminders %{item_days} days after they close, and everything is deleted with your account. Extraction goes to the provider selected for personalization, or to the active provider when using Provider defaults."
         learner_notes_reply: "When you save an explanation, a second short request sent with your key reads only that explanation and the question it answered, and stores a brief reply under it, which is deleted with the explanation."
         authenticator: "If you turn on an authenticator app, its secret is stored encrypted, and your recovery codes are stored only in a scrambled form that can't be turned back into the codes."
       key:
@@ -112,7 +112,7 @@ en:
         operator: "The person who runs Coding Gym doesn't look at keys, but could technically decrypt one, so use a key with a spend limit set at your provider."
       sent:
         heading: "Where your work goes"
-        provider: "Your exercises, answers and questions are sent to the AI provider whose key is in use, under that key. That provider's own data policy covers what it keeps."
+        provider: "With Provider defaults, the provider selected in Settings handles all AI requests. If you choose models for different responsibilities, exercise prompts go to the generation and judging providers, submitted answers go to the grading provider, and questions or conversations go to the assistance provider. If you request a review follow-up or another explanation, the assistance provider receives the submitted answer and relevant review feedback. For the optional review wording check, grader feedback goes to the judging provider when its model is approved for that check. Each request uses your saved key for that provider, and its data policy covers what it keeps."
         email: "Email goes out through Resend: your login codes, a notice when you turn your authenticator app on or off or make new recovery codes, and a copy of a review, which is sent only when you press the button asking for one."
       device:
         heading: "On your device"
@@ -230,9 +230,23 @@ en:
         switched: "Your %{provider} key was removed. %{in_use} is now the provider in use."
         last_removed: "Your %{provider} key was removed. New sets stop until you add a key."
         not_stored: "There is no saved key for that provider, so nothing was removed."
+        explicit: "Your %{provider} key was removed. Review any model choices that used it in Settings."
       provider_not_stored: "That provider has no saved key, so nothing was changed."
       no_changes: "No changes made."
       preferences_saved: "Preferences saved!"
+    provider_model_catalogs:
+      queued: "Model refresh requested. Reload Settings in a moment to see the latest list."
+      busy: "A model refresh is already running."
+      current: "The model list is current."
+      cooldown: "You recently requested a refresh. Try again in a few minutes."
+      missing_connection: "Add a key for this provider before refreshing its models."
+      temporary_failure: "The model refresh could not start. Try again in a few minutes."
+    ai_model_preferences:
+      saved: "AI model preferences saved."
+      unchanged: "Your AI model preferences are already up to date."
+      invalid: "Choose a default model and valid responsibility overrides."
+      unavailable: "Choose an available, compatible model for every responsibility. Review the model list and try again."
+      stale: "Your settings or saved keys changed while this page was open. Review the latest choices and try again."
     daily_exercises:
       addition_in_progress: "Wait for the exercise to finish being added before regenerating."
       nothing_to_regenerate: "This set is no longer current, so it wasn't replaced."
@@ -306,7 +320,8 @@ en:
       next: "Try again."
     setup:
       title: "Your account's setup has a problem Coding Gym can't work around, so %{outcome}."
-      next: "Check your provider, API key and language in Setup. If they look right, remove the key and add it again."
+      next: "Check your provider, API key, language and any selected AI model in Settings."
+      model_settings_link: "Open AI model settings"
     other:
       title: "%{provider} sent back something Coding Gym couldn't use, so %{outcome}."
       next: "Try again. If it keeps happening, check that your %{provider} account can use the API."
@@ -959,6 +974,7 @@ en:
       active: "Automatic generation is active."
       pause: "Pause automatic generation"
       danger_heading: "Danger zone"
+      model_settings_link: "Manage AI models and keys"
       practice_heading: "Daily practice"
       reminders_heading: "Reminders"
       session_heading: "Session"

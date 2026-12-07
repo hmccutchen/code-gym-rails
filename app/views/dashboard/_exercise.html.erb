@@ -2,6 +2,7 @@
 <% if @regeneration_failed %>
   <div class="flash alert regeneration-failed">
     <%= regeneration_failure_line(current_user, exercise) %>
+    <%= model_settings_repair_link(current_user, current_user.last_generation_failure) %>
     <% if exercise.dated_before_today? %>
       <%= button_to t("dashboard.generation_failed.try_again"), generate_path, method: :post, class: "btn btn-ghost btn-sm",
             form: { data: loading_form_data(label: t("dashboard.generating_label")) } %>

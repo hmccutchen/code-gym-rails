@@ -1,5 +1,6 @@
 class LearnController < ApplicationController
   include LearnScope
+  include ProviderFailureRendering
 
   helper_method :encountered?
 
@@ -93,7 +94,7 @@ class LearnController < ApplicationController
     text = ProviderFailureText.new(failure["kind"], provider: failure["provider"] || current_user.provider, surface: :reference,
                                    failed_at: Time.zone.parse(failure["at"].to_s), zone: current_user.effective_time_zone,
                                    retry_after: failure["retry_after"])
-    { failed: text.kind, message: text.brief }
+    { failed: text.kind, message: text.brief, **model_settings_repair(text) }
   end
 
   def ladder_targets_for(reference)

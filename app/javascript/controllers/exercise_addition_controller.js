@@ -3,7 +3,7 @@ import request from "code_gym/request"
 import saveStatus from "code_gym/save_status"
 
 export default class extends Controller {
-  static targets = ["trigger", "sheet", "option", "confirm", "status", "error"]
+  static targets = ["trigger", "sheet", "option", "confirm", "status", "error", "settings"]
   static values = { url: String, pending: Boolean, working: String, failed: String, added: String, unreachable: String }
 
   connect() {
@@ -63,6 +63,7 @@ export default class extends Controller {
       this.pendingValue = false
       this.triggerTarget.hidden = true
       this.triggerTarget.disabled = true
+      if (this.hasSettingsTarget) this.settingsTarget.hidden = true
       this.close(false)
       return
     }
@@ -81,8 +82,10 @@ export default class extends Controller {
     })
     this.triggerTarget.hidden = data.available_kinds.length === 0
     const name = this.optionTargets.find((option) => option.dataset.kind === operation?.kind)?.dataset.name || ""
+    const failed = Boolean(operation?.expired || operation?.status === "failed")
+    if (this.hasSettingsTarget) this.settingsTarget.hidden = !failed
     this.statusTarget.textContent = this.pendingValue ? this.workingValue.replace("%{kind}", name)
-      : operation?.expired || operation?.status === "failed" ? this.failedValue
+      : failed ? this.failedValue
       : operation?.status === "succeeded" ? this.addedValue : ""
     this.controls()
     return true

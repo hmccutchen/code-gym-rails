@@ -7,7 +7,7 @@
   <% if response.reviewing? %>
     <button type="button" class="btn btn-primary btn-sm btn-loading" disabled><%= t("review.generating_label") %></button>
   <% elsif !response.fully_reviewed? %>
-    <%= button_to response.reviewed? ? t("review.finish_button") : t("review.get_button", provider: response.user.provider_label),
+    <%= button_to response.reviewed? ? t("review.finish_button") : t("review.get_button", provider: grading_provider_label(response.user)),
           review_response_path(response), method: :post,
           class: "btn btn-primary btn-sm",
           form: { class: "review-form",
@@ -16,8 +16,8 @@
 </div>
 <% if response.reviewing? %>
   <%= render "responses/review_in_progress", response: response %>
-<% elsif !response.fully_reviewed? && (failure = review_failure_sentence(response)) %>
-  <p class="hint review-failure"><%= failure %></p>
+<% elsif !response.fully_reviewed? && (failure = review_failure(response)) %>
+  <p class="hint review-failure"><%= failure.full %> <%= model_settings_repair_link(response.user, failure.kind) %></p>
 <% end %>
 
 <% if response.reviewed? %>

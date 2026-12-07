@@ -464,6 +464,12 @@
       <div class="flash alert" id="flash-alert"><%= flash[:alert] %></div>
     <% end %>
 
+    <% if logged_in? && !current_user.ai_model_preferences.nil? %>
+      <div class="flash alert" role="status" <%= "hidden" unless flash[:repair_model_settings] %>
+           data-controller="model-settings-notice" data-action="code-gym:model-settings-needed@window->model-settings-notice#show">
+        <%= link_to t("provider_failures.setup.model_settings_link"), setup_path(anchor: "ai-models") %>
+      </div>
+    <% end %>
     <%= yield %>
     </main>
   </div>

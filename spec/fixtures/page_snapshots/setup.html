@@ -46,6 +46,7 @@
     "controllers/level_suggestion_controller": "/assets/controllers/level_suggestion_controller-DIGEST.js",
     "controllers/loading_form_controller": "/assets/controllers/loading_form_controller-DIGEST.js",
     "controllers/mermaid_controller": "/assets/controllers/mermaid_controller-DIGEST.js",
+    "controllers/model_settings_notice_controller": "/assets/controllers/model_settings_notice_controller-DIGEST.js",
     "controllers/nav_menu_controller": "/assets/controllers/nav_menu_controller-DIGEST.js",
     "controllers/parsons_controller": "/assets/controllers/parsons_controller-DIGEST.js",
     "controllers/profile_preferences_controller": "/assets/controllers/profile_preferences_controller-DIGEST.js",
@@ -91,6 +92,7 @@
 <link rel="modulepreload" href="/assets/controllers/level_suggestion_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/loading_form_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/mermaid_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/model_settings_notice_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/nav_menu_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/parsons_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/profile_preferences_controller-DIGEST.js" nonce="NONCE">
@@ -596,6 +598,65 @@
 </div>
 
   </section>
+
+    <section class="card model-settings" id="ai-models" aria-labelledby="ai-models-heading">
+  <h2 id="ai-models-heading">AI models</h2>
+  <form action="/setup/model_preferences" accept-charset="UTF-8" method="post"><input type="hidden" name="_method" value="patch" autocomplete="off" />
+    <input autocomplete="off" value="BASELINE" type="hidden" name="model_preferences[baseline]" id="model_preferences_baseline" />
+    <div class="model-field">
+      <label for="model_preferences_default">Default model</label>
+      <select required="required" aria-describedby="provider-defaults-note" name="model_preferences[default]" id="model_preferences_default"><option value="">Choose a model</option>
+</select>
+        <p class="card-note" id="provider-defaults-note">Provider defaults apply until you save a model choice.</p>
+    </div>
+
+    <details id="model-overrides">
+      <summary>Advanced model overrides</summary>
+                <div class="model-field">
+            <label for="model_preferences_overrides_generation">Exercise generation</label>
+            <select aria-describedby="model-current-generation" name="model_preferences[overrides][generation]" id="model_preferences_overrides_generation"><option value="">Use default</option>
+</select>
+            <p class="card-note" id="model-current-generation">Currently uses Claude provider defaults</p>
+          </div>
+          <div class="model-field">
+            <label for="model_preferences_overrides_grading">Grading and feedback</label>
+            <select aria-describedby="model-current-grading" name="model_preferences[overrides][grading]" id="model_preferences_overrides_grading"><option value="">Use default</option>
+</select>
+            <p class="card-note" id="model-current-grading">Currently uses Claude provider defaults</p>
+          </div>
+          <div class="model-field">
+            <label for="model_preferences_overrides_assistance">Learning assistance</label>
+            <select aria-describedby="model-current-assistance" name="model_preferences[overrides][assistance]" id="model_preferences_overrides_assistance"><option value="">Use default</option>
+</select>
+            <p class="card-note" id="model-current-assistance">Currently uses Claude provider defaults</p>
+          </div>
+          <div class="model-field">
+            <label for="model_preferences_overrides_judging">Independent judging</label>
+            <select aria-describedby="model-current-judging" name="model_preferences[overrides][judging]" id="model_preferences_overrides_judging"><option value="">Use default</option>
+</select>
+            <p class="card-note" id="model-current-judging">Currently uses Claude provider defaults</p>
+          </div>
+          <div class="model-field">
+            <label for="model_preferences_overrides_personalization">Personalization</label>
+            <select aria-describedby="model-current-personalization" name="model_preferences[overrides][personalization]" id="model_preferences_overrides_personalization"><option value="">Use default</option>
+</select>
+            <p class="card-note" id="model-current-personalization">Currently uses Claude provider defaults</p>
+          </div>
+    </details>
+
+    <input type="submit" name="commit" value="Save model choices" class="btn btn-primary btn-block" disabled="disabled" data-disable-with="Save model choices" />
+</form>
+  <details id="model-catalogs" open>
+  <summary>Model availability and prices</summary>
+    <section class="model-catalog">
+      <h3>Claude</h3>
+      <p class="card-note">Checking model availability.</p>
+      <form class="button_to" method="post" action="/setup/model_catalogs/anthropic/refresh.html"><button class="btn btn-ghost btn-sm" type="submit">Refresh Claude models</button></form>
+    </section>
+</details>
+
+</section>
+
 
   <section class="card">
     <h2>Your day</h2>

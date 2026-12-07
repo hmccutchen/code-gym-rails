@@ -24,13 +24,25 @@ class ProviderModelCatalogsController < ApplicationController
   # POST /setup/model_catalogs/:provider/refresh
   def refresh
     provider = params[:provider]
-    return head :not_found unless ProviderCatalogRefresh.providers_for(current_user).include?(provider)
+    if ProviderCatalogRefresh.providers_for(current_user).include?(provider)
+      outcome = RefreshProviderModelCatalogJob.request(user_id: current_user.id, provider: provider, manual: true)
+    else
+      outcome = :missing_connection
+    end
+    status = REFRESH_STATUSES.fetch(outcome)
+    return redirect_after_refresh(outcome) if request.format.html?
+    return head :not_found if outcome == :missing_connection
 
-    outcome = RefreshProviderModelCatalogJob.request(user_id: current_user.id, provider: provider, manual: true)
-    render json: { status: outcome }, status: REFRESH_STATUSES.fetch(outcome)
+    render json: { status: outcome }, status: status
   end
 
   private
+
+  def redirect_after_refresh(outcome)
+    flash_kind = %i[queued busy current].include?(outcome) ? :notice : :alert
+    redirect_to setup_path(anchor: "ai-models"), status: :see_other,
+      flash_kind => t("flash.provider_model_catalogs.#{outcome}")
+  end
 
   def visible_entries(catalog)
     Array(catalog&.entries).map do |entry|

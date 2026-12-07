@@ -2,12 +2,15 @@
 
 ## Card order
 
-The page is four cards on `.phone-page`: Connection (the key, the provider
-choice, the exercise language and Save), Your day (time zone and Track),
-then the Exercise mix and Display disclosures, which are
-`details.card`. The Connection heading carries a "Tap Save to apply" tag
+The page opens with Connection for keys, exercise language and Save.
+AI models follows for an account with a model catalog connection or a
+stored explicit choice. Your day holds the time zone and Track. Exercise
+mix and Display are `details.card` disclosures. The legacy provider
+selector appears in Provider defaults mode. The Connection heading carries a "Tap Save to apply" tag
 (`.card-heading` and `.card-tag`). Track has its own inline preview with
-explicit Apply and Cancel; the other preference controls save by themselves.
+explicit Apply and Cancel. AI models has a separate form with a default
+select, collapsed overrides, and a deliberate reset. Catalog refresh forms
+sit outside it. The helper's note describes the choices and availability.
 
 ## The language select after a refused save
 
