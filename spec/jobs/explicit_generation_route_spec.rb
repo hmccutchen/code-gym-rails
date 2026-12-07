@@ -140,6 +140,32 @@ RSpec.describe GenerateDailyExercisesJob, "with explicit model routes" do
       generation_account_failures: 1, last_generation_error: nil)
   end
 
+  it "keeps the new explicit route's failure and hold count after a Provider-defaults call fails" do
+    preferences = user.ai_model_preferences
+    user.update!(ai_model_preferences: nil)
+    service = instance_double(AiService)
+    allow(AiService).to receive(:for).with(user).and_return(service)
+    allow(service).to receive(:generate_judged_exercise) do
+      user.with_lock do
+        user.update!(ai_model_preferences: preferences)
+        error = ProviderError::BillingError.new("The new draft route has no credit")
+        error.provider = "openai"
+        error.purpose = "generate_exercise"
+        user.record_generation_failure!(error)
+      end
+      error = ProviderError::AuthenticationError.new("The previous draft call was refused")
+      error.provider = "openai"
+      error.purpose = "generate_exercise"
+      raise error
+    end
+
+    described_class.perform_now(user_id: user.id)
+
+    expect(user.reload).to have_attributes(generating_since: nil, last_generation_failure: "out_of_credit",
+      last_generation_failure_provider: "openai", generation_account_failures: 1, last_generation_error: nil,
+      generation_failure_route: hash_including("provider" => "openai", "model" => "current-draft", "responsibility" => "generation"))
+  end
+
   it "keeps the current route's failure when a superseded replacement is rejected" do
     exercise = user.daily_exercises.create!(date: Date.current, generated_at: 1.hour.ago,
       problem_set: { "pattern" => { "question" => "Keep the original exercise" } })

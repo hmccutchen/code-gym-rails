@@ -10,7 +10,9 @@ class PracticeGeneration::ProviderState < Data.define(:targets, :credentials)
   def current?(user) = self == self.class.capture(user)
 
   def report_failure(user, when_changed: nil, &block)
-    return user.report_call_failure(credentials.first, when_key_changed: when_changed, &block) unless targets
+    if targets.nil? && user.ai_model_preferences.nil?
+      return user.report_call_failure(credentials.first, when_key_changed: when_changed, &block)
+    end
 
     return block.call if current?(user)
 
