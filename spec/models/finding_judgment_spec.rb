@@ -43,6 +43,66 @@ RSpec.describe FindingJudgment do
     expect(target.matches?({ "question" => original, "concept" => source.concept }, verdict)).to be(false)
   end
 
+  it "rejects identical Ruby even when the blind judge cites a different public span" do
+    source = Struct.new(:criterion, :criterion_version, :concept, :section_key, :artifact_quote)
+      .new(criterion.id, 1, criterion.concept, criterion.kind, "parcel.carrier")
+    target = described_class.new(source, prior_section: section)
+    verdict = JudgeVerdict.new(status: :keep, finding_criterion: criterion.id, finding_quote: "parcels.map")
+
+    expect(target.matches?(section, verdict)).to be(false)
+  end
+
+  it "rejects a change only to the cited association on the same record" do
+    source = Struct.new(:criterion, :criterion_version, :concept, :section_key, :artifact_quote)
+      .new(criterion.id, 1, criterion.concept, criterion.kind, "parcel.carrier")
+    target = described_class.new(source, prior_section: section)
+    revised = section.merge("snippet" => section.fetch("snippet").sub("parcel.carrier", "parcel.vendor"))
+    verdict = JudgeVerdict.new(status: :keep, finding_criterion: criterion.id, finding_quote: "parcel.vendor")
+
+    expect(target.matches?(revised, verdict)).to be(false)
+  end
+
+  describe "fresh Ruby snippets about partial writes" do
+    let(:prior_code) { "invoice.save! if balance == 1\ncharge.create!" }
+    let(:original_quote) { "invoice.save!" }
+    let(:source) do
+      Struct.new(:criterion, :criterion_version, :concept, :section_key, :artifact_quote)
+        .new("committing_partial_writes", 1, "transaction_safety", "code_review", original_quote)
+    end
+    let(:finding) { described_class.new(source, prior_section: { "snippet" => prior_code }) }
+
+    def fresh?(snippet, quote)
+      delivered = { "concept" => source.concept, "snippet" => snippet }
+      result = JudgeVerdict.new(status: :keep, finding_criterion: source.criterion, finding_quote: quote)
+      finding.matches?(delivered, result)
+    end
+
+    it "preserves the operation the learner must trace" do
+      %w[destroy! create!].each do |operation|
+        expect(fresh?(prior_code.sub("save!", operation), "invoice.#{operation}")).to be(true)
+      end
+    end
+
+    it "preserves control flow and literal values" do
+      [ prior_code.sub(" if ", " unless "), prior_code.sub("1", "2") ].each do |snippet|
+        expect(fresh?(snippet, original_quote)).to be(true)
+      end
+    end
+
+    context "when the snippet assigns a scalar and reads a parameter" do
+      let(:prior_code) { "def apply(invoice, total)\n  due = total + 1\n  invoice.save! if due > 0\nend" }
+
+      it "rejects formatting and renaming those local bindings" do
+        renamed = prior_code.gsub("total", "amount").gsub("due", "pending").gsub(" + ", "+")
+        expect(fresh?(renamed, original_quote)).to be(false)
+      end
+    end
+
+    it "rejects renaming the records without changing the writes" do
+      expect(fresh?(prior_code.gsub("invoice", "payment").gsub("charge", "receipt"), "payment.save!")).to be(false)
+    end
+  end
+
   it "refuses an invented quote, an edit, or an unsupported observation" do
     reply = { "status" => "keep", "criterion" => criterion.id, "artifact_quote" => quote }
     outcome = described_class.parse(reply, section)
