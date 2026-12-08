@@ -6,6 +6,11 @@ paths:
 
 # Models
 
+A finding practice belongs to its source response. Its original finding identity,
+criterion, evidence and owner stay fixed. Read saved evidence through
+`FindingPractice#current_source`. See
+[Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
+
 Generated exercise plan notes also carry a server-owned `kind_rungs` input
 snapshot captured once for ingest and retries. The workload fold reads it
 without consulting current profile settings. Missing legacy maps use
@@ -75,6 +80,7 @@ field ownership are in `docs/decisions/multi-provider-model-routing.md`.
 | `DailyExercise` | user_id, date, section_order (nullable JSONB ordered list of active section keys), problem_set (jsonb: code_review, design_comparison, pattern, a rotating third key, a rotating fourth key; at most four of them per day), language, generated_at, regenerated_at, dropped_sections (jsonb), plan_notes (jsonb, default {}: what the plan did — `daily_kinds`, `size`, `coverage`, `shared_concept` — plus `learner_extraction`, the set's learner notes ledger of text-free counts (`attempts`, `closed_at`, `reply_attempts`, and `forgotten_at`, the time Delete all last ran), written only by `LearnerExtraction` under the exercise row lock, merging only that key, and dropped on Start over), opened_at (nullable datetime: the first time the dashboard showed the finished set to its owner, or the time a resume of generation acknowledged it unopened; a set from before the column holds its created_at) |
 | `DailyResponse` | user_id, daily_exercise_id, answers (jsonb), section_ratings (jsonb, per-section self-rating), ai_review (jsonb), review_provider (which provider wrote the review), concept_tags (jsonb), mastery_application (non-null jsonb, default {}: durable v1/v2 receipt with legacy/processed section keys, once-only core-session flag and skip identities; v2 pins policy 2 and retains enrollment after suffix compaction) |
 | `ExerciseAddition` | daily_exercise_id, request_uuid (unique per exercise), kind, draft_scope, date, status (one queued or running request per exercise), claimed_at (nullable); deleted with the exercise |
+| `FindingPractice` | Source response, section, essential gap index, immutable finding identity, criterion version, declared concept and bucket, evidence excerpts, decision status and scheduled time. Ownership follows the source response. |
 | `DailyRecall` | user_id, daily_exercise_id, date (account-local and unique per user), source (static or dynamic), immutable question_id and question_version, optional immutable generated question_payload, status, selected_choice and result (correct/incorrect on answer), draft_scope and manifest_revision (original exercise snapshot), selected_at, first exposed_at, completed_at, created_at and updated_at. Dynamic preparation can be pending, running, ready or unavailable before exposure. Existing offer outcomes are answered, uncertain, skipped and invalidated. Deleted before the exercise in account deletion. |
 | `ApiUsage`      | user_id, tokens_in, tokens_out, purpose, date, model, cache_read_tokens, cache_write_tokens (the last three null on rows written before they existed) |
 | `AccountData` | table `provider_model_catalogs`: schema-only storage for native model discovery. One row per user and provider, with credential revision, last-good entries, refresh status, claim and timing. The user foreign key cascades on deletion. |

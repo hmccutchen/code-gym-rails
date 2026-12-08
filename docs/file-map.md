@@ -7,6 +7,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/recall_question.rb` — shared choice scoring and public payload for recall questions.
 - `app/models/recall_generated_question.rb` — decodes a saved generated recall question and its private answer key.
 - `app/models/recall_safety.rb` — checks the bank's explicit contexts and overlap metadata against every active exercise section.
+- `app/models/recall_objectives.rb` — projects validated scheduled findings and due retention evidence into private, read-only reinforcement and retention objectives.
 - `app/models/recall_selection.rb` — ranks safe earlier encounters using recent offers and recall difficulty.
 - `app/models/daily_recall.rb` — one account-local recall record, its question source, exercise snapshot, first exposure and terminal outcome.
 - `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Projects earlier answered submitted concepts and bounds recall history.
@@ -557,3 +558,15 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/jobs/generate_additional_exercise_job.rb` — claims one queued addition and runs the ordinary generation pipeline under an exercise advisory lock, with no automatic attempt replay
 - `app/javascript/controllers/exercise_addition_controller.js` — Add picker, acceptance UUIDs, read-only status polling and incremental section reconciliation
 - `app/assets/stylesheets/components/exercise_addition.css` — keeps hidden Add picker options hidden when reusing Swap layout styles
+
+- `app/models/finding_practice.rb` — `FindingPractice` stores one learner choice for an assessed source finding, verifies its immutable identity and evidence, and exposes scheduled choices through the source response owner.
+
+- `app/models/finding_target_grade.rb` — binds an optional finding target to its source, the submitted exercise and frozen answer, then validates the grader's target result.
+- `app/prompts/finding_target_prompt.rb` — renders the target-specific instruction for an opted-in ordinary grading call.
+
+- `app/models/finding_criterion.rb` — the versioned supported reasoning criteria, public artifact anchors, and canonical artifact digest.
+- `app/models/finding_judgment.rb` — binds a fresh artifact and an independent scoped judgment to the validated original finding.
+- `app/models/essential_review_entry.rb` — resolves the original rubric position and uniquely displayed essential miss shared by source evidence and review takeaways.
+- `app/models/finding_source.rb` — checks a reviewed discrepancy against its versioned criterion, public artifact and actual answer, then returns a stable source identity.
+- `app/models/finding_source/input_mutation.rb` — verifies an older Coding Challenge's no-mutation requirement against a single Ruby method's syntax tree and its original graded miss.
+- `app/prompts/finding_source_prompt.rb` — asks an explicitly opted-in grader to cite evidence for a compatible source criterion in its existing call.

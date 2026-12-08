@@ -82,6 +82,16 @@ class GenerationPrompt
     PROMPT
   end
 
+  def self.for_finding(prompt, criterion)
+    <<~PROMPT
+      #{prompt}
+      Write a fresh, self-contained application taking about two to five minutes, with this concept: #{criterion.concept}.
+      The task must require the engineer to demonstrate this reasoning: #{criterion.description}
+      Ask for a concise explanation using concrete evidence. Change the situation, entities and code or plan.
+      Preserve this kind's requirements. Keep the criterion, its identifier, and the solution out of learner-visible hints and framing.
+    PROMPT
+  end
+
   def schema(only: nil) = schema_for(kinds_for(only))
 
   private

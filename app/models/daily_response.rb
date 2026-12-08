@@ -2,6 +2,7 @@
 class DailyResponse < ApplicationRecord
   belongs_to :user, inverse_of: :daily_responses
   belongs_to :daily_exercise
+  has_many :finding_practices, foreign_key: :source_response_id, inverse_of: :source_response, dependent: :delete_all
   has_many :review_follow_ups, dependent: :destroy
 
   SELF_RATINGS = %w[too_easy right_level too_hard].freeze

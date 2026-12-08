@@ -1,0 +1,5 @@
+# Finding-target grade
+
+Only a trusted caller can opt an ordinary submitted review into a finding-target assessment. The target arrives from the successful generation judge; the learner cannot supply it. Before grading, the binding checks the owner's live review claim, saved answer, exact delivered section, original finding, and versioned criterion. A private target-result reply identifies that same criterion and finding. An addressed or missed verdict also cites the exact previously validated public artifact excerpt and a distinctive excerpt from the saved answer. An omitted, malformed or unsupported verdict contributes no target result. An explicit insufficient-evidence verdict needs no quotes.
+
+The provider can credit an alternative explanation and can find that the learner addressed this mechanism even when unrelated gaps lower the ordinary grade. Quote validation establishes provenance, while the individual verdict remains the grader's interpretation. The stored result retains the source and response identities and digests of the delivered section and answer. No result changes the ordinary grade or writes a resolution.

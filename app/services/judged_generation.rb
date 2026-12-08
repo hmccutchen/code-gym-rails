@@ -17,11 +17,12 @@ class JudgedGeneration
   Retry = Data.define(:section, :draft_model)
   RefusedRetry = Data.define(:cause)
 
-  def self.call(user:, draft:, providers:, finish:, explicit_routes: false)
-    new(user, draft, providers, finish, explicit_routes: explicit_routes).call
+  def self.call(user:, draft:, providers:, finish:, explicit_routes: false, finding: nil)
+    new(user, draft, providers, finish, explicit_routes: explicit_routes, finding: finding).call
   end
 
-  def initialize(user, draft, providers, finish, explicit_routes:)
+  def initialize(user, draft, providers, finish, explicit_routes:, finding:)
+    @finding = finding
     @explicit_routes = explicit_routes
     @user      = user
     @draft     = draft
@@ -47,7 +48,7 @@ class JudgedGeneration
     finish(set, dropped, outcomes)
     AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: @draft.plan.notes(kind_rungs: @draft.kind_rungs),
                              solves: @chains.flat_map { |key, chain| chain.solves(dropped: dropped.include?(key)) },
-                             schedule_context: @draft.schedule_context)
+                             schedule_context: @draft.schedule_context, finding_target: @finding_target)
   end
 
   private
@@ -137,7 +138,7 @@ class JudgedGeneration
   end
 
   def unjudged_draft(kind, section, outcome)
-    return [ kind.key, outcome.merge(dropped: true), nil ] unless kind.ships_unjudged?(section)
+    return [ kind.key, outcome.merge(dropped: true), nil ] if @finding || !kind.ships_unjudged?(section)
 
     chain(kind).settle(0)
     [ kind.key, outcome, section ]
@@ -187,6 +188,7 @@ class JudgedGeneration
   def resolve_rejection(kind, concept, outcome)
     retry_fields = kind.judge_solve_options ? RETRY_FIELDS - %i[retry_evidence retry_reason] : RETRY_FIELDS
     outcome = outcome.merge(retries: 0, **retry_fields.index_with { [] })
+    concept = @finding.criterion.concept if @finding
     return drop(outcome) if concept.nil? || concept == "other"
 
     cause = draft_cause(kind, outcome)
@@ -241,7 +243,7 @@ class JudgedGeneration
   end
 
   def ships_retry_unjudged?(kind, retried, outcome)
-    outcome[:fallback] != ProviderError::DeadlineError.judge_fallback_reason && kind.ships_unjudged?(retried)
+    !@finding && outcome[:fallback] != ProviderError::DeadlineError.judge_fallback_reason && kind.ships_unjudged?(retried)
   end
 
   def record_attempt(outcome, verdict = nil, private_judgment: false)
@@ -288,7 +290,10 @@ class JudgedGeneration
   def judge_with_fallback(kind, section)
     started  = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     provider = @providers.call
-    verdict  = provider.judge_section.call(@user, kind, section, rung: rung_for(kind), locked: @draft.difficulty.locked?(kind))
+    options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
+    options[:prior_finding_artifact] = @finding.prior_artifact if @finding
+    verdict = provider.judge_section.call(@user, kind, section, **options)
+    verdict = verified_finding(section, verdict) if @finding
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)
@@ -296,6 +301,13 @@ class JudgedGeneration
     reason = AiService.judge_fallback_reason(e)
     Rails.logger.warn("[judge_fallback] user=#{@user.id} section=#{kind.key} reason=#{reason}#{fallback_detail(e)}")
     [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
+  end
+
+  def verified_finding(section, verdict)
+    return JudgeVerdict.new(status: :reject, principle: "scope_mismatch") unless @finding.matches?(section, verdict)
+
+    @finding_target = @finding.sidecar(section, verdict.finding_quote)
+    verdict
   end
 
   def fallback_detail(error)

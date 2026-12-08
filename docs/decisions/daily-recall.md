@@ -137,3 +137,20 @@ Keeping recall brief limits extra reading, and making it optional gives
 learners control over the session. One question per date is a product
 choice. Sustainable engagement and transfer to engineering judgment
 remain product assumptions. [Cognitive load](https://doi.org/10.1207/s15516709cog1202_4) · [Choice and motivation](https://selfdeterminationtheory.org/wp-content/uploads/2019/10/2008_PatallCooperRobinson_PsychBulletin.pdf)
+
+## Objectives for generated questions
+
+`RecallObjectives.for(user)` reads two kinds of evidence in the owner's
+local time zone and current language slice. A scheduled finding on a prior
+submitted day supplies its revalidated criterion, criterion version and opaque
+finding key for reinforcement. A concept already due under the existing
+retention policy supplies a retention objective with no finding or criterion.
+The projection returns only these values, the purpose, concept and bucket.
+Reading it changes no practice, grade or retention state. A question UUID
+identifies one generated question. The objective identity uses the purpose, bucket, concept, criterion version
+and criterion. It can recur across questions and source findings.
+
+New offers on this revision still come from the static question bank.
+The generated-question writer can consume this projection when introduced.
+It must still check prior answered exposure and possible overlap with the
+current exercise before exposing any question or explanation.

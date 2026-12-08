@@ -29,6 +29,10 @@ class ExerciseSection::PlanReview < ExerciseSection
     "#{super} Preserve the planted flaw count and categories. Keep the concept, flaws, and pushback hidden."
   end
 
+  def self.finding_host?(_plan, files:) = true
+
+  def self.finding_artifact?(section) = section["plan_excerpt"].is_a?(String)
+
   def self.key_context_fields = %w[plan_excerpt]
 
   def self.glossary_shown_before_submission? = false
