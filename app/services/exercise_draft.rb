@@ -8,7 +8,9 @@ class ExerciseDraft
     def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, finding: nil, **) = super
   end
 
-  def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil, finding: nil) # rubocop:disable Metrics/MethodLength
+  def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil, finding: nil, immediate_plan: nil) # rubocop:disable Metrics/MethodLength
+    return immediate_draft(user, immediate_plan, language: language, deadline: deadline, provider: provider) if immediate_plan
+
     LanguagePrompts.for(language)
     planning_user = schedule_context ? User.find(user.id).tap { |record| record.assign_attributes(schedule_context.fetch(:settings)) } : user
     plan       = DailyPlan.for(planning_user, language: language, featured_concept: featured_concept_name(user), schedule_context: schedule_context)
@@ -54,6 +56,26 @@ class ExerciseDraft
               schedule_context: schedule_context, adjustments: adjustments, finding: finding)
   end
 
+  def self.immediate_draft(user, plan, language:, deadline:, provider:)
+    section = immediate_section(user, plan, language, "generate_exercise", deadline, provider)
+    Draft.new(user: user, skill_level: user.skill_level, language: language, problem_set: { plan.kind.key => section },
+      plan: plan, kinds: [ plan.kind ], difficulty: plan.difficulty, kind_rungs: { plan.kind.key => plan.rung }, ladders: {}, history: [],
+      delivered_history: [], suggested_concepts: [], unusable_sections: [], finding: plan.finding)
+  end
+
+  private_class_method :immediate_draft
+
+  def self.immediate_section(user, plan, language, purpose, deadline, provider, cause: nil)
+    available = deadline.leaving(CallProfiles.worst_case_seconds_for("judge_section"))
+    prompt = ImmediateFindingPrompt.render(plan, language: language, cause: cause)
+    reply = provider.generate.call(user, purpose, language, prompt, subject: "short application", deadline: available)
+    key = plan.kind.key
+    ingested = ProblemSetIngest.call(reply, language: language, expected_keys: [ key ], daily: plan.daily_kinds,
+      code_review_mode: plan.code_review_mode, fixed_concepts: { key => plan.finding.criterion.concept }, pitched_at: { key => plan.rung })
+    plan.section_for(ingested.problem_set)
+  end
+  private_class_method :immediate_section
+
   def self.adjusted_plan(plan, adjustments)
     note = plan.practice_schedule.deep_dup
     note["assignments"].each { |key, entry| entry["adjustment"] = adjustments.fetch(key).fetch(:mode) }
@@ -62,6 +84,9 @@ class ExerciseDraft
   private_class_method :adjusted_plan
 
   def self.retry_section(draft, kind, concept, cause: nil, provider:, deadline: GenerationDeadline::NONE, finding: nil)
+    plan = draft.plan
+    return immediate_section(draft.user, plan, draft.language, "retry_section", deadline, provider, cause: cause) if plan.is_a?(ImmediateFindingPlan)
+
     user, language = draft.user, draft.language
     files = code_review_files(draft.plan, draft.kind_rungs)
     validate_variant_plan!(draft.plan, draft.kinds, language, draft.kind_rungs, files)

@@ -28,12 +28,7 @@ module PracticeGeneration::Shared
   end
 
   def credential_current?(fresh)
-    captured = @context.fetch(:provider_state)
-    return false unless captured.current?(fresh) && @judged.generation_targets == captured.targets
-    return @judged.generation_credentials.sort_by(&:first) == captured.credentials if captured.targets
-    return false if @judged.credential_identity && @judged.credential_identity != captured.credentials.first
-
-    @judged.generation_credentials.all? { |identity| fresh.provider_credential_identity(identity.first) == identity }
+    @context.fetch(:provider_state).validates_result?(fresh, @judged)
   end
 
   def record_judge_solves(exercise)

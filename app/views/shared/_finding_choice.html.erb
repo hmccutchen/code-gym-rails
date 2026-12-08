@@ -13,21 +13,10 @@
     <p><%= t("finding_practices.recommendation") %></p>
   <% end %>
   <div class="finding-actions">
-    <% if state == "scheduled" %>
-      <%= finding_decision(t("finding_practices.defer"), response, source, practice, "defer") %>
-      <%= finding_decision(t("finding_practices.cancel"), response, source, practice, "cancel") %>
-    <% elsif scheduled_findings.size < FindingPractice::SCHEDULE_LIMIT %>
-      <%= finding_decision(t("finding_practices.#{state == "available" ? "schedule" : "restore"}"), response, source, practice, "schedule") %>
-    <% else %>
-      <details class="finding-replace">
-        <summary><%= t("finding_practices.replace") %></summary>
-        <p><%= t("finding_practices.capacity", count: FindingPractice::SCHEDULE_LIMIT) %></p>
-        <% scheduled_findings.each do |existing| %>
-          <%= finding_decision(t("finding_practices.replace_with", source: finding_source_label(existing)),
-                response, source, practice, "schedule", replace: existing) %>
-        <% end %>
-      </details>
+    <% if %w[dashboard history].include?(controller_name) %>
+      <%= immediate_finding_action(response, source, practice) %>
     <% end %>
+    <%= render "shared/finding_schedule_options", response: response, source: source, practice: practice %>
     <% if state == "available" %>
       <%= finding_decision(t("finding_practices.not_now"), response, source, practice, "dismiss") %>
     <% end %>

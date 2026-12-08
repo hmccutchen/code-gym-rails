@@ -9,6 +9,7 @@ class User < ApplicationRecord
   has_many :daily_exercises, dependent: :destroy
   has_many :daily_responses, dependent: :destroy, inverse_of: :user
   has_many :finding_practices, through: :daily_responses
+  has_many :finding_practice_attempts, through: :finding_practices
   has_many :duck_threads,    dependent: :delete_all
   has_many :api_usages,      dependent: :destroy
   has_many :concept_masteries, dependent: :destroy

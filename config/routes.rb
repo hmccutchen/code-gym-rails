@@ -92,7 +92,12 @@ Rails.application.routes.draw do
     post :offer
   end
 
+  resources :finding_practice_attempts, only: %i[show update] do
+    post :retry, on: :member
+  end
+
   resources :responses, only: [ :create ] do
+    resource :finding_practice_attempt, only: :create
     resource :finding_practice, only: :create
     member do
       post :review

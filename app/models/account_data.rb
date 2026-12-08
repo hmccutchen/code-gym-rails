@@ -10,6 +10,7 @@ module AccountData
 
   # Deletion runs in this order, so a row goes before the row its foreign key points at.
   FATES = {
+    "finding_practice_attempts" => Fate.of(:cascades, "Immediate practice work goes with its finding through the foreign key.", columns: %w[finding_practice_id]),
     "finding_practices" => Fate.of(:delete, "The person's saved practice choices and evidence from their reviewed answers.",
       columns: %w[source_response_id], rows: ->(user) { FindingPractice.where(source_response_id: user.daily_responses.select(:id)) }),
     "review_follow_ups" => Fate.of(:delete, "The person's questions about a review and the answers they got.",

@@ -39,3 +39,15 @@ Commit attaches the independently judged target and acceptance identity to priva
 The ordinary grading call can nominate one grounded source on an eligible section and can assess a committed target. Under the existing review claim and owner lock, the saved acceptance, artifact, answer and criterion must still agree. The ordinary mastery receipt and the finding-specific result are written in the same review transaction. Grounded success on a simplified exercise earns feedback and keeps a normal-demand retry due. A grounded normal-demand result can close the matching acceptance. A cancelled or subsequently reaccepted request cannot be consumed by an older review. The original submission and review are never reopened.
 
 PR 2 uses PR 1's existing table. Deploy this writer only after verifying the additive migration and compatible readers on both web and worker. Once there are saved choices, preserve the table and the finding-aware account-deletion path during rollback.
+
+## Immediate practice
+
+**Practice now** opens one short application of the reviewed reasoning. The learner can return to the attempt from the original review. The two-to-five-minute estimate describes the intended task size. There is no timer. Choosing immediate practice leaves the learner's scheduled priorities in place.
+
+Immediate generation supports four validated criteria across three exercise formats. Single-snippet Code Review covers per-parent association queries and partial writes. Plan Review covers an unrequested behavior change. Coding Challenge covers mutation of the caller's input. Mixed-language learners can practice in the source exercise's language. A paused concept, incompatible language or unsupported host omits the immediate option. Existing scheduled choices use their own eligibility checks. Historical sources pass the same validation as scheduled practice.
+
+The source finding owns one attempt. Reopening it returns the stored task or its result. The first accepted answer is frozen before grading begins. A failed grade can be retried against that same answer and artifact. The attempt has its own claim and evidence. A daily exercise, response, or mastery receipt is never created for it.
+
+A verified success describes what the learner demonstrated just after seeing the review. Its evidence belongs to this attempt. The learner can separately schedule a later exercise through the existing finding controls. Immediate work does not service a retention check, resolve a scheduled finding, or count toward daily difficulty progression or streaks.
+
+The web pre-deploy migration creates the attempt table before the web process handles its routes. Account deletion removes attempts through the database foreign key when the parent findings are deleted, including from compatible earlier application code. Workers continue to schedule and grade daily work without reading attempts. Preserve the table on application rollback once it contains learner work.

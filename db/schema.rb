@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -190,6 +190,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id", "week_of"], name: "index_featured_concepts_on_user_id_and_week_of", unique: true
+  end
+
+  create_table "finding_practice_attempts", force: :cascade do |t|
+    t.bigint "finding_practice_id", null: false
+    t.string "status", null: false
+    t.string "language", null: false
+    t.datetime "claimed_at"
+    t.jsonb "artifact"
+    t.jsonb "target"
+    t.string "answer", limit: 12000
+    t.jsonb "result"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["finding_practice_id"], name: "index_finding_practice_attempts_on_finding_practice_id", unique: true
+    t.check_constraint "(claimed_at IS NOT NULL) = (status::text = ANY (ARRAY['generating'::character varying, 'grading'::character varying]::text[]))", name: "finding_attempts_claim"
+    t.check_constraint "\nCASE\n    WHEN status::text = 'completed'::text THEN jsonb_typeof(result) = 'object'::text AND result <> '{}'::jsonb\n    ELSE result IS NULL\nEND IS TRUE", name: "finding_attempts_result"
+    t.check_constraint "\nCASE\n    WHEN status::text = ANY (ARRAY['generating'::character varying, 'generation_failed'::character varying]::text[]) THEN artifact IS NULL AND target IS NULL\n    ELSE jsonb_typeof(artifact) = 'object'::text AND artifact <> '{}'::jsonb AND jsonb_typeof(target) = 'object'::text AND target <> '{}'::jsonb\nEND IS TRUE", name: "finding_attempts_artifact"
+    t.check_constraint "\nCASE\n    WHEN status::text = ANY (ARRAY['grading'::character varying, 'grading_failed'::character varying, 'completed'::character varying]::text[]) THEN answer::text ~ '[^[:space:]]'::text\n    ELSE answer IS NULL\nEND IS TRUE", name: "finding_attempts_answer"
+    t.check_constraint "status::text = ANY (ARRAY['generating'::character varying, 'generation_failed'::character varying, 'ready'::character varying, 'grading'::character varying, 'grading_failed'::character varying, 'completed'::character varying]::text[])", name: "finding_attempts_status"
   end
 
   create_table "finding_practices", force: :cascade do |t|
@@ -583,6 +602,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
   add_foreign_key "duck_threads", "users"
   add_foreign_key "exercise_additions", "daily_exercises"
   add_foreign_key "featured_concepts", "users"
+  add_foreign_key "finding_practice_attempts", "finding_practices", on_delete: :cascade
   add_foreign_key "finding_practices", "daily_responses", column: "source_response_id"
   add_foreign_key "judge_solves", "daily_exercises"
   add_foreign_key "judge_solves", "users"

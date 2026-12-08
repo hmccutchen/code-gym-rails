@@ -361,6 +361,10 @@ class FakeService < AiService
     "What would happen to that method if it ran a hundred times in one request — where would the slowdown show up?"
 
   def self.review_section(prompt)
+    if prompt.start_with?(FindingTargetPrompt::IMMEDIATE)
+      identity = JSON.parse(prompt.lines.fetch(1).delete_prefix(FindingTargetPrompt::IDENTITY_LINE))
+      return { FindingTargetGrade::RESULT => identity.merge("outcome" => "insufficient_evidence") }.to_json
+    end
     return PrReview.grade(prompt).to_json if prompt.start_with?('Grade ONLY the "code_review" PR Review section')
 
     section = prompt[/(?:Grade ONLY|Walk through) the "(\w+)" section/, 1]
@@ -430,9 +434,7 @@ class FakeService < AiService
     { text: text, input_tokens: 0, output_tokens: 0, model: "fake", cache_read_tokens: 0, cache_write_tokens: 0 }
   end
 
-  def build_connection
-    nil
-  end
+  def build_connection = nil
 
   def routed_model(_purpose) = "fake"
 end

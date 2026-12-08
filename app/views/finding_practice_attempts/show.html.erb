@@ -1,0 +1,58 @@
+<% page_title t("finding_attempts.title") %>
+<% component_stylesheet "finding_practice" %>
+<div class="card-page">
+  <h1><%= t("finding_attempts.title") %></h1>
+  <p><%= link_to t("finding_practices.original_link", date: l(@practice.source_response.date, format: :long)),
+        history_path(review: @practice.source_response_id) %></p>
+  <article class="card finding-attempt">
+    <% if @attempt.artifact.present? %>
+      <% task = ImmediateFindingPlan.public_fields(@attempt.artifact) %>
+      <% if task["title"].present? %><h2><%= task["title"] %></h2><% end %>
+      <% if task["scenario"].present? %><p><%= task["scenario"] %></p><% end %>
+      <% if task["snippet"].present? %><pre class="snippet"><%= highlighted_code(task["snippet"], @attempt.language) %></pre><% end %>
+      <% if task["plan_excerpt"].present? %><div class="plan-excerpt"><%= task["plan_excerpt"] %></div><% end %>
+      <% if task["starter_code"].present? %><pre class="snippet"><%= highlighted_code(task["starter_code"], @attempt.language) %></pre><% end %>
+      <p><%= task["question"] %></p>
+    <% end %>
+
+    <% if @attempt.status == "ready" %>
+      <%= form_with url: finding_practice_attempt_path(@attempt), method: :patch, data: { turbo: false } do |form| %>
+        <%= form.label :answer, t("finding_attempts.answer") %>
+        <%= form.text_area :answer, required: true, maxlength: FindingPracticeAttempt::MAX_ANSWER_LENGTH, rows: 5 %>
+        <%= form.submit t("finding_attempts.submit"), class: "btn btn-primary" %>
+      <% end %>
+    <% elsif @attempt.answer.present? %>
+      <h2><%= t("finding_attempts.submitted_answer") %></h2>
+      <p class="finding-answer"><%= @attempt.answer %></p>
+    <% end %>
+
+    <% if @attempt.status == "completed" %>
+      <% result = @attempt.result %>
+      <section class="finding-result">
+        <h2><%= t("finding_attempts.outcomes.#{result.fetch("outcome")}") %></h2>
+        <h3><%= t("finding_attempts.focus") %></h3>
+        <p><%= @practice.finding_text %></p>
+        <h3><%= t("finding_attempts.feedback") %></h3>
+        <p><%= result.fetch("feedback") %></p>
+        <% if result["artifact_quote"].present? %><p><%= t("finding_attempts.artifact_quote") %> <q><%= result["artifact_quote"] %></q></p><% end %>
+        <% if result["answer_quote"].present? %><p><%= t("finding_attempts.answer_quote") %> <q><%= result["answer_quote"] %></q></p><% end %>
+      </section>
+    <% elsif @attempt.status != "ready" %>
+      <p role="status"><%= t("finding_attempts.states.#{@attempt.status}") %></p>
+      <% if @retryable %>
+        <%= button_to t(@attempt.answer.present? ? "finding_attempts.retry_review" : "finding_attempts.retry_generation"), retry_finding_practice_attempt_path(@attempt), class: "btn btn-ghost", form: { data: { turbo: false } } %>
+      <% else %>
+        <%= link_to t("finding_attempts.refresh"), finding_practice_attempt_path(@attempt) %>
+      <% end %>
+    <% end %>
+  </article>
+
+  <% if @attempt.status == "completed" && @practice.status == "available" && (source = @practice.current_source) %>
+    <section class="card">
+      <h2><%= t("finding_attempts.later") %></h2>
+      <div class="finding-actions">
+        <%= render "shared/finding_schedule_options", response: @practice.source_response, source: source, practice: @practice %>
+      </div>
+    </section>
+  <% end %>
+</div>

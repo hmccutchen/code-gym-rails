@@ -80,3 +80,19 @@ When the captured plan selects an accepted finding, the draft carries its
 validated judgment through the first generation, any retry and the blind judge.
 The source is checked again before dispatch. An ineligible source leaves the
 planned exercise to ordinary generation and judging.
+
+## Immediate practice
+
+An explicit Practice now request builds one short application from the owner's
+validated source. The original exercise's language must fit the current
+preference. The draft and retry use the kind's current rung and lock. Their
+deadlines reserve time for an independent judgment on the final ingested text.
+The judge compares the original artifact with exactly the fields the learner
+will see. One rejected draft can receive one retry.
+
+The short prompt takes its criterion from the source and has no daily
+performance or delivered-content inputs. Its compact section retains the
+public fields, concept and server-stamped rung. The caller receives the
+ordinary judged target and credential identities for its separate attempt.
+Daily generation diagnostics and suggested-concept writes apply only to
+daily exercises.

@@ -584,3 +584,13 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/finding_review_evidence.rb` — applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
 - `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan.
 - `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.
+
+- `app/models/finding_practice_attempt.rb` — stores the judged artifact, frozen answer and feedback for one immediate follow-up. Its finding determines its owner, and deleting that finding removes the attempt.
+- `app/controllers/finding_practice_attempts_controller.rb` — starts, displays, submits and retries the learner's immediate attempt.
+- `app/views/finding_practice_attempts/show.html.erb` — presents the short exercise, recovery controls and evidence from the submitted answer.
+- `app/views/shared/_finding_schedule_options.html.erb` — offers the existing scheduling, dismissal and replacement choices from a review or completed attempt.
+- `app/services/immediate_finding_practice.rb` — claims generation or grading, verifies the captured inputs when saving, and resumes the same learner-owned attempt on repeat requests.
+- `app/models/immediate_finding_plan.rb` — checks whether a finding can be practiced in its source language and identifies public fields for the compact exercise.
+- `app/prompts/immediate_finding_prompt.rb` — requests a fresh short application for the validated criterion at the learner's selected difficulty.
+
+- `app/models/immediate_finding_grade.rb` — revalidates the claimed immediate attempt, frozen answer and judged artifact against the owned source, then produces feedback from the grounded criterion verdict.

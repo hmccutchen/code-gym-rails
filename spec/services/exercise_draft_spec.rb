@@ -148,8 +148,8 @@ RSpec.describe ExerciseDraft do
       .to eq([ %i[req draft], %i[req kind], %i[req concept], %i[keyreq provider], %i[key cause], %i[key deadline], %i[key finding] ])
   end
 
-  it "drafts with no timeout of its own: the caller supplies the deadline and optional finding" do
-    expect(described_class.method(:call).parameters).to eq([ %i[req user], %i[keyreq language], %i[keyreq provider], %i[key deadline], %i[key schedule_context], %i[key finding] ])
+  it "drafts with the caller’s deadline and optional scheduled or immediate finding" do
+    expect(described_class.method(:call).parameters).to eq([ %i[req user], %i[keyreq language], %i[keyreq provider], %i[key deadline], %i[key schedule_context], %i[key finding], %i[key immediate_plan] ])
   end
 
   it "uses the captured work date if planning crosses midnight" do

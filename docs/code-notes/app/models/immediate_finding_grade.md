@@ -1,0 +1,5 @@
+# Immediate finding assessment
+
+The grading client reads the persisted attempt under the requested owner and active grading claim. It checks all caller-supplied frozen inputs against that row and verifies the saved finding against its source review. The shared target boundary checks the criterion version, source identity, exact artifact digest and public excerpt. The prompt includes only the public exercise, submitted answer, checked criterion and target identity.
+
+The single sensitive request uses the existing grading responsibility and review request profile. Dispatch must leave enough time for the full review call before the claim expires. A verdict of addressed or missed needs unique matching answer text and the verified artifact citation. A well-formed insufficient-evidence verdict supplies no quotes. The feedback combines the validated outcome with the criterion's vetted language. Malformed or ungrounded output raises a retryable grading error and produces no feedback. The grading client returns the result to the immediate-attempt lifecycle, which owns persistence and claim checks. No daily review, mastery or finding-schedule writer participates.

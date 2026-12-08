@@ -27,6 +27,16 @@ RSpec.describe "Request log parameter filtering" do
                                                 "an earlier framing", "an earlier turn")
   end
 
+  it "filters the immediate practice answer while preserving answer metadata" do
+    expect(outcome("answer" => "my reasoning", "answered_at" => "today"))
+      .to eq("answer" => "[FILTERED]", "answered_at" => "today")
+  end
+
+  it "filters stored immediate practice content in SQL bind values" do
+    fields = { "artifact" => "task", "target" => "criterion", "result" => "learner quote", "answer" => "my answer" }
+    expect(ActiveRecord::Base.inspection_filter.filter(fields).transform_values(&:to_s)).to eq(fields.transform_values { "[FILTERED]" })
+  end
+
   it "filters a learner note and an explanation, matched exactly so plan_notes and notes stay readable" do
     expect(outcome("learner_note" => "stuck", "explanation" => "mine", "body" => "text"))
       .to eq("learner_note" => "[FILTERED]", "explanation" => "[FILTERED]", "body" => "[FILTERED]")

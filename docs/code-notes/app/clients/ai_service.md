@@ -4,6 +4,8 @@
 
 An internal caller can opt the existing section-grade call into finding-source citation or supply a target from the generation judge. Fresh grading services retain the same provider operation and purpose. Their sensitive request carries only the instruction applicable to that section. Ordinary reviews discard unsolicited optional fields, and an invalid optional result has no effect on the grade. The specialized PR Review keeps its own contract. See the [source gate](../models/finding_source.md) and [target evidence](../models/finding_target_grade.md).
 
+A submitted immediate attempt uses the same grading responsibility and review timeout. Its sensitive request carries the public task, frozen answer and criterion. Dispatch requires enough time for the review within the claim. The lifecycle saves only verified feedback from that request. See [immediate finding assessment](../models/immediate_finding_grade.md).
+
 ## Error classes
 
 `RateLimitError` is a 429 that survived Faraday's own retries.

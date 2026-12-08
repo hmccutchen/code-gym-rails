@@ -106,3 +106,5 @@ deletion path. Verify the table and PR 1 readers on web and worker before
 deploying scheduled finding writers. After learner choices exist, keep the
 table and a rollback version that includes finding-aware account deletion.
 See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
+
+The web pre-deploy migration creates `finding_practice_attempts` before web traffic can read or write immediate attempts. Its foreign key cascades on finding deletion. Keep the table when rolling back application code after the first attempt. The daily workers have no attempt-table dependency.

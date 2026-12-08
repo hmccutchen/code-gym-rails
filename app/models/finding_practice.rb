@@ -5,6 +5,8 @@ class FindingPractice < ApplicationRecord
 
   belongs_to :source_response, class_name: "DailyResponse", inverse_of: :finding_practices
 
+  has_one :finding_practice_attempt, inverse_of: :finding_practice
+
   self.filter_attributes += %i[criterion finding_text artifact_quote answer_quote]
   scope :scheduled, -> { where(status: "scheduled") }
 
@@ -15,7 +17,7 @@ class FindingPractice < ApplicationRecord
   validate :preserves_source, on: :update
 
   def self.state_token(record)
-    return "unsaved" unless record
+    return "unsaved" if record.nil? || (record.status == "available" && record.scheduled_at.nil?)
 
     [ record.id, record.status, record.scheduled_at&.utc&.iso8601(6), record.updated_at.utc.iso8601(6) ].join(":")
   end

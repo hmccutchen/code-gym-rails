@@ -1,0 +1,16 @@
+<%# Locals: response, source, practice. %>
+<% if practice&.status == "scheduled" %>
+  <%= finding_decision(t("finding_practices.defer"), response, source, practice, "defer") %>
+  <%= finding_decision(t("finding_practices.cancel"), response, source, practice, "cancel") %>
+<% elsif scheduled_findings.size < FindingPractice::SCHEDULE_LIMIT %>
+  <%= finding_decision(t("finding_practices.#{practice.nil? || practice.status == "available" ? "schedule" : "restore"}"), response, source, practice, "schedule") %>
+<% else %>
+  <details class="finding-replace">
+    <summary><%= t("finding_practices.replace") %></summary>
+    <p><%= t("finding_practices.capacity", count: FindingPractice::SCHEDULE_LIMIT) %></p>
+    <% scheduled_findings.each do |existing| %>
+      <%= finding_decision(t("finding_practices.replace_with", source: finding_source_label(existing)),
+            response, source, practice, "schedule", replace: existing) %>
+    <% end %>
+  </details>
+<% end %>

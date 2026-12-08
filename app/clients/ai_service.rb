@@ -151,18 +151,22 @@ class AiService
 
   def model_for(purpose) = explicit_routing? ? @provider_operation.model_for(purpose) : routed_model(purpose)
 
-  def generate_judged_exercise(user, language: user.language_for_today, deadline: GenerationDeadline::NONE, schedule_context: nil, finding_source: nil)
-    finding = FindingJudgment.for(user, finding_source) if finding_source
+  def generate_judged_exercise(user, language: user.language_for_today, deadline: GenerationDeadline::NONE, schedule_context: nil, finding_source: nil, immediate: false)
+    if immediate
+      immediate_plan = ImmediateFindingPlan.for(user, finding_source, language: language)
+    elsif finding_source
+      finding = FindingJudgment.for(user, finding_source)
+    end
     purposes = AiModelPreferences::GENERATION_PURPOSES
     @provider_operation.preflight!(*purposes) if explicit_routing?
     # archspec:disable-next-line methods.forbid -- AiService judges every draft it takes
-    draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context, finding: finding)
+    draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context, finding: finding, immediate_plan: immediate_plan)
     draft = draft.with(draft_model: @last_model || model_for("generate_exercise"))
     finding = draft.finding
     JudgedGeneration.call(
       user: user, draft: draft, explicit_routes: explicit_routing?, finding: finding,
       providers: -> { fresh_service.judged_generation_provider(deadline, finding: finding) },
-      finish: ->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) }
+      finish: (->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) } unless immediate_plan)
     ).with(credential_identity: @provider_route&.credential_identity,
            generation_credentials: @provider_operation&.credentials_for(*purposes) || [],
            generation_targets: @provider_operation&.preferences&.generation_targets)
@@ -177,6 +181,17 @@ class AiService
       user: user, exercise: exercise, response: daily_response, sections: sections,
       coach: LanguagePrompts.for(exercise.language)[:coach], providers: -> { fresh_service.review_grading_provider(**options) }
     )
+  end
+
+  def grade_immediate_finding(user, attempt, claim:)
+    grade = ImmediateFindingGrade.for(user, attempt, claim: claim)
+    raise ProviderError::InvalidResponseError, "The submitted practice no longer matches its reviewed source." unless grade
+
+    request = AiService.request_for("review_response", **FindingTargetPrompt.immediate(grade))
+    call_and_read(user, SensitiveRequest.new(**request.to_h), deadline: GenerationDeadline.new(attempt.claim_expires_at)) do |reply|
+      raw = parse_json_object(reply[:text], subject: "immediate finding grade", log_raw: false)
+      grade.result(raw) || invalid_reply!("The practice assessment did not cite the submitted evidence.", subject: "immediate finding grade", hide_cause: true)
+    end
   end
 
   def review_grading_provider(**options)
@@ -310,9 +325,9 @@ class AiService
     end
   end
 
-  def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE, prior_finding_artifact: nil)
+  def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE, prior_finding_artifact: nil, immediate: false)
     prompt = if prior_finding_artifact
-      SectionJudgePrompt.for_finding(kind, section, rung: rung, locked: locked, prior_artifact: prior_finding_artifact)
+      SectionJudgePrompt.for_finding(kind, section, rung: rung, locked: locked, prior_artifact: prior_finding_artifact, immediate: immediate)
     else
       SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked)
     end

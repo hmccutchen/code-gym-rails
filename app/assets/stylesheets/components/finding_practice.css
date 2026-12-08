@@ -4,3 +4,6 @@
 .finding-actions button, .finding-replace summary, .finding-saved > summary { min-height: 44px; }
 .finding-replace summary, .finding-saved > summary { cursor: pointer; padding-block: .6rem; }
 .finding-replace button { text-align: start; white-space: normal; }
+.finding-attempt { overflow-wrap: anywhere; }
+.finding-attempt .finding-answer, .finding-attempt .plan-excerpt { white-space: pre-wrap; }
+.finding-attempt textarea { display: block; width: 100%; margin-block: .5rem 1rem; }
