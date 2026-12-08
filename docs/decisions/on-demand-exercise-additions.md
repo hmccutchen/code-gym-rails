@@ -1,7 +1,8 @@
 # On-demand exercise additions
 
 Today offers Add exercise before submission. The learner chooses a registered
-kind from the same allowed pool used by planning. Existing keys, including
+kind for this set. The chooser includes kinds the learner excluded from automatic
+rotation. An explicit choice applies to this set only. Existing keys, including
 unrendered historical keys, cannot be requested again. Existing fourth-kind
 conflicts and the four-active-section limit apply. Add never changes stored
 preferences. Submission closes the whole set, and unanswered sections can

@@ -7,7 +7,7 @@ RSpec.shared_context "a multi-section pipeline plan" do
     allow(DailyPlan).to receive(:size_for) do |account, **|
       DaySize::Decision.new(count: kinds_for_rotation(daily: DailyKinds.for(account), rotation: pipeline_rotation).size, reason: :setting, setting: nil, gate: nil)
     end
-    allow(DailyPlan).to receive(:single_selection) do |_account, daily, _preferences, _history, _due, _hosts, context, hosts_for|
+    allow(DailyPlan).to receive(:single_selection) do |daily, _preferences, _history, _due, context, hosts_for, _candidates_for, **|
       raise "The multi-section fixture is for direct pipeline calls" if context.fetch(:active)
 
       kinds = kinds_for_rotation(daily: daily, rotation: pipeline_rotation)

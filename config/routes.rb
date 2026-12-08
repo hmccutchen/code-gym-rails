@@ -93,6 +93,7 @@ Rails.application.routes.draw do
   end
 
   resources :responses, only: [ :create ] do
+    resource :finding_practice, only: :create
     member do
       post :review
       get :review_status

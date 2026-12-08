@@ -4,11 +4,13 @@ class FindingJudgment
   attr_reader :source, :criterion, :prior_artifact
 
   def self.for(user, source)
+    current(user, source) || raise(ArgumentError, "Finding evidence is no longer eligible")
+  end
+
+  def self.current(user, source)
     response = user.daily_responses.find_by(id: source.response_id)
     current = FindingSource.for(response, source.section_key) if response
-    unless current && current.user_id == user.id && current.finding_key == source.finding_key
-      raise ArgumentError, "Finding evidence is no longer eligible"
-    end
+    return unless current && current.user_id == user.id && current.finding_key == source.finding_key
 
     new(current, prior_section: response.section_data(current.section_key))
   end
@@ -37,10 +39,12 @@ class FindingJudgment
       self.class.anchored?(section, criterion, verdict.finding_quote) && fresh?(section, verdict.finding_quote)
   end
 
-  def sidecar(section, quote)
+  def sidecar(section, quote) = self.class.target_for(source, section, quote)
+
+  def self.target_for(source, section, quote)
     { "user_id" => source.user_id, "source_response_id" => source.response_id, "source_section_key" => source.section_key,
-      "finding_key" => source.finding_key, "criterion" => criterion.id, "criterion_version" => source.criterion_version,
-      "section_key" => criterion.kind, "artifact_quote" => quote, "artifact_digest" => self.class.digest(section) }
+      "finding_key" => source.finding_key, "criterion" => source.criterion, "criterion_version" => source.criterion_version,
+      "section_key" => source.section_key, "artifact_quote" => quote, "artifact_digest" => digest(section) }
   end
 
   def self.anchored?(section, criterion, quote) = FindingCriterion.anchored?(section, criterion, quote)

@@ -38,7 +38,8 @@ class ResponseReview
 
   def review(missing)
     previous_failure = @user.generation_failure_snapshot
-    results     = reviewer.review_sections(@user, @response.daily_exercise, @response, sections: missing)
+    options = FindingReviewEvidence.options(@response, missing)
+    results = reviewer.review_sections(@user, @response.daily_exercise, @response, sections: missing, **options)
     successes   = results.select { |_, result| result[:ok] }
     failures    = results.reject { |_, result| result[:ok] }
 
@@ -73,6 +74,7 @@ class ResponseReview
     previous_keys = @response.ai_review.is_a?(Hash) ? @response.ai_review.keys : []
     unassessed = @response.assessed_adaptation_sections.empty?
     @response.ai_review = (@response.ai_review || {}).merge(successes.transform_values { |result| result[:review] })
+    FindingReviewEvidence.record!(@response, successes.keys)
     providers = successes.values.map { |result| result.fetch(:provider, @user.provider) }
     @response.review_provider = providers.compact.last || @response.review_provider
     first_assessment = unassessed && @response.assessed_adaptation_sections.any?

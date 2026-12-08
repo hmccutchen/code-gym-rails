@@ -570,3 +570,17 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/finding_source.rb` — checks a reviewed discrepancy against its versioned criterion, public artifact and actual answer, then returns a stable source identity.
 - `app/models/finding_source/input_mutation.rb` — verifies an older Coding Challenge's no-mutation requirement against a single Ruby method's syntax tree and its original graded miss.
 - `app/prompts/finding_source_prompt.rb` — asks an explicitly opted-in grader to cite evidence for a compatible source criterion in its existing call.
+
+- `app/services/finding_practice_action.rb` — changes one reviewed finding on the learner’s request, revalidates the source, and checks current choices under the owner lock before accepting or replacing scheduled practice.
+- `app/controllers/finding_practices_controller.rb` — accepts a finding decision from Today, History or Progress and returns the learner to that surface.
+
+- `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination.
+- `app/views/shared/_finding_choice.html.erb` — shows a recommendation or the learner's saved choice, with explicit replacement when the schedule is full.
+- `app/views/shared/_finding_result.html.erb` — shows the earlier finding, later evidence, level of support and links to the reviewed work.
+- `app/views/progress/_finding_practices.html.erb` — combines active and recent saved choices with recent finding-specific results on Progress.
+- `app/assets/stylesheets/components/finding_practice.css` — shared layout and touch targets for finding choices and results.
+- `config/locales/finding_practices.en.yml` — learner-facing English copy for finding recommendations, decisions and outcomes.
+
+- `app/models/finding_review_evidence.rb` — applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
+- `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan.
+- `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.

@@ -3,12 +3,17 @@ class PracticeSchedule::Assignments
 
   def self.plan(**options) = new(**options).plan
 
-  def initialize(kinds:, hosts:, pending:, reinforcement:, due:, drills:, service:, sequence:)
+  def initialize(kinds:, hosts:, pending:, reinforcement:, due:, drills:, service:, sequence:, finding: nil)
     @kinds, @hosts, @service, @sequence = kinds, hosts, service.deep_dup, sequence
-    @practice = pending.map { |entry| entry.merge(reason: entry.fetch(:mode)) } +
-      reinforcement.map { |entry| entry.merge(reason: "reinforcement", mode: entry[:tier] == "reduced" ? "simplified" : "normal") }
+    drill_practice = reinforcement_options(drills)
+    @practice = pending.map { |entry| entry.merge(reason: entry.fetch(:mode)) } + reinforcement_options(reinforcement)
+    if finding
+      @finding_practice = finding.practice_entry(@practice + drill_practice)
+      @practice |= [ @finding_practice ]
+      @maintenance_spent = finding.maintenance_spent
+    end
     @maintenance = due.map { |entry| entry.merge(reason: "retention", mode: "normal") } +
-      drills.map { |entry| entry.merge(reason: "drill", mode: entry[:tier] == "reduced" ? "simplified" : "normal") }
+      drill_practice.map { |entry| entry.merge(reason: "drill") }
   end
 
   def plan
@@ -21,6 +26,10 @@ class PracticeSchedule::Assignments
 
   private
 
+  def reinforcement_options(entries)
+    entries.map { |entry| entry.merge(reason: "reinforcement", mode: entry[:tier] == "reduced" ? "simplified" : "normal") }
+  end
+
   def eligible?(kind, entry)
     (!entry[:kind] || entry[:kind] == kind.key) && @hosts.can_tag?(kind, entry[:concept], entry[:bucket])
   end
@@ -31,6 +40,10 @@ class PracticeSchedule::Assignments
     practice = @practice.select { |entry| eligible?(kind, entry) }.sort_by do |entry|
       [ last_service(kind.key, entry), PRACTICE_PRIORITY.index(entry[:reason]), entry.fetch(:requested_at, ""),
         ConceptBucket.vocabulary_for(entry[:bucket]).index(entry[:concept]) ]
+    end
+    if @finding_practice
+      practice = [ @finding_practice ]
+      return practice if @maintenance_spent
     end
     maintenance = @maintenance.select { |entry| eligible?(kind, entry) }
     preferred = @service.dig(kind.key, "last_maintenance") == "retention" ? "drill" : "retention"

@@ -3,6 +3,7 @@ module PracticeGeneration::Shared
     case value
     when Hash then value.each { |key, entry| freeze_context(key); freeze_context(entry) }
     when Array then value.each { |entry| freeze_context(entry) }
+    when FindingSource then freeze_context(value.to_h)
     end
     value.freeze
   end

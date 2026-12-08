@@ -5,6 +5,14 @@ class DailyExercise < ApplicationRecord
     PracticeSchedule::Note.decode(plan_notes.fetch("practice_schedule"))
   end
 
+  def finding_target
+    plan_notes["finding_target"] if plan_notes.is_a?(Hash)
+  end
+
+  def finding_acceptance
+    plan_notes["finding_acceptance"] if plan_notes.is_a?(Hash)
+  end
+
   belongs_to :user
   has_one    :daily_response, dependent: :destroy
   has_one    :duck_thread, dependent: :delete

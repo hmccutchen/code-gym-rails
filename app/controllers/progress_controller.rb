@@ -2,10 +2,20 @@
 class ProgressController < ApplicationController
   include LearnScope
 
+  RECENT_FINDING_LIMIT = 10
+
   def index
     ledger      = RungLedger.for(current_user)
     hosts       = ConceptHosts.for(current_user)
     offered     = KindPreferences.offered_to(current_user)
+
+    practices = current_user.finding_practices.preload(source_response: %i[daily_exercise review_follow_up_sections])
+    @scheduled_findings = practices.scheduled.order(:scheduled_at, :id).to_a
+    @saved_findings = practices.where(status: %w[deferred cancelled dismissed]).order(updated_at: :desc, id: :desc).limit(RECENT_FINDING_LIMIT).filter_map do |practice|
+      source = practice.current_source
+      [ practice, source ] if source
+    end
+    @finding_wins = FindingReviewEvidence.recent_for(current_user)
 
     @buckets = learn_buckets.map do |bucket|
       groups = ConceptGroup.grouped(ConceptBucket.vocabulary_for(bucket)).map do |group, concepts|

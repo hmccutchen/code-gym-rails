@@ -158,6 +158,7 @@ class AiService
     # archspec:disable-next-line methods.forbid -- AiService judges every draft it takes
     draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context, finding: finding)
     draft = draft.with(draft_model: @last_model || model_for("generate_exercise"))
+    finding = draft.finding
     JudgedGeneration.call(
       user: user, draft: draft, explicit_routes: explicit_routing?, finding: finding,
       providers: -> { fresh_service.judged_generation_provider(deadline, finding: finding) },

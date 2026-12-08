@@ -8,17 +8,27 @@ class HistoryController < ApplicationController
 
   # GET /history — submitted sessions only; drafts stay on the dashboard.
   def index
+    return redirect_to_review if params[:review].present?
+
     @pagy, @responses = pagy(
       :offset,
       current_user.daily_responses.submitted
-                  .includes(:user, :daily_exercise, :review_follow_ups)
+                  .includes(:user, :daily_exercise, :review_follow_ups, :review_follow_up_sections, :finding_practices)
                   .order(date: :desc),
       limit: DailyResponse::HISTORY_PAGE_SIZE,
       raise_range_error: true
     )
+    @review_practices = FindingReviewEvidence.practices_for(current_user, @responses)
   end
 
   private
+
+  def redirect_to_review
+    submitted = current_user.daily_responses.submitted
+    response = submitted.find(params[:review])
+    page = submitted.where(date: (response.date + 1.day)..).count.div(DailyResponse::HISTORY_PAGE_SIZE) + 1
+    redirect_to history_path(page: (page if page > 1), anchor: "review-#{response.id}")
+  end
 
   def redirect_to_last_page(error)
     redirect_to history_page_path(error.pagy.last)

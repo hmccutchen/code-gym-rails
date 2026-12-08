@@ -106,5 +106,11 @@
       <% end %>
       <span class="follow-up-status" aria-live="polite" data-follow-ups-target="status"></span>
     </div>
+    <% if (choice = finding_review_choice(response, section)) %>
+      <%= choice %>
+    <% end %>
+    <% if (evidence = FindingReviewEvidence.for(response, section, practices: local_assigns[:review_practices])) %>
+      <%= render "shared/finding_result", evidence: evidence %>
+    <% end %>
   </div>
 <% end %>

@@ -20,7 +20,7 @@ class ExerciseAddition < ApplicationRecord
     return [] if keys.size >= ExerciseSection::MAX_SECTIONS
 
     existing = keys.map { |key| ExerciseSection.for(key) }
-    KindPreferences.offered_to(user).reject do |kind|
+    ExerciseSection.pickable(daily: DailyKinds.for(user)).reject do |kind|
       exercise.problem_set.key?(kind.key) || DailyKinds.conflict(kind, existing)
     end
   end

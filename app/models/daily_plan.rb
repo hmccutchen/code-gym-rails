@@ -3,15 +3,16 @@ class DailyPlan
   Result = Data.define(:daily_kinds, :rotation, :reinforcement, :due_checks, :established,
                         :fourth_reinforcement, :fourth_due_checks, :fourth_established,
                         :code_review_mode, :code_review_source, :code_review_files, :code_review_gotcha, :pr_review_target, :featured_concept, :scenario_flavor,
-                        :shared_concept, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments) do
+                        :shared_concept, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments, :finding_source, :finding_maintenance, :variant_resolved) do
     def initialize(pr_review_target: nil, **attributes)
-      super(pr_review_target: pr_review_target&.dup&.freeze, **{ selected_kinds: nil, practice_schedule: nil, assignments: {} }.merge(attributes))
+      defaults = { selected_kinds: nil, practice_schedule: nil, assignments: {}, finding_source: nil, finding_maintenance: nil, variant_resolved: false }
+      super(pr_review_target: pr_review_target&.dup&.freeze, **defaults.merge(attributes))
     end
 
     def notes(kind_rungs: nil)
       { "daily_kinds" => daily_kinds.map(&:key), "size" => size&.count, "size_reason" => size&.reason&.to_s,
         "shared_concept" => shared_concept, "bug_hunt" => code_review_gotcha&.id,
-        "kind_rungs" => kind_rungs, "practice_schedule" => practice_schedule }.compact
+        "kind_rungs" => kind_rungs, "practice_schedule" => practice_schedule, "finding_maintenance" => finding_maintenance }.compact
     end
 
     def kinds = selected_kinds
@@ -19,6 +20,8 @@ class DailyPlan
     def fourth = kinds.find(&:fourth?)&.key&.to_sym
 
     def select_delivery_variant(language:, kind_rungs:)
+      return self if variant_resolved
+
       kinds.reduce(self) do |plan, kind|
         kind.select_delivery_variant(plan: plan, language: language, rung: kind_rungs[kind.key])
       end
@@ -62,13 +65,16 @@ class DailyPlan
     code_review_mode = WeightedRoll.pick(weekend ? WEEKEND_CODE_REVIEW_MODE_WEIGHTS : CODE_REVIEW_MODE_WEIGHTS)
     existing_trap    = BugHuntGotchas.find(schedule_context&.dig(:existing_bug_hunt))
     trap             = existing_trap || addition_gotcha_for(user, language, code_review_mode, featured_concept, schedule_context)
-    hosts_for        = lambda do |kinds, featured = featured_concept|
-      DayHosts.new(language, mode: code_review_mode, gotcha: existing_trap || day_gotcha(trap, kinds), featured_concept: featured)
+    hosts_by_condition = {}
+    hosts_for = lambda do |kinds, featured = featured_concept|
+      gotcha = existing_trap || day_gotcha(trap, kinds)
+      hosts_by_condition[[ gotcha, featured ]] ||= DayHosts.new(language, mode: code_review_mode, gotcha: gotcha, featured_concept: featured)
     end
-    hosts            = hosts_for.call([])
-    due              = user.concepts_due_for_retention_check_in(due_buckets(user, language))
+    due = user.concepts_due_for_retention_check_in(due_buckets(user, language))
     context = schedule_context || { active: false, note: {}, replacing_id: nil }
-    selection, hosts = single_selection(user, daily, preferences, history, due, hosts, context, hosts_for)
+    candidates_for = reinforcement_reader(user)
+    select = ->(finding = nil) { single_selection(daily, preferences, history, due, context, hosts_for, candidates_for, finding: finding) }
+    selection, hosts = select.call
     rotation = selection.rotation
     tracks = if context.fetch(:active)
       protected_tracks(selection, daily, due, hosts)
@@ -80,31 +86,46 @@ class DailyPlan
     source = code_review_source_for(user, language, code_review_mode)
     single = source || !ExerciseSection::CodeReview.multi_file_mode?(code_review_mode)
 
-    Result.new(daily_kinds: daily, rotation: rotation, **tracks, size: size,
-               selected_kinds: selection.kinds, practice_schedule: (selection.notes if context.fetch(:active)),
-               assignments: context.fetch(:active) ? selection.assignments : {},
-               code_review_mode: code_review_mode, code_review_source: source,
-               code_review_files: single ? :single : WeightedRoll.pick(CODE_REVIEW_FILE_WEIGHTS),
-               code_review_gotcha: existing_trap || day_gotcha(trap, selection.kinds), featured_concept: featured_concept,
-               scenario_flavor: WeightedRoll.pick(SCENARIO_FLAVOR_WEIGHTS))
+    plan = Result.new(daily_kinds: daily, rotation: rotation, **tracks, size: size,
+      selected_kinds: selection.kinds, practice_schedule: (selection.notes if context.fetch(:active)),
+      assignments: context.fetch(:active) ? selection.assignments : {},
+      code_review_mode: code_review_mode, code_review_source: source,
+      code_review_files: single ? :single : WeightedRoll.pick(CODE_REVIEW_FILE_WEIGHTS),
+      code_review_gotcha: existing_trap || day_gotcha(trap, selection.kinds), featured_concept: featured_concept,
+      scenario_flavor: WeightedRoll.pick(SCENARIO_FLAVOR_WEIGHTS))
+    return plan unless context.fetch(:active) && !context[:requested_kind] && !context[:replacing_id] && context[:scheduled_findings].present?
+
+    FindingOpportunity.new(plan, context, hosts_for.call([]), preferences.offered(daily: daily)).select do |finding|
+      selected, selected_hosts = select.call(finding)
+      plan.with(selected_kinds: selected.kinds, rotation: selected.rotation, practice_schedule: selected.notes,
+        assignments: selected.assignments, code_review_gotcha: day_gotcha(trap, selected.kinds),
+        **protected_tracks(selected, daily, due, selected_hosts))
+    end
   end
 
-  def self.single_selection(user, daily, preferences, history, due, hosts, context, hosts_for)
-    candidates_for = ->(day_hosts) {
-      user.concepts_needing_reinforcement(hostable: ->(concept, bucket) { day_hosts.hosts(ExerciseSection.all, concept, bucket).any? })
-    }
+  def self.reinforcement_reader(user)
+    groups = {}
+    lambda do |hosts|
+      groups[hosts] ||= user.concepts_needing_reinforcement(hostable: ->(concept, bucket) { hosts.hosts(ExerciseSection.all, concept, bucket).any? })
+        .partition { |entry| entry[:drilled] }
+    end
+  end
+  private_class_method :reinforcement_reader
+
+  def self.single_selection(daily, preferences, history, due, context, hosts_for, candidates_for, finding: nil)
+    hosts = hosts_for.call([])
     checks = due.reject(&:tier_paused?).map { |row| { concept: row.concept, bucket: row.language, overdue_ratio: overdue_ratio(row) } }
     evidence = context.fetch(:active) ? context.fetch(:evidence) : { pending: [], struggle: {}, initial_reviewed_sets: 0 }
-    drilled, ordinary = candidates_for.call(hosts).partition { |entry| entry[:drilled] }
+    drilled, ordinary = candidates_for.call(hosts)
     options = { context: context.fetch(:note), daily: daily,
       preferences: preferences, evidence: evidence.merge(reinforcement: ordinary), hosts: hosts, rotation_history: history, due: checks,
       drills: drilled, replacing: context[:replacing_id].present? }
-    turn = PracticeSchedule.single_turn(**options, requested_kind: context[:requested_kind])
+    turn = PracticeSchedule.single_turn(**options, requested_kind: context[:requested_kind], preferred_kind: finding&.source&.section_key)
     hosts = hosts_for.call(turn.kinds)
     return [ turn, hosts ] unless context.fetch(:active)
 
-    drilled, ordinary = candidates_for.call(hosts).partition { |entry| entry[:drilled] }
-    selection = PracticeSchedule.single_plan(**options, turn: turn, hosts: hosts, drills: drilled,
+    drilled, ordinary = candidates_for.call(hosts)
+    selection = PracticeSchedule.single_plan(**options, turn: turn, hosts: hosts, drills: drilled, finding: finding,
       evidence: evidence.merge(reinforcement: ordinary))
     [ selection, hosts ]
   end

@@ -102,5 +102,7 @@ paths:
 5. ~~Remove `/test_login` after buying a domain~~ — done. The route, `SessionsController#test_login`, and ~~`spec/requests/test_login_spec.rb`~~ have been deleted; the `TEST_LOGIN_SECRET` env var can be unset on Railway if still present.
 
 Apply the finding-practice table migration before loading the compatible account
-deletion path. Later finding writers require compatible readers on web and worker.
+deletion path. Verify the table and PR 1 readers on web and worker before
+deploying scheduled finding writers. After learner choices exist, keep the
+table and a rollback version that includes finding-aware account deletion.
 See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

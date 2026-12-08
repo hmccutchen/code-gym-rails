@@ -4,8 +4,8 @@ class ExerciseDraft
   Provider = Data.define(:prompt, :generate, :record_suggestion)
 
   Draft = Data.define(:user, :skill_level, :language, :problem_set, :plan, :kinds, :difficulty, :kind_rungs, :ladders, :history, :delivered_history,
-                      :suggested_concepts, :unusable_sections, :schedule_context, :adjustments, :draft_model) do
-    def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, **) = super
+                      :suggested_concepts, :unusable_sections, :schedule_context, :adjustments, :draft_model, :finding) do
+    def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, finding: nil, **) = super
   end
 
   def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil, finding: nil) # rubocop:disable Metrics/MethodLength
@@ -27,6 +27,7 @@ class ExerciseDraft
     plan = adjusted_plan(plan, adjustments) if adjustments
     files = code_review_files(plan, kind_rungs)
     validate_variant_plan!(plan, kinds, language, kind_rungs, files)
+    finding ||= FindingJudgment.current(user, plan.finding_source) if plan.finding_source
     finding&.validate_plan!(plan, language: language, files: files)
     ladders    = ladders_for(user, plan, kinds, kind_rungs, language)
     prompt     = provider.prompt.call(user, language, plan: plan, history: history, delivered_history: delivered_history,
@@ -50,7 +51,7 @@ class ExerciseDraft
     Draft.new(user: user, skill_level: skill_level, language: language, problem_set: ingested.problem_set, plan: plan, kinds: kinds,
               difficulty: difficulty, kind_rungs: kind_rungs, ladders: ladders, history: history, delivered_history: delivered_history,
               suggested_concepts: ingested.suggested_concepts, unusable_sections: ingested.unusable_sections,
-              schedule_context: schedule_context, adjustments: adjustments)
+              schedule_context: schedule_context, adjustments: adjustments, finding: finding)
   end
 
   def self.adjusted_plan(plan, adjustments)

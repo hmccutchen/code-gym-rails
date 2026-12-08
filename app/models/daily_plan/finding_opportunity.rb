@@ -1,0 +1,63 @@
+class DailyPlan::FindingOpportunity
+  Choice = Data.define(:source, :maintenance_spent, :normal_retry) do
+    def practice_entry(entries)
+      identity = { kind: source.section_key, concept: source.concept, bucket: source.bucket }
+      return identity.merge(reason: "normal_retry", mode: "normal_retry") if normal_retry
+
+      existing = entries.find do |entry|
+        (!entry[:kind] || entry[:kind] == source.section_key) &&
+          entry.values_at(:concept, :bucket) == [ source.concept, source.bucket ]
+      end
+      (existing&.slice(:reason, :mode) || { reason: "reinforcement", mode: "normal" }).merge(identity)
+    end
+  end
+
+  def initialize(plan, context, hosts, pool)
+    @plan, @context, @hosts, @pool = plan, context, hosts, pool
+    @rungs = context.fetch(:kind_rungs)
+    @variants = {}
+  end
+
+  def select
+    source = @context.fetch(:scheduled_findings).find { |candidate| eligible?(candidate) }
+    return resolved_variant(@plan) unless source
+
+    spent = @context.fetch(:served_finding_maintenance, []).include?(source.finding_key)
+    if !spent && owed_maintenance?
+      return resolved_variant(@plan).with(finding_maintenance: source.finding_key)
+    end
+
+    normal_retry = @context.fetch(:normal_retry_findings, []).include?(source.finding_key)
+    focused = resolved_variant(yield Choice.new(source, spent, normal_retry))
+    return focused.with(finding_maintenance: source.finding_key) if maintenance?(focused)
+
+    focused.with(finding_source: source)
+  end
+
+  private
+
+  def eligible?(source)
+    kind = ExerciseSection.for(source.section_key)
+    return false unless @pool.include?(kind) && @hosts.can_tag?(kind, source.concept, source.bucket)
+
+    variant = @variants[kind] ||= kind.select_delivery_variant(plan: @plan.with(selected_kinds: [ kind ]),
+      language: @hosts.language, rung: @rungs.fetch(kind.key))
+    files = ExerciseSection::CodeReview.file_range(files: variant.code_review_files, rung: @rungs.fetch(ExerciseSection::CodeReview.key))
+    kind.finding_host?(variant, files: files)
+  end
+
+  def resolved_variant(plan)
+    variant = @variants[plan.kinds.sole]
+    return plan unless variant
+
+    plan.with(code_review_mode: variant.code_review_mode, code_review_files: variant.code_review_files,
+      pr_review_target: variant.pr_review_target, variant_resolved: true)
+  end
+
+  def owed_maintenance?
+    note = @context.fetch(:note)
+    maintenance?(@plan) && note.dig("continuation", "service", @hosts.language, @plan.kinds.sole.key, "last_lane") == "practice"
+  end
+
+  def maintenance?(plan) = %w[retention drill].include?(plan.assignments.dig(plan.kinds.sole.key, :reason))
+end

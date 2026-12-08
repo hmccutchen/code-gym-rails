@@ -11,6 +11,7 @@ paths:
 
 # Request flow
 
+Keep strong parameter allowlists in private controller methods, such as `decision_params` for finding practice actions.
 
 ```
 User logs in (address, then an emailed 6-digit code or, once it is on, an authenticator code)

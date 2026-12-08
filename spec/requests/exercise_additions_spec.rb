@@ -72,15 +72,16 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(addition.reload.status).to eq("queued")
   end
 
-  it "accepts an Add without changing the learner's preferences" do
+  it "accepts an explicitly requested excluded kind without changing the learner's preferences" do
+    user.update!(excluded_section_kinds: %w[challenge])
     original = user.attributes.slice("daily_section_kinds", "section_kind_weights", "excluded_section_kinds")
     uuid = SecureRandom.uuid
 
-    post exercise_additions_path, params: { request_uuid: uuid, kind: "code_review",
+    post exercise_additions_path, params: { request_uuid: uuid, kind: "challenge",
       draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
 
     expect(response).to have_http_status(:accepted)
-    expect(body.fetch("operation")).to include("request_uuid" => uuid, "kind" => "code_review", "status" => "queued")
+    expect(body.fetch("operation")).to include("request_uuid" => uuid, "kind" => "challenge", "status" => "queued")
     expect(user.reload.attributes.slice(*original.keys)).to eq(original)
   end
 

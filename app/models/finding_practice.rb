@@ -1,5 +1,6 @@
 class FindingPractice < ApplicationRecord
   SOURCE_FIELDS = %i[section_key essential_index finding_key concept bucket criterion_version criterion finding_text artifact_quote answer_quote].freeze
+  SCHEDULE_LIMIT = 3
   STATUSES = %w[available scheduled deferred dismissed cancelled resolved].freeze
 
   belongs_to :source_response, class_name: "DailyResponse", inverse_of: :finding_practices
@@ -12,6 +13,22 @@ class FindingPractice < ApplicationRecord
   validates :section_key, uniqueness: { scope: :source_response_id }
   validate :matches_source, on: :create
   validate :preserves_source, on: :update
+
+  def self.state_token(record)
+    return "unsaved" unless record
+
+    [ record.id, record.status, record.scheduled_at&.utc&.iso8601(6), record.updated_at.utc.iso8601(6) ].join(":")
+  end
+
+  def accept_for_practice!
+    accepted = Time.current.floor(6)
+    accepted = scheduled_at + Rational(1, 1_000_000) if scheduled_at && accepted <= scheduled_at
+    update!(status: "scheduled", scheduled_at: accepted)
+  end
+
+  def acceptance_identity
+    { "practice_id" => id, "scheduled_at" => scheduled_at.utc.iso8601(6) } if scheduled_at
+  end
 
   def current_source = matching_source(source_response)
 
