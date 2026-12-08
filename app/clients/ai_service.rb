@@ -311,7 +311,7 @@ class AiService
 
   def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE, prior_finding_artifact: nil)
     prompt = if prior_finding_artifact
-      SectionJudgePrompt.for_finding(kind, section, rung: rung, prior_artifact: prior_finding_artifact)
+      SectionJudgePrompt.for_finding(kind, section, rung: rung, locked: locked, prior_artifact: prior_finding_artifact)
     else
       SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked)
     end

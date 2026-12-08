@@ -27,6 +27,25 @@ RSpec.describe FindingPractice, type: :model do
     expect(described_class.new(attributes.merge(source_response: nil))).not_to be_valid
   end
 
+  {
+    "answer" => ->(record) { record.answers["code_review"] += " The first call is enough." },
+    "review" => ->(record) { record.ai_review["code_review"]["missed"][1] += " This is consequential." },
+    "exercise" => ->(record) { record.daily_exercise.problem_set["code_review"]["question"] += " Explain the cost." }
+  }.each do |attribute, change|
+    it "rejects a source derived from an unsaved change to the #{attribute}" do
+      committed = source
+      change.call(response)
+      dirty = FindingSource.for(response, "code_review")
+      expect(dirty.finding_key).not_to eq(committed.finding_key)
+      practice = response.finding_practices.build(**dirty.to_h.slice(*described_class::SOURCE_FIELDS), status: "deferred")
+
+      expect(practice.save).to be(false)
+      expect(practice.errors[:source_response]).to be_present
+      expect(FindingSource.for(response, "code_review")).to eq(dirty)
+      expect(FindingSource.for(DailyResponse.find(response.id), "code_review")).to eq(committed)
+    end
+  end
+
   it "leaves captured identity and evidence immutable and fails closed when stored data is damaged" do
     practice = described_class.create!(attributes)
     expect(practice.update(answer_quote: "a different answer")).to be(false)

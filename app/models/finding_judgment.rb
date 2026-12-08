@@ -60,12 +60,12 @@ class FindingJudgment
   private
 
   def fresh?(section)
-    prior = source.artifact_quote.squish
-    artifact = section.fetch(criterion.artifact_field)
-    !artifact.squish.include?(prior) && artifact_shape(artifact) != artifact_shape(prior_artifact)
+    artifact_shape(section.fetch(criterion.artifact_field)) != artifact_shape(prior_artifact)
   end
 
   def artifact_shape(text)
+    return text.squish unless criterion.artifact_field == "snippet"
+
     text.gsub(/\b[[:alpha:]_]\w*\b/, "identifier").gsub(/\d+/, "number").gsub(/\s+/, "")
   end
 end

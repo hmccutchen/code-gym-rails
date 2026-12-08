@@ -45,6 +45,15 @@ RSpec.describe "Finding-specific generation" do
       "artifact_digest" => FindingCriterion.digest(section))
   end
 
+  it "judges a locked exercise using its exact kind-specific difficulty" do
+    user.update!(section_kind_levels: { "code_review" => "senior" }, locked_section_kinds: [ "code_review" ])
+    result = service.generate_judged_exercise(user, language: "ruby_rails", finding_source: source)
+    section = result.problem_set.fetch("code_review")
+    judge = requests.find { |request| request.purpose == "judge_section" }
+    definition = ExerciseSection::CodeReview.difficulty_definition(rung: "senior", section: section)
+    expect(judge.system).to include("Pitched at: senior (locked: this level was asked for unconditionally)", "Level meaning: #{definition}")
+  end
+
   context "when the first judged task tests a different mechanism" do
     let(:judgments) do
       [ { "status" => "keep", "criterion" => "committing_partial_writes", "artifact_quote" => quote },

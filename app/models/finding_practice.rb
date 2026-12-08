@@ -13,17 +13,18 @@ class FindingPractice < ApplicationRecord
   validate :matches_source, on: :create
   validate :preserves_source, on: :update
 
-  def current_source
-    return unless source_response
-
-    source = FindingSource.for(source_response, section_key)
-    source if source && SOURCE_FIELDS.all? { |field| self[field] == source.public_send(field) }
-  end
+  def current_source = matching_source(source_response)
 
   private
 
   def matches_source
-    errors.add(:source_response, "must contain the captured finding") unless current_source
+    stored_response = DailyResponse.eager_load(:daily_exercise).find_by(id: source_response_id)
+    errors.add(:source_response, "must contain the captured finding") unless matching_source(stored_response)
+  end
+
+  def matching_source(response)
+    source = FindingSource.for(response, section_key)
+    source if source && SOURCE_FIELDS.all? { |field| self[field] == source.public_send(field) }
   end
 
   def preserves_source

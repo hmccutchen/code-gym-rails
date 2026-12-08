@@ -23,10 +23,24 @@ RSpec.describe FindingJudgment do
   end
 
   it "judges from visible material without disclosing the intended criterion or original key" do
-    request = SectionJudgePrompt.for_finding(ExerciseSection::CodeReview, section, rung: "mid_level", prior_artifact: "customers.each(&:location)")
+    request = SectionJudgePrompt.for_finding(ExerciseSection::CodeReview, section, rung: "mid_level", locked: false, prior_artifact: "customers.each(&:location)")
     expect(request.fetch(:prompt)).to include(quote, section.fetch("question"))
     expect(request.fetch(:prompt)).not_to include("Private evidence.", "n_plus_one")
-    expect(request.fetch(:system)).to include("per_parent_association_query", "committing_partial_writes")
+    expect(request.fetch(:system)).to include("per_parent_association_query", "committing_partial_writes", "Pitched at: mid_level\n")
+    expect(request.fetch(:system)).not_to include("locked:")
+  end
+
+  it "allows a different coding challenge to share the cited input-preservation requirement" do
+    original = "Sort the numbers. Do not modify the input array."
+    fresh = "Filter duplicate requests. Do not modify the input array."
+    shared = "Do not modify the input array."
+    source = Struct.new(:criterion, :criterion_version, :concept, :section_key, :artifact_quote)
+      .new("mutating_caller_input", 1, "array_mutation_pitfalls", "challenge", shared)
+    target = described_class.new(source, prior_section: { "question" => original })
+    verdict = JudgeVerdict.new(status: :keep, finding_criterion: source.criterion, finding_quote: shared)
+
+    expect(target.matches?({ "question" => fresh, "concept" => source.concept }, verdict)).to be(true)
+    expect(target.matches?({ "question" => original, "concept" => source.concept }, verdict)).to be(false)
   end
 
   it "refuses an invented quote, an edit, or an unsupported observation" do
