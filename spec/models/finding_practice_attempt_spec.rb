@@ -55,6 +55,15 @@ RSpec.describe FindingPracticeAttempt, type: :model do
     expect(attempt.reload.update(status: "completed", result: result)).to be(false)
   end
 
+  it "reserves only the draft and its judgment when the plan allows no retry", :aggregate_failures do
+    stub_const("ImmediateFindingPlan::JUDGE_RETRIES", 0)
+    plan = ImmediateFindingPlan.for(user, practice.current_source, language: "ruby_rails")
+    first_pass = CallProfiles.worst_case_seconds_for("generate_exercise") + CallProfiles.worst_case_seconds_for("judge_section")
+
+    expect(plan.judge_retries(plan.kind)).to eq(0)
+    expect(attempt.claim_expires_at).to eq(attempt.claimed_at + first_pass + DailyExercise::WRITE_MARGIN)
+  end
+
   it "expires a claim after its provider budget and write margin" do
     budget = CallProfiles.worst_case_seconds_for("review_response")
     grading = described_class.new(status: "grading", claimed_at: Time.current.floor(6))

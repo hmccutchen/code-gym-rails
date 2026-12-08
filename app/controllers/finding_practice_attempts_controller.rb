@@ -32,11 +32,16 @@ class FindingPracticeAttemptsController < ApplicationController
   def answer_params = params.permit(:answer)
 
   def redirect_after(outcome)
-    if outcome.attempt && outcome.status != :stale
-      flash[:alert] = t("finding_attempts.invalid_answer", count: FindingPracticeAttempt::MAX_ANSWER_LENGTH) if outcome.status == :invalid_answer
+    case outcome.status
+    when :ready, :completed, :busy, :generation_failed, :grading_failed
       redirect_to finding_practice_attempt_path(outcome.attempt), status: :see_other
-    else
+    when :invalid_answer
+      redirect_to finding_practice_attempt_path(outcome.attempt), status: :see_other,
+        alert: t("finding_attempts.invalid_answer", count: FindingPracticeAttempt::MAX_ANSWER_LENGTH)
+    when :stale
       redirect_to history_path, status: :see_other, alert: t("finding_practices.actions.stale")
+    else
+      raise ArgumentError, "Unknown immediate finding practice outcome: #{outcome.status}"
     end
   end
 end

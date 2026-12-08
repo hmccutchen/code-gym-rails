@@ -1,8 +1,5 @@
 class FindingPracticeAttempt < ApplicationRecord
   STATUSES = %w[generating generation_failed ready grading grading_failed completed].freeze
-  GENERATION_BUDGET = %w[generate_exercise judge_section retry_section judge_section].sum { |purpose| CallProfiles.worst_case_seconds_for(purpose) }
-  GRADE_BUDGET = CallProfiles.worst_case_seconds_for("review_response")
-  BUDGETS = { "generating" => GENERATION_BUDGET, "grading" => GRADE_BUDGET }.freeze
   FAILURES = { "generating" => "generation_failed", "grading" => "grading_failed" }.freeze
   MAX_ANSWER_LENGTH = UserText::MAX_ANSWER_LENGTH
   FROZEN_WHEN_SET = %i[artifact target answer result].freeze
@@ -18,7 +15,10 @@ class FindingPracticeAttempt < ApplicationRecord
   validate :preserves_evidence, on: :update
 
   def claim_expires_at
-    budget = BUDGETS[status]
+    budget = case status
+    when "generating" then ImmediateFindingPlan.generation_budget
+    when "grading" then CallProfiles.worst_case_seconds_for("review_response")
+    end
     claimed_at + budget + DailyExercise::WRITE_MARGIN if budget && claimed_at
   end
 

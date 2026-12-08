@@ -110,7 +110,7 @@ class ImmediateFindingPractice
   def perform
     payload = if @stage == "generating"
       AiService.for(@owner).generate_judged_exercise(@owner, language: @attempt.language, finding_source: @source, immediate: true,
-        deadline: GenerationDeadline.new(@claim + FindingPracticeAttempt::GENERATION_BUDGET))
+        deadline: GenerationDeadline.new(@claim + ImmediateFindingPlan.generation_budget))
     else
       AiService.for(@owner).grade_immediate_finding(@owner, @attempt, claim: @claim)
     end

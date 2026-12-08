@@ -82,6 +82,35 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(response.body).not_to include("Practice now", "Restore to schedule")
   end
 
+  it "keeps a completed result accessible from the original review after a follow-up" do
+    attempt = practice.create_finding_practice_attempt!(status: "completed", language: "ruby_rails", artifact: artifact, target: target,
+      answer: "One extra query per shipment.", result: { "outcome" => "addressed", "feedback" => "You identified the repeated reads.",
+        "artifact_quote" => "notify(s.owner)", "answer_quote" => "per shipment" })
+    original.review_follow_ups.create!(role: :user, section: "code_review", content: "Does caching affect this conclusion?")
+    expect(practice.reload.current_source).to be_nil
+
+    [ history_path, root_path ].each do |path|
+      get path
+      review = Nokogiri::HTML(response.body)
+      expect(review.css("form").map { |form| form["action"] }).not_to include(response_finding_practice_attempt_path(original),
+        response_finding_practice_path(original))
+      link = review.at_xpath(%q{//a[normalize-space()="View practice result"]})
+      expect(link&.[]("href")).to eq(finding_practice_attempt_path(attempt))
+      get link["href"]
+      expect(response.body).to include(attempt.answer, attempt.result.fetch("feedback"))
+      expect(response.body).not_to include("Practice next session", "Submit practice answer")
+    end
+  end
+
+  it "raises when the practice action returns an unrecognized outcome" do
+    outcome = ImmediateFindingPractice::Outcome.new(:unexpected, nil)
+    allow(ImmediateFindingPractice).to receive(:start).and_return(outcome)
+
+    expect {
+      post response_finding_practice_attempt_path(original), params: { section_key: source.section_key, finding_key: source.finding_key }
+    }.to raise_error(ArgumentError, /unknown.*unexpected/i)
+  end
+
   it "returns 404 for another learner's attempt on every member action" do
     other = create_fake_provider_user(email: "other-attempt@example.test")
     day = finding_source_response(other)

@@ -30,6 +30,19 @@ RSpec.describe "Learning from an immediate finding attempt", type: :request do
       "review_response" => { "target_result" => result }.to_json))
   end
 
+  it "can generate, judge and assess a complete attempt using the built-in local provider" do
+    original = record_original_review
+    source = FindingSource.for(original, "code_review")
+    login_as(user)
+    post response_finding_practice_attempt_path(original), params: { section_key: source.section_key, finding_key: source.finding_key }
+    attempt = user.finding_practice_attempts.sole
+    expect(attempt.status).to eq("ready")
+    patch finding_practice_attempt_path(attempt), params: { answer: answer }
+    expect(attempt.reload).to have_attributes(status: "completed", answer: answer, result: include("outcome" => "insufficient_evidence"))
+    follow_redirect!
+    expect(response.body).to include(attempt.result.fetch("feedback"))
+  end
+
   it "preserves the reviewed work and scheduled verification when a cued answer addresses the finding" do
     user.update!(skill_level: "mid_level", section_kind_levels: { "code_review" => "mid_level" }, locked_section_kinds: [ "code_review" ])
     original = record_original_review

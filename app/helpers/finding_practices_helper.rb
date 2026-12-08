@@ -4,11 +4,14 @@ module FindingPracticesHelper
   end
 
   def finding_review_choice(response, section)
-    source = FindingSource.for(response, section)
-    return unless source
-
     practice = response.finding_practices.detect { |row| row.section_key == section }
-    return if practice && (practice.finding_key != source.finding_key || !practice.current_source)
+    source = practice ? practice.current_source : FindingSource.for(response, section)
+    unless source
+      attempt = practice&.finding_practice_attempt
+      return immediate_finding_link(attempt) if attempt&.status == "completed"
+
+      return
+    end
     return immediate_finding_link(practice.finding_practice_attempt) if practice&.status == "resolved"
 
     render "shared/finding_choice", response: response, source: source, practice: practice

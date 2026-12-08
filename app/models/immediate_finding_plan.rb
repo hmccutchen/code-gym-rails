@@ -1,8 +1,15 @@
 class ImmediateFindingPlan
   class Ineligible < StandardError; end
 
+  JUDGE_RETRIES = 1
   PUBLIC_FIELDS = (%w[title scenario question starter_code] + FindingCriterion::ALL.map(&:artifact_field)).uniq.freeze
   attr_reader :finding, :kind, :daily_kinds, :difficulty, :rung
+
+  def self.generation_budget
+    judgment = CallProfiles.worst_case_seconds_for("judge_section")
+    first_pass = CallProfiles.worst_case_seconds_for("generate_exercise") + judgment
+    first_pass + JUDGE_RETRIES * (CallProfiles.worst_case_seconds_for("retry_section") + judgment)
+  end
 
   def self.eligible?(user:, source:, language:, paused_concepts: nil)
     return false unless source.is_a?(FindingSource) && source.user_id == user.id && DailyExercise::LANGUAGES.include?(language)
@@ -41,7 +48,7 @@ class ImmediateFindingPlan
 
   def fields = (%w[title scenario question] + [ finding.criterion.artifact_field ] + (kind.code_fields & PUBLIC_FIELDS)).uniq
   def code_review_mode = :application_code
-  def judge_retries(_kind) = 1
+  def judge_retries(_kind) = JUDGE_RETRIES
   def notes(**) = {}
 
   def section_for(ingested)
