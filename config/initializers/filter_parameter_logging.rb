@@ -5,7 +5,7 @@ Rails.application.config.filter_parameters += [
 # `code` is anchored because entries match as substrings; a bare :code would also hide pseudocode and code_review.
 Rails.application.config.filter_parameters += [
   /\Acode\z/, :answers, :message, :question, :pseudocode, :prior_alternates, :thread, :p256dh, :auth,
-  :mastery_application, :review_reconciliation, :practice_requests, :model_preferences, :generation_failure_route,
+  :finding_text, :artifact_quote, :answer_quote, /\Acriterion\z/, :mastery_application, :review_reconciliation, :practice_requests, :model_preferences, :generation_failure_route,
   /\A(?:model|requested_model|draft_model|judge_model|entries)\z/
 ]
 

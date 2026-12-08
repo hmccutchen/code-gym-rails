@@ -139,6 +139,12 @@ class ExerciseSection
 
     def planning_host?(mode:) = true
 
+    def finding_host?(_plan, files:) = false
+
+    def finding_artifact?(_section) = false
+
+    def historical_finding_citation(**) = nil
+
     def concept_shown_before_submission?(_section) = true
 
     def concept_hidden_in_plan?(mode:) = !concept_shown_before_submission?(nil)

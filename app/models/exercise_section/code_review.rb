@@ -50,6 +50,15 @@ class ExerciseSection::CodeReview < ExerciseSection
 
   def self.multi_file_range?(file_range) = file_range.max > 1
 
+  def self.finding_host?(plan, files:)
+    plan.code_review_mode == :application_code && plan.code_review_source.nil? && files == (1..1)
+  end
+
+  def self.finding_artifact?(section)
+    !bug_hunt?(section) && files(section).empty? && !section.key?(PrReview::FIELD) &&
+      section["snippet"].is_a?(String) && section["source"].blank?
+  end
+
   def self.key_context_fields = [ "snippet", "current_schema", *FILE_CODE_FIELDS ]
 
   def self.quoted_key_texts(key) = [ key&.dig("issue") ]

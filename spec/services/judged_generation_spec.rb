@@ -59,6 +59,58 @@ RSpec.describe JudgedGeneration do
 
   def run(**options) = described_class.call(user: user, draft: draft, providers: providers, finish: finish, **options)
 
+  describe "an explicitly targeted draft" do
+    let(:kinds) { [ ExerciseSection::CodeReview ] }
+    let(:source) do
+      Struct.new(:user_id, :response_id, :section_key, :criterion, :criterion_version, :finding_key, :artifact_quote, :concept).new(
+        user.id, 18, "code_review", "per_parent_association_query", 1, "recorded-source", "customer.location", "n_plus_one")
+    end
+    let(:finding) { FindingJudgment.new(source, prior_section: { "snippet" => "customers.each { |customer| puts customer.location }" }) }
+    let(:artifact) { "rows.map { |row| row.account.name }" }
+    let(:quote) { "row.account.name" }
+    let(:observed) { JudgeVerdict.new(status: :keep, finding_criterion: source.criterion, finding_quote: quote) }
+    let(:providers) do
+      -> { JudgedGeneration::Provider.new(
+        judge_section: ->(*, prior_finding_artifact:, **) { raise "missing public source" unless prior_finding_artifact; observed },
+        retry_section: ->(*) { nil }, judge_identity: { judge_provider: "fake", judge_model: "fake" }) }
+    end
+
+    before { drafted["code_review"]["snippet"] = artifact }
+
+    it "returns its verified observation separately from the fresh public section" do
+      result = run(finding: finding)
+      expect(result.finding_target).to include("finding_key" => source.finding_key, "artifact_quote" => quote,
+        "artifact_digest" => FindingJudgment.digest(result.problem_set.fetch("code_review")))
+      expect(result.problem_set.to_s).not_to include(source.finding_key)
+      expect(result.outcomes.to_s).not_to include(quote)
+    end
+
+    context "when the judge kept the exercise without identifying the requested mechanism" do
+      let(:observed) { JudgeVerdict.new(status: :keep, finding_criterion: "committing_partial_writes", finding_quote: quote) }
+
+      it "cannot deliver a target" do
+        expect { run(finding: finding) }.to raise_error(ProviderError::AllSectionsRejectedError)
+      end
+    end
+
+    context "when the new code merely renames identifiers" do
+      let(:artifact) { "rows.each { |row| puts row.ledger }" }
+      let(:quote) { "row.ledger" }
+
+      it "rejects the near-copy even when the judge accepted it" do
+        expect { run(finding: finding) }.to raise_error(ProviderError::AllSectionsRejectedError)
+      end
+    end
+
+    context "when the judge failed on an otherwise shippable single-file exercise" do
+      let(:observed) { raise JudgeVerdict::Invalid, "unavailable" }
+
+      it "withholds the unverified exercise" do
+        expect { run(finding: finding) }.to raise_error(ProviderError::AllSectionsRejectedError)
+      end
+    end
+  end
+
   it "stops when the configured judge reports that its model is unavailable" do
     verdicts["pattern"] = [ ProviderError::ModelUnavailableError.new ]
 

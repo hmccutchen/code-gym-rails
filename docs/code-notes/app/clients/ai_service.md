@@ -1,5 +1,9 @@
 # app/clients/ai_service.rb
 
+## Optional finding evidence
+
+An internal caller can opt the existing section-grade call into finding-source citation or supply a target from the generation judge. Fresh grading services retain the same provider operation and purpose. Their sensitive request carries only the instruction applicable to that section. Ordinary reviews discard unsolicited optional fields, and an invalid optional result has no effect on the grade. The specialized PR Review keeps its own contract. See the [source gate](../models/finding_source.md) and [target evidence](../models/finding_target_grade.md).
+
 ## Error classes
 
 `RateLimitError` is a 429 that survived Faraday's own retries.

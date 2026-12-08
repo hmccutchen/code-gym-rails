@@ -6,6 +6,12 @@ class ExerciseSection::Challenge < ExerciseSection
     "principal_engineer" => "Implement the stated behavior while weighing its system-wide costs; no unstated production features are required."
   }.freeze
 
+  def self.finding_host?(_plan, files:) = true
+
+  def self.finding_artifact?(section) = section["question"].is_a?(String)
+
+  def self.historical_finding_citation(**evidence) = FindingSource::InputMutation.citation(**evidence)
+
   def self.diagrammable?
     true
   end

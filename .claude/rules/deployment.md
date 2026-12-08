@@ -100,3 +100,7 @@ paths:
 3. ~~`db:migrate` on Railway~~ — done. `railway.toml` now runs `bundle exec rails db:migrate` via `preDeployCommand` on every deploy, before the new version takes traffic.
 4. **Seed a first user**: After deploy, run `rails console` on Railway and create the first user manually, then invite teammates.
 5. ~~Remove `/test_login` after buying a domain~~ — done. The route, `SessionsController#test_login`, and ~~`spec/requests/test_login_spec.rb`~~ have been deleted; the `TEST_LOGIN_SECRET` env var can be unset on Railway if still present.
+
+Apply the finding-practice table migration before loading the compatible account
+deletion path. Later finding writers require compatible readers on web and worker.
+See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

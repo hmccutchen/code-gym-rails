@@ -8,7 +8,7 @@ class ExerciseDraft
     def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, **) = super
   end
 
-  def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil) # rubocop:disable Metrics/MethodLength
+  def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil, finding: nil) # rubocop:disable Metrics/MethodLength
     LanguagePrompts.for(language)
     planning_user = schedule_context ? User.find(user.id).tap { |record| record.assign_attributes(schedule_context.fetch(:settings)) } : user
     plan       = DailyPlan.for(planning_user, language: language, featured_concept: featured_concept_name(user), schedule_context: schedule_context)
@@ -27,12 +27,15 @@ class ExerciseDraft
     plan = adjusted_plan(plan, adjustments) if adjustments
     files = code_review_files(plan, kind_rungs)
     validate_variant_plan!(plan, kinds, language, kind_rungs, files)
+    finding&.validate_plan!(plan, language: language, files: files)
     ladders    = ladders_for(user, plan, kinds, kind_rungs, language)
     prompt     = provider.prompt.call(user, language, plan: plan, history: history, delivered_history: delivered_history,
                                      difficulty: difficulty, kind_rungs: kind_rungs, skill_level: skill_level, ladders: ladders,
                                      adjustments: adjustments)
 
-    reply = provider.generate.call(user, "generate_exercise", language, prompt.render,
+    rendered = prompt.render
+    rendered = GenerationPrompt.for_finding(rendered, finding.criterion) if finding
+    reply = provider.generate.call(user, "generate_exercise", language, rendered,
                                    subject: "problem set", deadline: deadline)
     ingested = ProblemSetIngest.call(
       reply, language: language, expected_keys: kinds.map(&:key), daily: plan.daily_kinds, code_review_source: plan.code_review_source,
@@ -57,14 +60,16 @@ class ExerciseDraft
   end
   private_class_method :adjusted_plan
 
-  def self.retry_section(draft, kind, concept, cause: nil, provider:, deadline: GenerationDeadline::NONE)
+  def self.retry_section(draft, kind, concept, cause: nil, provider:, deadline: GenerationDeadline::NONE, finding: nil)
     user, language = draft.user, draft.language
     files = code_review_files(draft.plan, draft.kind_rungs)
     validate_variant_plan!(draft.plan, draft.kinds, language, draft.kind_rungs, files)
     prompt = provider.prompt.call(user, language, plan: draft.plan, history: draft.history, delivered_history: draft.delivered_history, difficulty: draft.difficulty,
                                   kind_rungs: draft.kind_rungs, skill_level: draft.skill_level,
                                   ladders: ladders_for(user, draft.plan, [ kind ], draft.kind_rungs, language), adjustments: draft.adjustments)
-    reply = provider.generate.call(user, "retry_section", language, prompt.render(only: kind, fixed_concept: concept, retry_cause: cause),
+    rendered = prompt.render(only: kind, fixed_concept: concept, retry_cause: cause)
+    rendered = GenerationPrompt.for_finding(rendered, finding.criterion) if finding
+    reply = provider.generate.call(user, "retry_section", language, rendered,
                                    subject: "#{kind.key} retry",
                                    deadline: deadline.leaving(CallProfiles.worst_case_seconds_for("judge_section")))
 

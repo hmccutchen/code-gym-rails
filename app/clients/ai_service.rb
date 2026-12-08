@@ -145,38 +145,42 @@ class AiService
   end
 
   JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity,
-                         :generation_credentials, :generation_targets) do
-    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], generation_targets: nil, **) = super
+                         :generation_credentials, :generation_targets, :finding_target) do
+    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], generation_targets: nil, finding_target: nil, **) = super
   end
 
   def model_for(purpose) = explicit_routing? ? @provider_operation.model_for(purpose) : routed_model(purpose)
 
-  def generate_judged_exercise(user, language: user.language_for_today, deadline: GenerationDeadline::NONE, schedule_context: nil)
+  def generate_judged_exercise(user, language: user.language_for_today, deadline: GenerationDeadline::NONE, schedule_context: nil, finding_source: nil)
+    finding = FindingJudgment.for(user, finding_source) if finding_source
     purposes = AiModelPreferences::GENERATION_PURPOSES
     @provider_operation.preflight!(*purposes) if explicit_routing?
     # archspec:disable-next-line methods.forbid -- AiService judges every draft it takes
-    draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context)
+    draft = ExerciseDraft.call(user, language: language, deadline: deadline, provider: exercise_draft_provider, schedule_context: schedule_context, finding: finding)
     draft = draft.with(draft_model: @last_model || model_for("generate_exercise"))
     JudgedGeneration.call(
-      user: user, draft: draft, explicit_routes: explicit_routing?,
-      providers: -> { fresh_service.judged_generation_provider(deadline) },
+      user: user, draft: draft, explicit_routes: explicit_routing?, finding: finding,
+      providers: -> { fresh_service.judged_generation_provider(deadline, finding: finding) },
       finish: ->(set, **logs) { ExerciseDraft.finish(draft, set, provider: exercise_draft_provider, **logs) }
     ).with(credential_identity: @provider_route&.credential_identity,
            generation_credentials: @provider_operation&.credentials_for(*purposes) || [],
            generation_targets: @provider_operation&.preferences&.generation_targets)
   end
 
-  def review_sections(user, exercise, daily_response, sections:)
+  def review_sections(user, exercise, daily_response, sections:, finding_source: false, finding_target: nil)
     @provider_operation.preflight!("review_response") if explicit_routing?
+    options = {}
+    options[:finding_source] = true if finding_source
+    options[:finding_target] = finding_target if finding_target
     ReviewGrading.call(
       user: user, exercise: exercise, response: daily_response, sections: sections,
-      coach: LanguagePrompts.for(exercise.language)[:coach], providers: -> { fresh_service.review_grading_provider }
+      coach: LanguagePrompts.for(exercise.language)[:coach], providers: -> { fresh_service.review_grading_provider(**options) }
     )
   end
 
-  def review_grading_provider
+  def review_grading_provider(**options)
     ReviewGrading::Provider.new(
-      grade: method(:grade_review), judge_prose: method(:judge_review_prose), assess_difficulty: method(:assess_difficulty),
+      grade: ->(*args) { grade_review(*args, **options) }, judge_prose: method(:judge_review_prose), assess_difficulty: method(:assess_difficulty),
       translate: method(:translate_pseudocode), day_context: method(:build_review_day_context),
       provider_key: provider_for("review_response").provider_key, judges_prose: judges_review_prose?
     )
@@ -305,12 +309,18 @@ class AiService
     end
   end
 
-  def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE)
-    request = AiService.request_for("judge_section", **SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked))
+  def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE, prior_finding_artifact: nil)
+    prompt = if prior_finding_artifact
+      SectionJudgePrompt.for_finding(kind, section, rung: rung, locked: locked, prior_artifact: prior_finding_artifact)
+    else
+      SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked)
+    end
+    request = AiService.request_for("judge_section", **prompt)
+    request = SensitiveRequest.new(**request.to_h) if prior_finding_artifact
     call_and_read(user, request, deadline: deadline) do |result|
-      log_raw = kind.judge_solve_options.nil? && kind.judge_variant(section).nil?
+      log_raw = !prior_finding_artifact && kind.judge_solve_options.nil? && kind.judge_variant(section).nil?
       raw = parse_json_object(result[:text], subject: "#{kind.key} verdict", log_raw: log_raw)
-      JudgeVerdict.parse(raw, kind: kind, section: section)
+      prior_finding_artifact ? FindingJudgment.parse(raw, section) : JudgeVerdict.parse(raw, kind: kind, section: section)
     end
   end
 
@@ -379,23 +389,23 @@ class AiService
     result
   end
 
-  def judged_generation_provider(deadline = GenerationDeadline::NONE)
+  def judged_generation_provider(deadline = GenerationDeadline::NONE, finding: nil)
     JudgedGeneration::Provider.new(
       judge_section: ->(*args, **options) { judge_section(*args, **options, deadline: deadline) },
-      retry_section: ->(draft, kind, concept, cause) { retry_with_model(draft, kind, concept, cause, deadline: deadline) },
+      retry_section: ->(draft, kind, concept, cause) { retry_with_model(draft, kind, concept, cause, deadline: deadline, finding: finding) },
       judge_identity: -> { { judge_provider: provider_for("judge_section").provider_key, judge_model: @last_model || model_for("judge_section") } }
     )
   end
 
   private
 
-  def retry_with_model(draft, kind, concept, cause, deadline:)
-    section = retry_section(draft, kind, concept, cause, deadline: deadline)
+  def retry_with_model(draft, kind, concept, cause, deadline:, finding: nil)
+    section = retry_section(draft, kind, concept, cause, deadline: deadline, finding: finding)
     JudgedGeneration::Retry.new(section: section, draft_model: @last_model || model_for("retry_section")) if section
   end
 
-  def retry_section(draft, kind, concept, cause = nil, deadline: GenerationDeadline::NONE)
-    ExerciseDraft.retry_section(draft, kind, concept, cause: cause, deadline: deadline, provider: exercise_draft_provider)
+  def retry_section(draft, kind, concept, cause = nil, deadline: GenerationDeadline::NONE, finding: nil)
+    ExerciseDraft.retry_section(draft, kind, concept, cause: cause, deadline: deadline, provider: exercise_draft_provider, finding: finding)
   end
 
   def record_suggested_concept(suggestion) = SuggestedConcept.record!(language: suggestion.bucket, name: suggestion.name)
@@ -594,16 +604,24 @@ class AiService
     IOError
   ].freeze
 
-  def grade_review(user, exercise, daily_response, section, context)
+  def grade_review(user, exercise, daily_response, section, context, finding_source: false, finding_target: nil)
     data = exercise.problem_set[section]
     variant = ExerciseSection.for(section).grading_variant(data)
     return grade_variant(variant, user, exercise, daily_response, section, context) if variant
 
-    call_and_read(user, AiService.request_for("review_response",
-      system: context, prompt: build_review_section_prompt(exercise, daily_response, section)
-    )) do |result|
-      parse_json_object(result[:text], subject: "#{section} review", log_raw: false)
-        .except(ReviewProseVerdict::ORIGINAL_KEY, "rubric").merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
+    source = finding_source == true && exercise.user_id == user.id && daily_response.daily_exercise_id == exercise.id &&
+      FindingSource.eligible_section?(daily_response, section)
+    target = FindingTargetGrade.for(user: user, exercise: exercise, response: daily_response, section: section, target: finding_target) if finding_target
+    prompt = build_review_section_prompt(exercise, daily_response, section)
+    prompt += "\n#{FindingSourcePrompt.render(section, data)}" if source
+    prompt += "\n#{FindingTargetPrompt.render(target)}" if target
+    request = AiService.request_for("review_response", system: context, prompt: prompt)
+    request = SensitiveRequest.new(**request.to_h) if source || target
+    call_and_read(user, request) do |result|
+      raw = parse_json_object(result[:text], subject: "#{section} review", log_raw: false)
+      review = raw.except(ReviewProseVerdict::ORIGINAL_KEY, "rubric").merge("rubric" => ReviewedSectionResults::RUBRIC_VERSION)
+      grounded = FindingSource.review_with_citation(review, key: section, data: data, answer: daily_response.answer_for(section), requested: source)
+      FindingTargetGrade.apply(grounded, target)
     end
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -190,6 +190,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id", "week_of"], name: "index_featured_concepts_on_user_id_and_week_of", unique: true
+  end
+
+  create_table "finding_practices", force: :cascade do |t|
+    t.bigint "source_response_id", null: false
+    t.string "section_key", null: false
+    t.integer "essential_index", null: false
+    t.string "finding_key", limit: 64, null: false
+    t.string "concept", null: false
+    t.string "bucket", null: false
+    t.integer "criterion_version", null: false
+    t.string "criterion", limit: 240, null: false
+    t.string "finding_text", limit: 400, null: false
+    t.string "artifact_quote", limit: 240, null: false
+    t.string "answer_quote", limit: 240, null: false
+    t.string "status", null: false
+    t.datetime "scheduled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source_response_id", "section_key"], name: "index_finding_practices_on_source", unique: true
+    t.check_constraint "essential_index >= 0 AND criterion_version > 0", name: "finding_practices_identity"
+    t.check_constraint "status::text <> 'scheduled'::text OR scheduled_at IS NOT NULL", name: "finding_practices_scheduled_at"
+    t.check_constraint "status::text = ANY (ARRAY['available'::character varying, 'scheduled'::character varying, 'deferred'::character varying, 'dismissed'::character varying, 'cancelled'::character varying, 'resolved'::character varying]::text[])", name: "finding_practices_status"
   end
 
   create_table "judge_solves", force: :cascade do |t|
@@ -561,6 +583,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
   add_foreign_key "duck_threads", "users"
   add_foreign_key "exercise_additions", "daily_exercises"
   add_foreign_key "featured_concepts", "users"
+  add_foreign_key "finding_practices", "daily_responses", column: "source_response_id"
   add_foreign_key "judge_solves", "daily_exercises"
   add_foreign_key "judge_solves", "users"
   add_foreign_key "learner_items", "users"

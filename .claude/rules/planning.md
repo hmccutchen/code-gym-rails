@@ -238,3 +238,8 @@ read it before changing that area.
 Add selects one explicitly requested eligible kind through the ordinary
 planner and quality pipeline. It preserves the automatic sequence and records
 only committed added-kind service. See [On-demand additions](../../docs/decisions/on-demand-exercise-additions.md).
+
+A learner's accepted finding retains its original reviewed source independently of
+the grade-derived practice requests on ConceptMastery. The CG-02 compatibility
+release supplies readers and evidence contracts only. See
+[Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

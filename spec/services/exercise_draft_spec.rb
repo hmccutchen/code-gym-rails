@@ -142,14 +142,14 @@ RSpec.describe ExerciseDraft do
     expect(Rails.logger).to have_received(:warn).with(/featured concept.*user #{user.id}/i)
   end
 
-  it "takes the provider calls as callables and the draft as its only retry context" do
+  it "takes the provider calls as callables and an optional finding on retries" do
     expect(described_class::Provider.members).to eq(%i[prompt generate record_suggestion])
     expect(described_class.method(:retry_section).parameters)
-      .to eq([ %i[req draft], %i[req kind], %i[req concept], %i[keyreq provider], %i[key cause], %i[key deadline] ])
+      .to eq([ %i[req draft], %i[req kind], %i[req concept], %i[keyreq provider], %i[key cause], %i[key deadline], %i[key finding] ])
   end
 
-  it "drafts with no timeout of its own: only the user, language, provider and deadline" do
-    expect(described_class.method(:call).parameters).to eq([ %i[req user], %i[keyreq language], %i[keyreq provider], %i[key deadline], %i[key schedule_context] ])
+  it "drafts with no timeout of its own: the caller supplies the deadline and optional finding" do
+    expect(described_class.method(:call).parameters).to eq([ %i[req user], %i[keyreq language], %i[keyreq provider], %i[key deadline], %i[key schedule_context], %i[key finding] ])
   end
 
   it "uses the captured work date if planning crosses midnight" do

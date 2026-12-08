@@ -8,7 +8,7 @@ class JudgeVerdict
   SOLVE_FIELD = "better".freeze
   SOLVE_MISMATCH_TOLERATED_AT = "principal_engineer".freeze
 
-  attr_reader :status, :issues, :fields, :principle, :evidence, :reason, :solve, :review_case, :behavior
+  attr_reader :status, :issues, :fields, :principle, :evidence, :reason, :solve, :review_case, :behavior, :finding_criterion, :finding_quote
 
   def self.parse(raw, kind:, section: nil)
     variant = kind.judge_variant(section) if section
@@ -101,7 +101,8 @@ class JudgeVerdict
   end
   private_class_method :required_text
 
-  def initialize(status:, issues: [], fields: {}, principle: nil, evidence: nil, reason: nil, solve: nil, review_case: nil, behavior: nil)
+  def initialize(status:, issues: [], fields: {}, principle: nil, evidence: nil, reason: nil, solve: nil, review_case: nil, behavior: nil,
+                 finding_criterion: nil, finding_quote: nil)
     @status = status
     @issues = issues
     @fields = fields
@@ -111,6 +112,8 @@ class JudgeVerdict
     @solve = solve
     @review_case = review_case
     @behavior = behavior
+    @finding_criterion = finding_criterion
+    @finding_quote = finding_quote
   end
 
   def reject? = status == :reject

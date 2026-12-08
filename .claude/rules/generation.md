@@ -1,6 +1,8 @@
 ---
 paths:
   - "app/models/practice_adjustment.rb"
+  - "app/models/{finding_judgment,finding_criterion}.rb"
+  - "spec/**/*{finding_generation,finding_judgment}*"
   - "app/services/practice_generation.rb"
   - "app/services/practice_generation/**"
   - "spec/prompts/practice_guidance_spec.rb"
@@ -30,6 +32,8 @@ paths:
 ---
 
 # Generation, judging and section kinds
+
+An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. Its private sidecar and the original assessment stay outside ordinary exercises. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 The initial draft and its schema request only the kind chosen by `DailyPlan`.
 A successful commit writes the delivered key in `section_order` with its
