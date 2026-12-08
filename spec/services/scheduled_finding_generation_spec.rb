@@ -142,7 +142,7 @@ RSpec.describe "Scheduled finding generation" do
     notes["finding_maintenance"] = source.finding_key
     notes.dig("practice_schedule", "assignments", "code_review")["reason"] = "retention"
     first = commit(baseline, maintenance.with(plan_notes: notes, finding_target: nil))
-    expect(first.exercise.plan_notes["finding_maintenance"]).to eq(source.finding_key)
+    expect(first.exercise.plan_notes["finding_maintenance"]).to eq(practice.acceptance_identity.merge("finding_key" => source.finding_key))
 
     next_day = PracticeGeneration.capture(user, date: Date.tomorrow)
     expect(next_day.fetch(:served_finding_maintenance)).to eq([ source.finding_key ])
@@ -151,6 +151,47 @@ RSpec.describe "Scheduled finding generation" do
     later = PracticeGeneration.capture(user, date: Date.tomorrow + 1.day)
     expect(later.fetch(:scheduled_findings)).to eq([ source ])
     expect(later.fetch(:served_finding_maintenance)).to be_empty
+  end
+
+  it "credits maintenance to the new acceptance even when cancellation and restore happen in the same clock tick" do
+    freeze_time do
+      practice.update!(scheduled_at: Time.current)
+      practice.update!(status: "cancelled")
+      practice.accept_for_practice!
+      context = capture
+      maintenance = generate(context)
+      notes = maintenance.plan_notes.deep_dup
+      notes["finding_maintenance"] = source.finding_key
+      notes.dig("practice_schedule", "assignments", "code_review")["reason"] = "retention"
+      expect(commit(context, maintenance.with(plan_notes: notes, finding_target: nil)).status).to eq(:saved)
+      next_day = PracticeGeneration.capture(user, date: Date.tomorrow)
+      expect(next_day.fetch(:served_finding_maintenance)).to eq([ source.finding_key ])
+
+      practice.update!(status: "cancelled")
+      practice.accept_for_practice!
+      expect(PracticeGeneration.capture(user, date: Date.tomorrow).fetch(:served_finding_maintenance)).to be_empty
+    end
+  end
+
+  it "appends the one-off kind while keeping its starter's original judged target and acceptance" do
+    practice
+    context = capture
+    exercise = commit(context, generate(context)).exercise
+    target = exercise.finding_target.deep_dup
+    acceptance = exercise.finding_acceptance.deep_dup
+    kind = ExerciseAddition.available_kinds(user, exercise).first.key
+    addition = exercise.exercise_additions.create!(request_uuid: SecureRandom.uuid, kind: kind, draft_scope: exercise.draft_scope,
+      date: exercise.date, status: "running", claimed_at: Time.current)
+    appended = PracticeGeneration.capture_addition(user, addition: addition, claim: addition.claimed_at)
+    expect(appended.fetch(:scheduled_findings, [])).to be_empty
+    judged = generate(appended)
+    expect(judged.finding_target).to be_nil
+    result = PracticeGeneration.commit_append(user, addition: addition, claim: addition.claimed_at, context: appended,
+      judged: judged, drafted_by: service)
+    expect(result.status).to eq(:saved)
+    expect(exercise.reload.active_section_keys).to eq([ "code_review", kind ])
+    expect(exercise.finding_target).to eq(target)
+    expect(exercise.finding_acceptance).to eq(acceptance)
   end
 
   it "clears the current target on Start over and allows a later automatic starter to offer it again" do

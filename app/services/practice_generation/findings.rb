@@ -36,7 +36,7 @@ class PracticeGeneration::Findings
     practice = user.finding_practices.scheduled.find_by(id: captured.fetch("practice_id"))
     return notes unless practice && practice.acceptance_identity == captured && practice.current_source == source && !paused?(user, source)
 
-    target ? notes.merge("finding_target" => target, "finding_acceptance" => captured) : notes.merge("finding_maintenance" => key)
+    target ? notes.merge("finding_target" => target, "finding_acceptance" => captured) : notes.merge("finding_maintenance" => captured.merge("finding_key" => key))
   end
 
   def self.deliverable?(user, source, target, judged, language)
@@ -72,10 +72,9 @@ class PracticeGeneration::Findings
   def self.maintenance_spent?(user, practice, date)
     key = practice.finding_key
     delivered = { "finding_acceptance" => practice.acceptance_identity, "finding_target" => { "finding_key" => key } }
-    latest = user.daily_exercises.where(date: ...date, generated_at: practice.scheduled_at..)
-      .where("plan_notes ->> 'finding_maintenance' = ? OR plan_notes @> ?", key, delivered.to_json)
-      .order(date: :desc, id: :desc).pick(Arel.sql("plan_notes ->> 'finding_maintenance'"))
-    latest == key
+    maintenance = { "finding_maintenance" => practice.acceptance_identity.merge("finding_key" => key) }
+    user.daily_exercises.where(date: ...date).where("plan_notes @> ? OR plan_notes @> ?", maintenance.to_json, delivered.to_json)
+      .order(date: :desc, id: :desc).pick(Arel.sql("plan_notes ? 'finding_maintenance'"))
   end
   private_class_method :maintenance_spent?
 

@@ -65,6 +65,42 @@ RSpec.describe DailyPlan, "scheduled findings" do
     expect(result.assignments.fetch("challenge").fetch(:mode)).to be_in(%w[normal normal_retry])
   end
 
+  context "when the accepted finding's reduced concept is also an active drill" do
+    before do
+      source = challenge
+      user.daily_responses.find(source.response_id).finding_practices.create!(
+        **source.to_h.slice(*FindingPractice::SOURCE_FIELDS), status: "scheduled", scheduled_at: 1.hour.ago)
+      user.concept_masteries.create!(concept: source.concept, language: source.bucket, tier: :reduced)
+      ConceptDrills.start!(user, concept: source.concept, bucket: source.bucket)
+    end
+
+    def scheduled_plan(**options)
+      context = PracticeGeneration.capture(user, date: day).merge(options)
+      described_class.for(user, language: "ruby_rails", schedule_context: context)
+    end
+
+    it "keeps simplified demand on the target without crediting a drill opportunity" do
+      selected = scheduled_plan
+      expect(selected.finding_source).to eq(challenge)
+      expect(selected.assignments.fetch("challenge")).to include(mode: "simplified", reason: "reinforcement")
+      expect(selected.practice_schedule.dig("continuation", "service", "ruby_rails", "challenge")).to include(
+        "last_lane" => "practice", "last_maintenance" => nil)
+      expect(selected.notes).not_to include("finding_maintenance")
+      expect(user.concept_masteries.drilling.sole).to be_tier_reduced
+    end
+
+    it "keeps a normal retry and honours the learner's difficulty lock" do
+      retry_plan = scheduled_plan(normal_retry_findings: [ challenge.finding_key ])
+      expect(retry_plan.assignments.fetch("challenge")).to include(mode: "normal_retry")
+
+      user.update!(section_kind_levels: { "challenge" => "mid_level" }, locked_section_kinds: [ "challenge" ])
+      locked = scheduled_plan
+      adjustment = PracticeAdjustment.resolve(assignments: locked.assignments, difficulty: KindDifficulty.for(user),
+        rungs: user.kind_rungs.slice("challenge"), reduced: {})
+      expect(adjustment.fetch("challenge")).to include(mode: "normal", eased: false, lock_suppressed: true)
+    end
+  end
+
   it "keeps same-concept private feedback about another response out of the finding assignment" do
     pending = { kind: challenge.section_key, concept: challenge.concept, bucket: challenge.bucket, mode: "support",
       source_response_id: 927, gap: "Unrelated prose about this concept from another response." }

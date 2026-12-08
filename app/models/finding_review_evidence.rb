@@ -26,8 +26,8 @@ class FindingReviewEvidence
     return unless target.is_a?(Hash) && sections.include?(target["section_key"])
 
     key = target["section_key"]
-    practice = accepted_practice(response, lock: true)
-    return unless practice&.status == "scheduled"
+    practice = delivered_practice(response, lock: true)
+    return unless practice&.status == "scheduled" && practice.acceptance_identity.eql?(response.daily_exercise.finding_acceptance)
 
     evidence = assessed(response, key, practice, target)
     return unless evidence
@@ -41,11 +41,11 @@ class FindingReviewEvidence
     effect = review[EFFECT] if review.is_a?(Hash)
     return unless %w[resolved normal_retry pending].include?(effect)
 
-    practice = accepted_practice(response, lock: false)
+    practice = delivered_practice(response, lock: false)
     return unless practice
 
     evidence = assessed(response, section, practice, response.daily_exercise.finding_target)
-    evidence if evidence && evidence.effect == effect && (!evidence.resolved? || practice.status == "resolved")
+    evidence if evidence && evidence.effect == effect
   end
 
   def self.recent_for(user)
@@ -67,14 +67,13 @@ class FindingReviewEvidence
       .where("daily_responses.ai_review -> ? ->> ? = ?", practice.section_key, EFFECT, "normal_retry").exists?
   end
 
-  def self.accepted_practice(response, lock:)
+  def self.delivered_practice(response, lock:)
     acceptance = response.daily_exercise.finding_acceptance
-    return unless acceptance.is_a?(Hash) && acceptance["practice_id"].is_a?(Integer)
+    return unless acceptance.is_a?(Hash) && acceptance["practice_id"].is_a?(Integer) && acceptance["scheduled_at"].is_a?(String)
 
     practices = response.user.finding_practices.preload(source_response: %i[daily_exercise review_follow_up_sections])
     practices = practices.lock("FOR UPDATE OF finding_practices") if lock
-    practice = practices.find_by(id: acceptance["practice_id"])
-    practice if practice && practice.acceptance_identity.eql?(acceptance)
+    practices.find_by(id: acceptance["practice_id"])
   end
 
   def self.assessed(response, section, practice, target)
@@ -108,5 +107,5 @@ class FindingReviewEvidence
 
     "unknown"
   end
-  private_class_method :accepted_practice, :assessed, :adjustment
+  private_class_method :delivered_practice, :assessed, :adjustment
 end

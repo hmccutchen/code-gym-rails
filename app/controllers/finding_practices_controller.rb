@@ -2,7 +2,7 @@ class FindingPracticesController < ApplicationController
   skip_before_action :require_provider
 
   def create
-    input = params.permit(:intent, :section_key, :finding_key, :expected_state, :replace_id, :replace_state)
+    input = params.permit(:intent, :section_key, :finding_key, :expected_state, :replace_id, :replace_state).to_h.symbolize_keys
     result = FindingPracticeAction.new(user: current_user, response_id: params[:response_id], input: input).call
     level = %i[full stale invalid].include?(result) ? :alert : :notice
     redirect_to destination, status: :see_other, flash: { level => t("finding_practices.actions.#{result}") }

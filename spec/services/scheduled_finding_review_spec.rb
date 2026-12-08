@@ -93,6 +93,26 @@ RSpec.describe "Scheduled finding review" do
     expect(FindingReviewEvidence.normal_retry_required?(practice)).to be(false)
   end
 
+  it "keeps the dated eased success in History and Progress after deferring and restoring the finding" do
+    section.merge!("practice_adjustment" => "simplified", "eased" => true)
+    run_review
+    original = FindingReviewEvidence.for(response.reload, kind)
+    expect(original).to have_attributes(normal_retry?: true, answer_quote: "Batching owner lookups")
+
+    %w[defer schedule].each do |intent|
+      input = { intent: intent, expected_state: FindingPractice.state_token(practice.reload), finding_key: source.finding_key, section_key: kind }
+      expect(FindingPracticeAction.new(user: user, response_id: earlier.id, input: input).call).to eq(FindingPracticeAction::TARGET.fetch(intent).to_sym)
+    end
+
+    expect(FindingReviewEvidence.normal_retry_required?(practice.reload)).to be(false)
+    expect(FindingReviewEvidence.for(response.reload, kind)).to eq(original)
+    expect(FindingReviewEvidence.recent_for(user)).to contain_exactly(original)
+
+    response.update_column(:answers, { kind => "An answer with different evidence." })
+    expect(FindingReviewEvidence.for(response.reload, kind)).to be_nil
+    expect(FindingReviewEvidence.recent_for(user)).to be_empty
+  end
+
   it "ignores a cancelled or replaced acceptance even if grading addressed it" do
     original_time = practice.scheduled_at
     run_review do
@@ -100,7 +120,9 @@ RSpec.describe "Scheduled finding review" do
       practice.update!(status: "scheduled", scheduled_at: original_time + 1.second)
     end
     expect(practice.reload.status).to eq("scheduled")
-    expect(FindingReviewEvidence.for(response.reload, kind)).to be_nil
+    expect(response.reload.ai_review.fetch(kind)).to have_key("target_result")
+    expect(FindingReviewEvidence.for(response, kind)).to be_nil
+    expect(FindingReviewEvidence.recent_for(user)).to be_empty
   end
 
   it "rejects a substituted artifact or unsupported answer without affecting the rest of the review" do

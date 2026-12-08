@@ -23,6 +23,13 @@ RSpec.describe "Finding practice actions", type: :request do
       status: "scheduled", scheduled_at: days.hours.ago)
   end
 
+  it "passes only the learner's permitted decision fields to the action" do
+    expect(FindingPracticeAction).to receive(:new).with(user: user, response_id: review.id.to_s,
+      input: { section_key: "code_review", finding_key: source.finding_key, intent: "schedule", expected_state: "unsaved" }).and_call_original
+    submit("schedule", status: "resolved", return_to: "today")
+    expect(review.finding_practices.sole.status).to eq("scheduled")
+  end
+
   it "accepts once without changing the reviewed submission, mastery or current workload" do
     before_review = review.attributes
     before_exercise = review.daily_exercise.attributes
