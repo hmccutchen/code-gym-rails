@@ -40,7 +40,11 @@ schedule-note behavior is documented in
 An automatic starter captures eligible findings and their acceptance times under
 the user lock. Add and Start over bypass this input. Provider calls run after
 capture. A later acceptance waits for another starter. The planner can spend
-one owed retention or drill opportunity before a target. Each committed target
+one owed retention or drill opportunity before a target. Capture reads the newest
+maintenance or target marker for each exact acceptance in one query, ordered by
+work date and exercise ID. A second query returns only the acceptance IDs with
+submitted, matching normal-retry evidence. Both reads use the locked owner.
+Each committed target
 starts a new wait if the learner still has the finding scheduled.
 
 Initial commit compares the exact judged target with the final section and

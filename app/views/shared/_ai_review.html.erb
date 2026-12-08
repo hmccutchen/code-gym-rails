@@ -109,7 +109,7 @@
     <% if (choice = finding_review_choice(response, section)) %>
       <%= choice %>
     <% end %>
-    <% if (evidence = FindingReviewEvidence.for(response, section)) %>
+    <% if (evidence = FindingReviewEvidence.for(response, section, practices: local_assigns[:review_practices])) %>
       <%= render "shared/finding_result", evidence: evidence %>
     <% end %>
   </div>

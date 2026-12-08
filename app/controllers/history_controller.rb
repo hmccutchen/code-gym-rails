@@ -18,6 +18,7 @@ class HistoryController < ApplicationController
       limit: DailyResponse::HISTORY_PAGE_SIZE,
       raise_range_error: true
     )
+    @review_practices = FindingReviewEvidence.practices_for(current_user, @responses)
   end
 
   private

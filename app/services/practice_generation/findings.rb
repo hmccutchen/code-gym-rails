@@ -1,22 +1,14 @@
 class PracticeGeneration::Findings
   def self.capture(user, date:)
-    sources = []
-    acceptances = {}
-    maintenance = []
-    normal_retry = []
     practices = user.finding_practices.scheduled.where(daily_responses: { date: ...date })
       .preload(source_response: %i[daily_exercise review_follow_up_sections]).order(:scheduled_at, :id).to_a
     paused = user.concept_masteries.tier_paused.pluck(:language, :concept).to_set unless practices.empty?
-    practices.each do |practice|
+    eligible = practices.filter_map do |practice|
       source = practice.current_source
-      next unless source && !paused.include?([ source.bucket, source.concept ])
-
-      sources << source
-      acceptances[source.finding_key] = practice.acceptance_identity
-      maintenance << source.finding_key if maintenance_spent?(user, practice, date)
-      normal_retry << source.finding_key if FindingReviewEvidence.normal_retry_required?(practice)
-    end
-    { scheduled_findings: sources, finding_acceptances: acceptances, served_finding_maintenance: maintenance, normal_retry_findings: normal_retry }
+      [ practice, source ] if source && !paused.include?([ source.bucket, source.concept ])
+    end.to_h
+    { scheduled_findings: eligible.values, finding_acceptances: eligible.to_h { |practice, source| [ source.finding_key, practice.acceptance_identity ] },
+      served_finding_maintenance: maintenance_keys(user, eligible.keys, date), normal_retry_findings: FindingReviewEvidence.normal_retry_keys(user, eligible.keys) }
   end
 
   def self.notes(user, context, judged, language:)
@@ -69,14 +61,24 @@ class PracticeGeneration::Findings
   def self.maintenance?(assignment) = %w[retention drill].include?(assignment["reason"])
   private_class_method :maintenance?
 
-  def self.maintenance_spent?(user, practice, date)
-    key = practice.finding_key
-    delivered = { "finding_acceptance" => practice.acceptance_identity, "finding_target" => { "finding_key" => key } }
-    maintenance = { "finding_maintenance" => practice.acceptance_identity.merge("finding_key" => key) }
-    user.daily_exercises.where(date: ...date).where("plan_notes @> ? OR plan_notes @> ?", maintenance.to_json, delivered.to_json)
-      .order(date: :desc, id: :desc).pick(Arel.sql("plan_notes ? 'finding_maintenance'"))
+  def self.maintenance_keys(user, practices, date)
+    return [] if practices.empty?
+
+    markers = practices.map do |practice|
+      key = practice.finding_key
+      acceptance = practice.acceptance_identity
+      { key: key, maintenance: { finding_maintenance: acceptance.merge("finding_key" => key) },
+        delivery: { finding_acceptance: acceptance, finding_target: { finding_key: key } } }
+    end
+    join = DailyExercise.sanitize_sql_array([ <<~SQL.squish, markers.to_json ])
+      JOIN jsonb_to_recordset(?::jsonb) AS finding(key text, maintenance jsonb, delivery jsonb)
+        ON plan_notes @> finding.maintenance OR plan_notes @> finding.delivery
+    SQL
+    latest = user.daily_exercises.where(date: ...date).joins(join).order(Arel.sql("finding.key, date DESC, id DESC"))
+      .pluck(Arel.sql("DISTINCT ON (finding.key) finding.key"), Arel.sql("plan_notes ? 'finding_maintenance'")).to_h
+    practices.filter_map { |practice| practice.finding_key if latest[practice.finding_key] }
   end
-  private_class_method :maintenance_spent?
+  private_class_method :maintenance_keys
 
   def self.paused?(user, source) = user.concept_masteries.tier_paused.exists?(concept: source.concept, language: source.bucket)
   private_class_method :paused?

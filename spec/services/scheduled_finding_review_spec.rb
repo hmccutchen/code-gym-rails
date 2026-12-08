@@ -87,10 +87,12 @@ RSpec.describe "Scheduled finding review" do
     section.merge!("practice_adjustment" => "simplified", "eased" => true)
     run_review
     expect(practice.reload.status).to eq("scheduled")
-    expect(FindingReviewEvidence.normal_retry_required?(practice)).to be(true)
+    expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to eq([ practice.finding_key ])
     expect(FindingReviewEvidence.for(response.reload, kind)).to have_attributes(normal_retry?: true, resolved?: false, assistance: "simplified")
-    practice.update!(scheduled_at: 1.minute.from_now)
-    expect(FindingReviewEvidence.normal_retry_required?(practice)).to be(false)
+    practice.update!(status: "deferred")
+    expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
+    practice.update!(status: "scheduled", scheduled_at: 1.minute.from_now)
+    expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
   end
 
   it "keeps the dated eased success in History and Progress after deferring and restoring the finding" do
@@ -104,7 +106,7 @@ RSpec.describe "Scheduled finding review" do
       expect(FindingPracticeAction.new(user: user, response_id: earlier.id, input: input).call).to eq(FindingPracticeAction::TARGET.fetch(intent).to_sym)
     end
 
-    expect(FindingReviewEvidence.normal_retry_required?(practice.reload)).to be(false)
+    expect(FindingReviewEvidence.normal_retry_keys(user, [ practice.reload ])).to be_empty
     expect(FindingReviewEvidence.for(response.reload, kind)).to eq(original)
     expect(FindingReviewEvidence.recent_for(user)).to contain_exactly(original)
 

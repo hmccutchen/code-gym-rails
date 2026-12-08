@@ -49,7 +49,7 @@
     <% if daily_response.reviewed? %>
       <details class="review" <%= "open" if i.zero? && @pagy.page == 1 %>>
         <summary><%= t("review.history_summary", provider: review_provider_label(daily_response)) %></summary>
-        <% review = render "shared/ai_review", response: daily_response %>
+        <% review = render "shared/ai_review", response: daily_response, review_practices: @review_practices %>
         <% linked_finding = daily_response.finding_practices.any? || daily_response.daily_exercise.finding_target.present? %>
         <%= linked_finding ? tag.div(review, id: "review-#{daily_response.id}") : review %>
       </details>

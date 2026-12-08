@@ -54,6 +54,82 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     expect(result.text).not_to include("completed the practice", "mastered", "independently")
   end
 
+  def completed_target(days_ago)
+    key = "code_review"
+    row = stored_finding((days_ago + 20).days.ago.to_date)
+    section = { "concept" => "n_plus_one", "snippet" => "invoices.each { |i| notify(i.owner.name) }",
+      "question" => "How does query count scale?", "pitched_at" => "mid_level", "practice_adjustment" => "normal" }
+    target = FindingJudgment.target_for(row.current_source, section, "notify(i.owner.name)")
+    date = days_ago.days.ago.to_date
+    daily = user.daily_exercises.create!(date: date, generated_at: Time.current, section_order: [ key ], problem_set: { key => section },
+      plan_notes: { "finding_target" => target, "finding_acceptance" => row.acceptance_identity })
+    answer = "Preload owners to avoid one database read for each invoice."
+    work = user.daily_responses.create!(date: date, daily_exercise: daily, answers: { key => answer }, concept_tags: { key => "n_plus_one" },
+      section_ratings: { key => "right_level" }, submitted_at: Time.current)
+    grader = instance_double(AiService)
+    allow(grader).to receive(:review_sections) do
+      binding = FindingTargetGrade.for(user: user, exercise: daily, response: work, section: key, target: target)
+      raw = target.slice(*FindingTargetGrade::IDENTITY).merge("outcome" => "addressed", "artifact_quote" => target.fetch("artifact_quote"),
+        "answer_quote" => "Preload owners")
+      grade = FindingTargetGrade.apply({ "rating" => "solid", "rubric" => ReviewedSectionResults::RUBRIC_VERSION, "target_result" => raw }, binding)
+      { key => { ok: true, review: grade } }
+    end
+    expect(ResponseReview.new(work, user: user, reviewer: grader).call.status).to eq(:ready)
+    expect(row.reload.status).to eq("resolved")
+    work
+  end
+
+  def projection_reads
+    queries = []
+    collect = lambda do |*, payload|
+      table = payload[:sql][/FROM "(finding_practices|daily_responses|daily_exercises|review_follow_ups)"/, 1]
+      queries << table if table && !payload[:cached]
+    end
+    ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { yield }
+    queries.tally
+  end
+
+  it "loads the recent Progress results and their different sources in a fixed number of reads" do
+    first = completed_target(1)
+    baseline = projection_reads { expect(FindingReviewEvidence.recent_for(user).map(&:response_id)).to eq([ first.id ]) }
+    more = [ completed_target(2), completed_target(3) ]
+    many = projection_reads do
+      expect(FindingReviewEvidence.recent_for(user).map(&:response_id)).to eq([ first, *more ].map(&:id))
+    end
+    expect(many).to eq(baseline)
+    expect(many.fetch("finding_practices")).to eq(1)
+  end
+
+  it "loads evidence once for the visible History page with multiple target reviews" do
+    completed_target(1)
+    baseline = projection_reads { get history_path }
+    expect(Nokogiri::HTML(response.body).css(".finding-result").length).to eq(1)
+    completed_target(2)
+    completed_target(3)
+    many = projection_reads { get history_path }
+    expect(Nokogiri::HTML(response.body).css(".finding-result").length).to eq(3)
+    expect(many).to eq(baseline)
+  end
+
+  it "loads only the visible History page's owned target practices" do
+    work = completed_target(12)
+    DailyResponse::HISTORY_PAGE_SIZE.times { |offset| finding_source_response(user, date: offset.days.ago.to_date) }
+    target_reads = []
+    collect = lambda do |*, payload|
+      sql = payload[:sql]
+      target_reads << sql if sql.include?('FROM "finding_practices"') && sql.match?(/"finding_practices"\."id" (?:=|IN)/)
+    end
+    ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { get history_path }
+    expect(target_reads).to be_empty
+    expect(Nokogiri::HTML(response.body).css(".finding-result")).to be_empty
+
+    ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { get history_path, params: { page: 2 } }
+    expect(target_reads.length).to eq(1)
+    expect(Nokogiri::HTML(response.body).at_css("#response-#{work.id} .finding-result")).to be_present
+    foreign = create_fake_provider_user(email: "other-batch@example.test")
+    expect(FindingReviewEvidence.practices_for(foreign, [ work ])).to be_empty
+  end
+
   it "opens the original submitted review on its current History page" do
     row = stored_finding(12.days.ago.to_date)
     DailyResponse::HISTORY_PAGE_SIZE.times { |i| finding_source_response(user, date: i.days.ago.to_date) }

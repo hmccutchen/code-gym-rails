@@ -36,44 +36,76 @@ class FindingReviewEvidence
     practice.update!(status: "resolved") if evidence.resolved?
   end
 
-  def self.for(response, section)
-    review = response.ai_review[section] if response.ai_review.is_a?(Hash)
-    effect = review[EFFECT] if review.is_a?(Hash)
-    return unless %w[resolved normal_retry pending].include?(effect)
+  def self.for(response, section, practices: nil)
+    effect = recorded_effect(response, section)
+    return unless effect
 
-    practice = delivered_practice(response, lock: false)
+    practice = practices ? practices[delivered_practice_id(response)] : delivered_practice(response, lock: false)
     return unless practice
 
     evidence = assessed(response, section, practice, response.daily_exercise.finding_target)
     evidence if evidence && evidence.effect == effect
   end
 
-  def self.recent_for(user)
-    user.daily_responses.submitted.joins(:daily_exercise).where("daily_exercises.plan_notes ? 'finding_target'")
-      .where("jsonb_path_exists(ai_review, '$.*.finding_effect ? (@ == \"resolved\" || @ == \"normal_retry\")')")
-      .preload(:daily_exercise).order(date: :desc, id: :desc).limit(RECENT_COUNT).filter_map do |response|
-        target = response.daily_exercise.finding_target
-        self.for(response, target["section_key"]) if target.is_a?(Hash)
-      end
+  def self.practices_for(user, responses)
+    ids = responses.filter_map do |response|
+      next unless response.user_id == user.id
+
+      target = response.daily_exercise.finding_target
+      delivered_practice_id(response) if target.is_a?(Hash) && recorded_effect(response, target["section_key"])
+    end.uniq
+    return {} if ids.empty?
+
+    practice_scope(user).where(id: ids).index_by(&:id)
   end
 
-  def self.normal_retry_required?(practice)
-    return false unless practice.status == "scheduled" && practice.scheduled_at
+  def self.recent_for(user)
+    responses = user.daily_responses.submitted.joins(:daily_exercise).where("daily_exercises.plan_notes ? 'finding_target'")
+      .where("jsonb_path_exists(ai_review, '$.*.finding_effect ? (@ == \"resolved\" || @ == \"normal_retry\")')")
+      .preload(:daily_exercise).order(date: :desc, id: :desc).limit(RECENT_COUNT)
+    practices = practices_for(user, responses)
+    responses.filter_map do |response|
+      target = response.daily_exercise.finding_target
+      self.for(response, target["section_key"], practices: practices) if target.is_a?(Hash)
+    end
+  end
 
-    accepted = practice.acceptance_identity
-    practice.source_response.user.daily_responses.submitted.joins(:daily_exercise)
-      .where(daily_responses: { date: (practice.source_response.date.next_day).. })
-      .where("daily_exercises.plan_notes @> ?", { "finding_acceptance" => accepted }.to_json)
-      .where("daily_responses.ai_review -> ? ->> ? = ?", practice.section_key, EFFECT, "normal_retry").exists?
+  def self.normal_retry_keys(user, practices)
+    practices = practices.select { |practice| practice.status == "scheduled" && practice.scheduled_at }
+    return [] if practices.empty?
+
+    history = user.daily_responses.submitted.joins(:daily_exercise)
+    matches = practices.map do |practice|
+      history.where(daily_responses: { date: (practice.source_response.date.next_day).. })
+        .where("daily_exercises.plan_notes @> ?", { finding_acceptance: practice.acceptance_identity }.to_json)
+        .where("daily_responses.ai_review -> ? ->> ? = ?", practice.section_key, EFFECT, "normal_retry")
+    end.reduce(&:or)
+    ids = matches.distinct.pluck(Arel.sql("daily_exercises.plan_notes #>> '{finding_acceptance,practice_id}'"))
+    practices.filter_map { |practice| practice.finding_key if ids.include?(practice.id.to_s) }
+  end
+
+  def self.recorded_effect(response, section)
+    review = response.ai_review[section] if response.ai_review.is_a?(Hash)
+    effect = review[EFFECT] if review.is_a?(Hash)
+    effect if %w[resolved normal_retry pending].include?(effect)
+  end
+
+  def self.delivered_practice_id(response)
+    acceptance = response.daily_exercise.finding_acceptance
+    acceptance["practice_id"] if acceptance.is_a?(Hash) && acceptance["practice_id"].is_a?(Integer) && acceptance["scheduled_at"].is_a?(String)
+  end
+
+  def self.practice_scope(user)
+    user.finding_practices.preload(source_response: %i[daily_exercise review_follow_up_sections])
   end
 
   def self.delivered_practice(response, lock:)
-    acceptance = response.daily_exercise.finding_acceptance
-    return unless acceptance.is_a?(Hash) && acceptance["practice_id"].is_a?(Integer) && acceptance["scheduled_at"].is_a?(String)
+    id = delivered_practice_id(response)
+    return unless id
 
-    practices = response.user.finding_practices.preload(source_response: %i[daily_exercise review_follow_up_sections])
+    practices = practice_scope(response.user)
     practices = practices.lock("FOR UPDATE OF finding_practices") if lock
-    practices.find_by(id: acceptance["practice_id"])
+    practices.find_by(id: id)
   end
 
   def self.assessed(response, section, practice, target)
@@ -107,5 +139,5 @@ class FindingReviewEvidence
 
     "unknown"
   end
-  private_class_method :delivered_practice, :assessed, :adjustment
+  private_class_method :recorded_effect, :practice_scope, :delivered_practice_id, :delivered_practice, :assessed, :adjustment
 end
