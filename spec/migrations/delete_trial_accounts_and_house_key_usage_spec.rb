@@ -30,7 +30,13 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
     statements
   end
 
-  def tables_deleted_by_fate = AccountData::FATES.select { |_, fate| fate.kind == :delete }.keys
+  def trial_era_deletion_tables
+    %w[
+      api_usages concept_masteries concept_references daily_exercises daily_kind_swaps daily_recalls
+      daily_responses duck_threads exercise_additions featured_concepts judge_solves learner_items learner_notes
+      level_suggestion_events push_subscriptions recognition_guides review_follow_ups users
+    ]
+  end
 
   def invite_id
     @invite_id ||= connection.select_value(<<~SQL)
@@ -132,8 +138,8 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
     references = user_references
     held = user_ids_held(gone, references)
     kept_before = kept.map { |user| user_ids_held(user, references).transform_values(&:size) }
-    expect(tables_deleted_by_fate.reject { |table| held.fetch(table, []).any? }).to eq([])
-    expect(tables_deleted_by_fate.reject { |table| user_ids_held(kept.first, references).fetch(table, []).any? }).to eq([])
+    expect(trial_era_deletion_tables.reject { |table| held.fetch(table, []).any? }).to eq([])
+    expect(trial_era_deletion_tables.reject { |table| user_ids_held(kept.first, references).fetch(table, []).any? }).to eq([])
 
     migrate
 
@@ -143,10 +149,10 @@ RSpec.describe DeleteTrialAccountsAndHouseKeyUsage do
     expect(kept.map { |user| user_ids_held(user, references).transform_values(&:size) }).to eq(kept_before)
   end
 
-  it "deletes from exactly the tables the account fate map deletes from" do
+  it "deletes from exactly the tables the account fate map covered when trial accounts were removed" do
     deleted_from = migration_statements.filter_map { |sql| sql[/\ADELETE FROM (\w+)/, 1] }.uniq
 
-    expect(deleted_from).to match_array(tables_deleted_by_fate)
+    expect(deleted_from).to match_array(trial_era_deletion_tables)
   end
 
   it "reads the trial accounts in one statement that locks each account it records" do
