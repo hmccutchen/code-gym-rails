@@ -11,7 +11,7 @@ class FindingSource < Data.define(:user_id, :response_id, :section_key, :finding
     key = section.to_s
     return unless eligible_section?(response, key) && response.assessed_adaptation_sections.include?(key)
 
-    return if response.review_follow_ups.where(section: key).exists?
+    return if response.review_follow_up_sections.pluck(:section).include?(key)
 
     entry = EssentialReviewEntry.call(response, key)
     return unless entry && usable_text?(entry.text, MAX_FINDING)
