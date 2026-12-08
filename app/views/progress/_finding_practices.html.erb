@@ -1,0 +1,25 @@
+<% component_stylesheet "finding_practice" %>
+<section class="card finding-progress">
+  <h2><%= t("finding_practices.progress_title") %></h2>
+  <% @scheduled_findings.each do |practice| %>
+    <h3><%= link_to finding_source_label(practice), history_path(review: practice.source_response_id) %></h3>
+    <% if (source = practice.current_source) %>
+      <%= render "shared/finding_choice", response: practice.source_response, practice: practice, source: source %>
+    <% else %>
+      <p><%= t("finding_practices.unavailable") %></p>
+      <%= finding_decision(t("finding_practices.cancel"), practice.source_response, practice, practice, "cancel") %>
+    <% end %>
+  <% end %>
+  <% if @saved_findings.any? %>
+    <details class="finding-saved">
+      <summary><%= t("finding_practices.saved") %></summary>
+      <% @saved_findings.each do |practice, source| %>
+        <h3><%= link_to finding_source_label(practice), history_path(review: practice.source_response_id) %></h3>
+        <%= render "shared/finding_choice", response: practice.source_response, practice: practice, source: source %>
+      <% end %>
+    </details>
+  <% end %>
+  <% @finding_wins.each do |evidence| %>
+    <%= render "shared/finding_result", evidence: evidence %>
+  <% end %>
+</section>

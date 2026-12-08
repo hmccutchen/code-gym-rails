@@ -1,0 +1,6 @@
+.finding-choice, .finding-result { padding-block: .8rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.finding-choice p, .finding-result p, .finding-progress h3 { margin-block: .4rem; }
+.finding-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; }
+.finding-actions button, .finding-replace summary, .finding-saved > summary { min-height: 44px; }
+.finding-replace summary, .finding-saved > summary { cursor: pointer; padding-block: .6rem; }
+.finding-replace button { text-align: start; white-space: normal; }

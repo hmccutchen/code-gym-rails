@@ -240,6 +240,8 @@ planner and quality pipeline. It preserves the automatic sequence and records
 only committed added-kind service. See [On-demand additions](../../docs/decisions/on-demand-exercise-additions.md).
 
 A learner's accepted finding retains its original reviewed source independently of
-the grade-derived practice requests on ConceptMastery. The CG-02 compatibility
-release supplies readers and evidence contracts only. See
+the grade-derived practice requests on ConceptMastery. Schedule only a newly
+captured automatic starter, preserving the source, the learner's language and
+difficulty settings, and outstanding maintenance. An explicit Add may choose
+a kind excluded from automatic rotation for that set. See
 [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

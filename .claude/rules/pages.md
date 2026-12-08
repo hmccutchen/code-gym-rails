@@ -34,8 +34,8 @@ read it before changing that area.
   is a full rewrite — `Pagy::Method`, `pagy(:offset, …)`, and helper methods on
   the pagy object; the `Pagy::Backend`/`pagy_nav` API in most documentation is
   gone. An out-of-range page raises and redirects to the last real page rather
-  than rendering the empty state to someone who has sessions. No redirect
-  targets a particular entry, so nothing has to work out which page holds one.
+  than rendering the empty state to someone who has sessions. A link to a particular reviewed attempt uses
+  the owner-scoped review lookup on History to resolve its current page.
 - **Code blocks are highlighted on the server**
   (`docs/decisions/code-blocks-are-highlighted-on-the-server.md`): Every code
   block renders through `highlighted_code`, which calls `CodeHighlight.html`,

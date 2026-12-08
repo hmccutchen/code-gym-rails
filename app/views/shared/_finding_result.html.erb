@@ -1,0 +1,22 @@
+<%# Local: evidence, a verified finding-specific review result. %>
+<% component_stylesheet "finding_practice" %>
+<div class="finding-result">
+  <strong><%= t("finding_practices.outcomes.#{evidence.outcome}") %></strong>
+  <p><%= t("finding_practices.original") %> <%= evidence.finding_text %></p>
+  <p><%= t("finding_practices.adjustments.#{evidence.assistance}") %></p>
+  <% if evidence.artifact_quote.present? %>
+    <p><%= t("finding_practices.artifact") %> <q><%= evidence.artifact_quote %></q></p>
+  <% end %>
+  <% if evidence.answer_quote.present? %>
+    <p><%= t("finding_practices.later_answer") %> <q><%= evidence.answer_quote %></q></p>
+  <% end %>
+  <% if evidence.resolved? %>
+    <p><%= t("finding_practices.resolved") %></p>
+  <% elsif evidence.normal_retry? %>
+    <p><%= t("finding_practices.normal_retry") %></p>
+  <% end %>
+  <p><%= link_to t("finding_practices.original_link", date: l(evidence.source_date, format: :long)), history_path(review: evidence.source_response_id) %>
+  <% if controller_name == "progress" %>
+    · <%= link_to t("finding_practices.later_link", date: l(evidence.work_date, format: :long)), history_path(review: evidence.response_id) %>
+  <% end %></p>
+</div>

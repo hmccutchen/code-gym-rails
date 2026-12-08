@@ -75,3 +75,8 @@ run from writing `SuggestedConcept` rows (`script/model_comparison.rb`,
 result's key notes itself before returning. Otherwise a retried keyed
 section would go missing from the `[planted_key]` lines the quote threshold
 is counted from.
+
+When the captured plan selects an accepted finding, the draft carries its
+validated judgment through the first generation, any retry and the blind judge.
+The source is checked again before dispatch. An ineligible source leaves the
+planned exercise to ordinary generation and judging.

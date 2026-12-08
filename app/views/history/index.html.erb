@@ -49,7 +49,9 @@
     <% if daily_response.reviewed? %>
       <details class="review" <%= "open" if i.zero? && @pagy.page == 1 %>>
         <summary><%= t("review.history_summary", provider: review_provider_label(daily_response)) %></summary>
-        <%= render "shared/ai_review", response: daily_response %>
+        <div id="review-<%= daily_response.id %>">
+          <%= render "shared/ai_review", response: daily_response %>
+        </div>
       </details>
     <% else %>
       <p class="no-review"><%= t("history.index.no_review") %></p>

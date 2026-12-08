@@ -21,8 +21,9 @@ RSpec.describe ExerciseAddition, type: :model do
 
     kinds = described_class.available_kinds(user, exercise).map(&:key)
 
-    expect(kinds).to include("pattern", "design_comparison")
-    expect(kinds).not_to include("code_review", "plan_review", "ambiguity_hunt", "pseudocode_to_code", "parsons_problem", "challenge")
+    expect(kinds).to include("pattern", "design_comparison", "challenge")
+    expect(KindPreferences.offered_to(user)).not_to include(ExerciseSection::Challenge)
+    expect(kinds).not_to include("code_review", "plan_review", "ambiguity_hunt", "pseudocode_to_code", "parsons_problem")
   end
 
   it "offers nothing once the committed manifest reaches capacity" do

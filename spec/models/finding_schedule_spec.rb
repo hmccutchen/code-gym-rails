@@ -1,0 +1,127 @@
+require "rails_helper"
+
+RSpec.describe DailyPlan, "scheduled findings" do
+  include FindingSourceFixtures
+
+  let(:user) { User.create!(email: "finding-plan@example.com", language: "ruby_rails") }
+  let(:day) { Date.new(2026, 12, 8) }
+  let(:challenge) { source_for("challenge", 3) }
+  let(:review) { source_for("code_review", 2) }
+  let(:plan_review) { source_for("plan_review", 1) }
+
+  def source_for(kind, offset)
+    response = finding_source_response(user, kind: kind, date: day - offset)
+    FindingSource.for(response, kind)
+  end
+
+  def plan(*sources, language: "ruby_rails", featured: nil, **overrides)
+    context = PracticeGeneration.capture(user, date: day).merge(scheduled_findings: sources, **overrides)
+    described_class.for(user, language: language, featured_concept: featured, schedule_context: context)
+  end
+
+  before do
+    allow(WeightedRoll).to receive(:pick).and_call_original
+    allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_return(:application_code)
+    allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:toy)
+    allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_FILE_WEIGHTS).and_return(:single)
+    allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("ordinary")
+  end
+
+  it "delivers the oldest eligible target ahead of competing kinds and unrelated concepts while advancing a single starter" do
+    result = plan(challenge, review)
+    expect(result.kinds).to eq([ ExerciseSection::Challenge ])
+    expect(result.finding_source).to eq(challenge)
+    expect(result.assignments.fetch("challenge")).to include(concept: challenge.concept, bucket: challenge.bucket)
+    expect(result.practice_schedule.fetch("selected_kinds")).to eq([ "challenge" ])
+    expect(result.practice_schedule.fetch("sequence")).to be_positive
+    expect(result.notes.to_s).not_to include(challenge.finding_text, challenge.answer_quote)
+  end
+
+  it "bypasses an older excluded host, mismatched language or hidden featured concept" do
+    user.update!(excluded_section_kinds: [ "challenge" ])
+    expect(plan(challenge, review).finding_source).to eq(review)
+    expect(plan(review, plan_review, language: "javascript").finding_source).to eq(plan_review)
+    expect(plan(plan_review, review, featured: plan_review.concept).finding_source).to eq(review)
+  end
+
+  it "does not use a weekend, real source, multi-file or PR Review as a finding's simple snippet" do
+    expect(plan(review, challenge, date: day.next_occurring(:saturday)).finding_source).to eq(challenge)
+    allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:real)
+    expect(plan(review, challenge).finding_source).to eq(challenge)
+    allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:toy)
+    allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_FILE_WEIGHTS).and_return(:multi)
+    expect(plan(review, challenge, kind_rungs: user.kind_rungs.merge("code_review" => "senior")).finding_source).to eq(challenge)
+    allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_FILE_WEIGHTS).and_return(:single)
+    allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
+    expect(plan(review, challenge, kind_rungs: user.kind_rungs.merge("code_review" => "mid_level")).finding_source).to eq(challenge)
+  end
+
+  it "keeps actual protected adjustments until an assessed eased finding requires normal demand" do
+    pending = { kind: challenge.section_key, concept: challenge.concept, bucket: challenge.bucket, mode: "simplified" }
+    evidence = { pending: [ pending ], struggle: {}, initial_reviewed_sets: 0 }
+    expect(plan(challenge, evidence: evidence).assignments.fetch("challenge")).to include(mode: "simplified")
+    result = plan(challenge, evidence: evidence, normal_retry_findings: [ challenge.finding_key ])
+    expect(result.finding_source).to eq(challenge)
+    expect(result.assignments.fetch("challenge").fetch(:mode)).to be_in(%w[normal normal_retry])
+  end
+
+  it "keeps same-concept private feedback about another response out of the finding assignment" do
+    pending = { kind: challenge.section_key, concept: challenge.concept, bucket: challenge.bucket, mode: "support",
+      source_response_id: 927, gap: "Unrelated prose about this concept from another response." }
+    result = plan(challenge, evidence: { pending: [ pending ], struggle: {}, initial_reviewed_sets: 0 })
+    assigned = result.assignments.fetch(challenge.section_key)
+    expect(assigned).to include(mode: "support", concept: challenge.concept)
+    expect(assigned).not_to include(:gap, :source_response_id)
+  end
+
+  it "preserves an owed maintenance turn on the target host and then grants the next opportunity" do
+    first = plan(challenge)
+    user.concept_masteries.create!(concept: "memoization", language: "ruby_rails", tier: :standard, mastered_at: 1.month.ago,
+      retention_interval_days: 7, next_retention_check_on: 10.days.ago.to_date)
+    next_set = plan(challenge, note: first.practice_schedule)
+
+    expect(next_set.kinds).to eq([ ExerciseSection::Challenge ])
+    expect(next_set.finding_source).to be_nil
+    expect(next_set.notes.fetch("finding_maintenance")).to eq(challenge.finding_key)
+    expect(next_set.assignments.fetch(challenge.section_key)).to include(reason: "retention")
+    served = plan(challenge, note: next_set.practice_schedule, served_finding_maintenance: [ challenge.finding_key ])
+
+    expect(served.finding_source).to eq(challenge)
+    expect(served.notes).not_to include("finding_maintenance")
+    expect(served.practice_schedule.fetch("sequence")).to eq(first.practice_schedule.fetch("sequence") + 2)
+  end
+
+  it "uses the eligible variant it checked even when a second roll would produce an incompatible PR" do
+    rungs = user.kind_rungs.merge("code_review" => "mid_level")
+    expect(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).once.and_return("ordinary")
+    result = plan(review, kind_rungs: rungs)
+    shipped = result.select_delivery_variant(language: "ruby_rails", kind_rungs: rungs)
+    expect(shipped.finding_source).to eq(review)
+    expect(shipped.code_review_mode).to eq(:application_code)
+  end
+
+  it "never redirects a requested addition or an existing replacement" do
+    original = plan(review)
+    add = plan(challenge, requested_kind: "plan_review")
+    replacement = plan(challenge, replacing_id: 1, note: original.practice_schedule)
+    expect(add.kinds).to eq([ ExerciseSection::PlanReview ])
+    expect(replacement.kinds).to eq(original.kinds)
+    expect([ add.finding_source, replacement.finding_source ]).to all(be_nil)
+  end
+
+  it "allows one genuinely owed maintenance assignment on another host before the finding" do
+    target = challenge
+    seed = plan(review).practice_schedule
+    seed["continuation"]["kind_service"]["ruby_rails"] = ExerciseSection.keys.index_with { seed.fetch("sequence") }.merge("code_review" => 0)
+    seed["continuation"]["service"]["ruby_rails"]["code_review"]["last_lane"] = "practice"
+    user.concept_masteries.create!(concept: "n_plus_one", language: "ruby_rails", tier: :standard, mastered_at: 1.month.ago,
+      retention_interval_days: 7, next_retention_check_on: 10.days.ago.to_date)
+    first = plan(target, note: seed)
+    expect(first.finding_source).to be_nil
+    expect(first.notes.fetch("finding_maintenance")).to eq(target.finding_key)
+    expect(first.assignments.fetch("code_review")).to include(reason: "retention")
+    second = plan(target, note: seed, served_finding_maintenance: [ target.finding_key ])
+    expect(second.finding_source).to eq(target)
+    expect(second.notes).not_to include("finding_maintenance")
+  end
+end

@@ -5,7 +5,7 @@ class PracticeGeneration
   Outcome = Data.define(:status, :exercise)
   SETTINGS = %w[daily_section_kinds section_kind_preferences_version skill_level section_kind_levels locked_section_kinds section_kind_weights excluded_section_kinds].freeze
 
-  def self.capture(user, date:, replacing: nil)
+  def self.capture(user, date:, replacing: nil, automatic: true)
     User.transaction do
       fresh = User.lock.find(user.id)
       active = PracticePolicyMode.active?(fresh)
@@ -18,6 +18,7 @@ class PracticeGeneration
         kind_rungs: fresh.kind_rungs, skill_level: fresh.skill_level,
         evidence: active ? PracticeEvidence.for(fresh, before: date, kinds: KindPreferences.offered_to(fresh).map(&:key),
           initial_ready: predecessor.fetch("initial_ready", false)) : nil }
+      context.merge!(Findings.capture(fresh, date: date)) if active && automatic && !replacing
       Shared.freeze_context(context)
     end
   end
@@ -46,8 +47,11 @@ class PracticeGeneration
       next outcome(:duplicate, existing) if existing
       next outcome(:superseded) unless current?(fresh, active: active)
 
+      notes = Findings.notes(fresh, @context, @judged, language: language)
+      next outcome(:superseded) unless notes
+
       exercise = fresh.daily_exercises.create!(date: @context.fetch(:date), language: language,
-        **content, generated_at: Time.current)
+        **content, plan_notes: notes, generated_at: Time.current)
       record_judge_solves(exercise)
       outcome(:saved, exercise)
     end
@@ -92,7 +96,7 @@ class PracticeGeneration
   end
 
   def replacement_notes(exercise)
-    notes = @judged.plan_notes.deep_dup
+    notes = @judged.plan_notes.except("finding_target", "finding_acceptance", "finding_maintenance").deep_dup
     original = exercise.practice_schedule
     return notes.except("practice_schedule") if original.empty?
 

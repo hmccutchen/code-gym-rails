@@ -33,7 +33,7 @@ paths:
 
 # Generation, judging and section kinds
 
-An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. Its private sidecar and the original assessment stay outside ordinary exercises. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
+An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. The committed target and its acceptance belong in private exercise plan notes. Keep them out of the learner-visible artifact and the versioned practice-schedule envelope. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 The initial draft and its schema request only the kind chosen by `DailyPlan`.
 A successful commit writes the delivered key in `section_order` with its

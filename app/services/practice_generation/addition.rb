@@ -6,7 +6,7 @@ class PracticeGeneration::Addition
       operation = exercise.exercise_additions.lock.find_by(id: addition.id)
       next unless fresh.id == user.id && eligible?(fresh, exercise, response, operation, claim)
 
-      context = PracticeGeneration.capture(fresh, date: exercise.date).merge(
+      context = PracticeGeneration.capture(fresh, date: exercise.date, automatic: false).merge(
         requested_kind: operation.kind, addition_id: operation.id, addition_claim: claim,
         exercise_id: exercise.id, draft_scope: exercise.draft_scope, manifest: exercise.active_section_keys,
         existing_bug_hunt: exercise.plan_notes["bug_hunt"],

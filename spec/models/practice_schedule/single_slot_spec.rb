@@ -39,11 +39,10 @@ RSpec.describe PracticeSchedule::SingleSlot do
     expect(selected.notes.fetch("sequence")).to eq(previous.fetch("sequence"))
   end
 
-  it "rejects a requested kind excluded from the available pool" do
-    expect {
-      described_class.plan(context: {}, daily: daily, preferences: KindPreferences.new(weights: {}, excluded: [ "challenge" ]),
-        evidence: evidence, hosts: hosts, rotation_history: [], due: [], drills: [], requested_kind: "challenge")
-    }.to raise_error(ArgumentError, /eligible/)
+  it "accepts an explicit request for a kind skipped in automatic recommendations" do
+    turn = described_class.plan(context: {}, daily: daily, preferences: KindPreferences.new(weights: {}, excluded: [ "challenge" ]),
+      evidence: evidence, hosts: hosts, rotation_history: [], due: [], drills: [], requested_kind: "challenge")
+    expect(turn.kinds).to eq([ ExerciseSection::Challenge ])
   end
 
   it "serves every eligible kind before repeating despite a persistent struggling request" do

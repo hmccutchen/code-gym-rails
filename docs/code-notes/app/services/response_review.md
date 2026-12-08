@@ -93,3 +93,5 @@ grader's originals under `graded_prose` when they exist.
 
 Uses the section's own failure time, since the review as a whole waits for its
 slowest section.
+
+An eligible submitted answer can request a finding-source citation in the ordinary grading call. A committed target reaches only its own section's grade. After winning the claim, the store transaction records any valid finding effect beside the review and updates the accepted practice under the same owner lock as ordinary mastery. A failed save rolls back both. [Finding-specific practice](../../../decisions/finding-specific-practice.md)

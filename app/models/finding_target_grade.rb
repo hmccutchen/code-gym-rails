@@ -9,41 +9,55 @@ class FindingTargetGrade
   attr_reader :criterion, :target
 
   def self.for(user:, exercise:, response:, section:, target:)
-    return unless target.is_a?(Hash) && target.size == FIELDS.size && (FIELDS - target.keys).empty?
-    return unless target["user_id"].eql?(user.id) && target["section_key"] == section && target["criterion_version"].is_a?(Integer)
     return unless response.user_id == user.id && exercise.user_id == user.id && response.daily_exercise_id == exercise.id
     return unless response.submitted? && response.reviewing?
 
+    saved = user.daily_responses.submitted.preload(:daily_exercise).find_by(id: response.id, daily_exercise_id: exercise.id, reviewing_since: response.reviewing_since)
+    return unless saved && !saved.section_reviewed?(section) && saved.section_data(section) == exercise.problem_set[section]
+    return unless saved.answer_for(section) == response.answer_for(section)
+
+    bound(saved, section, target)
+  end
+
+  def self.verified_result(response, section, target, source)
+    raw = response.ai_review&.dig(section, RESULT)
+    return unless raw.is_a?(Hash) && response.assessed_adaptation_sections.include?(section)
+
+    grader = bound(response, section, target, source: source)
+    canonical = grader&.read(raw.slice(*IDENTITY, *QUOTES, "outcome"))
+    raw if canonical && canonical.eql?(raw)
+  end
+
+  def self.bound(response, section, target, source: nil)
+    return unless target.is_a?(Hash) && target.size == FIELDS.size && (FIELDS - target.keys).empty?
+    return unless target["section_key"] == section && target["criterion_version"].is_a?(Integer)
+    return unless target["user_id"].eql?(response.user_id) && response.user_id == response.daily_exercise.user_id
+    return unless response.section_keys.include?(section) && response.answered?(section)
+
     criterion = FindingCriterion.find(target["criterion"], version: target["criterion_version"])
-    return unless criterion && criterion.kind == section
+    return unless criterion && criterion.kind == section && target["source_section_key"] == section
+    bucket = ConceptBucket.for(section, response.daily_exercise.language)
+    return unless response.mastery_tag(section) == [ bucket, criterion.concept ]
 
-    frozen_response = user.daily_responses.submitted.preload(:daily_exercise).find_by(
-      id: response.id, daily_exercise_id: exercise.id, reviewing_since: response.reviewing_since)
-    return unless frozen_response && frozen_response.daily_exercise.user_id == user.id && !frozen_response.section_reviewed?(section)
-    return unless frozen_response.daily_exercise.active_section_keys.include?(section) && frozen_response.answered?(section)
-
-    return unless frozen_response.mastery_tag(section) == [ ConceptBucket.for(section, exercise.language), criterion.concept ]
-
-    data = frozen_response.section_data(section)
-    return unless data.is_a?(Hash) && data["concept"] == criterion.concept
-    answer = frozen_response.answer_for(section)
-    return unless data == exercise.problem_set[section] && answer.is_a?(String) && answer == response.answer_for(section)
+    data = response.section_data(section)
+    answer = response.answer_for(section)
+    return unless data.is_a?(Hash) && data["concept"] == criterion.concept && answer.is_a?(String)
     return unless FindingJudgment.digest(data) == target["artifact_digest"] && FindingJudgment.anchored?(data, criterion, target["artifact_quote"])
-    return unless source_matches?(user, frozen_response, criterion, target)
+    source ||= source_for(response, section, target)
+    return unless source && source.response_id.eql?(target["source_response_id"]) && source.section_key == section &&
+      source.user_id == response.user_id && source.finding_key == target["finding_key"] && source.criterion == criterion.id &&
+      source.criterion_version.eql?(target["criterion_version"]) && source.concept == criterion.concept && source.bucket == bucket
 
-    new(target, criterion, answer, frozen_response.id)
+    new(target, criterion, answer, response.id)
   end
 
-  def self.source_matches?(user, response, criterion, target)
-    return false unless target["source_response_id"].is_a?(Integer) && target["source_section_key"] == criterion.kind
+  def self.source_for(response, section, target)
+    return unless target["source_response_id"].is_a?(Integer)
 
-    source = user.daily_responses.submitted.where(date: ...response.date).find_by(id: target["source_response_id"])
-    finding = FindingSource.for(source, target["source_section_key"]) if source
-    finding && finding.finding_key == target["finding_key"] && finding.criterion == target["criterion"] &&
-      finding.criterion_version.eql?(target["criterion_version"]) && finding.concept == criterion.concept &&
-      finding.bucket == ConceptBucket.for(criterion.kind, response.daily_exercise.language)
+    prior = response.user.daily_responses.submitted.where(date: ...response.date).find_by(id: target["source_response_id"])
+    FindingSource.for(prior, section) if prior
   end
-  private_class_method :source_matches?
+  private_class_method :bound, :source_for
 
   def self.apply(review, target)
     ordinary = review.except(RESULT)

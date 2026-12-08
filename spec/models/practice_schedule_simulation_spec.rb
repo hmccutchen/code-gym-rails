@@ -7,7 +7,7 @@ RSpec.describe "Protected-practice opportunity simulation", type: :model do
     pair = DailyKinds.for(user)
     date = Date.new(2026, 11, 2)
     reviewer = Object.new
-    reviewer.define_singleton_method(:review_sections) do |*_args, sections:|
+    reviewer.define_singleton_method(:review_sections) do |*_args, sections:, finding_source: false|
       sections.index_with { { ok: true, review: { "rating" => "solid", "rubric" => ReviewedSectionResults::RUBRIC_VERSION } } }
     end
     save_and_review = lambda do |day, set, notes, &before_review|

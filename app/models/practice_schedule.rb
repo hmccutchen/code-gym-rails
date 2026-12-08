@@ -3,11 +3,11 @@ class PracticeSchedule
 
   def self.single_turn(**options) = SingleSlot.plan(**options)
 
-  def self.single_plan(context:, daily:, preferences:, evidence:, hosts:, rotation_history:, due:, drills:, replacing: false, turn: nil)
+  def self.single_plan(context:, daily:, preferences:, evidence:, hosts:, rotation_history:, due:, drills:, replacing: false, turn: nil, finding: nil)
     turn ||= single_turn(context: context, daily: daily, preferences: preferences, evidence: evidence, hosts: hosts,
       rotation_history: rotation_history, due: due, drills: drills, replacing: replacing)
     assignments, service = Assignments.plan(kinds: turn.kinds, hosts: hosts, pending: evidence.fetch(:pending),
-      reinforcement: evidence.fetch(:reinforcement, []), due: due, drills: drills,
+      reinforcement: evidence.fetch(:reinforcement, []), due: due, drills: drills, finding: finding,
       service: turn.note.fetch("continuation").fetch("service").fetch(hosts.language, {}), sequence: turn.note.fetch("sequence"))
     assignments = SharedConcept.on_spare_hosts(assignments, evidence.fetch(:reinforcement, []), hosts, kinds: turn.kinds, daily: daily)
     note = turn.note.deep_dup

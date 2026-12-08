@@ -34,3 +34,19 @@ before the write. The existing scheduling predecessor is read for planning
 and freshness; append never rewrites a different predecessor row. The target's
 schedule-note behavior is documented in
 `docs/code-notes/app/services/practice_generation/addition.md`.
+
+## Accepted review findings
+
+An automatic starter captures eligible findings and their acceptance times under
+the user lock. Add and Start over bypass this input. Provider calls run after
+capture. A later acceptance waits for another starter. The planner can spend
+one owed retention or drill opportunity before a target. Each committed target
+starts a new wait if the learner still has the finding scheduled.
+
+Initial commit compares the exact judged target with the final section and
+planned assignment. It writes the target and acceptance together in private
+plan notes when the same learner still has that acceptance and source evidence.
+If the learner cancelled or the source changed, the judged exercise can still
+be saved as ordinary practice. A mismatched judged artifact is discarded.
+Replacing the exercise removes its delivery and maintenance markers. Appending
+a different exercise preserves the initial section and its markers.

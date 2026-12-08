@@ -1,7 +1,7 @@
 ---
 paths:
   - "app/models/concept_mastery/**"
-  - "app/models/{essential_review_entry,finding_source,finding_target_grade}.rb"
+  - "app/models/{essential_review_entry,finding_source,finding_target_grade,finding_review_evidence}.rb"
   - "app/prompts/{finding_source_prompt,finding_target_prompt}.rb"
   - "spec/**/*{finding_source,finding_target_grade}*"
   - "app/services/{response_review,review_grading}.rb"
@@ -22,7 +22,7 @@ paths:
 
 # Review and grading
 
-Finding-specific practice uses optional evidence on the ordinary section-grade call. A source citation can identify one essential point. A delivered target must match the saved source criterion, exact exercise and frozen answer. Keep its result separate from the ordinary grade. Missing or invalid optional evidence leaves ordinary grading available. Neither the review nor its prose judge writes a finding resolution. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
+Finding-specific practice uses optional evidence on the ordinary section-grade call. A source citation can identify one essential point. A delivered target must match the saved source criterion, exact exercise and frozen answer. Keep its result separate from the ordinary grade. Missing or invalid optional evidence leaves ordinary grading available. The claimed submission may resolve its accepted finding in the owner-locked review transaction when its grounded result addresses the criterion at normal demand. An eased success keeps a normal-demand retry due. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 Protected-practice P-C preserves v1 response policy and original clocks.
 New enrolled responses use v2 per-kind requests; all-eased comfort retains

@@ -3,11 +3,11 @@ class PracticeSchedule::SingleSlot
 
   def self.plan(**options) = new(**options).plan
 
-  def initialize(context:, daily:, preferences:, evidence:, hosts:, rotation_history:, due:, drills:, replacing: false, requested_kind: nil)
+  def initialize(context:, daily:, preferences:, evidence:, hosts:, rotation_history:, due:, drills:, replacing: false, requested_kind: nil, preferred_kind: nil)
     @previous = PracticeSchedule::Note.decode(context || {})
     @daily, @preferences, @evidence, @hosts = daily, preferences, evidence, hosts
     @history, @due, @drills, @replacing = rotation_history, due, drills, replacing
-    @requested_kind = requested_kind
+    @requested_kind, @preferred_kind = requested_kind, preferred_kind
     @sequence = @previous.fetch("sequence", @history.size)
     @continuation = continuation
   end
@@ -16,7 +16,9 @@ class PracticeSchedule::SingleSlot
     pool = @preferences.offered(daily: @daily)
     original = @previous.fetch("selected_kinds", []).map { |key| ExerciseSection.for(key) }
     kind = if @requested_kind
-      pool.find { |candidate| candidate.key == @requested_kind } || raise(ArgumentError, "Requested kind is not eligible")
+      ExerciseSection.pickable(daily: @daily).find { |candidate| candidate.key == @requested_kind } || raise(ArgumentError, "Requested kind is not eligible")
+    elsif @preferred_kind && !@replacing
+      pool.find { |candidate| candidate.key == @preferred_kind } || raise(ArgumentError, "Finding host is not eligible")
     else
       @replacing && original.one? && pool.include?(original.first) ? original.first : choose(pool)
     end
