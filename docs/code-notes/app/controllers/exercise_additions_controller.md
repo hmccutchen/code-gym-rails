@@ -10,6 +10,11 @@ answer form uses the structure to insert missing cards, then calls
 `POST /responses/readiness` to check the visible draft. Keeping those reads
 free of draft writes protects edits saved by another tab.
 
+`available_choices` lists the tokens the current picker can submit.
+`available_kinds` keeps the registered section keys that older pickers expect.
+The operation reports its base kind and, for a named request, its selected
+variant. The private PR Review case stays in the grading and generation paths.
+
 Original inputs and their answer keys remain outside the returned card HTML;
 only newly appended cards are rendered through the usual section partial.
 Ownership, draft scope and manifest checks still precede rendering.

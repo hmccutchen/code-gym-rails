@@ -26,11 +26,28 @@ RSpec.describe ExerciseAddition, type: :model do
     expect(kinds).not_to include("code_review", "plan_review", "ambiguity_hunt", "pseudocode_to_code", "parsons_problem")
   end
 
+  it "offers PR review only for an available Ruby/Rails Code Review at its effective mid-level rung" do
+    exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
+    user.update!(skill_level: "senior", section_kind_levels: { "code_review" => "mid_level" },
+      locked_section_kinds: %w[code_review])
+    expect(described_class.available_choices(user, exercise)).to include("code_review", "pr_review")
+
+    exercise.update!(language: "javascript")
+    expect(described_class.available_choices(user, exercise)).to include("code_review")
+    expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
+    exercise.update!(language: "ruby_rails", problem_set: { "pattern" => {}, "code_review" => {} })
+    expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
+    exercise.update!(problem_set: { "pattern" => {} })
+    user.update!(section_kind_levels: { "code_review" => "junior" })
+    expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
+  end
+
   it "offers nothing once the committed manifest reaches capacity" do
     keys = %w[code_review design_comparison pattern challenge]
     exercise.update!(section_order: keys, problem_set: keys.index_with { {} })
 
     expect(described_class.available_kinds(user, exercise)).to be_empty
+    expect(described_class.available_choices(user, exercise)).to be_empty
   end
 
   it "stores a queued request against its exercise" do

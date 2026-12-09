@@ -12,7 +12,8 @@ module ExerciseSection::CodeReview::PrReview
   MAX_QUOTE_LENGTH = 240
   MAX_OUTCOME_LENGTH = 80
   CASES = %w[acceptable flawed].freeze
-  SELECTION_WEIGHTS = CASES.index_with { 0.20 }.merge("ordinary" => 0.60).freeze
+  CASE_WEIGHTS = CASES.index_with { 0.20 }.freeze
+  SELECTION_WEIGHTS = CASE_WEIGHTS.merge("ordinary" => 0.60).freeze
   INPUT_FIELDS = [ "scenario", "question", "concept", REQUIREMENTS, PlantedKey::FIELD ].freeze
   KEY_FIELDS = %w[case evidence reason behavior].freeze
   BEHAVIOR_FIELDS = %w[requirement expected observed].freeze
@@ -33,11 +34,9 @@ module ExerciseSection::CodeReview::PrReview
     target if CASES.include?(target)
   end
 
-  def self.eligible_context?(language:, rung:, source:)
+  def self.eligible_context?(language:, rung:, source: nil)
     language == "ruby_rails" && rung == "mid_level" && source.nil?
   end
-
-  private_class_method :eligible_context?
 
   def self.valid_context?(section, file_parts:)
     file_fields = FILE_RANGE.end.times.flat_map { |index| file_parts.map { |part| "file_#{index + 1}_#{part}" } }

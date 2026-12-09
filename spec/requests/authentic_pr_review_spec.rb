@@ -3,6 +3,41 @@ require "rails_helper"
 RSpec.describe "Authentic PR Review", type: :request do
   let(:user) { create_fake_provider_user(daily_section_count: 2) }
 
+  it "delivers a named Add once and grades it on the existing Code Review section" do
+    user.update!(skill_level: "mid_level")
+    starter = FakeService::EXERCISE_PROBLEM_SET.fetch("pattern")
+    exercise = user.daily_exercises.create!(date: Date.current, language: "ruby_rails", generated_at: Time.current,
+      section_order: %w[pattern], problem_set: { "pattern" => starter })
+    login_as(user)
+
+    post exercise_additions_path, params: { request_uuid: SecureRandom.uuid, kind: "pr_review",
+      draft_scope: exercise.draft_scope, revision: exercise.manifest_revision }, as: :json
+    expect(response).to have_http_status(:accepted)
+    addition = exercise.exercise_additions.sole
+    expect(addition).to have_attributes(kind: "code_review", requested_variant: "pr_review")
+    GenerateAdditionalExerciseJob.perform_now(addition_id: addition.id)
+    expect(addition.reload.status).to eq("succeeded")
+    expect { GenerateAdditionalExerciseJob.perform_now(addition_id: addition.id) }.not_to change(ApiUsage, :count)
+
+    expect(exercise.reload.active_section_keys).to eq(%w[pattern code_review])
+    expect(exercise.problem_set.fetch("pattern")).to eq(starter)
+    section = exercise.problem_set.fetch("code_review")
+    expect(section).to include("review_variant" => "pr_review", "pitched_at" => "mid_level")
+    get exercise_additions_path, params: { draft_scope: exercise.draft_scope, revision: 1 }, as: :json
+    card = response.parsed_body.fetch("cards").fetch("code_review")
+    expect(card).to include(section.fetch("question"))
+    expect(card).not_to include(section.fetch("answer_key").fetch("reason"))
+
+    post responses_path, params: { response: { draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision,
+      answers: { code_review: "Compare the caller's no-slot return value to the requirement." },
+      section_ratings: { code_review: "right_level" }, submit: "1" } }, as: :json
+    saved = exercise.daily_response
+    expect(saved).to be_submitted
+    post review_response_path(saved)
+    expect(saved.reload.ai_review.fetch("code_review")).to include("comprehension" => be_present, "disposition" => be_present)
+    expect(saved.assessed_adaptation_sections).to include("code_review")
+  end
+
   it "generates, submits, grades, and replays an ordinary progression-eligible review" do
     user.update!(skill_level: "mid_level")
     pin_code_review_mode(:application_code)

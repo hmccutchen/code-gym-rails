@@ -34,6 +34,20 @@ RSpec.describe ExerciseAdditionRequest do
     expect(first.addition.reload.kind).to eq("pattern")
   end
 
+  it "persists a named choice under its base kind and preserves the first choice on replay" do
+    exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
+    user.update!(skill_level: "junior")
+    expect(request(kind: "pr_review").status).to eq(:unavailable)
+    expect(exercise.exercise_additions).to be_empty
+    user.update!(skill_level: "mid_level")
+    named = request(kind: "pr_review")
+    expect(named.status).to eq(:accepted)
+    expect(named.addition.reload).to have_attributes(kind: "code_review", requested_variant: "pr_review", choice_key: "pr_review")
+    expect(request(kind: "code_review")).to have_attributes(status: :replayed, addition: named.addition)
+    expect(GenerateAdditionalExerciseJob).to have_received(:perform_later).once
+    expect(named.addition.reload.requested_variant).to eq("pr_review")
+  end
+
   it "keeps a failed UUID terminal and requires a fresh UUID to retry" do
     first = request
     first.addition.update!(status: "failed")

@@ -23,6 +23,22 @@ RSpec.describe "Adding an exercise", type: :system do
       section_order: %w[pattern code_review])
   end
 
+  it "lets the learner choose Authentic PR Review and appends the requested format as Code Review" do
+    user.update!(skill_level: "mid_level")
+    visit root_path
+    begin_addition(kind: "pr_review", name: "PR Review")
+    operation = user.daily_exercises.sole.exercise_additions.sole
+    expect(operation).to have_attributes(kind: "code_review", requested_variant: "pr_review")
+
+    GenerateAdditionalExerciseJob.perform_now(addition_id: operation.id)
+
+    expect(page).to have_css('[data-section-fold="code_review"]')
+    expect(user.daily_exercises.sole.problem_set.fetch("code_review")).to include("review_variant" => "pr_review")
+    click_button "+ Add exercise"
+    expect(page).to have_no_css('dialog[open] label[data-kind="pr_review"]')
+    expect(page).to have_no_css('dialog[open] label[data-kind="code_review"]')
+  end
+
   it "appends the generated card without replacing the focused answer, rating or duck draft" do
     fill_in_answer("pattern", "Keep the calculation separate from its cache.")
     rate_section("pattern")

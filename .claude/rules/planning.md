@@ -239,6 +239,10 @@ Add selects one explicitly requested eligible kind through the ordinary
 planner and quality pipeline. It preserves the automatic sequence and records
 only committed added-kind service. See [On-demand additions](../../docs/decisions/on-demand-exercise-additions.md).
 
+An explicit Authentic PR Review Add occupies the regular Code Review slot.
+Plan its format before assigning the concept and keep its private case
+through the existing judge retries. Only a matching judged section may commit.
+
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly
 captured automatic starter, preserving the source, the learner's language and

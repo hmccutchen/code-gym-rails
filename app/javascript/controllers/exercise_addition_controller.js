@@ -76,12 +76,14 @@ export default class extends Controller {
     if (operation?.request_uuid === this.attempt?.request_uuid) this.attempt = null
     this.pendingValue = Boolean(operation && ["queued", "running"].includes(operation.status) && !operation.expired)
     this.form.additionState(this.pendingValue)
+    const choices = data.available_choices ?? data.available_kinds
     this.optionTargets.forEach((option) => {
-      option.hidden = !data.available_kinds.includes(option.dataset.kind)
+      option.hidden = !choices.includes(option.dataset.kind)
       if (option.hidden) option.querySelector("input").checked = false
     })
-    this.triggerTarget.hidden = data.available_kinds.length === 0
-    const name = this.optionTargets.find((option) => option.dataset.kind === operation?.kind)?.dataset.name || ""
+    this.triggerTarget.hidden = choices.length === 0
+    const choice = operation?.requested_variant ?? operation?.kind
+    const name = this.optionTargets.find((option) => option.dataset.kind === choice)?.dataset.name || ""
     const failed = Boolean(operation?.expired || operation?.status === "failed")
     if (this.hasSettingsTarget) this.settingsTarget.hidden = !failed
     this.statusTarget.textContent = this.pendingValue ? this.workingValue.replace("%{kind}", name)

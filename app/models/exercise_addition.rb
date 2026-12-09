@@ -1,4 +1,5 @@
 class ExerciseAddition < ApplicationRecord
+  PrReview = ExerciseSection::CodeReview::PrReview
   STATUSES = %w[queued running succeeded failed].freeze
   UUID_FORMAT = /\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i
 
@@ -23,6 +24,21 @@ class ExerciseAddition < ApplicationRecord
     ExerciseSection.pickable(daily: DailyKinds.for(user)).reject do |kind|
       exercise.problem_set.key?(kind.key) || DailyKinds.conflict(kind, existing)
     end
+  end
+
+  def self.available_choices(user, exercise)
+    keys = available_kinds(user, exercise).map(&:key)
+    if keys.include?("code_review") && PrReview.eligible_context?(language: exercise.language, rung: user.kind_rungs.fetch("code_review"), source: nil)
+      keys << PrReview::VALUE
+    end
+    keys
+  end
+
+  def choice_key = requested_variant || kind
+
+  def choice_key=(choice)
+    self.requested_variant = choice == PrReview::VALUE ? choice : nil
+    self.kind = requested_variant ? "code_review" : choice
   end
 
   def expired?

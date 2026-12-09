@@ -7,7 +7,7 @@ class PracticeGeneration::Addition
       next unless fresh.id == user.id && eligible?(fresh, exercise, response, operation, claim)
 
       context = PracticeGeneration.capture(fresh, date: exercise.date, automatic: false).merge(
-        requested_kind: operation.kind, addition_id: operation.id, addition_claim: claim,
+        requested_kind: operation.kind, requested_variant: operation.requested_variant, addition_id: operation.id, addition_claim: claim,
         exercise_id: exercise.id, draft_scope: exercise.draft_scope, manifest: exercise.active_section_keys,
         existing_bug_hunt: exercise.plan_notes["bug_hunt"],
         existing_concepts: exercise.section_concepts.filter_map(&:last))
@@ -19,7 +19,7 @@ class PracticeGeneration::Addition
     addition && addition.status == "running" && addition.claimed_at == claim && !addition.expired? &&
       addition.date == exercise.date && addition.draft_scope == exercise.draft_scope &&
       ExerciseAdditionLifecycle.current?(user, exercise) && !response&.submitted? && !exercise.regenerating? &&
-      user.provider_ready? && ExerciseAddition.available_kinds(user, exercise).any? { |kind| kind.key == addition.kind }
+      user.provider_ready? && ExerciseAddition.available_choices(user, exercise).include?(addition.choice_key)
   end
 
   def commit(addition, claim)
@@ -42,10 +42,17 @@ class PracticeGeneration::Addition
 
   private
 
+  def delivered_requested_variant?(operation)
+    return true unless operation.requested_variant
+
+    @judged.schedule_context.equal?(@context) && ExerciseSection::CodeReview::PrReview.section?(@judged.problem_set[operation.kind])
+  end
+
   def append_current?(fresh, exercise, response, operation, claim)
     self.class.eligible?(fresh, exercise, response, operation, claim) &&
       fresh.id == @user.id && exercise.id == @context.fetch(:exercise_id) &&
       operation.id == @context.fetch(:addition_id) && operation.kind == @context.fetch(:requested_kind) &&
+      operation.requested_variant == @context[:requested_variant] && delivered_requested_variant?(operation) &&
       claim == @context.fetch(:addition_claim) && exercise.draft_scope == @context.fetch(:draft_scope) &&
       exercise.active_section_keys == @context.fetch(:manifest) &&
       current?(fresh, active: PracticePolicyMode.active?(fresh))

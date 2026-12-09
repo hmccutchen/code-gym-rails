@@ -31,6 +31,30 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(response.body).not_to include("PRIVATE-ADDITION-KEY")
   end
 
+  it "lists Authentic PR Review as a choice while preserving the canonical kind in status and accepted requests" do
+    user.update!(skill_level: "mid_level")
+    status
+    expect(body.fetch("available_choices")).to include("code_review", "pr_review")
+    expect(body.fetch("available_kinds")).to include("code_review")
+    expect(body.fetch("available_kinds")).not_to include("pr_review")
+
+    uuid = SecureRandom.uuid
+    post exercise_additions_path, params: { request_uuid: uuid, kind: "pr_review",
+      draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
+    expect(response).to have_http_status(:accepted)
+    expect(body.fetch("operation")).to include("request_uuid" => uuid, "kind" => "code_review", "requested_variant" => "pr_review")
+    status
+    expect(body.fetch("operation")).to include("kind" => "code_review", "requested_variant" => "pr_review")
+  end
+
+  it "offers ordinary Code Review alone when the set language cannot host Authentic PR Review" do
+    user.update!(skill_level: "mid_level")
+    exercise.update!(language: "javascript")
+    status
+    expect(body.fetch("available_choices")).to include("code_review")
+    expect(body.fetch("available_choices")).not_to include("pr_review")
+  end
+
   it "returns the response authority's answered sections with appended cards" do
     exercise.update!(problem_set: exercise.problem_set.merge("code_review" => FakeService::EXERCISE_PROBLEM_SET.fetch("code_review")),
       section_order: %w[pattern code_review])

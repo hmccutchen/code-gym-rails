@@ -692,6 +692,7 @@ en:
       changed_range: "%{first}–%{last}"
     pr_review:
       name: "PR Review"
+      short: "Review a two-file change and support your decision with evidence."
       placeholder: "Describe the change, give your decision, and support it with evidence."
       requirements: "Requirements"
       instructions: "Briefly explain what changes and how the files work together. Choose Approve, Comment, or Request changes and support your decision with evidence from the change. Aim for about five minutes."

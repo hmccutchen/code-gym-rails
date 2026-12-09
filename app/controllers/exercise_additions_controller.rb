@@ -59,12 +59,13 @@ class ExerciseAdditionsController < ApplicationController
     return unless @exercise.draft_scope == params[:draft_scope].to_s
 
     response = @exercise.daily_response || @exercise.build_daily_response(user: current_user, date: @exercise.date)
+    choices = response.submitted? ? [] : ExerciseAddition.available_choices(current_user, @exercise)
     { draft_scope: @exercise.draft_scope, manifest_revision: @exercise.manifest_revision,
       section_keys: @exercise.active_section_keys, answered_sections: response.answered_sections,
       submit_blocker: response.submit_blocker, submitted: response.submitted?,
-      available_kinds: response.submitted? ? [] : ExerciseAddition.available_kinds(current_user, @exercise).map(&:key),
+      available_choices: choices, available_kinds: choices & ExerciseSection.keys,
       operation: addition && { request_uuid: addition.request_uuid, kind: addition.kind,
-        status: addition.status, expired: addition.expired? }, cards: cards(response) }
+        requested_variant: addition.requested_variant, status: addition.status, expired: addition.expired? }.compact, cards: cards(response) }
   end
 
   def cards(response)
