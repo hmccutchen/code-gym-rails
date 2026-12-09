@@ -20,6 +20,10 @@ unless the page names the set it is waiting on (see "Which set `#status` answers
 short version reads the exposure index the page already built for the
 signed-in user instead of loading the user again and building a second one.
 
+For a submitted response with a review, Today preloads its saved findings
+and their immediate practice attempts. All reviewed sections share one
+attempt lookup, including sections where the learner has yet to start.
+
 When generation is paused, the paused state renders the manual generate
 button back in, so the user can still ask for a set.
 

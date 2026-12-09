@@ -9,6 +9,14 @@ class PracticeGeneration::ProviderState < Data.define(:targets, :credentials)
 
   def current?(user) = self == self.class.capture(user)
 
+  def validates_result?(user, judged)
+    return false unless current?(user) && judged.generation_targets == targets
+    return judged.generation_credentials.sort_by(&:first) == credentials if targets
+    return false if judged.credential_identity && judged.credential_identity != credentials.first
+
+    judged.generation_credentials.all? { |identity| user.provider_credential_identity(identity.first) == identity }
+  end
+
   def report_failure(user, when_changed: nil, &block)
     if targets.nil? && user.ai_model_preferences.nil?
       return user.report_call_failure(credentials.first, when_key_changed: when_changed, &block)

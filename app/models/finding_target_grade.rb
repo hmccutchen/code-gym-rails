@@ -2,7 +2,6 @@ class FindingTargetGrade
   RESULT = "target_result"
   IDENTITY = %w[finding_key criterion criterion_version].freeze
   QUOTES = %w[artifact_quote answer_quote].freeze
-  FIELDS = (IDENTITY + %w[user_id source_response_id source_section_key section_key artifact_quote artifact_digest]).freeze
   OUTCOMES = %w[addressed missed insufficient_evidence].freeze
   MAX_ANSWER_QUOTE = 300
 
@@ -29,26 +28,32 @@ class FindingTargetGrade
   end
 
   def self.bound(response, section, target, source: nil)
-    return unless target.is_a?(Hash) && target.size == FIELDS.size && (FIELDS - target.keys).empty?
-    return unless target["section_key"] == section && target["criterion_version"].is_a?(Integer)
-    return unless target["user_id"].eql?(response.user_id) && response.user_id == response.daily_exercise.user_id
-    return unless response.section_keys.include?(section) && response.answered?(section)
+    return unless target.is_a?(Hash) && target["user_id"].eql?(response.user_id) && target["section_key"] == section
+    return unless response.user_id == response.daily_exercise.user_id && response.section_keys.include?(section) && response.answered?(section)
 
-    criterion = FindingCriterion.find(target["criterion"], version: target["criterion_version"])
-    return unless criterion && criterion.kind == section && target["source_section_key"] == section
-    bucket = ConceptBucket.for(section, response.daily_exercise.language)
-    return unless response.mastery_tag(section) == [ bucket, criterion.concept ]
-
-    data = response.section_data(section)
-    answer = response.answer_for(section)
-    return unless data.is_a?(Hash) && data["concept"] == criterion.concept && answer.is_a?(String)
-    return unless FindingJudgment.digest(data) == target["artifact_digest"] && FindingJudgment.anchored?(data, criterion, target["artifact_quote"])
     source ||= source_for(response, section, target)
-    return unless source && source.response_id.eql?(target["source_response_id"]) && source.section_key == section &&
-      source.user_id == response.user_id && source.finding_key == target["finding_key"] && source.criterion == criterion.id &&
-      source.criterion_version.eql?(target["criterion_version"]) && source.concept == criterion.concept && source.bucket == bucket
+    return unless source && source.user_id == response.user_id && source.section_key == section
+    return unless source.bucket == ConceptBucket.for(section, response.daily_exercise.language) && response.mastery_tag(section) == [ source.bucket, source.concept ]
 
-    new(target, criterion, answer, response.id)
+    for_artifact(source: source, target: target, data: response.section_data(section), answer: response.answer_for(section), response_id: response.id)
+  end
+
+  def self.for_artifact(source:, target:, data:, answer:, response_id: nil)
+    return unless answer.is_a?(String)
+
+    criterion = criterion_for_artifact(source: source, target: target, data: data)
+    new(target, criterion, answer, response_id) if criterion
+  end
+
+  def self.criterion_for_artifact(source:, target:, data:)
+    return unless target.is_a?(Hash) && data.is_a?(Hash) && source
+
+    criterion = FindingCriterion.find(source.criterion, version: source.criterion_version)
+    return unless criterion && criterion.kind == source.section_key && criterion.concept == source.concept && data["concept"] == criterion.concept
+    return unless FindingJudgment.anchored?(data, criterion, target["artifact_quote"])
+    return unless FindingJudgment.target_for(source, data, target["artifact_quote"]).eql?(target)
+
+    criterion
   end
 
   def self.source_for(response, section, target)
@@ -73,6 +78,12 @@ class FindingTargetGrade
   private_class_method :new
 
   def read(raw)
+    return unless verdict(raw)
+
+    target.except("artifact_quote").merge(raw, "response_id" => @response_id, "answer_digest" => Digest::SHA256.hexdigest(@answer))
+  end
+
+  def verdict(raw)
     return unless raw.is_a?(Hash) && OUTCOMES.include?(raw["outcome"])
     return unless raw.slice(*IDENTITY).eql?(target.slice(*IDENTITY))
 
@@ -83,7 +94,7 @@ class FindingTargetGrade
     end
     return unless raw.size == expected.size && (expected - raw.keys).empty?
 
-    target.except("artifact_quote").merge(raw, "response_id" => @response_id, "answer_digest" => Digest::SHA256.hexdigest(@answer))
+    raw.slice("outcome", *QUOTES)
   end
 
   private

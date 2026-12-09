@@ -22,7 +22,7 @@ class DashboardController < ApplicationController
     load_todays_set
     @stale_set_banner = StaleSetBanner.enabled?
     @automatic_pause = current_user.generation_paused_automatically?
-    load_submitted_day_notes
+    load_submitted_day_details
     @daily_kind_pickers = DailyKindSwap::Picker.for_day(current_user, exercise: @exercise, response: @response)
 
     return @content_state = :generating if @exercise&.regenerating?
@@ -89,10 +89,13 @@ class DashboardController < ApplicationController
     @todays_missing_set_state ||= missing_set_state(manual_trigger: flash[:generating].present?)
   end
 
-  def load_submitted_day_notes
+  def load_submitted_day_details
     return unless @response&.submitted?
 
     @level_suggestion = LevelSuggestion.for(current_user) if current_user.suggests_level_moves?
+    if @response.reviewed?
+      ActiveRecord::Associations::Preloader.new(records: [ @response ], associations: { finding_practices: :finding_practice_attempt }).call
+    end
   end
 
   def load_learner_note_boxes

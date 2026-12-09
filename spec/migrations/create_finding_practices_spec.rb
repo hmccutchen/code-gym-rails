@@ -1,8 +1,11 @@
 require "rails_helper"
 require Rails.root.join("db/migrate/20261208130000_create_finding_practices").to_s
+require Rails.root.join("db/migrate/20261208140000_create_finding_practice_attempts").to_s
 
 RSpec.describe CreateFindingPractices do
   include FindingSourceFixtures
+
+  before { ActiveRecord::Migration.suppress_messages { CreateFindingPracticeAttempts.new.migrate(:down) } }
 
   def migrate(direction)
     ActiveRecord::Migration.suppress_messages { described_class.new.migrate(direction) }

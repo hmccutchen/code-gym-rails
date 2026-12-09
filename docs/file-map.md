@@ -291,6 +291,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `lib/boot/database_pool.rb` — `DatabasePool.size`: the pool `config/database.yml` asks for, sized for the judge fan-out on a Solid Queue worker (see `.claude/rules/deployment.md`); outside the autoload path, because `database.yml` is read before `app/` can load
 - `lib/boot/app_host.rb` — `AppHost.resolve`: `APP_HOST` then `RAILWAY_PUBLIC_DOMAIN`, with that order inverted on a preview app (see "Host resolution" in `.claude/rules/accounts.md`); outside the autoload path
 - `app/clients/fake_service.rb` — deterministic, zero-cost AiService provider for tests (`provider: "fake"`); overrides only `#call`/`#build_connection`, and `#call` answers by the request's purpose from its `REPLIES` table, so every other AiService code path runs for real against its canned output. A generation prompt that asks for files gets `MULTI_FILE_CODE_REVIEW`, a canned two-file `code_review` the multi-file specs also use, in place of the single-file one. `AiService.for` refuses it outside a local environment.
+- `app/clients/fake_service/immediate_finding.rb` — local short-application fixtures. The simulated judge matches only the proposed public task and rejects an unrecognized one.
 - `app/clients/fake_service/pr_review.rb` — matched PR Review artifacts, blind verdict simulation, and structured grading replies for the local fake provider
 - `spec/support/fake_replies.rb` — `FakeReplies::SYSTEM_PROMPT_MARKERS` and `purpose_for`: the purpose behind a system prompt, for specs that stub a provider's HTTP and use `FakeService` as the reply oracle, since the posted body carries no purpose
 - `spec/support/provider_call_helpers.rb` — `call_provider`: sends a provider a request built with `AiService::Request.build` and its defaults, for the provider specs
@@ -584,3 +585,13 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/finding_review_evidence.rb` — applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
 - `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan.
 - `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.
+
+- `app/models/finding_practice_attempt.rb` — stores the judged artifact, frozen answer and feedback for one immediate follow-up. Its finding determines its owner, and deleting that finding removes the attempt.
+- `app/controllers/finding_practice_attempts_controller.rb` — starts, displays, submits and retries the learner's immediate attempt.
+- `app/views/finding_practice_attempts/show.html.erb` — presents the short exercise, recovery controls and evidence from the submitted answer.
+- `app/views/shared/_finding_schedule_options.html.erb` — offers the existing scheduling, dismissal and replacement choices from a review or completed attempt.
+- `app/services/immediate_finding_practice.rb` — claims generation or grading, verifies the captured inputs when saving, and resumes the same learner-owned attempt on repeat requests.
+- `app/models/immediate_finding_plan.rb` — checks whether a finding can be practiced in its source language and identifies public fields for the compact exercise.
+- `app/prompts/immediate_finding_prompt.rb` — requests a fresh short application for the validated criterion at the learner's selected difficulty.
+
+- `app/models/immediate_finding_grade.rb` — revalidates the claimed immediate attempt, frozen answer and judged artifact against the owned source, then produces feedback from the grounded criterion verdict.

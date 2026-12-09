@@ -2,6 +2,8 @@
 paths:
   - "app/models/practice_adjustment.rb"
   - "app/models/{finding_judgment,finding_criterion}.rb"
+  - "app/models/immediate_finding_plan.rb"
+  - "app/prompts/immediate_finding_prompt.rb"
   - "spec/**/*{finding_generation,finding_judgment}*"
   - "app/services/practice_generation.rb"
   - "app/services/practice_generation/**"
@@ -34,6 +36,8 @@ paths:
 # Generation, judging and section kinds
 
 An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. The committed target and its acceptance belong in private exercise plan notes. Keep them out of the learner-visible artifact and the versioned practice-schedule envelope. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
+
+An immediate application uses the source language, the chosen kind's difficulty and a short public task. Use the same independent judge on the final public fields. Store the accepted artifact and its private target on the immediate attempt, outside daily generation and planning.
 
 The initial draft and its schema request only the kind chosen by `DailyPlan`.
 A successful commit writes the delivered key in `section_order` with its

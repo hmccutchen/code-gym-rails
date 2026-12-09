@@ -7,9 +7,11 @@ class FindingJudgment
     current(user, source) || raise(ArgumentError, "Finding evidence is no longer eligible")
   end
 
-  def self.current(user, source)
+  def self.current(user, source, language: nil)
     response = user.daily_responses.find_by(id: source.response_id)
-    current = FindingSource.for(response, source.section_key) if response
+    return unless response && (!language || response.daily_exercise.language == language)
+
+    current = FindingSource.for(response, source.section_key)
     return unless current && current.user_id == user.id && current.finding_key == source.finding_key
 
     new(current, prior_section: response.section_data(current.section_key))

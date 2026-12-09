@@ -361,6 +361,7 @@ class FakeService < AiService
     "What would happen to that method if it ran a hundred times in one request — where would the slowdown show up?"
 
   def self.review_section(prompt)
+    return ImmediateFinding.grade(prompt).to_json if prompt.start_with?(FindingTargetPrompt::IMMEDIATE)
     return PrReview.grade(prompt).to_json if prompt.start_with?('Grade ONLY the "code_review" PR Review section')
 
     section = prompt[/(?:Grade ONLY|Walk through) the "(\w+)" section/, 1]
@@ -369,7 +370,8 @@ class FakeService < AiService
     REVIEW_SECTION.to_json
   end
 
-  def self.judge_verdict(prompt)
+  def self.judge_verdict(prompt, system)
+    return ImmediateFinding.judgment(prompt) if system&.include?("The learner should finish in two to five minutes.")
     return PrReview.judgment(prompt) if prompt.start_with?("The public PR Review artifact:\n")
 
     kind = ExerciseSection.find(prompt[/^Section kind: (\w+)$/, 1])
@@ -389,6 +391,8 @@ class FakeService < AiService
   end
 
   def self.exercise_problem_set(prompt)
+    return ImmediateFinding.problem_set(prompt) if prompt.match?(/\AWrite a fresh [^\n]+ application taking two to five minutes\.\n/)
+
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
     return EXERCISE_PROBLEM_SET.merge("code_review" => PrReview.section(target)) if target
 
@@ -412,7 +416,7 @@ class FakeService < AiService
     "duck_thread"                 => DUCK_RESPONSE_TEXT,
     "pseudocode_critique"         => PSEUDOCODE_CRITIQUE.to_json,
     "pseudocode_translate"        => PSEUDOCODE_TRANSLATION,
-    "judge_section"               => ->(prompt) { judge_verdict(prompt).to_json },
+    "judge_section"               => ->(prompt, &system) { judge_verdict(prompt, system&.call).to_json },
     "judge_review"                => { "status" => "keep" }.to_json,
     "extract_learner_items"       => { "items" => [] }.to_json,
     "explanation_reply"           => { "sound" => "You named what the concept does.", "correction" => nil }.to_json
@@ -425,14 +429,12 @@ class FakeService < AiService
   # Raises bare RuntimeErrors because the job turns ProviderError into a user-facing message that hides the bug.
   def call(request)
     reply = REPLIES.fetch(request.purpose) { raise "FakeService has no reply for purpose: #{request.purpose.inspect}" }
-    text  = reply.respond_to?(:call) ? reply.call(request.prompt) : reply
+    text  = reply.respond_to?(:call) ? reply.call(request.prompt) { request.system } : reply
 
     { text: text, input_tokens: 0, output_tokens: 0, model: "fake", cache_read_tokens: 0, cache_write_tokens: 0 }
   end
 
-  def build_connection
-    nil
-  end
+  def build_connection = nil
 
   def routed_model(_purpose) = "fake"
 end

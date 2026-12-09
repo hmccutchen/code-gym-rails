@@ -19,7 +19,7 @@ RSpec.describe "Finding practice on learner pages", type: :request do
       expect { get path }.not_to change(FindingPractice, :count)
       card = Nokogiri::HTML(response.body).at_css(".finding-choice")
       expect(card.text).to include(FindingSource.for(day, "code_review").finding_text, "Practice next session", "Not now")
-      expect(card.text).not_to include("Practice now")
+      expect(card.text).to include("Practice now")
     end
   end
 

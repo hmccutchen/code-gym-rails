@@ -45,7 +45,7 @@ class JudgedGeneration
 
     dropped = outcomes.select { |_, outcome| outcome[:dropped] }.keys
     reject_empty_day!(set, dropped)
-    finish(set, dropped, outcomes)
+    finish(set, dropped, outcomes) if @finish
     AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: @draft.plan.notes(kind_rungs: @draft.kind_rungs),
                              solves: @chains.flat_map { |key, chain| chain.solves(dropped: dropped.include?(key)) },
                              schedule_context: @draft.schedule_context, finding_target: @finding_target)
@@ -292,6 +292,7 @@ class JudgedGeneration
     provider = @providers.call
     options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
     options[:prior_finding_artifact] = @finding.prior_artifact if @finding
+    options[:immediate] = true if @draft.plan.is_a?(ImmediateFindingPlan)
     verdict = provider.judge_section.call(@user, kind, section, **options)
     verdict = verified_finding(section, verdict) if @finding
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
@@ -333,6 +334,8 @@ class JudgedGeneration
   end
 
   def abort_on_provider_failure?(error)
+    return true if @draft.plan.is_a?(ImmediateFindingPlan) && error.is_a?(ProviderError)
+
     case error
     when ProviderError::CredentialCheckError, ProviderError::ModelUnavailableError then true
     when ProviderError::AuthenticationError, ProviderError::BillingError, ProviderError::UnsupportedRouteError then @explicit_routes
