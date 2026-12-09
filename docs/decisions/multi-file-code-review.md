@@ -247,6 +247,11 @@ acceptable and flawed targets equally. Curated excerpts and other modes
 retain their existing selection. The variant uses the same slot, assignments,
 and progression rules.
 
+When a learner explicitly selects Authentic PR Review in Add, the selection
+fixes the format before the planner assigns a concept. The generator draws
+only the private case. The existing eligibility, blind judge, retry budget
+and grading contract apply. See [On-demand exercise additions](on-demand-exercise-additions.md#named-variants).
+
 Today and History present the intent, requirements, and two existing code
 panels. The learner uses one autosaved field to explain the behavior and file
 interaction, state a disposition, and support it with evidence. The overall

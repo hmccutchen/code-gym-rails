@@ -5,6 +5,35 @@ RSpec.describe DailyPlan, "concepts for an additional exercise" do
 
   around { |example| travel_to(Time.zone.local(2026, 11, 26, 12)) { example.run } }
 
+  it "refuses to plan a named request when its kind no longer declares that variant" do
+    user.update!(skill_level: "mid_level")
+    context = PracticeGeneration.capture(user, date: Date.current).merge(requested_kind: "code_review", requested_variant: "pr_review")
+    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
+
+    expect { described_class.for(user, language: "ruby_rails", schedule_context: context) }
+      .to raise_error(ArgumentError, /requested variant/)
+  end
+
+  it "assigns a due Code Review concept to a requested PR Review even on a Bug Hunt day" do
+    user.update!(skill_level: "mid_level")
+    allow(WeightedRoll).to receive(:pick).with(DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS).and_call_original
+    due = user.concept_masteries.create!(concept: "n_plus_one", language: "ruby_rails", tier: :standard,
+      mastered_at: 1.month.ago, retention_interval_days: 7, next_retention_check_on: Date.yesterday)
+    context = PracticeGeneration.capture(user, date: Date.current.next_occurring(:saturday)).merge(
+      requested_kind: "code_review", requested_variant: "pr_review")
+    ordinary = described_class.for(user, language: "ruby_rails", schedule_context: context.except(:requested_variant))
+    expect(ordinary.code_review_mode).to eq(:bug_hunt)
+
+    plan = described_class.for(user, language: "ruby_rails", schedule_context: context)
+    delivered = plan.select_delivery_variant(language: "ruby_rails", kind_rungs: context.fetch(:kind_rungs))
+
+    expect(delivered.kinds).to eq([ ExerciseSection::CodeReview ])
+    expect(delivered).to have_attributes(code_review_mode: :pr_review, code_review_source: nil, code_review_files: :multi, code_review_gotcha: nil)
+    expect(%w[acceptable flawed]).to include(delivered.pr_review_target)
+    expect(delivered.select_delivery_variant(language: "ruby_rails", kind_rungs: context.fetch(:kind_rungs))).to equal(delivered)
+    expect(delivered.assignments.fetch("code_review")).to include(concept: due.concept, reason: "retention")
+  end
+
   it "keeps a due concept eligible for the requested host even when today's first exercise contains it" do
     concept = "memoization"
     user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails",

@@ -553,6 +553,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `script/key_sheet_export.rb` — `KeySheetExport`: read-only export of one account's reviewed sections whose kind carries a planted answer key, newest day first, up to a set number per kind and language; each entry has the question, what the engineer was shown and the key. `script/export_review_baseline.rb` runs it.
 
 - `app/controllers/exercise_additions_controller.rb` — accepts an owned current-set Add request and returns read-only operation state, the response submit blocker and missing section cards; never changes permanent preferences
+- `app/helpers/exercise_additions_helper.rb` — presentation of ordinary kinds and named formats in the Add picker
 - `app/services/exercise_addition_lifecycle.rb` — `ExerciseAdditionLifecycle`: the addition advisory-lock key, the owner-first row-lock wrapper (`with_locked`), expiry recovery and claim failure, shared by the request, its job and the controllers
 - `app/services/exercise_addition_request.rb` — accepts, replays and recovers addition operations under advisory and owner-first row locks; enqueues through an injected callable after commit
 - `app/services/practice_generation/addition.rb` — captures a requested kind and atomically appends its judged section and committed scheduling service without replacing existing work

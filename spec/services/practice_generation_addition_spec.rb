@@ -20,6 +20,35 @@ RSpec.describe "Practice generation additions" do
       date: Date.current, status: "running", claimed_at: Time.current)
   end
 
+  context "with an explicitly requested PR review" do
+    let(:exercise) do
+      user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails",
+        section_order: %w[pattern], problem_set: { "pattern" => { "question" => "Find the pattern." } })
+    end
+    let(:operation) do
+      exercise.exercise_additions.create!(request_uuid: SecureRandom.uuid, kind: "code_review", requested_variant: "pr_review",
+        draft_scope: exercise.draft_scope, date: exercise.date, status: "running", claimed_at: Time.current)
+    end
+    let(:capture) { PracticeGeneration.capture_addition(user, addition: operation, claim: operation.claimed_at) }
+
+    before { user.update!(skill_level: "mid_level") }
+
+    it "freezes the stored variant and rechecks the effective Code Review rung before capture" do
+      expect(capture).to include(requested_kind: "code_review", requested_variant: "pr_review")
+      user.update!(section_kind_levels: { "code_review" => "senior" }, locked_section_kinds: %w[code_review])
+      expect(PracticeGeneration.capture_addition(user, addition: operation, claim: operation.claimed_at)).to be_nil
+    end
+
+    it "refuses an ordinary Code Review result even when the generation context matches" do
+      judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: capture)
+      generic = judged.with(problem_set: { "code_review" => { "question" => "An ordinary review." } })
+      expect(PracticeGeneration.commit_append(user, addition: operation, claim: operation.claimed_at,
+        context: capture, judged: generic, drafted_by: service).status).to eq(:superseded)
+      expect(exercise.reload.active_section_keys).to eq(%w[pattern])
+      expect(operation.reload.status).to eq("running")
+    end
+  end
+
   it "appends exactly the requested kind without replacing draft state or advancing the initial schedule" do
     pin_code_review_mode(:application_code)
     exercise = initial

@@ -44,6 +44,13 @@ The registry states which kinds form the default pair, and `DailyKinds::DEFAULT`
 
 The kinds a plan can ever hold for a pair: the pair plus every kind in its optional slots, in registry order. A daily fourth's siblings are in no slot, so they are left out. For the default pair it is every kind. `KindPreferences#offered` takes it and removes excluded optional kinds, and keeps only the daily kinds when the Daily sections setting leaves nothing to rotate; `LadderCoverage`, the Progress page and the level-suggestion card read that answer through `KindPreferences.offered_to`.
 
+## Named Add choices
+
+Code Review declares PR Review as its named Add variant. The picker, request
+handler and worker use that declaration to associate a learner's choice
+with its section kind. The variant owns its language and level eligibility
+and recognizes the marker on a delivered section.
+
 ## `.rotatable`
 
 A slot holding only one candidate is left out, because a weight there could change nothing. It reads the pair's optional slots, so a daily kind is never rotatable.

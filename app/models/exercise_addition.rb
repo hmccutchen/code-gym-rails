@@ -25,6 +25,26 @@ class ExerciseAddition < ApplicationRecord
     end
   end
 
+  def self.available_choices(user, exercise)
+    rungs = user.kind_rungs
+    available_kinds(user, exercise).flat_map do |kind|
+      variant = kind.addition_variant
+      if variant&.eligible_context?(language: exercise.language, rung: rungs.fetch(kind.key))
+        [ kind.key, variant.key ]
+      else
+        kind.key
+      end
+    end
+  end
+
+  def choice_key = requested_variant || kind
+
+  def choice_key=(choice)
+    owner = ExerciseSection.all.find { |section| section.addition_variant&.key == choice } if choice.present?
+    self.requested_variant = owner && choice
+    self.kind = owner&.key || choice
+  end
+
   def expired?
     case status
     when "queued" then created_at + DailyExercise::JOB_PICKUP_MARGIN <= Time.current

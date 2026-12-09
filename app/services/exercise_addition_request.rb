@@ -33,7 +33,7 @@ class ExerciseAdditionRequest
       ExerciseAdditionLifecycle.recover_locked!(exercise)
       refusal = acceptance_refusal(user, exercise, response)
       next outcome(refusal) if refusal
-      outcome(:accepted, exercise.exercise_additions.create!(request_uuid: @uuid, kind: @kind,
+      outcome(:accepted, exercise.exercise_additions.create!(request_uuid: @uuid, choice_key: @kind,
         draft_scope: @scope, date: exercise.date))
     end || outcome(:deleted)
   end
@@ -48,7 +48,7 @@ class ExerciseAdditionRequest
     return :submitted if response&.submitted?
     return :busy if exercise.regenerating? || exercise.addition_pending?
     return :key_required unless user.provider_ready?
-    :unavailable unless ExerciseAddition.available_kinds(user, exercise).any? { |kind| kind.key == @kind }
+    :unavailable unless ExerciseAddition.available_choices(user, exercise).include?(@kind)
   end
 
   def replay_while_busy

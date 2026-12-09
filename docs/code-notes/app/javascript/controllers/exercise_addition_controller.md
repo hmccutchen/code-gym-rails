@@ -3,8 +3,9 @@
 ## Picker and request identity
 
 The Add picker uses the Swap sheet's presentation with separate actions. It
-posts one chosen kind and never changes permanent preferences. Server state
-controls the available options. Posting, active generation and an inert
+posts one choice token for a kind or a named format. Server state controls
+the available options. Older state replies supply the list of ordinary
+kinds. Posting, active generation and an inert
 answer form disable Add; a submitted reply hides the trigger.
 
 One in-memory UUID identifies an acceptance request. Repeated taps cannot

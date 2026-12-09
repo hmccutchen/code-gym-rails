@@ -46,19 +46,25 @@ exposure to other practice content is not a semantic spoiler guarantee.
 ## Named variants
 
 A learner's explicit format choice belongs to the accepted Add request. The
-job can run after the learner leaves the page. The first supported pair in
-storage is `kind = code_review` with `requested_variant = pr_review` for
-Authentic PR Review. A null variant means the learner requested the kind
+job can run after the learner leaves the page. Choosing **PR Review** stores
+`kind = code_review` with `requested_variant = pr_review` for Authentic
+PR Review. A null variant means the learner requested the kind
 and left format selection to the planner. This applies to historical rows
-and requests created by the current picker.
+and new requests for ordinary kinds.
 
-The first release adds the nullable column without a backfill. The picker
-and worker start using it in a later release. Before enabling the picker,
-verify the schema and replace all workers that would treat a named request
-as an ordinary Code Review. The later worker must recheck the existing
-Ruby/Rails and mid-level eligibility and append only a judged Authentic PR
+The picker offers Authentic PR Review when Code Review is available, the set
+uses Ruby/Rails and the learner's effective Code Review level is mid-level.
+The learner can request it on a weekend too. The public choice token is
+`pr_review`. Replaying a request UUID preserves its first accepted choice.
+The worker rechecks eligibility and appends only a judged Authentic PR
 Review. The generated section remains a Code Review for capacity, grading
-and schedule accounting.
+and schedule accounting. The planner chooses the private acceptable or
+flawed case, and the existing blind judge checks the delivered artifact.
+
+The schema release [#927](https://github.com/hmccutchen/code-gym-rails/pull/927)
+added the nullable column without a backfill. Verify that migration and
+replace all workers that would treat a named request as an ordinary Code
+Review before deploying the web picker.
 
 Before restoring workers that only read the kind, stop accepting named
 requests. Keep compatible workers running until every queued or running
