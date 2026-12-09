@@ -558,7 +558,7 @@ RSpec.describe "Small screen layout", type: :system do
 
     [ [ 390, {} ], *LayoutHelpers::LARGEST_TEXTS.map { |largest| [ 320, largest ] } ].each do |width, prefs|
       describe "at #{width}px#{" with the largest text in #{prefs["font"]}" if prefs.any?}" do
-        it "lays Settings' first two cards out" do
+        it "keeps Settings cards full-width and their controls readable and tappable" do
           user = create_fake_provider_user
           user.update!(display_preferences: prefs)
           resize(width)
@@ -566,19 +566,22 @@ RSpec.describe "Small screen layout", type: :system do
           apply_text_spacing if prefs.any?
 
           expect(page_width).to eq(width)
-          card_edges(count: 4).each { |edges| expect(edges).to all(be_within(0.5).of(0)) }
+          card_edges(count: 5).each { |edges| expect(edges).to all(be_within(0.5).of(0)) }
           expect(card_paddings).to all(eq("16px"))
           expect(card_gaps).to all(be_within(0.5).of(16))
           expect(visible_heights(".value-row").size).to eq(3)
           expect(visible_heights(".value-row")).to all(be >= 52)
-          expect(visible_heights(".btn-block").size).to eq(1)
+          expect(visible_heights(".btn-block").size).to eq(2)
           expect(visible_heights(".btn-block")).to all(be >= 48)
           button_and_card_content_widths.each { |button, content| expect(button).to be_within(1).of(content) }
           expect(clipped_button_labels).to eq([])
-          expect(heights("details.card > summary").size).to eq(2)
+          expect(heights("details.card > summary").size).to eq(3)
           expect(heights("details.card > summary")).to all(be >= 48)
           expect(heights("#level-suggestions-switch .switch-row")).to all(be >= 48)
           expect(heights("#level-suggestions-switch .switch-row").size).to eq(1)
+          focus_labels = visible_heights("#training-focus label")
+          expect(focus_labels.size).to eq(5)
+          expect(focus_labels).to all(be >= 44)
         end
 
         it "keeps the switch's note and empty status line at their card spacing" do

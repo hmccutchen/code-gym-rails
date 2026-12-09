@@ -9,7 +9,7 @@ class TrainingFocus
   end
 
   def self.baseline(user)
-    state = [ "training focus", user.id, user.focus_areas ]
+    state = [ "training focus", user.id, user.focus_areas, user.training_focus_revision ]
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, state.to_json)
   end
 
@@ -23,7 +23,7 @@ class TrainingFocus
       areas = topic.empty? ? [] : [ topic ]
       next :unchanged if areas == owner.focus_areas
 
-      owner.update!(focus_areas: areas)
+      owner.update!(focus_areas: areas, training_focus_revision: owner.training_focus_revision + 1)
       :saved
     end
   end

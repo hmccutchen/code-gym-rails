@@ -45,6 +45,15 @@ RSpec.describe "Revising a learner's training focus", type: :model do
     expect(owner.reload.focus_areas).to eq([ "reliability" ])
   end
 
+  it "keeps a fresh explicit clear when the stored value matches an older tab again" do
+    first_tab = TrainingFocus.baseline(owner)
+    expect { revise("testing") }.to change { owner.reload.training_focus_revision }.by(1)
+    expect { revise("testing") }.not_to change { owner.reload.training_focus_revision }
+    expect { revise("") }.to change { owner.reload.training_focus_revision }.by(1)
+    expect(revise("performance", baseline: first_tab)).to eq(:stale)
+    expect(owner.reload.focus_areas).to eq([])
+  end
+
   it "accepts an unchanged focus baseline after unrelated preferences change" do
     original = TrainingFocus.baseline(owner)
     owner.update!(section_kind_weights: { "pattern" => 2.0 })

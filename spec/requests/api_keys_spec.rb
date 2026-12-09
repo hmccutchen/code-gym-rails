@@ -270,13 +270,13 @@ RSpec.describe "ApiKeys", type: :request do
     it "places AI models after Connection once a provider key is saved" do
       login_as(create_user_with_key)
       get setup_path
-      expect(cards_by_title.keys).to eq([ "Connection", "AI models", "Your day", "Exercise mix", "Display" ])
+      expect(cards_by_title.keys).to eq([ "Connection", "AI models", "Your day", "Exercise mix", "Training focus (No focus)", "Display" ])
     end
 
     it "orders the remaining cards for an account without a saved key" do
       login_as(user)
       get setup_path
-      expect(cards_by_title.keys).to eq([ "Connection", "Your day", "Exercise mix", "Display" ])
+      expect(cards_by_title.keys).to eq([ "Connection", "Your day", "Exercise mix", "Training focus (No focus)", "Display" ])
     end
 
     it "tags Connection with Tap Save to apply, outside its heading" do
