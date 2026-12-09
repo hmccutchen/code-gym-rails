@@ -49,6 +49,25 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(reads.size).to eq(1)
   end
 
+  it "loads attempts together across reviewed sections on Today, including a finding without an attempt" do
+    challenge = finding_source_response(user, date: Date.yesterday, kind: "challenge")
+    exercise = original.daily_exercise
+    exercise.update!(section_order: %w[code_review challenge], problem_set: exercise.problem_set.merge(challenge.daily_exercise.problem_set))
+    original.update!(%w[answers concept_tags section_ratings ai_review].index_with { |field| original[field].merge(challenge[field]) })
+    evidence = FindingSource.for(original, "challenge")
+    original.finding_practices.create!(**evidence.to_h.slice(*FindingPractice::SOURCE_FIELDS), status: "available")
+    attempt = practice.create_finding_practice_attempt!(status: "ready", language: "ruby_rails", artifact: artifact, target: target)
+
+    reads = []
+    collect = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?('FROM "finding_practice_attempts"') }
+    ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { get root_path }
+
+    review = Nokogiri::HTML(response.body)
+    expect(review.at_xpath(%q{//a[normalize-space()="Resume practice"]})["href"]).to eq(finding_practice_attempt_path(attempt))
+    expect(review.css("button").map(&:text)).to include("Practice now")
+    expect(reads.size).to eq(1)
+  end
+
   it "offers retry for a failed review while keeping the submitted answer frozen" do
     attempt = practice.create_finding_practice_attempt!(status: "grading_failed", language: "ruby_rails",
       artifact: artifact, target: target, answer: "One extra query per shipment.")
