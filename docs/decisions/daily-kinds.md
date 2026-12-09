@@ -272,11 +272,9 @@ setting:
   a new entry for one still is.
 
 `SectionKindSettings` checks for an emptied slot when the exclusions or the
-pair change. A
-pair that leaves an optional slot with every kind excluded is refused, and
-`DailyKindSwap` names those kinds in its refusal. Without that, rotation would
-fall back to the excluded kinds (`KindPreferences#eligible`) and the user's
-exclusion would stop holding.
+pair change. If every kind in a multi-kind optional group would be excluded,
+`DailyKindSwap` refuses the change and names the affected kinds.
+A single-kind optional group can be skipped.
 
 ## The swap
 
@@ -290,10 +288,10 @@ order:
    (`stale`, answered 409 with the current pair and version);
 3. the kind already in that place (`unchanged`), the other daily kind
    (`already_daily`), a second fourth kind (`second_fourth`), or a pair that
-   empties an optional slot of everything not excluded (`empties_a_slot`).
+   leaves every kind in a multi-kind optional group excluded (`empties_a_slot`).
    The repeat and second-fourth rules are `DailyKinds.conflict`, the same
-   check `normalize` places kinds with, and the emptied slot is
-   `KindPreferences#all_excluded?`, the test rotation's fallback reads.
+   check `normalize` places kinds with. `SectionKindSettings#emptied_slots`
+   uses `KindPreferences#all_excluded?` for the multi-kind check.
 
 A validation failure the checks above did not foresee, such as a legacy row
 whose stored size setting is no longer listed, rolls the save back and is

@@ -35,10 +35,9 @@ slot that holds several kinds needs no edit here. It tests each slot with
 `KindPreferences#all_excluded?`, the predicate rotation's whole-slot fallback
 reads, and skips single-kind slots. `#emptied_slot_problems` runs when the
 exclusions or the pair change, and `DailyKindSwap` asks `#emptied_slots`
-with the proposed pair to name the kinds in its refusal. A pair that leaves
-an optional slot holding only excluded kinds is refused, the same as an
-exclusion that would: rotation would otherwise fall back to the excluded
-kinds (`KindPreferences#eligible`), quietly undoing "never show me this".
+with the proposed pair to name the kinds in its refusal. Both the swap and the preference form refuse a change that would leave
+every kind in a multi-kind optional group excluded. A learner can skip
+the sole kind in a single-kind group.
 
 ## `#keep_unrendered` and the rotatable-kind rules
 

@@ -142,7 +142,7 @@ read it before changing that area.
   manifest. `DailyKindSwap` (`PATCH /daily_kinds/:place`) changes a pair
   place under the user-row lock and writes a `DailyKindSwapEvent`. It
   refuses stale versions, repeats, a second fourth kind and a pair that
-  empties an optional slot. `SectionKindSettings#keep_unrendered` preserves
+  leaves a multi-kind optional group fully excluded. `SectionKindSettings#keep_unrendered` preserves
   settings Setup does not show. A save from a page rendered for another
   pair returns 409 (`layout_changed`).
 - **Daily sections setting** (`docs/decisions/daily-sections-setting.md`):
