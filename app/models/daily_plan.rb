@@ -17,6 +17,10 @@ class DailyPlan
 
     def kinds = selected_kinds
 
+    def assigned_objective?
+      [ assignments, finding_source, finding_maintenance, reinforcement, due_checks, fourth_reinforcement, fourth_due_checks ].any?(&:present?)
+    end
+
     def fourth = kinds.find(&:fourth?)&.key&.to_sym
 
     def select_delivery_variant(language:, kind_rungs:)

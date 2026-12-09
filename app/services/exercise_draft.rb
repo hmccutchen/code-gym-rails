@@ -32,7 +32,7 @@ class ExerciseDraft
     finding ||= FindingJudgment.current(user, plan.finding_source) if plan.finding_source
     finding&.validate_plan!(plan, language: language, files: files)
     ladders    = ladders_for(user, plan, kinds, kind_rungs, language)
-    focus_areas = schedule_context ? schedule_context.fetch(:focus_areas, []) : user.focus_areas
+    focus_areas = schedule_context&.fetch(:focus_areas, []) || []
     prompt     = provider.prompt.call(user, language, plan: plan, history: history, delivered_history: delivered_history,
                                      difficulty: difficulty, kind_rungs: kind_rungs, skill_level: skill_level, ladders: ladders,
                                      adjustments: adjustments, focus_areas: finding ? [] : focus_areas)

@@ -153,7 +153,7 @@ class GenerationPrompt
 
   def focus_line(retry_section)
     fallback = "- Priority focus areas: general #{config[:label]} patterns"
-    return fallback if retry_section || @plan.assignments.any? || @plan.finding_source || @plan.finding_maintenance
+    return fallback if retry_section || @plan.assigned_objective?
     return fallback unless @focus_areas.is_a?(Array)
 
     topic = TrainingFocus.topic_for(@focus_areas)

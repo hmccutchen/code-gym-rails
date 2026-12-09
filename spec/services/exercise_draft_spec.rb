@@ -43,6 +43,14 @@ RSpec.describe ExerciseDraft do
       .to eq(%i[user skill_level language problem_set plan kinds difficulty kind_rungs ladders history delivered_history suggested_concepts unusable_sections schedule_context adjustments draft_model finding])
   end
 
+  it "omits learner-selected themes in context-free diagnostic drafts" do
+    user.update!(focus_areas: %w[reliability])
+    options = []
+    adapter = provider.with(prompt: ->(*, **kwargs) { options << kwargs; prompt })
+    described_class.call(user, language: "ruby_rails", provider: adapter)
+    expect(options.sole.fetch(:focus_areas)).to be_empty
+  end
+
   it "asks for the week's featured concept and plans the day around it, so a hiding kind is never offered it" do
     featured = ConceptVocabulary::PLAN_REVIEW_CONCEPTS.first
     allow(FeaturedConcept).to receive(:for).with(user).and_return(FeaturedConcept.new(concept: featured, bucket: "plan_review"))
