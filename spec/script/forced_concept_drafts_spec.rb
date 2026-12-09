@@ -72,7 +72,7 @@ RSpec.describe ForcedConceptDrafts do
   end
 
   describe ".todays_plan" do
-    it "plans a weekday set on a weekend, so a Saturday run measures what a Tuesday run does" do
+    it "rolls the ordinary modes on a weekend" do
       allow(WeightedRoll).to receive(:pick).and_call_original
 
       plan = travel_to(Time.utc(2026, 10, 17, 12)) { described_class.todays_plan(user, "ruby_rails") }
