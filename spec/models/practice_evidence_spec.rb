@@ -17,7 +17,7 @@ RSpec.describe PracticeEvidence do
     counts = Hash.new(0)
     queries = []
     records = ->(*, payload) { counts[payload[:class_name]] += payload[:record_count] }
-    sql = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*"(daily_responses|daily_exercises|section_rating_revisions)"/) }
+    sql = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*"(daily_responses|daily_exercises|section_rating_revisions|review_objections)"/) }
     result = nil
     ActiveRecord::Base.uncached do
       ActiveSupport::Notifications.subscribed(records, "instantiation.active_record") do
@@ -52,7 +52,7 @@ RSpec.describe PracticeEvidence do
     pending_rows = 1
     expect(counts.fetch("DailyResponse")).to eq(depth + pending_rows)
     history_queries = 2 * 3
-    pending_queries = 2
+    pending_queries = 3
     expect(queries).to eq(history_queries + pending_queries)
     puts "PRACTICE_MEASUREMENT deep_weak_history=#{counts.to_json} queries=#{queries}"
     current = response_on(Date.current, rating: "solid")
@@ -250,5 +250,23 @@ RSpec.describe PracticeEvidence do
     other = create_user_with_key(email: "practice-gap-other@example.com")
     row.update!(user: other)
     expect(described_class.pending_for(other).sole[:gap]).to be_nil
+  end
+
+  it "keeps the protected request but omits disputed wording, even when the original repeats it" do
+    response = response_on(Date.yesterday, rating: "developing")
+    disputed = "The cache omits the user's locale."
+    other = "Set an expiry for cached values."
+    original = [ "", disputed, "  #{disputed}\u200B  ", other ]
+    response.update!(ai_review: { "pattern" => { "rating" => "developing", "missed" => [ "Displayed rewrite" ],
+      "graded_prose" => { "missed" => original } } })
+    user.concept_masteries.create!(concept: "memoization", language: "ruby_rails", practice_requests: {
+      "pattern" => { "mode" => "simplified", "source_response_id" => response.id, "requested_at" => Time.current.utc.iso8601(6) }
+    })
+    attributes = { daily_response: response, section_key: "pattern", graded_rating: "developing", body: "See the cache key." }
+
+    ReviewObjection.create!(**attributes, missed_index: 2, graded_claim: original.fetch(2))
+    expect(described_class.pending_for(user).sole).to include(mode: "simplified", gap: other)
+    ReviewObjection.create!(**attributes, missed_index: 3, graded_claim: other)
+    expect(described_class.pending_for(user).sole).to include(mode: "simplified", gap: nil)
   end
 end

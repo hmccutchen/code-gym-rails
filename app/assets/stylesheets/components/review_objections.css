@@ -1,0 +1,9 @@
+.review-objection-form { display: grid; gap: .5rem; margin-block: .75rem; overflow-wrap: anywhere; }
+.review-objection-form fieldset { border: 0; padding: 0; min-width: 0; }
+.review-objection-form fieldset label { display: flex; align-items: baseline; gap: .5rem; padding-block: .4rem; }
+.review-objection-form label span { white-space: pre-wrap; }
+.review-objection-form textarea { width: 100%; resize: vertical; }
+.review-objection-form .btn { justify-self: start; }
+.review-objection-note { margin-block: .75rem; }
+.review-objection-note blockquote { border-inline-start: 2px solid var(--border); padding-inline-start: .75rem; }
+.review-objection-note blockquote, .review-objection-note p { white-space: pre-wrap; }

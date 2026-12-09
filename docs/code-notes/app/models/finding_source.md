@@ -18,3 +18,9 @@ An explicitly requested source-aware grade can nominate one versioned criterion.
 | Parsons Problem | The fixed score measures block displacement and supplies no individually attributable essential miss. |
 
 For historical Ruby Challenge answers, the reader can establish a concrete contradiction using the original question, answer, and review. The question explicitly requires preserving the input array. Prism must parse one method with one required argument and a single direct in-place operation on that very argument. The essential miss must identify the same call and assert the change to the input. Alternative argument names and supported mutators are accepted. Copies, conditional paths, comments, multiple methods, compound answers and uncertain feedback abstain. The reader performs no code execution or writes. Other old review shapes with insufficient attribution continue through ordinary concept practice.
+
+`FindingSource.for` checks for an objection to this exact source before
+offering more practice. `FindingSource.as_graded` verifies the original
+evidence for an exercise already delivered. Readers of past results and
+graders of delivered work use that original evidence. See
+[Review objections](../../../decisions/review-objections.md).

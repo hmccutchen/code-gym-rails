@@ -4,6 +4,7 @@ class DailyResponse < ApplicationRecord
   belongs_to :daily_exercise
   has_many :finding_practices, foreign_key: :source_response_id, inverse_of: :source_response, dependent: :delete_all
   has_many :latest_section_rating_revisions, -> { latest_per_section }, class_name: "SectionRatingRevision", inverse_of: :daily_response
+  has_many :review_objections
   has_many :review_follow_ups, dependent: :destroy
   has_many :review_follow_up_sections, -> { select(:daily_response_id, :section).distinct.readonly }, class_name: "ReviewFollowUp"
 
@@ -132,7 +133,11 @@ class DailyResponse < ApplicationRecord
   def self_rating_favorable?(section)  = SELF_RATING_FAVORABLE.include?(self_rating_for(section))
 
   def rating_revisable?(section)
-    return false unless self_rating_for(section) && assessed_sections.include?(section)
+    self_rating_for(section).present? && graded_section?(section)
+  end
+
+  def graded_section?(section)
+    return false unless assessed_sections.include?(section)
     daily_exercise.user_id == user_id && section_data(section).is_a?(Hash) && ai_review.fetch(section)["ungradable"] != true
   end
 

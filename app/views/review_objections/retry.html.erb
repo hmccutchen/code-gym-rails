@@ -1,0 +1,12 @@
+<% page_title t("review_objections.open") %>
+<% component_stylesheet "review_objections" %>
+<h1><%= t("review_objections.open") %></h1>
+<p class="flash alert" role="alert"><%= @error %></p>
+<% if @claims.any? %>
+  <%= render "review_objections/form", response: @reviewed, section: @section, claims: @claims,
+             origin: @origin, body: @body, selected: @selected %>
+<% else %>
+  <p><%= t("review_objections.no_points") %></p>
+  <% if @body.present? %><blockquote><%= @body %></blockquote><% end %>
+<% end %>
+<%= link_to t("review_objections.back"), @review_path %>

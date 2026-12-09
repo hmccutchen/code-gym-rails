@@ -16,7 +16,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/views/dashboard/_daily_recall.html.erb` — dashboard placeholder for the optional question, skip action and feedback.
 - `app/models/practice_policy_mode.rb` — uncached validated durable enrollment and default-on initiation.
 - `app/models/concept_mastery/practice_policy.rb` — pure v2 requests and eased-retention interpretation; ordinary retention delegates to `Transition`.
-- `app/models/practice_evidence.rb` — basic reviewed readiness, informative struggle (a small first batch, then only days graded for unsettled kinds once readiness is settled) and owner-scoped bounded review gaps.
+- `app/models/practice_evidence.rb` — basic reviewed readiness, informative struggle (a small first batch, then only days graded for unsettled kinds once readiness is settled) and owner-scoped bounded review gaps that omit contested wording.
 - `app/models/practice_schedule.rb` — Composes the single-slot turn and assignment and reads the latest durable continuation.
 - `app/models/practice_schedule/note.rb` — Strict decoding of historical formats 1 and 2 and language-aware format-3 schedule notes.
 - `app/models/practice_schedule/turns.rb` — the format-1 phase cycle length that `Note` still validates, the reviewed-set readiness threshold and the turn result type `SingleSlot` returns.
@@ -578,6 +578,13 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/controllers/section_rating_revisions_controller.rb` — handles a learner's rating correction and returns to its section on Today or History.
 - `app/views/section_rating_revisions/_form.html.erb` — shows the saved ratings and an optional correction form for an eligible reviewed section.
 - `config/locales/section_rating_revisions.en.yml` — copy for correcting learner ratings, including saved and stale-edit feedback.
+- `app/models/review_objection.rb` — binds a learner's explanation to the original grade and missed claim, and identifies contested positions for practice readers.
+- `app/controllers/review_objections_controller.rb` — saves an objection from Today or History and returns to the review section.
+- `app/views/review_objections/_section.html.erb` — shows saved objections and the optional form beneath the review.
+- `app/views/review_objections/_form.html.erb` — lists the original graded claims by position and accepts an explanation.
+- `app/views/review_objections/retry.html.erb` — lets the learner review a changed claim or correct an invalid submission.
+- `app/assets/stylesheets/components/review_objections.css` — styles the original claims, learner explanations and form controls.
+- `config/locales/review_objections.en.yml` — English copy for claim selection, saved explanations and recovery.
 - `app/controllers/finding_practices_controller.rb` — accepts a finding decision from Today, History or Progress and returns the learner to that surface.
 
 - `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination.

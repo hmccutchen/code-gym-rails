@@ -1,7 +1,7 @@
 class PracticeGeneration::Findings
   def self.capture(user, date:)
     practices = user.finding_practices.scheduled.where(daily_responses: { date: ...date })
-      .preload(source_response: %i[daily_exercise review_follow_up_sections]).order(:scheduled_at, :id).to_a
+      .preload(source_response: %i[daily_exercise review_follow_up_sections review_objections]).order(:scheduled_at, :id).to_a
     paused = user.concept_masteries.tier_paused.pluck(:language, :concept).to_set unless practices.empty?
     eligible = practices.filter_map do |practice|
       source = practice.current_source
@@ -25,8 +25,10 @@ class PracticeGeneration::Findings
       return notes unless source && maintenance_delivered?(judged, language)
     end
     captured = context.fetch(:finding_acceptances).fetch(key)
-    practice = user.finding_practices.scheduled.find_by(id: captured.fetch("practice_id"))
-    return notes unless practice && practice.acceptance_identity == captured && practice.current_source == source && !paused?(user, source)
+    practice = user.finding_practices.find_by(id: captured.fetch("practice_id"))
+    return notes unless practice
+    return (target ? nil : notes) if source.contested?(practice.source_response)
+    return notes unless practice.status == "scheduled" && practice.acceptance_identity == captured && practice.graded_source == source && !paused?(user, source)
 
     target ? notes.merge("finding_target" => target, "finding_acceptance" => captured) : notes.merge("finding_maintenance" => captured.merge("finding_key" => key))
   end

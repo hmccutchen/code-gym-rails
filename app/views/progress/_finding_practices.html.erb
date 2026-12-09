@@ -7,7 +7,7 @@
       <%= render "shared/finding_choice", response: practice.source_response, practice: practice, source: source %>
     <% else %>
       <p><%= t("finding_practices.unavailable") %></p>
-      <%= finding_decision(t("finding_practices.cancel"), practice.source_response, practice, practice, "cancel") %>
+      <%= render "shared/finding_schedule_options", response: practice.source_response, source: practice, practice: practice %>
     <% end %>
   <% end %>
   <% if @saved_findings.any? %>
@@ -15,7 +15,11 @@
       <summary><%= t("finding_practices.saved") %></summary>
       <% @saved_findings.each do |practice, source| %>
         <h3><%= link_to finding_source_label(practice), history_path(review: practice.source_response_id) %></h3>
-        <%= render "shared/finding_choice", response: practice.source_response, practice: practice, source: source %>
+        <% if source %>
+          <%= render "shared/finding_choice", response: practice.source_response, practice: practice, source: source %>
+        <% else %>
+          <p><%= t("finding_practices.unavailable") %></p>
+        <% end %>
       <% end %>
     </details>
   <% end %>

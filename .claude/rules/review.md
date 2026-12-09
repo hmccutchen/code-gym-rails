@@ -8,7 +8,10 @@ paths:
   - "app/clients/{review_prose_judge,review_approach_paragraph,review_miss_reason,review_takeaway_presentation,ai_service}.rb"
   - "app/prompts/{review_prose_judge_prompt,review_prompt,difficulty_prompt,prompt_standards}.rb"
   - "app/models/{review_prose_verdict,rubric_check,daily_response,review_follow_up,review_short_version,review_takeaway}.rb"
-  - "app/controllers/responses_controller.rb"
+  - "app/controllers/{responses,review_objections}_controller.rb"
+  - "app/models/review_objection.rb"
+  - "app/views/review_objections/**"
+  - "spec/**/review_objection*_spec.rb"
   - "app/views/shared/{_ai_review,_review_short_version}.html.erb"
   - "app/views/responses/{_submission,_review_in_progress,_answered_sections}.html.erb"
   - "app/views/review_mailer/**"
@@ -153,6 +156,7 @@ read it before changing that area.
   position and displayed prose agree. The takeaway and follow-up stay
   visible while Full review is folded. The switch affects rendering only.
 
-Store an objection against the missed point's position in the original
-graded review. A displayed rewrite may merge several points. Preserve
-the original grade and the learner's words. See [Review objections](../../docs/decisions/review-objections.md).
+Show the original graded wording and position when accepting objections on
+Today or History. Preserve each explanation and the original assessment.
+Keep the disputed claim out of new targeted practice. A later exercise
+can establish its own evidence. See [Review objections](../../docs/decisions/review-objections.md).

@@ -257,3 +257,8 @@ For new generation, recent performance, concept reinforcement and the
 schedule's struggle evidence use the latest learner difficulty correction
 for each eligible section. Grade retries, mastery and promotion evidence
 keep their submitted inputs. See [Post-review self-rating revisions](../../docs/decisions/post-review-self-rating-revisions.md).
+
+Exclude a contested original claim from new finding-specific practice and
+Recall objectives. Recheck targeted work before delivery. Conventional
+protected practice can keep its grade-based request and use another
+undisputed point for optional guidance. See [Review objections](../../docs/decisions/review-objections.md).

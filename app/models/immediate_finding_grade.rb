@@ -10,7 +10,7 @@ class ImmediateFindingGrade
       .where(daily_responses: { user_id: user.id }).find_by(id: attempt.id, status: "grading", claimed_at: claim)
     return unless saved && !saved.retryable? && saved.attributes.values_at(*INPUTS).eql?(attempt.attributes.values_at(*INPUTS))
 
-    source = saved.finding_practice.current_source
+    source = saved.finding_practice.graded_source
     return unless source && source.bucket == ConceptBucket.for(source.section_key, saved.language)
 
     binding = FindingTargetGrade.for_artifact(source: source, target: saved.target, data: saved.artifact, answer: saved.answer)

@@ -119,3 +119,9 @@ Confirm the `section_rating_revisions` migration from #931 is applied before
 deploying the correction controls and revision-aware planning readers.
 Older web and worker versions tolerate the stored rows and use submitted
 ratings until upgraded. Keep the revision table on application rollback.
+
+Apply the `review_objections` migration from #933 and replace web and
+generation workers with objection-aware readers before enabling writes
+from the review controls. After the first objection, retain the table and
+use rollback versions that honor saved objections.
+See [Review objections](../../docs/decisions/review-objections.md).

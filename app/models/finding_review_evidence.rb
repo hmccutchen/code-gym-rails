@@ -25,7 +25,7 @@ class FindingReviewEvidence
     return false unless practice&.scheduled_at && practice.source_response.date < exercise.date
     return false unless practice.bucket == ConceptBucket.for(section, exercise.language) && acceptance_by_delivery?(exercise, practice)
 
-    FindingTargetGrade.criterion_for_artifact(source: practice.current_source, target: target, data: response.section_data(section)).present?
+    FindingTargetGrade.criterion_for_artifact(source: practice.graded_source, target: target, data: response.section_data(section)).present?
   end
 
   def self.acceptance_by_delivery?(exercise, practice)
@@ -134,7 +134,7 @@ class FindingReviewEvidence
     review = response.ai_review.fetch(section)
     return unless ReviewedSectionResults.current_rubric?(review) && review["ungradable"] != true
     return unless practice.source_response.date < response.date
-    source = practice.current_source
+    source = practice.graded_source
     return unless source
     result = FindingTargetGrade.verified_result(response, section, target, source)
     return unless result

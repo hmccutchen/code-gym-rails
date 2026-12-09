@@ -146,3 +146,7 @@ Their notes are in `docs/code-notes/app/models/concerns/review_queries.md`.
 mastery readers continue using it. `planned_self_rating_for` uses the latest
 per-section revision where there is a valid original rating. See
 [Post-review self-rating revisions](../../../decisions/post-review-self-rating-revisions.md).
+
+A review objection uses `graded_section?` to check the submitted answer,
+active section and AI grade. It can be recorded without a learner difficulty
+rating. See [Review objections](../../../decisions/review-objections.md).

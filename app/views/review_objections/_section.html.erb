@@ -1,0 +1,18 @@
+<% component_stylesheet "review_objections" %>
+<div class="review-objections" id="objections-<%= response.id %>-<%= section %>">
+  <% objections.each do |objection| %>
+    <div class="review-objection-note">
+      <strong><%= t("review_objections.your_objection") %></strong>
+      <p><%= t("review_objections.position", number: objection.missed_index + 1) %></p>
+      <blockquote><%= objection.graded_claim %></blockquote>
+      <p><%= objection.body %></p>
+    </div>
+  <% end %>
+  <% if claims.any? %>
+    <details>
+      <summary><%= t("review_objections.open") %></summary>
+      <%= render "review_objections/form", response: response, section: section, claims: claims,
+                 origin: controller_name == "history" ? "history" : "today", body: nil, selected: nil %>
+    </details>
+  <% end %>
+</div>

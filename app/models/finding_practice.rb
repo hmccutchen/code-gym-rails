@@ -32,17 +32,17 @@ class FindingPractice < ApplicationRecord
     { "practice_id" => id, "scheduled_at" => scheduled_at.utc.iso8601(6) } if scheduled_at
   end
 
-  def current_source = matching_source(source_response)
+  def graded_source = matching_source(FindingSource.as_graded(source_response, section_key))
+  def current_source = matching_source(FindingSource.for(source_response, section_key))
 
   private
 
   def matches_source
     stored_response = DailyResponse.eager_load(:daily_exercise).find_by(id: source_response_id)
-    errors.add(:source_response, "must contain the captured finding") unless matching_source(stored_response)
+    errors.add(:source_response, "must contain the captured finding") unless matching_source(FindingSource.for(stored_response, section_key))
   end
 
-  def matching_source(response)
-    source = FindingSource.for(response, section_key)
+  def matching_source(source)
     source if source && SOURCE_FIELDS.all? { |field| self[field] == source.public_send(field) }
   end
 

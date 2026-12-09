@@ -22,6 +22,12 @@ module FindingSourceFixtures
     }
   }.freeze
 
+  def contest_missed_claim(response, index: 1, section: "code_review")
+    claim = ReviewObjection.claims_for(response, section).find { |entry| entry.index == index }
+    expect(ReviewObjection.record(user: response.user, response_id: response.id, section: section,
+      claim_token: claim.token, body: "The original answer addresses this point.")).to eq(:saved)
+  end
+
   def finding_source_response(user, date: Date.current, kind: "code_review", historical: false, sample_key: kind)
     sample = SAMPLES.fetch(sample_key)
     section = { "concept" => sample[:concept], "pitched_at" => "mid_level", "question" => "Review the proposal against the stated requirements.",

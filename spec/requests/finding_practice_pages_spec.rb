@@ -202,6 +202,21 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "keeps a contested priority visible and removable without offering to restore or practice it" do
+    stored = stored_finding(Date.yesterday)
+    contest_missed_claim(stored.source_response)
+    get progress_path
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.at_css(".finding-progress").text).to include("Defer practice", "Cancel practice")
+    expect(stored.reload.status).to eq("scheduled")
+
+    stored.update!(status: "deferred")
+    get progress_path
+    saved = Nokogiri::HTML(response.body).at_css("details.finding-saved")
+    expect(saved.css("a").map { |link| link["href"] }).to include(history_path(review: stored.source_response_id))
+    expect(saved.text).not_to include("Restore to schedule")
+  end
+
   it "restores a deferred finding through Progress and leaves it quiet in History" do
     stored_finding(Date.yesterday, status: "deferred")
     get progress_path

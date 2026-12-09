@@ -7,8 +7,8 @@ paths:
 # Models
 
 A finding practice belongs to its source response. Its original finding identity,
-criterion, evidence and owner stay fixed. Read saved evidence through
-`FindingPractice#current_source`. See
+criterion, evidence and owner stay fixed. Use `FindingPractice#current_source` for new work and
+`#graded_source` to verify work already delivered. See
 [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 Each finding owns at most one immediate attempt. Once set, its judged artifact, target, submitted answer and result stay frozen. The database deletes the attempt with its finding. Daily mastery, retention and difficulty readers use the original daily records.
@@ -86,7 +86,7 @@ field ownership are in `docs/decisions/multi-provider-model-routing.md`.
 | `DailyExercise` | user_id, date, section_order (nullable JSONB ordered list of active section keys), problem_set (jsonb: code_review, design_comparison, pattern, a rotating third key, a rotating fourth key; at most four of them per day), language, generated_at, regenerated_at, dropped_sections (jsonb), plan_notes (jsonb, default {}: what the plan did — `daily_kinds`, `size`, `coverage`, `shared_concept` — plus `learner_extraction`, the set's learner notes ledger of text-free counts (`attempts`, `closed_at`, `reply_attempts`, and `forgotten_at`, the time Delete all last ran), written only by `LearnerExtraction` under the exercise row lock, merging only that key, and dropped on Start over), opened_at (nullable datetime: the first time the dashboard showed the finished set to its owner, or the time a resume of generation acknowledged it unopened; a set from before the column holds its created_at) |
 | `DailyResponse` | user_id, daily_exercise_id, answers (jsonb), section_ratings (jsonb, per-section self-rating), ai_review (jsonb), review_provider (which provider wrote the review), concept_tags (jsonb), mastery_application (non-null jsonb, default {}: durable v1/v2 receipt with legacy/processed section keys, once-only core-session flag and skip identities; v2 pins policy 2 and retains enrollment after suffix compaction) |
 | `ExerciseAddition` | daily_exercise_id, request_uuid (unique per exercise), kind, requested_variant (nullable, `pr_review` for an explicit Authentic PR Review), draft_scope, date, status (one queued or running request per exercise), claimed_at (nullable); deleted with the exercise |
-| `AccountData` | table `review_objections`: response-owned objections to as-graded missed points, with the original claim, grade and learner explanation. See [Review objections](../../docs/decisions/review-objections.md). |
+| `ReviewObjection` | Response-owned objection with the original section, missed index, grade, claim text and learner explanation. See [Review objections](../../docs/decisions/review-objections.md). |
 | `SectionRatingRevision` | One dated post-review learner rating correction, owned through the response and keyed by section. |
 | `FindingPractice` | Source response, section, essential gap index, immutable finding identity, criterion version, declared concept and bucket, evidence excerpts, decision status and scheduled time. Ownership follows the source response. |
 | `FindingPracticeAttempt` | One immediate application per finding, with the language, claim, judged task, frozen answer and focused result. |

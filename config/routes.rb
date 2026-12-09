@@ -98,6 +98,7 @@ Rails.application.routes.draw do
 
   resources :responses, only: [ :create ] do
     resources :section_rating_revisions, only: :create
+    resources :review_objections, only: :create
     resource :finding_practice_attempt, only: :create
     resource :finding_practice, only: :create
     member do

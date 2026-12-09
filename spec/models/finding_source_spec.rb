@@ -31,6 +31,15 @@ RSpec.describe FindingSource do
     expect(described_class.for(stored, "challenge").criterion).to eq("mutating_caller_input")
   end
 
+  it "withholds only the exact contested original miss from future practice, retaining its assessed source" do
+    original = project
+    contest_missed_claim(response, index: 0)
+    expect(described_class.for(response.reload, "code_review")).to eq(original)
+    contest_missed_claim(response)
+    expect(described_class.for(response.reload, "code_review")).to be_nil
+    expect(described_class.as_graded(response, "code_review")).to eq(original)
+  end
+
   it "abstains when a source section has an unresolved follow-up" do
     expect(project).to be_present
     response.review_follow_ups.create!(role: :user, section: "code_review", content: "I think this conclusion is wrong.")
