@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -177,8 +177,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140000) do
     t.datetime "claimed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "requested_variant"
     t.index ["daily_exercise_id", "request_uuid"], name: "index_exercise_additions_on_daily_exercise_id_and_request_uuid", unique: true
     t.index ["daily_exercise_id"], name: "index_exercise_additions_one_active_per_exercise", unique: true, where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))"
+    t.check_constraint "requested_variant IS NULL OR kind::text = 'code_review'::text AND requested_variant::text = 'pr_review'::text", name: "exercise_additions_requested_variant"
     t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "exercise_additions_status"
   end
 

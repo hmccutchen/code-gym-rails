@@ -10,6 +10,10 @@ active additions, provider readiness and the shared available-kind policy.
 Acceptance and worker revalidation are separate checks of the same policy:
 settings or the set may change while a queued job waits.
 
+The schema reserves `requested_variant` for a future named format choice.
+The current acceptance path creates requests with a null variant. Replaying
+a UUID returns the original row.
+
 ## Locks and recovery
 
 The exercise advisory lock comes before the owner, exercise, response and
