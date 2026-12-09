@@ -177,5 +177,6 @@ RSpec.describe "AdaptationHistory", type: :model do
     expect(results).to eq([ oldest.id ])
     expect(queries.grep(/FROM "daily_responses"/).size).to eq(2)
     expect(queries.grep(/FROM "daily_exercises"/).size).to eq(2)
+    expect(queries.grep(/FROM "section_rating_revisions"/).size).to eq(2)
   end
 end

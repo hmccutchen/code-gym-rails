@@ -106,6 +106,9 @@
       <% end %>
       <span class="follow-up-status" aria-live="polite" data-follow-ups-target="status"></span>
     </div>
+    <% if response.rating_revisable?(section) %>
+      <%= render "section_rating_revisions/form", response: response, section: section, section_name: section_name %>
+    <% end %>
     <% if (choice = finding_review_choice(response, section)) %>
       <%= choice %>
     <% end %>

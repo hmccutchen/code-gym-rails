@@ -45,6 +45,10 @@ and empty reviews but is not assessment proof. Strict callers can request
 the shared current-rubric SQL prefilter; general history still accepts valid
 unversioned grades. Ruby eligibility and consumer projections remain
 authoritative after either coarse filter. A late review uses the original response date.
+Recent performance, reinforcement selection and scheduled struggle checks use
+the learner's latest post-review difficulty rating for that section when
+one exists. The correction keeps the original work date and contributes no
+extra observation. See [Post-review self-rating revisions](post-review-self-rating-revisions.md).
 Performance windows remain response-day windows across kinds; eligible
 newer days can still displace older evidence. Each generation captures its
 projections once and reuses them on retries.

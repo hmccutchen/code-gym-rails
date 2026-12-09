@@ -33,7 +33,7 @@
         <% end %>
       </span>
       <% daily_response.section_ratings.each do |section, value| %>
-        <span class="history-pill"><%= t("history.index.rating", section: section.humanize, rating: self_rating_labels[value]) %></span>
+        <span class="history-pill"><%= submitted_rating_pill(daily_response, section, value) %></span>
       <% end %>
       <% daily_response.concept_tags.values.compact.uniq.each do |tag| %>
         <span class="history-tag"><%= tag.humanize %></span>

@@ -787,7 +787,7 @@ en:
     main_takeaway: "Main takeaway"
     full_review: "Full review"
     full_review_for: "Full review for %{section}"
-    calibration_note: "You rated this \"%{rating}\" — the review suggests there's more to work on here."
+    calibration_note: "You rated this \"%{rating}\" at submission — the review suggests there's more to work on here."
     difficulty_note: "This problem was rated %{level} difficulty, judged from the problem itself rather than from your answer."
     explain_differently: "Explain this differently"
     short_version:

@@ -574,6 +574,10 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/prompts/finding_source_prompt.rb` — asks an explicitly opted-in grader to cite evidence for a compatible source criterion in its existing call.
 
 - `app/services/finding_practice_action.rb` — changes one reviewed finding on the learner’s request, revalidates the source, and checks current choices under the owner lock before accepting or replacing scheduled practice.
+- `app/models/section_rating_revision.rb` — saves a learner's post-review correction under the owner and response locks and selects the latest revision for each section.
+- `app/controllers/section_rating_revisions_controller.rb` — handles a learner's rating correction and returns to its section on Today or History.
+- `app/views/section_rating_revisions/_form.html.erb` — shows the saved ratings and an optional correction form for an eligible reviewed section.
+- `config/locales/section_rating_revisions.en.yml` — copy for correcting learner ratings, including saved and stale-edit feedback.
 - `app/controllers/finding_practices_controller.rb` — accepts a finding decision from Today, History or Progress and returns the learner to that surface.
 
 - `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination.

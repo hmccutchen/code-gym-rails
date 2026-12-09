@@ -2,7 +2,7 @@
 <div class="submit-row">
   <span class="submitted-badge"><%= t("responses.submission.submitted") %></span>
   <% response.section_ratings.each do |section, value| %>
-    <span class="history-pill"><%= section.humanize %>: <%= self_rating_labels[value] %></span>
+    <span class="history-pill"><%= submitted_rating_pill(response, section, value) %></span>
   <% end %>
   <% if response.reviewing? %>
     <button type="button" class="btn btn-primary btn-sm btn-loading" disabled><%= t("review.generating_label") %></button>

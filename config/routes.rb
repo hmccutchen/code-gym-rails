@@ -97,6 +97,7 @@ Rails.application.routes.draw do
   end
 
   resources :responses, only: [ :create ] do
+    resources :section_rating_revisions, only: :create
     resource :finding_practice_attempt, only: :create
     resource :finding_practice, only: :create
     member do
