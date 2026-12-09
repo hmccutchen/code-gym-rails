@@ -47,6 +47,16 @@ RSpec.describe DailyPlan do
     DayHosts.new("ruby_rails", mode: :application_code)
   end
 
+  describe "objectives already selected for this plan" do
+    it "protects main and fourth-kind obligations and leaves advisory history available for a theme" do
+      plan = plan_for(waiting_checks: [ { reason: :no_slot } ], established: [ "caching" ], fourth_established: [ "scope_creep" ])
+      expect(plan).not_to be_assigned_objective
+      %i[reinforcement due_checks fourth_reinforcement fourth_due_checks].each do |track|
+        expect(plan.with(track => [ "selected" ])).to be_assigned_objective
+      end
+    end
+  end
+
   describe "retention check selection" do
     [ false, true ].each do |captured|
       it "gives the single inactive host to an overdue check with #{captured ? 'an inactive capture' : 'no schedule context'}" do

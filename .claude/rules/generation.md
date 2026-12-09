@@ -35,6 +35,10 @@ paths:
 
 # Generation, judging and section kinds
 
+A training focus can suggest a scenario for ordinary practice. Preserve the
+assigned learning objective and use the existing planner and judge. See
+[Training focus](../../docs/decisions/training-focus.md).
+
 An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. The committed target and its acceptance belong in private exercise plan notes. Keep them out of the learner-visible artifact and the versioned practice-schedule envelope. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 An immediate application uses the source language, the chosen kind's difficulty and a short public task. Use the same independent judge on the final public fields. Store the accepted artifact and its private target on the immediate attempt, outside daily generation and planning.

@@ -268,6 +268,9 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/assets/stylesheets/components/login.css` — the sign-in, enter-code and second-factor pages' shared styles, and the sign-in page's privacy link
 - `app/assets/stylesheets/components/review_takeaway.css` — shared takeaway and Full review summary styles, linked on Today and History when a takeaway renders
 - `app/assets/stylesheets/components/table_scroll.css` — `.table-scroll`, the box each admin table scrolls sideways in on a phone, linked by `component_stylesheet "table_scroll"` on the judge solves and suggested concepts pages
+- `app/models/training_focus.rb` — the supported exercise themes and the owner-locked update of the focus setting and its revision.
+- `app/controllers/training_focuses_controller.rb` — saves a training focus from Setup and handles stale choices.
+- `app/views/api_keys/_training_focus.html.erb` and `config/locales/training_focus.en.yml` — the Setup disclosure for choosing, changing or clearing a focus.
 - `app/views/api_keys/_display_preferences.html.erb` — the Display disclosure on Setup; applies a choice to the page at once, then saves it
 - `app/views/shared/_pull_to_refresh.html.erb` — the installed app's pull-to-refresh indicator and gesture; inert outside standalone mode, which it reads from the layout's media query through the indicator's visibility
 - `app/javascript/controllers/model_settings_notice_controller.js` — reveals the model settings repair link when a provider reply asks for it

@@ -17,6 +17,11 @@ content and manifest together. For a row with a schedule, the replacement's sing
 original turn and service continuation. Replacement of a row without a
 schedule leaves the schedule absent.
 
+A newly captured automatic exercise can use the learner's training focus
+as scenario guidance. The focus is a snapshot. A later preference edit
+does not invalidate work already captured. See
+[Optional training focus](../../../decisions/training-focus.md).
+
 ## Shared steps
 
 `PracticeGeneration` and `PracticeGeneration::Addition` include

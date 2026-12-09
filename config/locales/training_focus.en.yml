@@ -1,0 +1,20 @@
+en:
+  training_focus:
+    summary: "Training focus (%{choice})"
+    custom: "Custom"
+    none: "No focus"
+    choose: "Choose a theme"
+    hint: "New daily exercises can use this theme when their topic is open."
+    legacy: "Saved focus: %{topics}"
+    save: "Save focus"
+    topics:
+      testing: "Testing"
+      reliability: "Reliability"
+      performance: "Performance"
+      maintainability: "Maintainability"
+  flash:
+    training_focus:
+      saved: "Training focus saved."
+      unchanged: "Your training focus is already set to that choice."
+      invalid: "Choose a listed theme or No focus, then save again."
+      stale: "Your training focus changed in another tab. Check the saved choice before trying again."

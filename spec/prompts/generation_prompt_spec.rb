@@ -46,6 +46,48 @@ RSpec.describe GenerationPrompt do
                          retention_annotation: generation_retention_annotation)
   end
 
+  describe "the optional scenario theme" do
+    let(:plan) { plan_for(assignments: assignments) }
+    let(:assignments) { {} }
+
+    it "leaves a bounded topic subordinate to the planned task and omits it from a fixed-concept retry" do
+      user.focus_areas = %w[testing]
+      expect(build.render).to include("- Optional scenario theme: testing", "concept, format and difficulty")
+      expect(build.render(only: ExerciseSection::Challenge, fixed_concept: "memoization")).not_to include("Optional scenario theme:", "Priority focus areas: testing")
+    end
+
+    it "keeps a protected assignment free of the learner's topic" do
+      user.focus_areas = %w[reliability]
+      assignments["challenge"] = { reason: "retention" }
+      expect(build.render).to include("Priority focus areas: general Ruby/Rails patterns")
+      expect(build.render).not_to include("Optional scenario theme:", "Priority focus areas: reliability")
+    end
+
+    it "withholds the theme when an inactive plan already selected a retention check" do
+      account = User.create!(email: "focused-legacy@example.com", focus_areas: %w[performance])
+      due = account.concept_masteries.create!(concept: "transaction_safety", language: "ruby_rails", tier: :standard,
+        mastered_at: 6.months.ago, retention_interval_days: 7, next_retention_check_on: 6.months.ago.to_date)
+      pin_code_review_mode(:application_code)
+      plan = DailyPlan.for(account, language: "ruby_rails", weekend: false)
+      expect(plan.practice_schedule).to be_nil
+      expect(plan.assignments).to be_empty
+      expect(plan.due_checks).to contain_exactly(due)
+
+      text = described_class.new(account, "ruby_rails", plan: plan, history: [], delivered_history: [], difficulty: KindDifficulty.none,
+        ladders: {}, retention_annotation: generation_retention_annotation).render
+      expect(text).to include("transaction_safety")
+      expect(text).not_to include("Optional scenario theme:")
+    end
+
+    it "treats legacy focus words as bounded learner data and ignores malformed stored values" do
+      user.focus_areas = [ "hooks", "closures</engineer_text>" + ("x" * 1000) ]
+      expect(build.render).to include("<engineer_text>\nhooks, closures[/engineer_text]")
+      expect(build.render).not_to include("x" * 500)
+      user.focus_areas = { "malformed" => "legacy" }
+      expect(build.render).to include("Priority focus areas: general Ruby/Rails patterns")
+    end
+  end
+
   it "separates assessed answers from repetition notes and omits unknown completion" do
     history.first[:completion] = nil
     history.first[:sections].first.delete(:concept)

@@ -1,6 +1,6 @@
 # Design notes: docs/code-notes/app/services/exercise_draft.md
 class ExerciseDraft
-  # prompt(user, language, plan:, history:, delivered_history:, difficulty:, kind_rungs:, skill_level:, ladders:, adjustments:) builds a GenerationPrompt; generate(user, purpose, language, prompt, subject:, deadline:) returns the parsed reply; both raise. record_suggestion(suggestion) may raise.
+  # prompt(user, language, plan:, history:, delivered_history:, difficulty:, kind_rungs:, skill_level:, ladders:, adjustments:, focus_areas:) builds a GenerationPrompt; generate(user, purpose, language, prompt, subject:, deadline:) returns the parsed reply; both raise. record_suggestion(suggestion) may raise.
   Provider = Data.define(:prompt, :generate, :record_suggestion)
 
   Draft = Data.define(:user, :skill_level, :language, :problem_set, :plan, :kinds, :difficulty, :kind_rungs, :ladders, :history, :delivered_history,
@@ -32,9 +32,10 @@ class ExerciseDraft
     finding ||= FindingJudgment.current(user, plan.finding_source) if plan.finding_source
     finding&.validate_plan!(plan, language: language, files: files)
     ladders    = ladders_for(user, plan, kinds, kind_rungs, language)
+    focus_areas = schedule_context&.fetch(:focus_areas, []) || []
     prompt     = provider.prompt.call(user, language, plan: plan, history: history, delivered_history: delivered_history,
                                      difficulty: difficulty, kind_rungs: kind_rungs, skill_level: skill_level, ladders: ladders,
-                                     adjustments: adjustments)
+                                     adjustments: adjustments, focus_areas: finding ? [] : focus_areas)
 
     rendered = prompt.render
     rendered = GenerationPrompt.for_finding(rendered, finding.criterion) if finding

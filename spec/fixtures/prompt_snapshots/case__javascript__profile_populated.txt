@@ -2,7 +2,10 @@ Generate a daily Code Gym exercise set for this engineer.
 
 Engineer profile:
 - Skill level: senior (junior → mid_level → senior → principal_engineer)
-- Priority focus areas: hooks, closures
+- Optional scenario themes from the learner, when compatible with the planned exercise:
+<engineer_text>
+hooks, closures
+</engineer_text>
 
 Reviewed answer evidence:
 No assessed performance history is available.

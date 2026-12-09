@@ -14,7 +14,7 @@ class PracticeGeneration
       context = { active: active, date: date, user_id: user.id, latest_id: fresh.daily_exercises.maximum(:id),
         predecessor: predecessor, note: note, replacing_id: replacing&.id,
         settings: fresh.attributes.slice(*SETTINGS), difficulty: KindDifficulty.for(fresh),
-        provider_state: ProviderState.capture(fresh),
+        provider_state: ProviderState.capture(fresh), focus_areas: automatic && !replacing ? fresh.focus_areas : [],
         kind_rungs: fresh.kind_rungs, skill_level: fresh.skill_level,
         evidence: active ? PracticeEvidence.for(fresh, before: date, kinds: KindPreferences.offered_to(fresh).map(&:key),
           initial_ready: predecessor.fetch("initial_ready", false)) : nil }

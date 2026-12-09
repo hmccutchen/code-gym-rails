@@ -131,3 +131,13 @@ the writer separately. After the first objection retain the table. Roll
 back to compatible readers or keep admission and generation paused until
 those readers are restored.
 See [Review objections](../../docs/decisions/review-objections.md#rollout).
+
+Apply the `users.training_focus_revision` migration and verify the web
+process's loaded schema before serving the new Setup form or accepting
+focus writes. Preserve the stored counts on rollback and when restoring
+the writer. Generation workers do not need the revision to draft.
+A new training focus in Setup is readable by older generators, which can
+also send it on a protected draft. Before exposing the writer, retire
+older web, worker and one-off generators. Use the coordinated cutover or
+generator-first release in [Training focus](../../docs/decisions/training-focus.md#release-order).
+Retain saved choices and compatible generation behavior on rollback.

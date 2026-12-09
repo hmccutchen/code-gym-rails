@@ -49,14 +49,14 @@ RSpec.describe "Pages for an account that predates the learning track", type: :r
   # A Propshaft digest moves with any edit to its asset, which is not a change to the page.
   def without_asset_digests(body) = body.gsub(%r{(/assets/[^"'\s?#]+)-\h{8}(?=\.(?:js|css|png|svg|ico|webp|woff2?)\b)}, '\\1-DIGEST')
 
-  def without_model_preferences_baseline(body)
-    body.gsub(/value="[0-9a-f]{64}"(?= type="hidden" name="model_preferences\[baseline\]")/, 'value="BASELINE"')
+  def without_settings_baselines(body)
+    body.gsub(/value="[0-9a-f]{64}"(?= type="hidden" name="(?:model_preferences|training_focus)\[baseline\]")/, 'value="BASELINE"')
   end
 
   def expect_snapshot(name)
     expect(response).to have_http_status(:ok)
     path = snapshot_dir.join("#{name}.html")
-    body = without_model_preferences_baseline(without_asset_digests(without_nonces(response.body)))
+    body = without_settings_baselines(without_asset_digests(without_nonces(response.body)))
     if ENV["UPDATE_PAGE_SNAPSHOTS"] == "1"
       FileUtils.mkdir_p(snapshot_dir)
       File.write(path, body)

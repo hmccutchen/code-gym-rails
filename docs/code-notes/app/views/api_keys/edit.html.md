@@ -12,6 +12,10 @@ explicit Apply and Cancel. AI models has a separate form with a default
 select, collapsed overrides, and a deliberate reset. Catalog refresh forms
 sit outside it. The helper's note describes the choices and availability.
 
+The optional Training focus disclosure has its own save. Opening it shows
+the stored preference. A learner with a custom legacy list sees the
+existing values and can choose a replacement or explicitly clear them.
+
 ## The language select after a refused save
 
 The select shows `chosen_language`, the controller's helper, which is the
