@@ -1,0 +1,33 @@
+<% selected = TrainingFocus.selected(current_user) %>
+<% legacy = current_user.focus_areas.present? && selected.nil? %>
+<% current_label = selected ? t("training_focus.topics.#{selected}") : t(legacy ? "training_focus.custom" : "training_focus.none") %>
+<details class="card settings-fields" id="training-focus"<%= " open" if flash[:training_focus_error] %>>
+  <summary><%= t("training_focus.summary", choice: current_label) %></summary>
+  <% if flash[:training_focus_error] %>
+    <p class="flash alert" role="alert"><%= flash[:alert] %></p>
+  <% end %>
+  <p class="card-note" id="training-focus-hint"><%= t("training_focus.hint") %></p>
+  <% if legacy %>
+    <% stored_topics = Array(current_user.focus_areas).grep(String).reject(&:blank?) %>
+    <% if stored_topics.any? %>
+      <p class="card-note"><%= t("training_focus.legacy", topics: stored_topics.to_sentence) %></p>
+    <% end %>
+  <% end %>
+  <%= form_with scope: :training_focus, url: setup_training_focus_path, method: :patch, data: { turbo: false } do |form| %>
+    <%= form.hidden_field :baseline, value: TrainingFocus.baseline(current_user) %>
+    <fieldset class="display-group" aria-describedby="training-focus-hint">
+      <legend><%= t("training_focus.choose") %></legend>
+      <label>
+        <%= form.radio_button :topic, "", checked: !legacy && selected.nil?, required: true %>
+        <%= t("training_focus.none") %>
+      </label>
+      <% TrainingFocus::TOPICS.each do |topic| %>
+        <label>
+          <%= form.radio_button :topic, topic, checked: topic == selected, required: true %>
+          <%= t("training_focus.topics.#{topic}") %>
+        </label>
+      <% end %>
+    </fieldset>
+    <%= form.submit t("training_focus.save"), class: "btn btn-primary btn-block" %>
+  <% end %>
+</details>

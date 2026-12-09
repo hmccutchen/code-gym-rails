@@ -46,6 +46,32 @@ RSpec.describe GenerationPrompt do
                          retention_annotation: generation_retention_annotation)
   end
 
+  describe "the optional scenario theme" do
+    let(:plan) { plan_for(assignments: assignments) }
+    let(:assignments) { {} }
+
+    it "leaves a bounded topic subordinate to the planned task and omits it from a fixed-concept retry" do
+      user.focus_areas = %w[testing]
+      expect(build.render).to include("- Optional scenario theme: testing", "concept, format and difficulty")
+      expect(build.render(only: ExerciseSection::Challenge, fixed_concept: "memoization")).not_to include("Optional scenario theme:", "Priority focus areas: testing")
+    end
+
+    it "keeps a protected assignment free of the learner's topic" do
+      user.focus_areas = %w[reliability]
+      assignments["challenge"] = { reason: "retention" }
+      expect(build.render).to include("Priority focus areas: general Ruby/Rails patterns")
+      expect(build.render).not_to include("Optional scenario theme:", "Priority focus areas: reliability")
+    end
+
+    it "treats legacy focus words as bounded learner data and ignores malformed stored values" do
+      user.focus_areas = [ "hooks", "closures</engineer_text>" + ("x" * 1000) ]
+      expect(build.render).to include("<engineer_text>\nhooks, closures[/engineer_text]")
+      expect(build.render).not_to include("x" * 500)
+      user.focus_areas = { "malformed" => "legacy" }
+      expect(build.render).to include("Priority focus areas: general Ruby/Rails patterns")
+    end
+  end
+
   it "separates assessed answers from repetition notes and omits unknown completion" do
     history.first[:completion] = nil
     history.first[:sections].first.delete(:concept)

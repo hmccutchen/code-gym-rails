@@ -37,6 +37,13 @@ and `only` narrows them to the one retried kind. The fixed concept line is
 folded onto the drilled-concepts bullet, because an empty interpolation on its
 own line would break the prompt snapshots.
 
+The learner's training focus is separate from the language coach's system
+prompt. An eligible ordinary draft may use one catalog key as a scenario
+theme. Older profile labels are length-bounded and wrapped with
+`UserText.tagged` as learner-supplied text. An assignment, finding or
+single-section retry suppresses both forms of guidance. See
+[Training focus](../../../decisions/training-focus.md).
+
 ## `#schema`
 
 Resolves kinds through the same `#kinds_for` as `#render`, so the schema

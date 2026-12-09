@@ -14,8 +14,8 @@ class GenerationPrompt
   end
 
   def initialize(user, language, plan:, history:, delivered_history:, difficulty:, ladders:, retention_annotation:,
-                 kind_rungs: nil, skill_level: user.skill_level, adjustments: nil)
-    @user                 = user
+                 kind_rungs: nil, skill_level: user.skill_level, adjustments: nil, focus_areas: user.focus_areas)
+    @focus_areas          = focus_areas
     @language             = language
     @plan                 = plan
     @history              = history
@@ -37,7 +37,7 @@ class GenerationPrompt
 
       Engineer profile:
       - Skill level: #{@skill_level} (#{User::SKILL_LEVELS.join(" → ")})
-      - Priority focus areas: #{focus}
+      #{focus_line(only || fixed_concept)}
 
       Reviewed answer evidence:
       #{history_text}
@@ -151,8 +151,20 @@ class GenerationPrompt
     only ? [ only ] : @plan.kinds
   end
 
-  def focus
-    @user.focus_areas.any? ? @user.focus_areas.join(", ") : "general #{config[:label]} patterns"
+  def focus_line(retry_section)
+    fallback = "- Priority focus areas: general #{config[:label]} patterns"
+    return fallback if retry_section || @plan.assignments.any? || @plan.finding_source || @plan.finding_maintenance
+    return fallback unless @focus_areas.is_a?(Array)
+
+    topic = TrainingFocus.topic_for(@focus_areas)
+    if topic
+      return "- Optional scenario theme: #{topic}. Use it only when it fits the required artifact, concept, format and difficulty."
+    end
+
+    labels = @focus_areas.first(4).grep(String).map { |value| value.first(200) }.reject(&:blank?)
+    return fallback if labels.empty?
+
+    "- Optional scenario themes from the learner, when compatible with the planned exercise:\n#{UserText.tagged(labels.join(", "), limit: 200)}"
   end
 
   def history_text

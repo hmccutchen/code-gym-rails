@@ -1404,6 +1404,37 @@
     </div>
   </details>
 
+  <details class="card settings-fields" id="training-focus">
+  <summary>Training focus (No focus)</summary>
+  <p class="card-note" id="training-focus-hint">New daily exercises can use this theme when their topic is open.</p>
+  <form data-turbo="false" action="/setup/training_focus" accept-charset="UTF-8" method="post"><input type="hidden" name="_method" value="patch" autocomplete="off" />
+    <input autocomplete="off" value="BASELINE" type="hidden" name="training_focus[baseline]" id="training_focus_baseline" />
+    <fieldset class="display-group" aria-describedby="training-focus-hint">
+      <legend>Choose a theme</legend>
+      <label>
+        <input required="required" type="radio" value="" checked="checked" name="training_focus[topic]" id="training_focus_topic_" />
+        No focus
+      </label>
+        <label>
+          <input required="required" type="radio" value="testing" name="training_focus[topic]" id="training_focus_topic_testing" />
+          Testing
+        </label>
+        <label>
+          <input required="required" type="radio" value="reliability" name="training_focus[topic]" id="training_focus_topic_reliability" />
+          Reliability
+        </label>
+        <label>
+          <input required="required" type="radio" value="performance" name="training_focus[topic]" id="training_focus_topic_performance" />
+          Performance
+        </label>
+        <label>
+          <input required="required" type="radio" value="maintainability" name="training_focus[topic]" id="training_focus_topic_maintainability" />
+          Maintainability
+        </label>
+    </fieldset>
+    <input type="submit" name="commit" value="Save focus" class="btn btn-primary btn-block" data-disable-with="Save focus" />
+</form></details>
+
   <details class="card settings-fields" id="display-preferences" data-controller="display-preferences"
          data-display-preferences-url-value="/profile"
          data-display-preferences-defaults-value="{&quot;theme&quot;:&quot;dark&quot;,&quot;text_size&quot;:&quot;100&quot;,&quot;line_spacing&quot;:&quot;default&quot;,&quot;font&quot;:&quot;default&quot;,&quot;background_pattern&quot;:&quot;on&quot;}"

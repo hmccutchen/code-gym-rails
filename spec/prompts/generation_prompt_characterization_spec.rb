@@ -282,7 +282,7 @@ RSpec.describe "generation prompt characterization" do
     "case__javascript__profile_populated" => {
       render:   -> { render_case("javascript", pattern: :pattern, third: :parsons_problem,
                                  as: profile(name: "Ada Lovelace", skill_level: "senior", focus_areas: %w[hooks closures])) },
-      includes: [ "- Skill level: senior", "- Priority focus areas: hooks, closures",
+      includes: [ "- Skill level: senior", "<engineer_text>\nhooks, closures\n</engineer_text>",
                   "Sections at senior: code_review, design_comparison, pattern, parsons_problem" ],
       excludes: [ "Sections at junior", "Ada Lovelace" ]
     },

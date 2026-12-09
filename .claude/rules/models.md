@@ -6,6 +6,10 @@ paths:
 
 # Models
 
+A learner can save one optional training focus on the existing user row. Only an
+explicit choice in Setup may replace an older list of focus areas. See
+[Training focus](../../docs/decisions/training-focus.md).
+
 A finding practice belongs to its source response. Its original finding identity,
 criterion, evidence and owner stay fixed. Use `FindingPractice#current_source` for new work and
 `#graded_source` to verify work already delivered. See

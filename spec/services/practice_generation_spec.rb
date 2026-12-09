@@ -7,6 +7,29 @@ RSpec.describe PracticeGeneration do
   let(:user) { create_fake_provider_user }
   let(:service) { FakeService.new("fake-key") }
 
+  it "uses the captured topic even after another tab changes it, and still commits the ordinary exercise" do
+    pin_code_review_mode(:application_code)
+    user.update!(focus_areas: %w[testing])
+    caller = User.find(user.id)
+    context = described_class.capture(caller, date: Date.current)
+    caller.update!(focus_areas: %w[performance])
+    prompts = []
+    allow(service).to receive(:generate_problem_set).and_wrap_original do |method, account, purpose, language, prompt, **options|
+      prompts << prompt if purpose == "generate_exercise"
+      method.call(account, purpose, language, prompt, **options)
+    end
+
+    result = service.generate_judged_exercise(caller, language: "ruby_rails", schedule_context: context)
+    expect(prompts.sole).to include("- Optional scenario theme: testing")
+    expect(prompts.sole).not_to include("- Optional scenario theme: performance")
+    outcome = described_class.commit_new(caller, context: context, judged: result, language: "ruby_rails", drafted_by: service)
+    expect(outcome.status).to eq(:saved)
+    expect(caller.reload.focus_areas).to eq(%w[performance])
+    expect(described_class.capture(caller, date: Date.tomorrow).fetch(:focus_areas)).to eq(%w[performance])
+    expect(described_class.capture(caller, date: Date.current, automatic: false).fetch(:focus_areas)).to be_empty
+    expect(described_class.capture(caller, date: Date.current, replacing: outcome.exercise).fetch(:focus_areas)).to be_empty
+  end
+
   it "enrolls through real default generation and continues note-only enrollment after initiation is disabled" do
     pin_code_review_mode(:application_code)
     travel_to(Time.utc(2026, 11, 2, 12)) do

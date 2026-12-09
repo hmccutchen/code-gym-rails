@@ -32,9 +32,11 @@ RSpec.describe "Finding-specific generation" do
   end
 
   it "uses ordinary generation and blind judging and binds the final ingested artifact" do
+    user.update!(focus_areas: %w[testing])
     result = service.generate_judged_exercise(user, language: "ruby_rails", finding_source: source)
     expect(requests.map(&:purpose)).to eq(%w[generate_exercise judge_section])
     generated, judged = requests
+    expect(requests.map(&:prompt).join).not_to include("Optional scenario theme:", "Priority focus areas: testing")
     expect(generated.prompt).to include(FindingCriterion.find(source.criterion, version: source.criterion_version).description)
     expect(judged.sensitive?).to be(true)
     expect(judged.prompt).to include(artifact, source.artifact_quote)

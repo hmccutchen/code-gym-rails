@@ -131,3 +131,9 @@ the writer separately. After the first objection retain the table. Roll
 back to compatible readers or keep admission and generation paused until
 those readers are restored.
 See [Review objections](../../docs/decisions/review-objections.md#rollout).
+
+A new training focus in Setup is readable by older generators, which can
+also send it on a protected draft. Before exposing the writer, retire
+older web, worker and one-off generators. Use the coordinated cutover or
+generator-first release in [Training focus](../../docs/decisions/training-focus.md#release-order).
+Retain saved choices and compatible generation behavior on rollback.
