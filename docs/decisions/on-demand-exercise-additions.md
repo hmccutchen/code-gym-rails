@@ -89,7 +89,9 @@ planning host nor mastery evidence. The worker appends only a judged
 section that carries the Bug Hunt `purpose` marker. When no trap can be
 picked, the draft fails before any provider call and the request ends
 failed. Cap, duplicate, active-request, UUID replay, submission and lock
-rules are the ones every Add follows.
+rules are the ones every Add follows. Like any Add, a committed Bug Hunt
+records Code Review service, so the next automatic Code Review comes later
+in the rotation.
 
 The schema release
 [#936](https://github.com/hmccutchen/code-gym-rails/pull/936) widened the
