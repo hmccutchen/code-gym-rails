@@ -142,17 +142,23 @@ RSpec.describe "History", type: :request do
     expect(terms_per_list).to all(eq([ "race condition" ]))
   end
 
-  it "shows a rewritten review and never the grader's original kept for audit" do
+  it "shows rewritten feedback and only quotes the original missed point in the objection disclosure" do
     reviewed = create_session_for(user, date: 1.day.ago.to_date, reviewed: true)
     reviewed.update!(ai_review: { "code_review" => {
-      "rating" => "solid", "missed" => [ "Rewritten point." ], "graded_prose" => { "missed" => [ "SENTINEL-ORIGINAL" ] }
+      "rating" => "solid", "missed" => [ "Rewritten miss." ], "correct" => [ "Rewritten strength." ],
+      "graded_prose" => { "missed" => [ "ORIGINAL-MISS" ], "correct" => [ "ORIGINAL-STRENGTH" ] }
     } })
 
     login_as(user)
     get history_path
 
-    expect(response.body).to include("Rewritten point.")
-    expect(response.body).not_to include("SENTINEL-ORIGINAL")
+    page = Nokogiri::HTML5(response.body)
+    expect(page.css(".review-block .review-points li").map(&:text)).to include("Rewritten miss.", "Rewritten strength.")
+    form = page.at_css("#objections-#{reviewed.id}-code_review details:not([open]) > form")
+    expect(form.css("label").map(&:text).map(&:squish)).to include("Point 1 ORIGINAL-MISS")
+    expect(response.body).not_to include("ORIGINAL-STRENGTH")
+    form.remove
+    expect(page.to_html).not_to include("ORIGINAL-MISS")
   end
 
   it "lets each section of a past day fold on its own" do

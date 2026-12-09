@@ -120,8 +120,11 @@ read it before changing that area.
   essential gap (`#pitfalls?`). The partial renders only what
   `ReviewHelper#review_short_version` returns: closed, after the review
   fields, only when the concept has a reference row; the review email
-  leaves it out. Every reader of `graded_prose`
-  goes through `ReviewProseVerdict.as_graded`.
+  leaves it out. Read the grader's original feedback through
+  `ReviewProseVerdict.as_graded`. For claim identity use
+  `ReviewProseVerdict.original_missed_slots`, which preserves positions
+  before blank entries are removed. The objection form quotes those original
+  missed points and each saved objection displays its recorded claim.
 - **The approach paragraph** (`docs/decisions/the-approach-paragraph.md`):
   only when `ReviewApproachParagraph.enabled?` (`REVIEW_APPROACH_PARAGRAPH`
   exactly `"1"`), `next_step` asks for how an experienced engineer would start
