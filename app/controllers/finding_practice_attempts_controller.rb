@@ -1,4 +1,6 @@
 class FindingPracticeAttemptsController < ApplicationController
+  include ProviderFailureRendering
+
   skip_before_action :require_provider, only: :show
 
   def create
@@ -32,6 +34,10 @@ class FindingPracticeAttemptsController < ApplicationController
   def answer_params = params.permit(:answer)
 
   def redirect_after(outcome)
+    if outcome.error
+      surface = outcome.status == :grading_failed ? :review : :generation
+      flash[:alert] = provider_failure_text(outcome.error, surface).brief
+    end
     case outcome.status
     when :ready, :completed, :busy, :generation_failed, :grading_failed
       redirect_to finding_practice_attempt_path(outcome.attempt), status: :see_other

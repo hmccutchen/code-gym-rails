@@ -103,7 +103,7 @@ RSpec.describe "Immediate finding practice pages", type: :request do
   end
 
   it "raises when the practice action returns an unrecognized outcome" do
-    outcome = ImmediateFindingPractice::Outcome.new(:unexpected, nil)
+    outcome = ImmediateFindingPractice::Outcome.new(:unexpected, nil, nil)
     allow(ImmediateFindingPractice).to receive(:start).and_return(outcome)
 
     expect {

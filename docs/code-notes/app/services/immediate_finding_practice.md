@@ -17,3 +17,8 @@ route still match. Generation also checks the current host and rung, the final
 artifact and the blind judgment. Grading checks the saved artifact, target and
 answer. The store updates the attempt alone. The original response, scheduled
 finding priority and ordinary practice records retain their own writers.
+
+When a provider call fails, the attempt page uses the shared provider failure
+messages to explain how to recover. A rejected key points to Setup, an empty
+balance points to the provider's billing settings, and a model setup problem
+points to Settings.

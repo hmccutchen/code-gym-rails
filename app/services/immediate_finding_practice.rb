@@ -1,5 +1,5 @@
 class ImmediateFindingPractice
-  Outcome = Data.define(:status, :attempt)
+  Outcome = Data.define(:status, :attempt, :error)
 
   def self.start(user:, response_id:, section_key:, finding_key:)
     new(user, response_id: response_id, section_key: section_key, finding_key: finding_key).run(:start)
@@ -115,26 +115,33 @@ class ImmediateFindingPractice
       AiService.for(@owner).grade_immediate_finding(@owner, @attempt, claim: @claim)
     end
     store(payload)
-  rescue ProviderError, SetupError, ImmediateFindingPlan::Ineligible
+  rescue ProviderError, SetupError => error
+    store(nil, error: error)
+  rescue ImmediateFindingPlan::Ineligible
     store(nil)
   rescue StandardError
     store(nil)
     raise
   end
 
-  def store(payload)
-    User.uncached { with_locked_source { finish(payload) } }
+  def store(payload, error: nil)
+    User.uncached { with_locked_source { finish(payload, error) } }
   rescue ActiveRecord::RecordNotFound
-    Outcome.new(:stale, nil)
+    Outcome.new(:stale, nil, nil)
   end
 
-  def finish(payload)
+  def finish(payload, error)
     return current_outcome unless @attempt.status == @stage && @attempt.claimed_at == @claim
 
-    fields = verified_fields(payload) if payload && !@attempt.retryable? && @practice.current_source == @source
+    if !@attempt.retryable? && @practice.current_source == @source
+      fields = verified_fields(payload) if payload
+      failure = error if error && current_route?
+    end
     @attempt.update!(**(fields || { status: FindingPracticeAttempt::FAILURES.fetch(@stage) }), claimed_at: nil, updated_at: [ Time.current, @claim ].max)
-    current_outcome
+    current_outcome.with(error: failure)
   end
+
+  def current_route? = @stage == "grading" ? grade_route == @routing : @routing.current?(@owner)
 
   def verified_fields(payload)
     if @stage == "grading"
@@ -165,5 +172,5 @@ class ImmediateFindingPractice
   end
 
   def current_outcome = outcome(FindingPracticeAttempt::FAILURES.key?(@attempt.status) ? :busy : @attempt.status.to_sym)
-  def outcome(status) = Outcome.new(status, @attempt)
+  def outcome(status) = Outcome.new(status, @attempt, nil)
 end

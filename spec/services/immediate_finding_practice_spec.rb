@@ -59,6 +59,7 @@ RSpec.describe ImmediateFindingPractice do
       judged
     end
     outcome = start
+    expect(outcome.error).to be_nil
     expect(outcome.attempt.reload).to have_attributes(status: "ready", target: target)
     expect(calls).to eq(2)
     expect(user.finding_practice_attempts.count).to eq(1)
@@ -133,6 +134,16 @@ RSpec.describe ImmediateFindingPractice do
     end
     expect(submit(attempt).status).to eq(:grading_failed)
     expect(attempt.reload).to have_attributes(answer: answer, result: nil)
+  end
+
+  it "discards repair advice for a grading credential replaced during the failed call" do
+    attempt = start.attempt
+    allow(reviewer).to receive(:grade_immediate_finding) do
+      user.store_api_key(user.api_key, provider: user.provider)
+      user.save!
+      raise ProviderError::AuthenticationError
+    end
+    expect(submit(attempt)).to have_attributes(status: :grading_failed, error: nil)
   end
 
   it "drops a result returned after its claim expires even without a second claimant" do

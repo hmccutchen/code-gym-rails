@@ -124,6 +124,13 @@ RSpec.describe "Immediate finding generation" do
     end
   end
 
+  context "when the judge's provider rejects billing on the default route" do
+    it "returns the billing failure for the attempt page" do
+      allow(service).to receive(:judge_section).and_raise(ProviderError::BillingError)
+      expect { generate }.to raise_error(ProviderError::BillingError)
+    end
+  end
+
   context "when the independent judge refuses the draft" do
     let(:judgments) { [ { "status" => "reject" }, { "status" => "reject" } ] }
 

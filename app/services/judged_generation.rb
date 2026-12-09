@@ -334,6 +334,8 @@ class JudgedGeneration
   end
 
   def abort_on_provider_failure?(error)
+    return true if @draft.plan.is_a?(ImmediateFindingPlan) && error.is_a?(ProviderError)
+
     case error
     when ProviderError::CredentialCheckError, ProviderError::ModelUnavailableError then true
     when ProviderError::AuthenticationError, ProviderError::BillingError, ProviderError::UnsupportedRouteError then @explicit_routes

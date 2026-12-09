@@ -43,6 +43,42 @@ RSpec.describe "Learning from an immediate finding attempt", type: :request do
     expect(response.body).to include(attempt.result.fetch("feedback"))
   end
 
+  [
+    [ :generate_judged_exercise, ProviderError::AuthenticationError, "Check the key in Setup." ],
+    [ :grade_immediate_finding, ProviderError::BillingError, "Add credit or raise the limit with Gemini" ],
+    [ :grade_immediate_finding, SetupError, "any selected AI model in Settings." ]
+  ].each do |operation, failure, guidance|
+    it "shows safe #{failure.name} guidance after #{operation} fails" do
+      original = record_original_review
+      source = FindingSource.for(original, "code_review")
+      login_as(user)
+      submitted = operation == :grade_immediate_finding
+      start_params = { section_key: source.section_key, finding_key: source.finding_key }
+      post response_finding_practice_attempt_path(original), params: start_params if submitted
+      service = instance_double(AiService)
+      error = failure.new("private-provider-diagnostic")
+      error.provider = "gemini" if error.is_a?(ProviderError)
+      allow(AiService).to receive(:for).with(user).and_return(service)
+      allow(service).to receive(operation).and_raise(error)
+      user.record_generation_failure!(ProviderError::TimeoutError.new)
+      daily_state = user.reload.generation_failure_snapshot
+      if submitted
+        patch finding_practice_attempt_path(user.finding_practice_attempts.sole), params: { answer: answer }
+      else
+        post response_finding_practice_attempt_path(original), params: start_params
+      end
+      attempt = user.finding_practice_attempts.sole
+      expect(response).to redirect_to(finding_practice_attempt_path(attempt))
+      follow_redirect!
+      page = Nokogiri::HTML(response.body)
+      expect(page.text).to include(guidance)
+      expect(page.text).not_to include(error.message)
+      expect(attempt).to have_attributes(status: submitted ? "grading_failed" : "generation_failed", answer: submitted ? answer : nil)
+      expect(user.reload.generation_failure_snapshot).to eq(daily_state)
+      expect(user.generation_account_failures).to eq(0)
+    end
+  end
+
   it "preserves the reviewed work and scheduled verification when a cued answer addresses the finding" do
     user.update!(skill_level: "mid_level", section_kind_levels: { "code_review" => "mid_level" }, locked_section_kinds: [ "code_review" ])
     original = record_original_review
