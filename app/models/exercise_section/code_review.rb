@@ -93,7 +93,7 @@ class ExerciseSection::CodeReview < ExerciseSection
     target = PrReview.select_target(mode: plan.code_review_mode, language: language, rung: rung, source: plan.code_review_source)
     return plan unless target
 
-    plan.with(code_review_mode: PrReview::MODE, code_review_files: :multi, pr_review_target: target)
+    plan.with(**PrReview.plan_fields(target: target))
   end
 
   def self.presentation_key(section)

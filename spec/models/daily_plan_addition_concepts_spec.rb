@@ -5,6 +5,15 @@ RSpec.describe DailyPlan, "concepts for an additional exercise" do
 
   around { |example| travel_to(Time.zone.local(2026, 11, 26, 12)) { example.run } }
 
+  it "refuses to plan a named request when its kind no longer declares that variant" do
+    user.update!(skill_level: "mid_level")
+    context = PracticeGeneration.capture(user, date: Date.current).merge(requested_kind: "code_review", requested_variant: "pr_review")
+    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
+
+    expect { described_class.for(user, language: "ruby_rails", schedule_context: context) }
+      .to raise_error(ArgumentError, /requested variant/)
+  end
+
   it "assigns a due Code Review concept to a requested PR Review even on a Bug Hunt day" do
     user.update!(skill_level: "mid_level")
     allow(WeightedRoll).to receive(:pick).with(DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS).and_call_original
