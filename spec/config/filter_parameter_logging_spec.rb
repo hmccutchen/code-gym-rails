@@ -32,6 +32,13 @@ RSpec.describe "Request log parameter filtering" do
       .to eq("answer" => "[FILTERED]", "answered_at" => "today")
   end
 
+  it "filters review claims and objections from parameters and SQL bind values" do
+    fields = { "graded_claim" => "a claim quoting the learner", "body" => "a learner's objection", "missed_index" => "0" }
+    filtered = { "graded_claim" => "[FILTERED]", "body" => "[FILTERED]", "missed_index" => "0" }
+    expect(outcome("review_objection" => fields)).to eq("review_objection" => filtered)
+    expect(ActiveRecord::Base.inspection_filter.filter(fields).transform_values(&:to_s)).to eq(filtered)
+  end
+
   it "filters stored immediate practice content in SQL bind values" do
     fields = { "artifact" => "task", "target" => "criterion", "result" => "learner quote", "answer" => "my answer" }
     expect(ActiveRecord::Base.inspection_filter.filter(fields).transform_values(&:to_s)).to eq(fields.transform_values { "[FILTERED]" })

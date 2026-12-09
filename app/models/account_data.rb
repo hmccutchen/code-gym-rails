@@ -13,6 +13,7 @@ module AccountData
     "finding_practice_attempts" => Fate.of(:cascades, "Immediate practice work goes with its finding through the foreign key.", columns: %w[finding_practice_id]),
     "finding_practices" => Fate.of(:delete, "The person's saved practice choices and evidence from their reviewed answers.",
       columns: %w[source_response_id], rows: ->(user) { FindingPractice.where(source_response_id: user.daily_responses.select(:id)) }),
+    "review_objections" => Fate.of(:cascades, "The person's objections and the cited review claims go with their response.", columns: %w[daily_response_id]),
     "review_follow_ups" => Fate.of(:delete, "The person's questions about a review and the answers they got.",
       columns: %w[daily_response_id], rows: ->(user) { ReviewFollowUp.where(daily_response_id: DailyResponse.where(user_id: user.id).select(:id)) }),
     "section_rating_revisions" => Fate.of(:cascades, "The person's revised difficulty ratings go with the response through its foreign key.", columns: %w[daily_response_id]),

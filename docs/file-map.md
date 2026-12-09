@@ -499,7 +499,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `bin/thrust` — starts the Thruster HTTP proxy through Bundler.
 - `config/initializers/active_record_encryption.rb` — sets the Active Record Encryption keys from the `ACTIVE_RECORD_ENCRYPTION_*` environment variables when they are present. In development without them, it derives the keys from `secret_key_base`.
 - `config/initializers/assets.rb` — sets the asset version to `"1.0"`, which changing would expire every cached asset.
-- `config/initializers/filter_parameter_logging.rb` — lists the parameter names Rails masks in request logs, such as email, tokens, answers, messages, push keys and learner notes. `code` and `name` are anchored so they do not hide longer names that contain them.
+- `config/initializers/filter_parameter_logging.rb` — lists the parameter names Rails masks in request logs, such as email, tokens, answers, messages, push keys, learner notes and the original graded claim recorded with a review objection. `code` and `name` are anchored so they do not hide longer names that contain them.
 - `config/initializers/inflections.rb` — teaches the inflector that the plural of "solve" is "solves".
 - `config/initializers/resend.rb` — sets the Resend API key from `RESEND_API_KEY` when it is present, for production's `:resend` mail delivery.
 - `config/initializers/session_store.rb` — configures the cookie session store with the key `_code_gym_rails_session` and a two-day expiry.
