@@ -1,8 +1,9 @@
 # Binding an objection to the original review
 
 A missed point's visible position can change when the prose judge combines
-entries. Read the original slots before filtering blanks. Use the original
-prose audit when present and abstain if it is malformed. A historical
+entries. The form, finding selector and practice request reader use
+`ReviewProseVerdict.original_missed_slots` before filtering blanks. A
+malformed original audit yields no claims. A historical
 string occupies the first slot. The form token is a digest of response ID,
 section, original slot, AI grade and exact claim text. It lets the writer
 detect changes to the claim the learner chose. Ownership comes from the

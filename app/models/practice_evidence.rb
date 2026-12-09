@@ -60,7 +60,7 @@ class PracticeEvidence
     return unless response && response.assessed_adaptation_sections.include?(key) &&
       response.mastery_tag(key) == request.values_at(:bucket, :concept)
 
-    points = ReviewObjection.original_slots(response.ai_review[key]).map { |point| UserText.normalize(point).strip }
+    points = ReviewProseVerdict.original_missed_slots(response.ai_review[key]).to_a.map { |point| UserText.normalize(point).strip }
     # The prompt gets only prose, so another slot with the same wording would repeat the disputed claim.
     disputed = points.values_at(*ReviewObjection.contested_indexes(response, key))
     points.find { |point| point.present? && !disputed.include?(point) }&.first(GAP_LIMIT)

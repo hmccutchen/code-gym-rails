@@ -16,10 +16,11 @@ class EssentialReviewEntry < Data.define(:index, :text)
   def self.from_review(review)
     return unless review.is_a?(Hash)
 
-    displayed = missed_slots(review["missed"])
-    return unless displayed && positions_beside_original?(review)
+    displayed = ReviewProseVerdict.missed_slots(review["missed"])
+    original = ReviewProseVerdict.original_missed_slots(review)
+    return unless displayed && original && positions_beside_original?(review)
 
-    entry = essential_entry(ReviewProseVerdict.as_graded(review))
+    entry = essential_entry(ReviewProseVerdict.as_graded(review), original)
     return unless entry && displayed.count { |slot| slot.strip == entry.text } == 1
 
     entry
@@ -30,9 +31,6 @@ class EssentialReviewEntry < Data.define(:index, :text)
     return review.key?(ESSENTIAL_GAPS) unless review.key?(audit_key)
 
     original = review[audit_key]
-    allowed_fields = ReviewProseVerdict.prose_fields + [ ESSENTIAL_GAPS ]
-    return false unless original.is_a?(Hash) && original.key?("missed") && (original.keys - allowed_fields).empty?
-
     if original["missed"] == review["missed"]
       review.key?(ESSENTIAL_GAPS) && !original.key?(ESSENTIAL_GAPS)
     else
@@ -41,10 +39,7 @@ class EssentialReviewEntry < Data.define(:index, :text)
   end
   private_class_method :positions_beside_original?
 
-  def self.essential_entry(review)
-    slots = missed_slots(review["missed"])
-    return unless slots
-
+  def self.essential_entry(review, slots)
     check = RubricCheck.new(review)
     return unless check.agrees? && check.essential_gaps.one?
 
@@ -53,11 +48,4 @@ class EssentialReviewEntry < Data.define(:index, :text)
     new(index: index, text: String.new(text)) if text.present?
   end
   private_class_method :essential_entry
-
-  def self.missed_slots(value)
-    return [ value ] if value.is_a?(String)
-
-    value if value.is_a?(Array) && value.all?(String)
-  end
-  private_class_method :missed_slots
 end

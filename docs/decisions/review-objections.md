@@ -59,8 +59,28 @@ settle the learner's objection to the earlier claim. See
 
 ## Rollout
 
-Apply the `review_objections` migration from #933 before deploying these
-readers. Ensure both web and generation workers respect objections before
-accepting them from learners. There is no backfill. Keep the table and
-objection-aware readers on rollback once learners have saved objections.
-The down migration refuses to drop a populated table.
+Railway normally starts web and worker deployments concurrently. Both
+Puma requests and background jobs can deliver exercises. The #933 migration
+created storage only. For this release the owner uses the following order.
+
+1. Before merging the writer, hold automatic production deployments for
+   both services. Confirm the #933 migration has completed and the
+   `review_objections` table exists in the target database.
+2. Temporarily close web admission. Stop old workers from taking more jobs.
+   Drain or stop in-flight web requests, jobs and generation one-offs.
+   Retire every old web and worker replica and verify that no old process
+   can still deliver an exercise.
+3. Start the worker at the reviewed commit, then start web at the same
+   commit with admission still closed. Verify both services are healthy
+   and every running replica uses that SHA before reopening web admission
+   and restoring automatic deployments.
+
+If the owner cannot enforce that order, keep the writer unexposed. Deploy
+the objection-aware readers in a separate release, verify every older
+process has retired, then release the writer separately. Neither route
+requires a backfill.
+
+After the first objection, keep the table on rollback. Use an
+objection-aware version for both services. If one is unavailable, keep
+web admission and generation paused until compatible readers are restored
+and verified. The down migration refuses to drop a populated table.
