@@ -8,7 +8,7 @@ RSpec.describe DailyPlan, "concepts for an additional exercise" do
   it "refuses to plan a named request when its kind no longer declares that variant" do
     user.update!(skill_level: "mid_level")
     context = PracticeGeneration.capture(user, date: Date.current).merge(requested_kind: "code_review", requested_variant: "pr_review")
-    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
+    allow(ExerciseSection::CodeReview).to receive(:addition_variants).and_return([])
 
     expect { described_class.for(user, language: "ruby_rails", schedule_context: context) }
       .to raise_error(ArgumentError, /requested variant/)
@@ -32,6 +32,34 @@ RSpec.describe DailyPlan, "concepts for an additional exercise" do
     expect(%w[acceptable flawed]).to include(delivered.pr_review_target)
     expect(delivered.select_delivery_variant(language: "ruby_rails", kind_rungs: context.fetch(:kind_rungs))).to equal(delivered)
     expect(delivered.assignments.fetch("code_review")).to include(concept: due.concept, reason: "retention")
+  end
+
+  it "plans a requested Bug Hunt on a weekday with a fresh trap and no assigned concept" do
+    taken = BugHuntGotchas.for_language("ruby_rails").first.concept
+    user.concept_masteries.create!(concept: "n_plus_one", language: "ruby_rails", tier: :standard,
+      mastered_at: 1.month.ago, retention_interval_days: 7, next_retention_check_on: Date.yesterday)
+    context = PracticeGeneration.capture(user, date: Date.current).merge(
+      requested_kind: "code_review", requested_variant: "bug_hunt", existing_concepts: [ taken ])
+    expect(Date.current).not_to be_on_weekend
+
+    plan = described_class.for(user, language: "ruby_rails", schedule_context: context)
+      .select_delivery_variant(language: "ruby_rails", kind_rungs: context.fetch(:kind_rungs))
+
+    expect(plan.kinds).to eq([ ExerciseSection::CodeReview ])
+    expect(plan).to have_attributes(code_review_mode: :bug_hunt, code_review_source: nil, code_review_files: :single, pr_review_target: nil)
+    expect(plan.code_review_gotcha).to be_present
+    expect(plan.code_review_gotcha.concept).not_to eq(taken)
+    expect(plan.assignments).not_to have_key("code_review")
+    expect(plan.notes).to include("bug_hunt" => plan.code_review_gotcha.id)
+  end
+
+  it "keeps a plain Code Review Add on the weekday roll" do
+    context = PracticeGeneration.capture(user, date: Date.current).merge(requested_kind: "code_review")
+
+    plan = described_class.for(user, language: "ruby_rails", schedule_context: context)
+
+    expect(plan.code_review_mode).not_to eq(:bug_hunt)
+    expect(plan.code_review_gotcha).to be_nil
   end
 
   it "keeps a due concept eligible for the requested host even when today's first exercise contains it" do

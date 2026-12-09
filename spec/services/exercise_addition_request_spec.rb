@@ -48,6 +48,16 @@ RSpec.describe ExerciseAdditionRequest do
     expect(named.addition.reload.requested_variant).to eq("pr_review")
   end
 
+  it "persists a Bug Hunt choice under Code Review and preserves it on replay" do
+    exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
+    named = request(kind: "bug_hunt")
+    expect(named.status).to eq(:accepted)
+    expect(named.addition.reload).to have_attributes(kind: "code_review", requested_variant: "bug_hunt", choice_key: "bug_hunt")
+    expect(request(kind: "pr_review")).to have_attributes(status: :replayed, addition: named.addition)
+    expect(named.addition.reload.requested_variant).to eq("bug_hunt")
+    expect(GenerateAdditionalExerciseJob).to have_received(:perform_later).once
+  end
+
   it "keeps a failed UUID terminal and requires a fresh UUID to retry" do
     first = request
     first.addition.update!(status: "failed")

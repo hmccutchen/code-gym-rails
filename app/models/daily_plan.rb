@@ -109,8 +109,8 @@ class DailyPlan
     key = context&.dig(:requested_variant)
     return unless key
 
-    variant = ExerciseSection.find(context.fetch(:requested_kind))&.addition_variant
-    raise ArgumentError, "Unknown requested variant for this kind" unless variant&.key == key
+    variant = ExerciseSection.find(context.fetch(:requested_kind))&.addition_variant(key)
+    raise ArgumentError, "Unknown requested variant for this kind" unless variant
 
     variant.plan_fields
   end

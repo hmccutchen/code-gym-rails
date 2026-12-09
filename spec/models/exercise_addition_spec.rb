@@ -42,11 +42,48 @@ RSpec.describe ExerciseAddition, type: :model do
     expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
   end
 
+  it "offers Bug Hunt by name for an available Code Review in each language with a trap registry, at every rung" do
+    exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
+    BugHuntGotchas::BY_LANGUAGE.each_key do |language|
+      exercise.update!(language: language)
+      ExerciseSection::CodeReview::RUNG_GUIDANCE.each_key do |rung|
+        user.update!(skill_level: rung)
+        expect(described_class.available_choices(user, exercise)).to include("code_review", "bug_hunt")
+      end
+    end
+
+    exercise.update!(problem_set: { "pattern" => {}, "code_review" => {} })
+    expect(described_class.available_choices(user, exercise)).not_to include("bug_hunt")
+  end
+
+  it "withholds Bug Hunt when every trap's concept is already in the set" do
+    concepts = BugHuntGotchas.concepts("ruby_rails")
+    exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => { "concept" => concepts.first } })
+    expect(described_class.available_choices(user, exercise)).to include("bug_hunt")
+
+    allow(BugHuntGotchas).to receive(:concepts).with("ruby_rails").and_return([ concepts.first ])
+    expect(described_class.available_choices(user, exercise)).to include("code_review")
+    expect(described_class.available_choices(user, exercise)).not_to include("bug_hunt")
+  end
+
+  it "keeps more trap concepts per language than a set's other sections and the featured concept can exclude" do
+    BugHuntGotchas::BY_LANGUAGE.each_key do |language|
+      expect(BugHuntGotchas.concepts(language).size).to be > (ExerciseSection::MAX_SECTIONS - 1) + 1
+    end
+  end
+
+  it "round-trips a Bug Hunt choice through its Code Review row" do
+    operation = described_class.new(choice_key: "bug_hunt")
+    expect(operation).to have_attributes(kind: "code_review", requested_variant: "bug_hunt", choice_key: "bug_hunt")
+    operation.choice_key = "code_review"
+    expect(operation).to have_attributes(kind: "code_review", requested_variant: nil, choice_key: "code_review")
+  end
+
   it "maps a named choice back to its declaring kind and keeps an ordinary choice unqualified" do
-    variant = ExerciseSection::CodeReview.addition_variant
+    variant = ExerciseSection::CodeReview.addition_variants.first
     expect(variant.key).to eq("pr_review")
-    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
-    allow(ExerciseSection::Pattern).to receive(:addition_variant).and_return(variant)
+    allow(ExerciseSection::CodeReview).to receive(:addition_variants).and_return([])
+    allow(ExerciseSection::Pattern).to receive(:addition_variants).and_return([ variant ])
     operation = described_class.new(choice_key: variant.key)
     expect(operation).to have_attributes(kind: "pattern", requested_variant: variant.key)
     operation.choice_key = "challenge"

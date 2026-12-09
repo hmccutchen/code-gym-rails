@@ -135,7 +135,9 @@ class ExerciseSection
       vocabulary
     end
 
-    def addition_variant = nil
+    def addition_variants = []
+
+    def addition_variant(key) = addition_variants.find { |variant| variant.key == key }
 
     def select_delivery_variant(plan:, language:, rung:) = plan
 

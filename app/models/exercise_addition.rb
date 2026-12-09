@@ -27,20 +27,19 @@ class ExerciseAddition < ApplicationRecord
 
   def self.available_choices(user, exercise)
     rungs = user.kind_rungs
+    concepts = exercise.section_concepts.filter_map(&:last)
     available_kinds(user, exercise).flat_map do |kind|
-      variant = kind.addition_variant
-      if variant&.eligible_context?(language: exercise.language, rung: rungs.fetch(kind.key))
-        [ kind.key, variant.key ]
-      else
-        kind.key
+      variants = kind.addition_variants.select do |variant|
+        variant.eligible_context?(language: exercise.language, rung: rungs.fetch(kind.key), existing_concepts: concepts)
       end
+      [ kind.key, *variants.map(&:key) ]
     end
   end
 
   def choice_key = requested_variant || kind
 
   def choice_key=(choice)
-    owner = ExerciseSection.all.find { |section| section.addition_variant&.key == choice } if choice.present?
+    owner = ExerciseSection.all.find { |section| section.addition_variant(choice) } if choice.present?
     self.requested_variant = owner && choice
     self.kind = owner&.key || choice
   end

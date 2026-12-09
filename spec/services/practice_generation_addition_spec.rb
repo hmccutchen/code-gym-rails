@@ -49,6 +49,62 @@ RSpec.describe "Practice generation additions" do
     end
   end
 
+  context "with an explicitly requested Bug Hunt" do
+    let(:exercise) do
+      user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails",
+        section_order: %w[pattern], problem_set: { "pattern" => { "question" => "Find the pattern." } })
+    end
+    let(:operation) do
+      exercise.exercise_additions.create!(request_uuid: SecureRandom.uuid, kind: "code_review", requested_variant: "bug_hunt",
+        draft_scope: exercise.draft_scope, date: exercise.date, status: "running", claimed_at: Time.current)
+    end
+    let(:capture) { PracticeGeneration.capture_addition(user, addition: operation, claim: operation.claimed_at) }
+    let(:trap) { BugHuntGotchas.find("rb_memo_falsy") }
+    let(:bug_hunt_section) do
+      { "concept" => trap.concept, "question" => "What is wrong and how would you fix it?",
+        "purpose" => "Cache the enabled flag, including false, after the first lookup.",
+        "snippet" => "def enabled?\n  @enabled ||= lookup_enabled\nend" }
+    end
+
+    before do
+      allow(BugHuntGotchas).to receive(:pick).and_return(trap)
+      allow(FakeService).to receive(:exercise_problem_set).and_return(FakeService::EXERCISE_PROBLEM_SET.merge("code_review" => bug_hunt_section))
+    end
+
+    def append(judged)
+      PracticeGeneration.commit_append(user, addition: operation, claim: operation.claimed_at,
+        context: capture, judged: judged, drafted_by: service)
+    end
+
+    it "appends a judged Bug Hunt with its trap and leaves the starter untouched" do
+      expect(capture).to include(requested_kind: "code_review", requested_variant: "bug_hunt")
+      judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: capture)
+
+      expect(append(judged).status).to eq(:saved)
+      expect(exercise.reload.active_section_keys).to eq(%w[pattern code_review])
+      expect(exercise.problem_set.fetch("pattern")).to eq("question" => "Find the pattern.")
+      expect(exercise.problem_set.fetch("code_review")).to include("purpose" => bug_hunt_section.fetch("purpose"))
+      expect(exercise.plan_notes).to include("bug_hunt" => trap.id)
+      expect(operation.reload.status).to eq("succeeded")
+    end
+
+    it "refuses a judged section that is not a Bug Hunt" do
+      judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: capture)
+      ordinary = judged.problem_set.fetch("code_review").except("purpose")
+
+      expect(append(judged.with(problem_set: { "code_review" => ordinary })).status).to eq(:superseded)
+      expect(exercise.reload.active_section_keys).to eq(%w[pattern])
+      expect(operation.reload.status).to eq("running")
+    end
+
+    it "fails the draft rather than planning an untrapped Bug Hunt when no trap can be picked" do
+      allow(BugHuntGotchas).to receive(:pick).and_return(nil)
+
+      expect { service.generate_judged_exercise(user, language: exercise.language, schedule_context: capture) }
+        .to raise_error(ArgumentError, /gotcha/)
+    end
+  end
+
   it "appends exactly the requested kind without replacing draft state or advancing the initial schedule" do
     pin_code_review_mode(:application_code)
     exercise = initial

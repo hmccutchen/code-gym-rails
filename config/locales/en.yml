@@ -690,6 +690,9 @@ en:
         one: "changed line %{lines}"
         other: "changed lines %{lines}"
       changed_range: "%{first}–%{last}"
+    bug_hunt:
+      name: "Bug Hunt"
+      short: "Find the one planted trap in a few lines of code."
     pr_review:
       name: "PR Review"
       short: "Review a two-file change and support your decision with evidence."

@@ -47,27 +47,31 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(body.fetch("operation")).to include("kind" => "code_review", "requested_variant" => "pr_review")
   end
 
-  it "keeps requested Bug Hunt out of the picker and rejects a direct Add request while only storage is prepared" do
-    user.update!(skill_level: "mid_level")
+  it "offers Bug Hunt by name in the picker and status, and keeps the choice on accept and replay" do
     get root_path
     picker = Nokogiri::HTML5(response.body)
-    expect(picker.at_css('input[name="addition_kind"][value="pr_review"]')).to be_present
-    expect(picker.at_css('input[name="addition_kind"][value="bug_hunt"]')).to be_nil
+    expect(picker.at_css('label[data-kind="bug_hunt"]:not([hidden]) input[name="addition_kind"][value="bug_hunt"]')).to be_present
 
     status
-    expect(body.fetch("available_choices")).to include("code_review", "pr_review")
-    expect(body.fetch("available_choices")).not_to include("bug_hunt")
+    expect(body.fetch("available_choices")).to include("code_review", "bug_hunt")
+    expect(body.fetch("available_kinds")).not_to include("bug_hunt")
+    uuid = SecureRandom.uuid
     expect do
-      post exercise_additions_path, params: { request_uuid: SecureRandom.uuid, kind: "bug_hunt",
+      post exercise_additions_path, params: { request_uuid: uuid, kind: "bug_hunt",
         draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
-    end.not_to have_enqueued_job(GenerateAdditionalExerciseJob)
-    expect(response).to have_http_status(:conflict)
-    expect(exercise.exercise_additions).to be_empty
+    end.to have_enqueued_job(GenerateAdditionalExerciseJob).once
+    expect(response).to have_http_status(:accepted)
+    expect(body.fetch("operation")).to include("request_uuid" => uuid, "kind" => "code_review", "requested_variant" => "bug_hunt")
+
+    post exercise_additions_path, params: { request_uuid: uuid, kind: "code_review",
+      draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
+    expect(body.fetch("operation")).to include("request_uuid" => uuid, "kind" => "code_review", "requested_variant" => "bug_hunt")
+    expect(exercise.exercise_additions.sole).to have_attributes(kind: "code_review", requested_variant: "bug_hunt")
   end
 
   it "uses the kind's declared addition variant for the rendered picker, availability and request acceptance" do
     user.update!(skill_level: "mid_level")
-    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
+    allow(ExerciseSection::CodeReview).to receive(:addition_variants).and_return([])
     get root_path
     page = Nokogiri::HTML5(response.body)
     expect(page.at_css('input[name="addition_kind"][value="code_review"]')).to be_present
