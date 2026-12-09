@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -387,6 +387,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
     t.index ["daily_response_id"], name: "index_review_follow_ups_on_daily_response_id"
   end
 
+  create_table "review_objections", force: :cascade do |t|
+    t.bigint "daily_response_id", null: false
+    t.string "section_key", null: false
+    t.integer "missed_index", null: false
+    t.string "graded_rating", null: false
+    t.text "graded_claim", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.index ["daily_response_id", "section_key", "missed_index"], name: "index_review_objections_on_claim"
+    t.check_constraint "body ~ '[^[:space:]]'::text AND char_length(body) <= 1000", name: "review_objections_body"
+    t.check_constraint "graded_claim ~ '[^[:space:]]'::text", name: "review_objections_graded_claim"
+    t.check_constraint "graded_rating::text = ANY (ARRAY['beginner'::character varying, 'developing'::character varying, 'solid'::character varying, 'strong'::character varying]::text[])", name: "review_objections_graded_rating"
+    t.check_constraint "missed_index >= 0", name: "review_objections_missed_index"
+    t.check_constraint "section_key::text ~ '[^[:space:]]'::text", name: "review_objections_section"
+  end
+
   create_table "section_rating_revisions", force: :cascade do |t|
     t.bigint "daily_response_id", null: false
     t.string "section_key", null: false
@@ -626,6 +642,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "recognition_guides", "users"
   add_foreign_key "review_follow_ups", "daily_responses"
+  add_foreign_key "review_objections", "daily_responses", on_delete: :cascade
   add_foreign_key "section_rating_revisions", "daily_responses", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

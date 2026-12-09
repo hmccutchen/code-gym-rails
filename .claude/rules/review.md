@@ -152,3 +152,7 @@ read it before changing that area.
   miss from a submitted, current-rubric section when its original gap
   position and displayed prose agree. The takeaway and follow-up stay
   visible while Full review is folded. The switch affects rendering only.
+
+Store an objection against the missed point's position in the original
+graded review. A displayed rewrite may merge several points. Preserve
+the original grade and the learner's words. See [Review objections](../../docs/decisions/review-objections.md).

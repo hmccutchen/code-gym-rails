@@ -80,17 +80,22 @@ RSpec.describe AccountDeletion, type: :model do
     expect(rows_naming(ref, [ leaving.id, staying.id ]).pluck(:user_id)).to eq([ staying.id ])
   end
 
-  it "cascades only the deleted account's rating revisions even with the prior deletion map" do
-    ref = UserReferences::Reference.new(table: "section_rating_revisions", column: "daily_response_id", target: "daily_responses")
-    leaving_response = give_rows(leaving, "leaving").daily_response
-    staying_response = give_rows(staying, "staying").daily_response
-    [ leaving_response, staying_response ].each do |response|
-      rows_naming(ref, [ response.id ]).create!(section_key: "design_comparison", rating: "right_level", created_at: Time.current)
-    end
-    stub_const("AccountData::FATES", AccountData::FATES.except(ref.table))
+  {
+    "section_rating_revisions" => { rating: "right_level" },
+    "review_objections" => { missed_index: 0, graded_rating: "solid", graded_claim: "The read is repeated.", body: "The scope preloads both reads." }
+  }.each do |table, attributes|
+    it "cascades only the deleted account's #{table} even with the prior deletion map" do
+      ref = UserReferences::Reference.new(table: table, column: "daily_response_id", target: "daily_responses")
+      leaving_response = give_rows(leaving, "leaving").daily_response
+      staying_response = give_rows(staying, "staying").daily_response
+      [ leaving_response, staying_response ].each do |response|
+        rows_naming(ref, [ response.id ]).create!(**attributes, section_key: "design_comparison", created_at: Time.current)
+      end
+      stub_const("AccountData::FATES", AccountData::FATES.except(table))
 
-    expect(described_class.call(leaving).status).to eq(:deleted)
-    expect(rows_naming(ref, [ leaving_response.id, staying_response.id ]).pluck(:daily_response_id)).to eq([ staying_response.id ])
+      expect(described_class.call(leaving).status).to eq(:deleted)
+      expect(rows_naming(ref, [ leaving_response.id, staying_response.id ]).pluck(:daily_response_id)).to eq([ staying_response.id ])
+    end
   end
 
   it "rejects another account's duck thread before it can block deleting the set's owner" do

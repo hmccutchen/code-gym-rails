@@ -53,6 +53,7 @@ two cannot disagree.
 | --- | --- | --- |
 | `users` | delete, last | the account itself |
 | `daily_exercises`, `daily_responses`, `review_follow_ups` | delete | the person's sets, answers, reviews and follow-up questions |
+| `review_objections` | cascade from response | the learner’s objections and their quoted assessment evidence |
 | `section_rating_revisions` | cascade from response | the learner’s corrections to a submitted difficulty rating |
 | `exercise_additions` | delete before their sets | the person's requests for additional exercises |
 | `daily_recalls` | delete before their sets | the person's recall offers and outcomes |
