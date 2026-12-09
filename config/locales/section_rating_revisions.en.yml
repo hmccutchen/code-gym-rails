@@ -1,0 +1,14 @@
+en:
+  section_rating_revisions:
+    edit: "Revise your difficulty rating"
+    question: "How difficult did %{section} feel?"
+    scope: "This helps plan future practice. Your submitted rating and grade stay on record."
+    original: "At submission: %{rating}"
+    revised: "After review: %{rating}"
+    original_pill: "%{section} at submission: %{rating}"
+    save: "Save rating"
+    actions:
+      saved: "Difficulty rating saved."
+      unchanged: "This is already your current difficulty rating."
+      stale: "Your rating changed since you opened this review. Check the latest rating and try again."
+      invalid: "This difficulty rating could not be saved. Reopen the review and try again."

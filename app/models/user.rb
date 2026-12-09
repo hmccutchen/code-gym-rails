@@ -387,7 +387,7 @@ class User < ApplicationRecord
       sections = assessed.map do |section|
         concept = response.concept_tags[section] if response.concept_tags.is_a?(Hash)
         { key: section, concept: history_concept(concept, section, response.daily_exercise.language),
-          self_rating: response.self_rating_for(section), ai_rating: response.ai_rating_for(section) }.compact
+          self_rating: response.planned_self_rating_for(section), ai_rating: response.ai_rating_for(section) }.compact
       end
       completion = if response.completion_evidence?(sections: core)
         { answered: assessed.size, total: core.size, skipped_sections: core - assessed }
@@ -465,7 +465,7 @@ class User < ApplicationRecord
       next if exclude_buckets.include?(tag_bucket) || (hostable && !hostable.call(concept, tag_bucket))
 
       { concept: concept, bucket: tag_bucket,
-        favorable: response.self_rating_favorable?(section) && response.ai_rating_favorable?(section) }
+        favorable: DailyResponse::SELF_RATING_FAVORABLE.include?(response.planned_self_rating_for(section)) && response.ai_rating_favorable?(section) }
     end
   end
   private :reinforcement_entries

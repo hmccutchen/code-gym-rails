@@ -252,3 +252,8 @@ a finding follow-up only on its verified delivered section. Keep the target
 reasoning private. An explicit Add may choose
 a kind excluded from automatic rotation for that set. See
 [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
+
+For new generation, recent performance, concept reinforcement and the
+schedule's struggle evidence use the latest learner difficulty correction
+for each eligible section. Grade retries, mastery and promotion evidence
+keep their submitted inputs. See [Post-review self-rating revisions](../../docs/decisions/post-review-self-rating-revisions.md).

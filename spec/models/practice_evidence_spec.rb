@@ -17,7 +17,7 @@ RSpec.describe PracticeEvidence do
     counts = Hash.new(0)
     queries = []
     records = ->(*, payload) { counts[payload[:class_name]] += payload[:record_count] }
-    sql = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*"daily_(responses|exercises)"/) }
+    sql = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*"(daily_responses|daily_exercises|section_rating_revisions)"/) }
     result = nil
     ActiveRecord::Base.uncached do
       ActiveSupport::Notifications.subscribed(records, "instantiation.active_record") do
@@ -33,7 +33,7 @@ RSpec.describe PracticeEvidence do
     facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern]) }
     expect(facts).to eq(expected.merge(struggle: { "pattern" => false }))
     expect(counts).to eq("DailyResponse" => described_class::FIRST_BATCH_SIZE, "DailyExercise" => described_class::FIRST_BATCH_SIZE)
-    expect(queries).to eq(2)
+    expect(queries).to eq(3)
     puts "PRACTICE_MEASUREMENT settled_history=#{counts.to_json} queries=#{queries}"
   end
 
@@ -51,7 +51,7 @@ RSpec.describe PracticeEvidence do
     expect(facts[:pending].sole).to include(kind: "pattern", mode: "support")
     pending_rows = 1
     expect(counts.fetch("DailyResponse")).to eq(depth + pending_rows)
-    history_queries = 2 * 2
+    history_queries = 2 * 3
     pending_queries = 2
     expect(queries).to eq(history_queries + pending_queries)
     puts "PRACTICE_MEASUREMENT deep_weak_history=#{counts.to_json} queries=#{queries}"
@@ -64,7 +64,7 @@ RSpec.describe PracticeEvidence do
     end
     expect(changed[:struggle]).to eq("code_review" => false, "pattern" => true)
     expect(counts.fetch("DailyResponse")).to eq(described_class::FIRST_BATCH_SIZE + depth + pending_rows)
-    expect(queries).to eq(3 * 2 + pending_queries)
+    expect(queries).to eq(3 * 3 + pending_queries)
   end
 
   it "keeps only the opening batch small however deep the old weak verdict sits" do
@@ -78,7 +78,7 @@ RSpec.describe PracticeEvidence do
       facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern], initial_ready: true) }
       expect(facts[:struggle]).to eq("pattern" => true)
       expect(counts).to eq("DailyResponse" => depth, "DailyExercise" => depth)
-      expect(queries).to eq(2 * (1 + ((depth - first) / batch.to_f).ceil)), "depth #{depth}"
+      expect(queries).to eq(3 * (1 + ((depth - first) / batch.to_f).ceil)), "depth #{depth}"
     end
   end
 
@@ -89,7 +89,7 @@ RSpec.describe PracticeEvidence do
     facts, counts, queries = materialized { described_class.for(user, before: Date.current, kinds: %w[pattern]) }
     expect(facts).to include(initial_reviewed_sets: PracticeSchedule::Turns::INITIAL_REVIEWED_SETS, struggle: { "pattern" => false })
     expect(counts.fetch("DailyResponse")).to eq(unassessed + 3)
-    expect(queries).to eq(2 * 2)
+    expect(queries).to eq(2 * 3)
   end
 
   it "needs no history read when carried readiness and the requested verdict scope are already settled" do
@@ -108,6 +108,21 @@ RSpec.describe PracticeEvidence do
     expect(facts[:struggle]["pattern"]).to be(true)
     response_on(Date.current - 1, rating: "solid")
     expect(described_class.for(user, before: Date.current)[:struggle]["pattern"]).to be(false)
+  end
+
+  it "uses only the latest learner correction for future planning and keeps the original grade and rating" do
+    reviewed = response_on(Date.yesterday, rating: "solid")
+    attributes = { daily_response_id: reviewed.id, section_key: "pattern", created_at: Time.current }
+    SectionRatingRevision.insert_all!([ attributes.merge(rating: "too_easy"), attributes.merge(rating: "too_hard") ])
+    expect(user.recent_performance.sole[:sections].sole).to include(self_rating: "too_hard", ai_rating: "solid")
+    expect(user.concepts_needing_reinforcement.pluck(:concept)).to eq(%w[memoization])
+    expect(described_class.for(user, before: Date.current)[:struggle]).to eq("pattern" => true)
+    expect(reviewed.reload.self_rating_for("pattern")).to eq("right_level")
+
+    SectionRatingRevision.insert_all!([ attributes.merge(rating: "right_level") ])
+    expect(user.recent_performance.sole[:sections].sole[:self_rating]).to eq("right_level")
+    expect(user.concepts_needing_reinforcement).to be_empty
+    expect(described_class.for(user, before: Date.current)[:struggle]).to eq("pattern" => false)
   end
 
   it "counts basic core completion rather than rubric, rung or skipped walkthroughs" do
@@ -198,7 +213,7 @@ RSpec.describe PracticeEvidence do
       facts, counts, queries = materialized { evidence(%w[code_review challenge]) }
       expect(facts).to eq(expected)
       expect(counts.fetch("DailyResponse")).to be < AdaptationHistory::BATCH_SIZE
-      expect(queries).to be <= 3
+      expect(queries).to be <= 4
       day(depth + 1, { "challenge" => { rating: "developing" } })
       facts, deeper, = materialized { evidence(%w[code_review challenge]) }
       expect(facts).to eq(expected.merge(struggle: { "code_review" => false, "challenge" => true }))

@@ -139,3 +139,10 @@ the review writer uses it for the first-core-session transition.
 
 These come from `ReviewQueries`, which states the review predicates in SQL.
 Their notes are in `docs/code-notes/app/models/concerns/review_queries.md`.
+
+## Submitted and revised difficulty ratings
+
+`self_rating_for` reads the submitted value. The review, calibration and
+mastery readers continue using it. `planned_self_rating_for` uses the latest
+per-section revision where there is a valid original rating. See
+[Post-review self-rating revisions](../../../decisions/post-review-self-rating-revisions.md).

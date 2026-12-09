@@ -60,3 +60,11 @@ keeps the plain accent.
 ## Label in place of the badge
 
 An unanswered section shows "Skipped" from `ReviewHelper#review_badge` as muted text, never a pill, so it does not read as a score. The "missed" heading comes from `ReviewHelper#review_field_label`.
+
+## Learner difficulty corrections
+
+Today and History render the correction form beside an eligible section’s
+feedback. Its latest revision identifies the value the learner saw and its
+section-specific anchor returns the learner to that review. Calibration
+keeps the rating the learner gave when submitting the answer. See
+[Post-review self-rating revisions](../../../../decisions/post-review-self-rating-revisions.md).

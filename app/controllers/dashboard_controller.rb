@@ -94,7 +94,7 @@ class DashboardController < ApplicationController
 
     @level_suggestion = LevelSuggestion.for(current_user) if current_user.suggests_level_moves?
     if @response.reviewed?
-      ActiveRecord::Associations::Preloader.new(records: [ @response ], associations: { finding_practices: :finding_practice_attempt }).call
+      ActiveRecord::Associations::Preloader.new(records: [ @response ], associations: [ :latest_section_rating_revisions, { finding_practices: :finding_practice_attempt } ]).call
     end
   end
 

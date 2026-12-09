@@ -13,7 +13,8 @@ class HistoryController < ApplicationController
     @pagy, @responses = pagy(
       :offset,
       current_user.daily_responses.submitted
-                  .includes(:user, :daily_exercise, :review_follow_ups, :review_follow_up_sections, finding_practices: :finding_practice_attempt)
+                  .includes(:user, :daily_exercise, :review_follow_ups, :review_follow_up_sections, :latest_section_rating_revisions,
+                            finding_practices: :finding_practice_attempt)
                   .order(date: :desc),
       limit: DailyResponse::HISTORY_PAGE_SIZE,
       raise_range_error: true
