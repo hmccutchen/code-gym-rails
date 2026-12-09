@@ -15,6 +15,7 @@ module AccountData
       columns: %w[source_response_id], rows: ->(user) { FindingPractice.where(source_response_id: user.daily_responses.select(:id)) }),
     "review_follow_ups" => Fate.of(:delete, "The person's questions about a review and the answers they got.",
       columns: %w[daily_response_id], rows: ->(user) { ReviewFollowUp.where(daily_response_id: DailyResponse.where(user_id: user.id).select(:id)) }),
+    "section_rating_revisions" => Fate.of(:cascades, "The person's revised difficulty ratings go with the response through its foreign key.", columns: %w[daily_response_id]),
     "judge_solves" => Fate.of(:delete, "Judge passes on the person's own sets; synthetic rows have no user and stay.",
       columns: %w[user_id daily_exercise_id], rows: ->(user) { JudgeSolve.where(user_id: user.id).or(JudgeSolve.where(daily_exercise_id: DailyExercise.where(user_id: user.id).select(:id))) }),
     "duck_threads" => Fate.of(:delete, "The person's rubber-duck conversations.", columns: %w[user_id daily_exercise_id], rows: owned(DuckThread)),

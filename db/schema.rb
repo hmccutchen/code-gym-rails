@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -387,6 +387,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.index ["daily_response_id"], name: "index_review_follow_ups_on_daily_response_id"
   end
 
+  create_table "section_rating_revisions", force: :cascade do |t|
+    t.bigint "daily_response_id", null: false
+    t.string "section_key", null: false
+    t.string "rating", null: false
+    t.datetime "created_at", null: false
+    t.index ["daily_response_id", "section_key", "created_at", "id"], name: "index_section_rating_revisions_on_history"
+    t.check_constraint "rating::text = ANY (ARRAY['too_easy'::character varying, 'right_level'::character varying, 'too_hard'::character varying]::text[])", name: "section_rating_revisions_rating"
+    t.check_constraint "section_key::text ~ '[^[:space:]]'::text", name: "section_rating_revisions_section"
+  end
+
   create_table "solid_cache_entries", force: :cascade do |t|
     t.integer "byte_size", null: false
     t.datetime "created_at", null: false
@@ -616,6 +626,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "recognition_guides", "users"
   add_foreign_key "review_follow_ups", "daily_responses"
+  add_foreign_key "section_rating_revisions", "daily_responses", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

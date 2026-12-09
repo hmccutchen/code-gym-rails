@@ -26,3 +26,7 @@ The file names every table that refers to a user, including the duck
 thread and level suggestion tables, so the isolation specs that scan for
 those names list it as one of the files allowed to name them. It
 holds data only and reads no one's state.
+
+Learner difficulty-rating revisions belong to their daily response. The
+database cascades deletion when that response is removed, including by
+older application versions that predate the revision table.

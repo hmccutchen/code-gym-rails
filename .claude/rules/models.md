@@ -13,6 +13,10 @@ criterion, evidence and owner stay fixed. Read saved evidence through
 
 Each finding owns at most one immediate attempt. Once set, its judged artifact, target, submitted answer and result stay frozen. The database deletes the attempt with its finding. Daily mastery, retention and difficulty readers use the original daily records.
 
+Learner difficulty corrections belong in `section_rating_revisions`, owned
+through the response. Keep submitted `section_ratings` available to grading
+and mastery replay. See [Post-review self-rating revisions](../../docs/decisions/post-review-self-rating-revisions.md).
+
 Generated exercise plan notes also carry a server-owned `kind_rungs` input
 snapshot captured once for ingest and retries. The workload fold reads it
 without consulting current profile settings. Missing legacy maps use
