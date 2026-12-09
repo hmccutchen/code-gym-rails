@@ -123,13 +123,14 @@ RSpec.describe "Account and Settings layout", type: :system do
   end
 
   describe "Settings on a desktop" do
-    it "puts Connection beside Your day and spans the two disclosures" do
+    it "puts Connection beside Your day and spans each disclosure" do
       visit_page(setup_path, width: 1280)
       open_settings
-      connection, your_day, mix, display = settings_cards
+      connection, your_day, *disclosures = settings_cards
       expect(your_day["top"]).to be_within(0.5).of(connection["top"])
       [ connection, your_day ].each { |card| expect(card["width"]).to be_within(0.5).of((1040 - 16) / 2.0) }
-      [ mix, display ].each { |card| expect(card["width"]).to be_within(0.5).of(1040) }
+      expect(disclosures.size).to eq(3)
+      disclosures.each { |card| expect(card["width"]).to be_within(0.5).of(1040) }
     end
 
     it "lays each Exercise mix group's kinds two across" do

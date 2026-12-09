@@ -44,10 +44,10 @@ RSpec.describe "Settings partials' styles", type: :system do
         visit setup_path
         open_disclosures
 
-        expect(styles(".display-group", "display", "rowGap", "columnGap", "fontSize", "paddingTop", "borderTopWidth"))
+        expect(styles("#display-preferences .display-group", "display", "rowGap", "columnGap", "fontSize", "paddingTop", "borderTopWidth"))
           .to eq([ "flex", rem(0.5), rem(0.9), rem(0.85), rem(0.6), "0px" ])
-        expect(styles(".display-group legend", "paddingLeft", "marginBottom")).to eq([ "0px", rem(0.35) ])
-        expect(styles(".display-group label", "marginBottom", "color")).to eq([ "0px", computed_color("--text") ])
+        expect(styles("#display-preferences .display-group legend", "paddingLeft", "marginBottom")).to eq([ "0px", rem(0.35) ])
+        expect(styles("#display-preferences .display-group label", "marginBottom", "color")).to eq([ "0px", computed_color("--text") ])
         expect(styles(".display-hint", "flexBasis", "marginTop")).to eq([ "100%", "0px" ])
       end
 
