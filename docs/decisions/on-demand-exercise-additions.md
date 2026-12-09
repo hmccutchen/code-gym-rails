@@ -43,6 +43,24 @@ No new schedule format, mastery update or retention-interval change is added.
 Existing Bug Hunt trap exclusions apply in both addition directions. Prior
 exposure to other practice content is not a semantic spoiler guarantee.
 
+## Named variants
+
+A learner's explicit format choice belongs to the accepted Add request. The
+job can run after the learner leaves the page. The first supported pair in
+storage is `kind = code_review` with `requested_variant = pr_review` for
+Authentic PR Review. A null variant means the learner requested the kind
+and left format selection to the planner. This applies to historical rows
+and requests created by the current picker.
+
+The first release adds the nullable column without a backfill. The picker
+and worker start using it in a later release. Before enabling the picker,
+verify the schema and replace all workers that would treat a named request
+as an ordinary Code Review. The later worker must recheck the existing
+Ruby/Rails and mid-level eligibility and append only a judged Authentic PR
+Review. The generated section remains a Code Review for capacity, grading
+and schedule accounting. Once a request records a variant, retain that
+choice on rollback.
+
 ## Lifecycle and locks
 
 The request service, worker and abandoned-operation recovery use the same

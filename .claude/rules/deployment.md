@@ -108,3 +108,8 @@ table and a rollback version that includes finding-aware account deletion.
 See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 The web pre-deploy migration creates `finding_practice_attempts` before web traffic can read or write immediate attempts. Its foreign key cascades on finding deletion. Keep the table when rolling back application code after the first attempt. The daily workers have no attempt-table dependency.
+
+Deploy the nullable `exercise_additions.requested_variant` column before
+deploying code that reads it. Before accepting named Add requests, replace
+workers that only read the kind. Keep the column after a named request has
+been saved. See [On-demand exercise additions](../../docs/decisions/on-demand-exercise-additions.md#named-variants).
