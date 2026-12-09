@@ -583,7 +583,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/assets/stylesheets/components/finding_practice.css` — shared layout and touch targets for finding choices and results.
 - `config/locales/finding_practices.en.yml` — learner-facing English copy for finding recommendations, decisions and outcomes.
 
-- `app/models/finding_review_evidence.rb` — applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
+- `app/models/finding_review_evidence.rb` — identifies the delivered follow-up for its editable exercise card, applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
 - `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan.
 - `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.
 
