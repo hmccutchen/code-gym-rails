@@ -70,22 +70,36 @@ Before restoring workers that only read the kind, stop accepting named
 requests. Keep compatible workers running until every queued or running
 named request reaches a terminal state. Keep the column and its saved choices.
 
-### Bug Hunt storage prerequisite
+### Bug Hunt by name
 
-The database also permits `requested_variant = bug_hunt` on a
-`code_review` request. This value identifies the existing short
-[Bug Hunt](bug-hunt.md) format. Existing rows keep their values, including
-null for a request that leaves the format to the planner. An automatically
-generated weekend Bug Hunt still follows the existing Code Review schedule.
+Choosing **Bug Hunt** stores `kind = code_review` with
+`requested_variant = bug_hunt`. It asks for the existing short
+[Bug Hunt](bug-hunt.md) format for that one added exercise, on any day. The
+automatic schedule is unchanged: a weekday still rolls its Code Review mode,
+every weekend Code Review is still a Bug Hunt, and a plain Code Review Add
+(null variant) follows that same schedule.
 
-This release prepares storage only. The Add picker and request endpoint
-continue to offer Authentic PR Review as their only named Code Review
-variant. Before a later web release accepts Bug Hunt requests, verify the
-widened database constraint and replace all generation workers that only
-understand the earlier choices. Each worker must honor the requested
-format through judging and append.
+The picker offers Bug Hunt when Code Review is available, the set's language
+has a trap registry (Ruby/Rails and JavaScript both do), and at least one
+registry concept is absent from the set's existing sections. Every level is
+eligible, since a principal engineer's Bug Hunt is pitched as senior. The
+planner picks a trap outside the existing concepts, plans one file and no
+`RealSource`, and assigns no concept, because a Bug Hunt is neither a
+planning host nor mastery evidence. The worker appends only a judged
+section that carries the Bug Hunt `purpose` marker. When no trap can be
+picked, the draft fails before any provider call and the request ends
+failed. Cap, duplicate, active-request, UUID replay, submission and lock
+rules are the ones every Add follows. Like any Add, a committed Bug Hunt
+records Code Review service, so the next automatic Code Review comes later
+in the rotation.
 
-A database rollback can restore the previous constraint while every
+The schema release
+[#936](https://github.com/hmccutchen/code-gym-rails/pull/936) widened the
+database check to allow this value. Verify that migration on the production
+database and replace every generation worker that understands only the
+earlier choices before deploying this release.
+
+A database rollback can restore the previous constraint only while every
 request still fits it. Once a Bug Hunt request exists, retain the widened
 constraint and the saved request, including terminal rows. Before restoring
 an older worker, stop accepting new Bug Hunt requests and let compatible

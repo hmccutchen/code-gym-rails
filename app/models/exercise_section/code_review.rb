@@ -87,7 +87,7 @@ class ExerciseSection::CodeReview < ExerciseSection
     PlantedKey::QuoteTally.new(verbatim: count, reference: 0, scenario: 0, unresolved: [])
   end
 
-  def self.addition_variant = PrReview
+  def self.addition_variants = [ PrReview, BugHunt ]
 
   def self.select_delivery_variant(plan:, language:, rung:)
     target = PrReview.select_target(mode: plan.code_review_mode, language: language, rung: rung, source: plan.code_review_source)

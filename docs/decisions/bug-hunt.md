@@ -26,6 +26,10 @@ setting turns it off or weights it (owner's decision).
   with `bug_hunt`'s 0.20 spread in proportion). A bug hunt is short and
   light, which suits a weekend. It replaced a 0.20 share of every judged day
   (2026-11-02), which was about one weekday set in five.
+  - The automatic schedule still holds this rule. A learner can also ask for
+    one Bug Hunt by name in Add on any day, weekdays included
+    ([Named variants](on-demand-exercise-additions.md#named-variants)). That
+    choice covers the one added exercise and changes no roll.
   - The owner found the old share hard to see: a bug hunt is a mode of
     `code_review`, so nothing in Setup names it or says how often it comes.
     A fixed day makes it predictable.

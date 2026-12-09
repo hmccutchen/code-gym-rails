@@ -12,6 +12,22 @@ the field is a reliable marker. `CodeReview.bug_hunt?` and the separate
 adaptation facet delegate to `BugHunt.section?`. The mode itself is never stored on the section, the way
 `code_review_mode` never is.
 
+## Named Add choice
+
+`BugHunt` is one of Code Review's `.addition_variants`, so a learner can
+choose it by name in Add on any day. Its `plan_fields` pin the `bug_hunt`
+mode, no `RealSource` and a single file, which is the shape a weekend roll
+gives. `.eligible_context?` offers it only in a language with a trap
+registry, and only while some registry concept is absent from the set's
+existing sections, since `DailyPlan` excludes those concepts when it picks
+the trap. Every rung is eligible, because `Prompt::RUNG_FOR` pitches
+`principal_engineer` as `senior`. The pick also leaves out the week's
+featured concept, which the picker doesn't read. Each registry holds more
+concepts than a set's other sections and the featured concept can take, so
+that case is not expected. If it ever happens, the generation prompt raises
+before any provider call, and the worker marks the request failed rather
+than delivering an ordinary review.
+
 ## `Checks`
 
 `CodeReview` extends `Checks`, so its methods run as the kind's own class

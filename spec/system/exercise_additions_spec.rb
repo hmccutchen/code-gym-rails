@@ -39,6 +39,12 @@ RSpec.describe "Adding an exercise", type: :system do
     expect(page).to have_no_css('dialog[open] label[data-kind="code_review"]')
   end
 
+  it "lets the learner choose Bug Hunt by name and stores it as a Code Review request" do
+    begin_addition(kind: "bug_hunt", name: "Bug Hunt")
+
+    expect(user.daily_exercises.sole.exercise_additions.sole).to have_attributes(kind: "code_review", requested_variant: "bug_hunt")
+  end
+
   it "appends the generated card without replacing the focused answer, rating or duck draft" do
     fill_in_answer("pattern", "Keep the calculation separate from its cache.")
     rate_section("pattern")

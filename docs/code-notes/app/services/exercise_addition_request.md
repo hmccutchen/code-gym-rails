@@ -10,8 +10,8 @@ active additions, provider readiness and the shared available-kind policy.
 Acceptance and worker revalidation are separate checks of the same policy:
 settings or the set may change while a queued job waits.
 
-The `pr_review` choice records `code_review` as the kind and `pr_review`
-as the requested variant. An ordinary kind has a null variant. Replaying
+The `pr_review` and `bug_hunt` choices record `code_review` as the kind and
+the choice token as the requested variant. An ordinary kind has a null variant. Replaying
 a UUID returns the original row, including its original format choice.
 
 ## Locks and recovery

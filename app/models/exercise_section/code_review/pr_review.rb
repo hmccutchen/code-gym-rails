@@ -40,7 +40,7 @@ module ExerciseSection::CodeReview::PrReview
     target if CASES.include?(target)
   end
 
-  def self.eligible_context?(language:, rung:, source: nil)
+  def self.eligible_context?(language:, rung:, source: nil, **)
     language == "ruby_rails" && rung == "mid_level" && source.nil?
   end
 

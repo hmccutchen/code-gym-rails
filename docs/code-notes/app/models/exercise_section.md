@@ -46,10 +46,15 @@ The kinds a plan can ever hold for a pair: the pair plus every kind in its optio
 
 ## Named Add choices
 
-Code Review declares PR Review as its named Add variant. The picker, request
-handler and worker use that declaration to associate a learner's choice
-with its section kind. The variant owns its language and level eligibility
-and recognizes the marker on a delivered section.
+Each kind lists its named Add variants in `.addition_variants`, and
+`.addition_variant(key)` finds one by its choice token. Code Review lists
+PR Review and Bug Hunt; every other kind lists none. The picker, request
+handler and worker read that list to associate a learner's choice with its
+section kind, so a new variant is a new entry, with no branch on the kind in
+shared code. Each variant answers `key`, `eligible_context?(language:, rung:,
+existing_concepts:)`, `plan_fields` and `section?`: it owns its eligibility,
+the plan fields that pin its format, and the marker that recognizes it on a
+delivered section. A variant ignores the eligibility inputs it doesn't need.
 
 ## `.rotatable`
 

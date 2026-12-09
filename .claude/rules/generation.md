@@ -146,7 +146,8 @@ read it before changing that area.
   JavaScript with one trap from `BugHuntGotchas`, picked never-seen-first
   into `plan_notes["bug_hunt"]`, never the section, and never the week's
   featured concept (`BugHuntGotchas.pick(featured_concept:)`). Every weekend
-  day, never a weekday (`DailyPlan.for(weekend:)`), single-file, never `RealSource`; its
+  day, never a weekday roll (`DailyPlan.for(weekend:)`), though a learner can
+  name it in Add on any day; single-file, never `RealSource`; its
   vocabulary is the picked entry's concept, and every other kind's
   vocabulary that day leaves that concept out. No output: ingest refuses a
   result comment. The key adds an optional code `witness`

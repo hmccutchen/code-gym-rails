@@ -19,7 +19,15 @@ module ExerciseSection::CodeReview::BugHunt
   NUMBERED_SNIPPET_NOTE = "The page numbers the snippet's lines the way they are numbered here. " \
                           "The \"N | \" before each line is not part of the code, so never copy it into code you write."
 
+  def self.key = MODE.to_s
+
   def self.mode?(mode) = mode == MODE
+
+  def self.plan_fields = { code_review_mode: MODE, code_review_source: nil, code_review_files: :single }
+
+  def self.eligible_context?(language:, existing_concepts: [], **)
+    BugHuntGotchas::BY_LANGUAGE.key?(language) && (BugHuntGotchas.concepts(language) - existing_concepts).any?
+  end
 
   def self.snippet_context(section)
     return unless section?(section)
