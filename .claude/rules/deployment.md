@@ -111,5 +111,6 @@ The web pre-deploy migration creates `finding_practice_attempts` before web traf
 
 Deploy the nullable `exercise_additions.requested_variant` column before
 deploying code that reads it. Before accepting named Add requests, replace
-workers that only read the kind. Keep the column after a named request has
-been saved. See [On-demand exercise additions](../../docs/decisions/on-demand-exercise-additions.md#named-variants).
+workers that only read the kind. To restore those workers, first stop named
+requests and drain active named requests with compatible workers. Retain the
+column and saved choices. See [On-demand exercise additions](../../docs/decisions/on-demand-exercise-additions.md#named-variants).

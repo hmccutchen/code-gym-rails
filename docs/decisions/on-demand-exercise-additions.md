@@ -58,8 +58,11 @@ verify the schema and replace all workers that would treat a named request
 as an ordinary Code Review. The later worker must recheck the existing
 Ruby/Rails and mid-level eligibility and append only a judged Authentic PR
 Review. The generated section remains a Code Review for capacity, grading
-and schedule accounting. Once a request records a variant, retain that
-choice on rollback.
+and schedule accounting.
+
+Before restoring workers that only read the kind, stop accepting named
+requests. Keep compatible workers running until every queued or running
+named request reaches a terminal state. Keep the column and its saved choices.
 
 ## Lifecycle and locks
 
