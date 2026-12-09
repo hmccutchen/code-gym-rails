@@ -23,7 +23,7 @@ to use the committed active sections and existing evidence rules.
 The stored regular pair supplies preference evidence. Eligible optional kinds
 can take the slot if allowed by the pool and the user's exclusions.
 `DayHosts` decides whether a kind can carry a learning need for the day's
-language, mode and concept restrictions. Weekend bug hunts retain their mode rules and cannot carry a
+language, mode and concept restrictions. A requested Bug Hunt keeps its mode rules and cannot carry a
 core retention assignment.
 
 `PracticeSchedule::SingleSlot` normally ranks eligible kinds by oldest

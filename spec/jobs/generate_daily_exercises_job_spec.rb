@@ -400,7 +400,7 @@ RSpec.describe GenerateDailyExercisesJob do
     end
   end
 
-  it "judges an on-demand generation on a weekend too, since its code review is a bug hunt" do
+  it "judges an on-demand generation on a weekend too" do
     user.update!(language: "javascript")
     svc = stub_provider
 

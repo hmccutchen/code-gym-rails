@@ -170,7 +170,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
     expect(selected.notes.dig("continuation", "kind_service")).to eq({ "ruby_rails" => {} })
   end
 
-  it "gives a weekend bug hunt no core retention or practice assignment" do
+  it "gives a bug hunt no core retention or practice assignment" do
     host = DayHosts.new("ruby_rails", mode: ExerciseSection::CodeReview::BugHunt::MODE)
     prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.keys - %w[code_review])
     facts = evidence.merge(pending: [ { kind: "code_review", concept: "memoization", bucket: "ruby_rails", mode: "support" } ])

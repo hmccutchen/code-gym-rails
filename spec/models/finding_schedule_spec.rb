@@ -44,8 +44,11 @@ RSpec.describe DailyPlan, "scheduled findings" do
     expect(plan(plan_review, review, featured: plan_review.concept).finding_source).to eq(review)
   end
 
-  it "does not use a weekend, real source, multi-file or PR Review as a finding's simple snippet" do
-    expect(plan(review, challenge, date: day.next_occurring(:saturday)).finding_source).to eq(challenge)
+  it "uses a weekend's automatic Code Review as a finding's simple snippet" do
+    expect(plan(review, challenge, date: day.next_occurring(:saturday)).finding_source).to eq(review)
+  end
+
+  it "does not use a real source, multi-file or PR Review as a finding's simple snippet" do
     allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:real)
     expect(plan(review, challenge).finding_source).to eq(challenge)
     allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:toy)

@@ -24,6 +24,10 @@ RSpec.describe SectionKindGuide do
     end
   end
 
+  it "ties no kind to a day of the week" do
+    expect(described_class::GUIDES.values.flat_map(&:values).join(" ")).not_to match(/weekend|weekday/i)
+  end
+
   it "reads a guide by string or symbol key" do
     expect(described_class.for(:parsons_problem)).to eq(described_class::GUIDES["parsons_problem"])
   end

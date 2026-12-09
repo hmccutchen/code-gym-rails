@@ -5273,7 +5273,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
                                     "kind_rungs" => KindDifficulty.for(user).rungs(skill_level: user.skill_level))
   end
 
-  it "leaves the day to DailyPlan's clock default without a captured context or explicit weekend" do
+  it "leaves the day to DailyPlan's clock default without a captured context" do
     allow(DailyPlan).to receive(:for).and_call_original
 
     FakeService.new("fake-key").generate_judged_exercise(user, language: "ruby_rails")

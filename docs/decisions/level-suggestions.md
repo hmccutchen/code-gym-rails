@@ -31,7 +31,7 @@ are omitted; exclusions remain a scheduling preference.
 180 user-local calendar days (today minus 179 inclusive), preloading
 exercises in cursor batches without a global response-count cap. Identifiable
 supplementary bug hunts supply no up/down evidence, cannot clear a veto,
-advance newest dates or occupy that window. Other weekend core work keeps
+advance newest dates or occupy that window. Other core work, old weekend rows included, keeps
 its effects. Only assessed,
 un-eased sections with a `pitched_at` stamp, an AI rating and the current
 `ReviewedSectionResults::RUBRIC_VERSION` stamp contribute, because the AI rating now

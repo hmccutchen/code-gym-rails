@@ -76,10 +76,9 @@ replaces the earlier "launch B waits for PR 2" order.
     `JUDGE_MAX_TOKENS` sends the cap back to the owner
   The judge is one of the guards, so a section with files never ships
   without it (owner's decision, 2026-11-04, as for `bug_hunt`): every set is
-  judged (a weekend day is a single-file `bug_hunt`), and a
+  judged, and a
   section with files whose judge call fails is dropped
   (`CodeReview.ships_unjudged?`), which costs that day its `code_review`.
-  The shares below are of weekdays.
   The split script also gives `bug_hunt` sections a row of their own, since
   they are not mastery evidence and would blur the single-file figures the
   multi-file ones are compared with. `FakeService` answers a prompt that asks
@@ -89,11 +88,13 @@ replaces the earlier "launch B waits for PR 2" order.
   failed multi-file key joins, a multi-file calibration fixture is added, and
   the early grades are compared with keyed ones (below).
 
-At `mid_level` and above, 0.25 makes about 19% of weekday Ruby `code_review`
-days multi-file and 25% of weekday JavaScript days. `RealSource` keeps about
-a quarter of Ruby weekdays single, so a quarter of the remaining Ruby days
-and of every JavaScript day roll multi. A weekend set's `code_review` is a
-`bug_hunt` (`docs/decisions/bug-hunt.md`), which is always single-file. While
+At `mid_level` and above, 0.25 makes about 19% of automatic Ruby `code_review`
+days multi-file and 25% of automatic JavaScript days. `RealSource` keeps about
+a quarter of Ruby days single, so a quarter of the remaining Ruby days
+and of every JavaScript day roll multi. A `bug_hunt`, which a learner now gets
+only by naming it in Add (`docs/decisions/bug-hunt.md`), is always
+single-file. From 2026-11-05 to 2026-12-09 every weekend `code_review` was a
+`bug_hunt`, so these shares held for weekdays only. While
 `bug_hunt` was a 20% weekday roll, the weekday figures were about 15% and 20%. A `junior` rung's range is
 one file, so a junior day stays single-file whatever the roll. Setting the
 weight back to `multi: 0.0` turns the mode off for new days.

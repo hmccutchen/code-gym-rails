@@ -68,7 +68,7 @@ RSpec.describe GenerationPrompt do
       due = account.concept_masteries.create!(concept: "transaction_safety", language: "ruby_rails", tier: :standard,
         mastered_at: 6.months.ago, retention_interval_days: 7, next_retention_check_on: 6.months.ago.to_date)
       pin_code_review_mode(:application_code)
-      plan = DailyPlan.for(account, language: "ruby_rails", weekend: false)
+      plan = DailyPlan.for(account, language: "ruby_rails")
       expect(plan.practice_schedule).to be_nil
       expect(plan.assignments).to be_empty
       expect(plan.due_checks).to contain_exactly(due)

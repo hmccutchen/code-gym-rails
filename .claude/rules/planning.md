@@ -109,12 +109,13 @@ read it before changing that area.
   has its reference text, a full reference only where there is none. Generation reads only the user's own ladders
   (`GenerationLadders.for(user, ...)`). `AiService::MAX_LADDER_GUIDANCE_CHARS`
   bounds the ladder block.
-- **`bug_hunt` days** (`docs/decisions/bug-hunt.md`): every weekend
-  day is a `bug_hunt` day (`WEEKEND_CODE_REVIEW_MODE_WEIGHTS`), and a weekday
-  rolls `CODE_REVIEW_MODE_WEIGHTS`, which holds none. `DailyPlan.for(weekend:)`
-  defaults to the clock in the caller's zone; the measurement scripts pass
-  `false` and plan in the user's zone. `CODE_REVIEW_MODES` lists every mode for readers asking what any day
-  could hold. A `bug_hunt` day is single-file without rolling. `code_review` is not a
+- **`bug_hunt` days** (`docs/decisions/bug-hunt.md`): only an explicit
+  Bug Hunt Add plans one, on any day. Every automatic day, weekends
+  included, rolls `CODE_REVIEW_MODE_WEIGHTS`, which holds none; the
+  weekend-only rule was retired on the owner's decision of 2026-12-09, and
+  a stored bug hunt is still known by its `purpose` marker, never its date.
+  `CODE_REVIEW_MODES` lists every mode, `bug_hunt` included, for readers
+  asking what any section could hold. A `bug_hunt` day is single-file without rolling. `code_review` is not a
   planning host on it (`ExerciseSection.planning_host?`, read through
   `DayHosts`; main-track capacity counts planning hosts only), so no
   reinforcement entry, retention check, coverage check or shared concept
@@ -245,7 +246,7 @@ Review slot. Plan its format before assigning the concept and keep its
 private case or trap through the existing judge retries. Only a matching
 judged section may commit. A requested Bug Hunt is a `bug_hunt` day for that
 one exercise, weekday or not, so it receives no assigned concept; a plain
-Code Review Add keeps the weekday roll and the weekend Bug Hunt.
+Code Review Add rolls the ordinary modes on any day.
 
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly

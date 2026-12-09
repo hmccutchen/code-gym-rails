@@ -61,3 +61,11 @@ the lines to the plain-language checks.
 Examples spread across gym, grocery and library settings, plus one Code Gym
 feature request (the ambiguity hunt draws its requests from Code Gym) and one
 room booking, so no single setting starts to stand for the app.
+
+## No guide names a day of the week
+
+Which mode a day's `code_review` takes is a planning rule, and it has
+changed: weekends were Bug Hunts until the owner retired that rule on
+2026-12-09 (`docs/decisions/bug-hunt.md`). The Code Review example said so
+and went false with it. `section_kind_guide_spec` fails on "weekend" or
+"weekday" in any guide, so a schedule stays in the planning docs.

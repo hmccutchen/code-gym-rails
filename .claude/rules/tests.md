@@ -133,22 +133,22 @@ leave a group unrun. To reproduce a group's failure locally, run that same
 command with its group number. The files are grouped by size, so adding a
 spec file can move others between groups.
 
-`spec/support/roll_defaults.rb` pins three of `DailyPlan`'s rolls for every
-example, since each changes what the plan or ingest produce:
+`spec/support/roll_defaults.rb` pins `DailyPlan`'s rolls for every
+example where a roll changes what the plan or ingest produce:
 
 - **The real-source sub-roll** lands `:toy`. Without it, every example
   asserting on a delivered set is nondeterministic at the roll's weight. A
   spec that exercises the grounded `code_review` path opts out with its own
   `:real` stub.
-- **The mode roll never lands `bug_hunt`.** A weekend day's one-entry
-  `WEEKEND_CODE_REVIEW_MODE_WEIGHTS` roll is turned into a weekday roll, so a
-  spec behaves the same on whatever day CI runs it. A `bug_hunt` day changes
-  main-track capacity, and ingest refuses the canned `code_review` section,
-  which has no `purpose`. A spec that needs `bug_hunt`, or any other
+- **The mode roll never lands `bug_hunt`.** `CODE_REVIEW_MODE_WEIGHTS` holds
+  no `bug_hunt` on any day, so this needs no pin of its own: only a requested
+  Bug Hunt Add plans one. A `bug_hunt` day changes main-track capacity, and
+  ingest refuses the canned `code_review` section, which has no `purpose`. A
+  spec that needs `bug_hunt` without going through Add, or any other
   particular mode, calls `pin_code_review_mode`
-  (`spec/support/code_review_mode_helpers.rb`), which stubs both the weekday
-  and weekend mode tables. A catch-all `pick` stub hides this pin, so a spec
-  with one pins the mode itself through the helper.
+  (`spec/support/code_review_mode_helpers.rb`), which stubs the mode table.
+  A catch-all `pick` stub hides this pin, so a spec with one pins the mode
+  itself through the helper.
 - **The files roll lands `:single`.** At `multi: 0.25` a day could otherwise
   ask for files, and a spec's canned single-file `code_review` reply would be
   refused.
@@ -157,7 +157,7 @@ example, since each changes what the plan or ingest produce:
   catch-all hides every pin made before it.
 
 A `WeightedRoll.pick` stub without `with(...)` matches every roll, so it
-replaces all three pins without failing.
+replaces every pin without failing.
 
 CI runs the suite against Postgres 18, the major version production runs, on every PR (see `.github/workflows/ci.yml`).
 

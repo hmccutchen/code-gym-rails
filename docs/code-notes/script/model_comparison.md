@@ -38,9 +38,11 @@ candidate gets the same request. It also holds `FeaturedConcept.for` to `nil`.
 and `FeaturedConcept.for` can insert, update or delete the user's weekly row,
 so a comparison run against a real user would otherwise change it.
 
-The plan itself is `#comparison_plan`: a weekday (`weekend: false`) in the
-user's zone, with no featured concept, so a run on any day sends the same
-kind of request as earlier recorded runs (#704). `generate` also pins one
+The plan itself is `#comparison_plan`: the day's plan in the user's zone,
+with no featured concept, so a run on any day sends the same kind of
+request as earlier recorded runs (#704). Every day rolls the same modes
+since the weekend bug hunt was retired (2026-12-09), so it no longer passes
+`weekend: false`. `generate` also pins one
 file, as the single-stage path it used to call did; `judge` keeps the files
 roll, as before.
 Both methods are put back when the block ends, even if it raises.

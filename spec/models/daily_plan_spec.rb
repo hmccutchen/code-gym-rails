@@ -445,10 +445,7 @@ RSpec.describe DailyPlan do
       end
     end
 
-    it "makes every weekend code review a bug_hunt, and lists every mode once" do
-      allow(WeightedRoll).to receive(:pick).and_call_original
-
-      expect(WeightedRoll.pick(DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS)).to eq(:bug_hunt)
+    it "lists every mode once, bug_hunt included, though only an explicit request plans one" do
       expect(DailyPlan::CODE_REVIEW_MODES).to contain_exactly(:application_code, :test_file, :schema_review, :bug_hunt)
     end
   end
@@ -635,43 +632,21 @@ RSpec.describe DailyPlan do
       DailyPlan.for(user, language: language, featured_concept: featured_concept)
     end
 
-    def roll_on(time, **options)
+    def roll_on(time)
       allow(WeightedRoll).to receive(:pick).and_call_original
-      travel_to(time) { DailyPlan.for(user, language: "ruby_rails", **options) }
+      allow(BugHuntGotchas).to receive(:pick).and_call_original
+      travel_to(time) { DailyPlan.for(user, language: "ruby_rails") }
     end
 
-    def expect_rolled(weights, not_rolled)
-      expect(WeightedRoll).to have_received(:pick).with(weights)
-      expect(WeightedRoll).not_to have_received(:pick).with(not_rolled)
-    end
+    [ Time.zone.local(2026, 10, 16, 9), Time.zone.local(2026, 10, 17, 9), Time.zone.local(2026, 10, 18, 9) ].each do |time|
+      it "rolls the weekday weights, which hold no bug_hunt, on a #{time.strftime("%A")}" do
+        plan = roll_on(time)
 
-    it "rolls the weekday weights, which hold no bug_hunt, on a weekday" do
-      roll_on(Time.zone.local(2026, 10, 16, 9))
-
-      expect_rolled(DailyPlan::CODE_REVIEW_MODE_WEIGHTS, DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS)
-    end
-
-    [ Time.zone.local(2026, 10, 17, 9), Time.zone.local(2026, 10, 18, 9) ].each do |time|
-      it "makes the code review a bug_hunt on a #{time.strftime("%A")}" do
-        roll_on(time)
-
-        expect_rolled(DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS, DailyPlan::CODE_REVIEW_MODE_WEIGHTS)
+        expect(WeightedRoll).to have_received(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS)
+        expect(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).to have_key(plan.code_review_mode)
+        expect(plan.code_review_gotcha).to be_nil
+        expect(BugHuntGotchas).not_to have_received(:pick)
       end
-    end
-
-    it "plans a bug_hunt on a Saturday with the real weekend roll, not the suite's weekday stand-in" do
-      allow(WeightedRoll).to receive(:pick).and_call_original
-
-      plan = travel_to(Time.zone.local(2026, 10, 17, 9)) { DailyPlan.for(user, language: "ruby_rails") }
-
-      expect(plan.code_review_mode).to eq(:bug_hunt)
-      expect(plan.code_review_gotcha).to be_present
-    end
-
-    it "plans a weekday set on a weekend when the caller asks for one, as the measurement scripts do" do
-      roll_on(Time.zone.local(2026, 10, 17, 9), weekend: false)
-
-      expect_rolled(DailyPlan::CODE_REVIEW_MODE_WEIGHTS, DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS)
     end
 
     it "is single-file without rolling, and grounded in no real excerpt" do
@@ -1154,15 +1129,15 @@ RSpec.describe DailyPlan, "retention checks left waiting" do
   end
 end
 
-RSpec.describe DailyPlan, "protected weekend variety hosts" do
+RSpec.describe DailyPlan, "protected variety hosts on a weekend" do
   include DailyPlanSelectionStubs
   let(:pair) { %w[pattern design_comparison] }
   let(:replacement) { "code_review" }
   let(:user) { User.create!(email: "weekend-variety@example.com", daily_section_kinds: pair, daily_section_count: nil) }
-  let(:trap) { BugHuntGotchas.find("rb_memo_falsy") }
+  let(:concept) { "memoization" }
   let(:requests) { { "pattern" => { "mode" => "normal_retry", "source_response_id" => 17, "requested_at" => "2026-11-06T12:00:00.123456Z" } } }
   let(:mastery) do
-    user.concept_masteries.create!(concept: trap.concept, language: "ruby_rails", tier: :standard,
+    user.concept_masteries.create!(concept: concept, language: "ruby_rails", tier: :standard,
       mastered_at: 1.month.ago, retention_interval_days: 7, next_retention_check_on: Date.yesterday, practice_requests: requests)
   end
   let(:note) do
@@ -1174,7 +1149,7 @@ RSpec.describe DailyPlan, "protected weekend variety hosts" do
       "continuation" => { "next_phase" => 0, "kind_order" => [ replacement ] + (pool - [ replacement ]),
         "next_kind_index" => 0, "last_omitted_kind" => nil, "service" => {
           "pattern" => { "last_lane" => "maintenance", "last_maintenance" => "drill",
-            "concepts" => [ { "concept" => trap.concept, "bucket" => "ruby_rails", "sequence" => 1 } ] }
+            "concepts" => [ { "concept" => concept, "bucket" => "ruby_rails", "sequence" => 1 } ] }
         } }
     })
   end
@@ -1183,8 +1158,8 @@ RSpec.describe DailyPlan, "protected weekend variety hosts" do
 
   before do
     mastery
-    pin_code_review_mode(:bug_hunt)
-    expect(BugHuntGotchas).to receive(:pick).once.and_return(trap)
+    pin_code_review_mode(:application_code)
+    expect(BugHuntGotchas).not_to receive(:pick)
     pin_kind(replacement)
     expect(PracticeSchedule::SingleSlot).to receive(:plan).once.and_call_original
   end
@@ -1205,8 +1180,9 @@ RSpec.describe DailyPlan, "protected weekend variety hosts" do
     expect(plan.size.count).to eq(1)
     expect(plan.kinds.map(&:key)).to eq([ replacement ])
     expect(plan.daily_kinds.map(&:key)).to eq(pair)
-    expect(plan.code_review_mode).to eq(:bug_hunt)
-    expect(plan.notes).not_to include("coverage", "coverage_reason")
+    expect(plan.code_review_mode).to eq(:application_code)
+    expect(plan.code_review_gotcha).to be_nil
+    expect(plan.notes).not_to include("coverage", "coverage_reason", "bug_hunt")
     final_hosts = DayHosts.new("ruby_rails", mode: plan.code_review_mode, gotcha: plan.code_review_gotcha,
       featured_concept: plan.featured_concept)
     plan.assignments.each do |key, entry|
@@ -1227,31 +1203,26 @@ RSpec.describe DailyPlan, "protected weekend variety hosts" do
   end
 
   [ false, true ].each do |replacing|
-    it "withholds a pending trap and its due check when #{replacing ? 'replacement keeps' : 'variety adds'} the bug hunt" do
+    it "lets the automatic Code Review host the due check when #{replacing ? 'replacement keeps' : 'variety adds'} it" do
       plan = weekend_plan(replacing: replacing)
 
-      expect(plan.code_review_gotcha).to eq(trap)
-      expect(plan.notes["bug_hunt"]).to eq(trap.id)
-      expect(plan.assignments).to eq({})
-      expect(plan.due_checks + plan.fourth_due_checks).to be_empty
-      expect(plan.waiting_checks).to include(a_hash_including(concept: trap.concept, reason: :no_host))
-      expect(plan.practice_schedule.dig("continuation", "service", "ruby_rails")).to eq(
-        "pattern" => { "last_lane" => nil, "last_maintenance" => nil,
-          "concepts" => note.dig("continuation", "service", "pattern", "concepts") })
+      expect(plan.assignments).to match("code_review" => a_hash_including(concept: concept, reason: "retention", kind: "code_review"))
+      expect(plan.due_checks).to eq([ mastery ])
+      expect(plan.waiting_checks).to be_empty
     end
   end
 
-  context "when the chosen set omits the configured bug hunt" do
+  context "when the chosen set omits Code Review" do
     let(:pair) { %w[design_comparison code_review] }
     let(:replacement) { "pattern" }
 
     [ false, true ].each do |replacing|
-      it "allows the retry without a trap when #{replacing ? 'replacing the held variety set' : 'selecting variety'}" do
+      it "allows the retry when #{replacing ? 'replacing the held variety set' : 'selecting variety'}" do
         plan = weekend_plan(replacing: replacing)
 
         expect(plan.code_review_gotcha).to be_nil
         expect(plan.notes).not_to have_key("bug_hunt")
-        expect(plan.assignments.fetch("pattern")).to include(concept: trap.concept, mode: "normal_retry")
+        expect(plan.assignments.fetch("pattern")).to include(concept: concept, mode: "normal_retry")
       end
     end
 
@@ -1263,7 +1234,7 @@ RSpec.describe DailyPlan, "protected weekend variety hosts" do
         plan = weekend_plan
 
         expect(plan.code_review_gotcha).to be_nil
-        expect(plan.assignments.values).to include(a_hash_including(concept: trap.concept, reason: "drill"))
+        expect(plan.assignments.values).to include(a_hash_including(concept: concept, reason: "drill"))
         expect(mastery.reload.drilled_at).to be_present
       end
     end
