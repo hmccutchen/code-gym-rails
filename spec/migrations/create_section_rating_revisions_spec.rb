@@ -21,11 +21,12 @@ RSpec.describe "Section rating revision storage" do
     expect(revisions.count).to eq(0)
     expect(ApplicationRecord.connection.index_exists?(:section_rating_revisions, %i[daily_response_id section_key created_at id])).to be(true)
 
-    revisions.insert_all!([ attributes, attributes.merge(rating: "right_level") ])
-    expect(revisions.order(:created_at, :id).pluck(:rating)).to eq(%w[too_hard right_level])
+    ratings = DailyResponse::SELF_RATINGS
+    revisions.insert_all!(ratings.map { |rating| attributes.merge(rating: rating) })
+    expect(revisions.order(:created_at, :id).pluck(:rating)).to eq(ratings)
     expect(response.reload.attributes).to eq(original)
     expect { migrate(:down) }.to raise_error(ActiveRecord::IrreversibleMigration, /section_rating_revisions/)
-    expect(revisions.count).to eq(2)
+    expect(revisions.count).to eq(ratings.size)
   end
 
   it "rejects invalid ratings, blank sections, missing timestamps and unknown responses at the database" do
