@@ -16,10 +16,12 @@ class SectionRatingRevisionsController < ApplicationController
   def revision_params = params.permit(:section, :rating, :expected_revision_id)
 
   def destination(section)
-    anchor = "rating-#{params[:response_id]}-#{section}"
-    return root_path(anchor: anchor) unless params[:return_to] == "history"
+    reviewed = current_user.daily_responses.submitted.find_by(id: params[:response_id])
+    return root_path unless reviewed
 
-    page = Integer(params[:page].to_s, 10, exception: false)
-    history_path(page: (page if page && page > 1), anchor: anchor)
+    anchor = "rating-#{reviewed.id}-#{section}" if reviewed.rating_revisable?(section)
+    return root_path(anchor: anchor) if params[:return_to] != "history" && reviewed.date == Date.current
+
+    history_page_path(reviewed.history_page, anchor: anchor || "response-#{reviewed.id}")
   end
 end

@@ -12,9 +12,6 @@
       <%= form.hidden_field :section, value: section, id: nil %>
       <%= form.hidden_field :expected_revision_id, value: revision&.id || 0, id: nil %>
       <%= form.hidden_field :return_to, value: controller_name == "history" ? "history" : "today", id: nil %>
-      <% if controller_name == "history" %>
-        <%= form.hidden_field :page, value: @pagy.page, id: nil %>
-      <% end %>
       <p class="hint"><%= t("section_rating_revisions.scope") %></p>
       <%= form.label :rating, t("section_rating_revisions.question", section: section_name), for: "#{control_id}-value" %>
       <%= form.select :rating, self_rating_labels.invert, { selected: revision&.rating || original }, id: "#{control_id}-value" %>

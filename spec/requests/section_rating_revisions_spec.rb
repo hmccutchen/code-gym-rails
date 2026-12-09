@@ -40,12 +40,43 @@ RSpec.describe "Revising a learner's difficulty rating", type: :request do
     end
   end
 
-  it "keeps a stale tab on the same History page and section with the latest correction" do
-    revise(rating: "too_easy")
-    revise(return_to: "history", page: "2")
-    expect(response).to redirect_to(history_path(page: 2, anchor: "rating-#{day.id}-code_review"))
-    expect(flash[:alert]).to include("changed")
-    expect(form_on(history_path).at_css("option[selected]")["value"]).to eq("too_easy")
+  it "locates the review again after another submission moves the last entry to the next History page" do
+    oldest = finding_source_response(user, date: DailyResponse::HISTORY_PAGE_SIZE.days.ago.to_date)
+    (1...DailyResponse::HISTORY_PAGE_SIZE).each { |n| finding_source_response(user, date: n.days.ago.to_date) }
+    get history_path
+    expect(Nokogiri::HTML(response.body).at_css("#rating-#{oldest.id}-code_review form")).to be_present
+
+    day
+    revise(oldest, return_to: "history", page: "1", rating: "too_easy")
+    expect(response).to have_http_status(:see_other)
+    expect(response).to redirect_to(history_path(page: 2, anchor: "rating-#{oldest.id}-code_review"))
+    follow_redirect!
+    expect(Nokogiri::HTML(response.body).at_css("#rating-#{oldest.id}-code_review option[selected]")["value"]).to eq("too_easy")
+
+    revise(oldest, return_to: "history", page: "1")
+    expect(response).to redirect_to(history_path(page: 2, anchor: "rating-#{oldest.id}-code_review"))
+    follow_redirect!
+    expect(response.body).to include(I18n.t("section_rating_revisions.actions.stale"))
+    expect(Nokogiri::HTML(response.body).at_css("#rating-#{oldest.id}-code_review option[selected]")["value"]).to eq("too_easy")
+  end
+
+  it "returns an overnight Today edit to its own review when Today has moved on" do
+    day
+    expect(form_on(root_path)).to be_present
+    travel 1.day do
+      finding_source_response(user)
+      revise(rating: "too_easy")
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(history_path(anchor: "rating-#{day.id}-code_review"))
+      follow_redirect!
+      expect(Nokogiri::HTML(response.body).at_css("#rating-#{day.id}-code_review option[selected]")["value"]).to eq("too_easy")
+
+      revise
+      expect(response).to redirect_to(history_path(anchor: "rating-#{day.id}-code_review"))
+      follow_redirect!
+      expect(response.body).to include(I18n.t("section_rating_revisions.actions.stale"))
+      expect(Nokogiri::HTML(response.body).at_css("#rating-#{day.id}-code_review option[selected]")["value"]).to eq("too_easy")
+    end
   end
 
   it "omits the control for unanswered, ungraded, unreviewed or originally unrated work" do

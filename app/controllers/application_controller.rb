@@ -30,8 +30,8 @@ class ApplicationController < ActionController::Base
   end
 
   # Page 1 keeps the bare /history URL; every redirect into history goes through here so they can't drift.
-  def history_page_path(page)
-    history_path(page: (page unless page == 1))
+  def history_page_path(page, anchor: nil)
+    history_path(page: (page unless page == 1), anchor: anchor)
   end
 
   def current_user

@@ -68,6 +68,10 @@ class DailyResponse < ApplicationRecord
   include Claimable
   claim :reviewing, column: :reviewing_since, stale_after: REVIEW_CLAIM_STALE_AFTER
 
+  def history_page
+    user.daily_responses.submitted.where(date: date.next_day..).count.div(HISTORY_PAGE_SIZE) + 1
+  end
+
   def submitted? = submitted_at.present?
   def reviewed?  = ai_review.present?
 
