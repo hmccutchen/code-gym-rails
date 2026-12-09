@@ -88,9 +88,10 @@ read it before changing that area.
   optional pool. Optional weights settle otherwise equal optional hosts.
   The stored regular pair supplies a separate tie preference and uses
   the default weight.
-- **Pattern** (`docs/decisions/daily-kinds.md`): Pattern remains eligible for
-  variety. It is outside `ExerciseSection.rotatable`, the pool with How
-  often and Skip controls.
+- **Pattern** (`docs/decisions/daily-kinds.md`): When Pattern is optional,
+  Setup offers How often and Skip. The same controls apply to other
+  eligible single-kind optional groups. Regular kinds keep their stored
+  optional preferences while the controls are hidden.
 - **Difficulty targets and locks**
   (`docs/decisions/difficulty-targets-and-locks.md`): Per-kind level targets
   (`KindDifficulty::LEVELS`) and locks; an unset kind follows `skill_level`
@@ -141,7 +142,7 @@ read it before changing that area.
   manifest. `DailyKindSwap` (`PATCH /daily_kinds/:place`) changes a pair
   place under the user-row lock and writes a `DailyKindSwapEvent`. It
   refuses stale versions, repeats, a second fourth kind and a pair that
-  empties an optional slot. `SectionKindSettings#keep_unrendered` preserves
+  leaves a multi-kind optional group fully excluded. `SectionKindSettings#keep_unrendered` preserves
   settings Setup does not show. A save from a page rendered for another
   pair returns 409 (`layout_changed`).
 - **Daily sections setting** (`docs/decisions/daily-sections-setting.md`):

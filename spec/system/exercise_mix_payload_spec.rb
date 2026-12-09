@@ -50,7 +50,8 @@ RSpec.describe "Exercise mix request bodies", type: :system do
           "section_kind_levels" => levels,
           "locked_section_kinds" => locked
         },
-        "layout" => layout
+        "layout" => layout,
+        "frequency_kinds" => ExerciseSection.optional_slots(daily: DailyKinds.for(user)).values.flatten.map(&:key)
       }
     end
     expected_mix = [

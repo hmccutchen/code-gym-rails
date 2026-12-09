@@ -53,7 +53,7 @@ and recognizes the marker on a delivered section.
 
 ## `.rotatable`
 
-A slot holding only one candidate is left out, because a weight there could change nothing. It reads the pair's optional slots, so a daily kind is never rotatable.
+Setup reads the optional slots for the regular pair. A single-kind slot participates in automatic selection alongside other optional kinds, so its weight and exclusion are configurable too.
 
 ## `.find`
 

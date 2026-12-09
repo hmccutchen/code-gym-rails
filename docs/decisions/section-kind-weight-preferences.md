@@ -1,6 +1,13 @@
 # Section kind weight preferences
 
-a user's stated multiplier
+A weight settles ties among otherwise equally ranked optional exercises in
+the current single-slot planner. Skip removes that kind from automatic
+selection. Setup offers both controls for optional kinds, including those
+shown alone in a group. See [Pattern's rotating role](daily-kinds.md#patterns-rotating-role).
+
+## Historical multi-slot rotation
+
+A user's stated multiplier
 (`KindPreferences::MULTIPLIERS`, x0.25..x4, default x1) leans
 the retired `SectionRotation.pick_kind`'s weighted roll and nothing else — it is applied
 only inside the branch the starvation guarantee returns before reaching, so
@@ -12,7 +19,7 @@ can keep a starved kind out. Weights deliberately do not touch
 *slot* wins a scarce spot, and a kind a weight could never actually place
 there would let a slot win on strength it can't back up; only exclusion,
 which really can remove a kind from contention, is allowed to move that max.
-Validation (`SectionKindSettings`) refuses an exclusion that would empty a slot, so
+Validation (`SectionKindSettings`) refuses an exclusion that would empty a multi-kind slot, so
 `SectionRotation` never has to render a slot with nothing eligible in it.
 Storage is sparse — a kind left at the default multiplier stores no key at
 all — so a user who has never touched either control is byte-identical to

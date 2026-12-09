@@ -197,6 +197,14 @@ class ProfileUpdate
     %i[section_kind_weights section_kind_levels display_preferences].each do |key|
       permitted[key] = permitted[key].to_h if permitted.key?(key)
     end
-    @user.section_kind_settings.keep_unrendered(permitted.to_h)
+    settings = @user.section_kind_settings
+    settings.keep_unrendered(permitted.to_h, rendered_frequency_keys(settings))
+  end
+
+  def rendered_frequency_keys(settings)
+    return unless @params.key?(:layout)
+    return @params[:frequency_kinds] if @params[:frequency_kinds].is_a?(Array)
+
+    ExerciseSection.optional_slots(daily: settings.daily).values.select(&:many?).flatten.map(&:key)
   end
 end

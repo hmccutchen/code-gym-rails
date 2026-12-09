@@ -210,32 +210,20 @@ rotating kind (#710, decided 2026-11-05). Its place in every day before
 adaptive rotation justifies no special priority, dedicated minimum cadence
 or preferred slot ranking.
 
-Ordinary rotation means the same slot-staleness ranking, not membership in
-`ExerciseSection.rotatable`, which includes only kinds in multi-kind
-pools. Pattern's singleton currently has no How often or Skip controls.
-Its frequency-related choices are daily-kind selection and the Daily
-sections count; level and lock settings govern difficulty separately.
-Existing explicit settings remain authoritative.
+Setup offers **How often** and **Skip** for eligible non-regular kinds,
+including Pattern and a former regular kind in a single-kind group.
+A weight breaks ties between otherwise equally ranked optional kinds.
+Skip removes the kind from automatic selection. The learner can still
+choose it through Add exercise when the set has room and the kind is eligible.
 
-`SectionRotation` ranks every optional slot by its stalest eligible kind,
-then selects a kind within each winning slot. The inherited layout order
-puts non-daily pattern first on exact staleness ties when optional capacity
-exists. That order is unchanged here; it is neither a frequency guarantee
-nor an entitlement from pattern's place in every day before adaptive
-rotation. It creates no optional place on a two-section day already filled
-by its daily kinds.
+Choosing a kind as regular hides its optional frequency controls. Stored
+optional preferences apply again when the kind returns to the optional
+pool. The last-choice guard applies to groups with multiple optional kinds.
+A learner can skip a single-kind group.
 
-Pattern's single-kind optional slot and separate Exercise mix group promise
-no higher or equal frequency compared with another kind or a whole
-multi-kind group. The qualitative slot-frequency explanation remains in
-`docs/decisions/section-kind-weight-preferences.md`; historical measurements
-are not cadence guarantees.
-
-Future rotation work should follow practice needs and explicit preferences
-under #714's protected-practice and variety direction. That policy remains
-unimplemented: this decision neither changes the planner nor claims that
-the current planner satisfies it. Recurring cadence and maximum practice
-gaps remain undecided in #714.
+See [Single initial exercise](single-initial-exercise.md#choosing-the-kind-and-concept)
+for the current scheduler and [the owner decision on Pattern](https://github.com/hmccutchen/code-gym-rails/issues/710)
+for its role in the exercise mix.
 
 ## Judge retries are a plan fact
 
@@ -249,11 +237,10 @@ sections. `CallProfiles::JUDGED_GENERATION_BUDGET` reads the larger of the two.
 
 `ExerciseSection.pickable(daily:)` is the set of kinds a plan can hold for a
 pair: the pair plus every kind in its optional slots. `KindPreferences#offered`
-removes excluded optional kinds from it through `KindPreferences#eligible`,
-the same rule rotation uses: exclusion narrows a slot, and a slot it would
-empty keeps every kind, because rotation still fills it. A daily kind counts as offered even
-when an exclusion is stored on it, since every set holds it, and a daily
-fourth's siblings never count. `LadderCoverage` (which concepts guidance
+removes all skipped optional kinds, including the only kind in a group.
+Regular kinds remain eligible while any stored exclusions on them are
+dormant. A regular fourth kind's siblings stay outside the pool.
+`LadderCoverage` (which concepts guidance
 preparation covers), the Progress page's "not offered" standing and the
 level-suggestion card read this answer. For the default pair it is every kind
 minus the excluded ones, as before.
@@ -285,11 +272,9 @@ setting:
   a new entry for one still is.
 
 `SectionKindSettings` checks for an emptied slot when the exclusions or the
-pair change. A
-pair that leaves an optional slot with every kind excluded is refused, and
-`DailyKindSwap` names those kinds in its refusal. Without that, rotation would
-fall back to the excluded kinds (`KindPreferences#eligible`) and the user's
-exclusion would stop holding.
+pair change. If every kind in a multi-kind optional group would be excluded,
+`DailyKindSwap` refuses the change and names the affected kinds.
+A single-kind optional group can be skipped.
 
 ## The swap
 
@@ -303,10 +288,10 @@ order:
    (`stale`, answered 409 with the current pair and version);
 3. the kind already in that place (`unchanged`), the other daily kind
    (`already_daily`), a second fourth kind (`second_fourth`), or a pair that
-   empties an optional slot of everything not excluded (`empties_a_slot`).
+   leaves every kind in a multi-kind optional group excluded (`empties_a_slot`).
    The repeat and second-fourth rules are `DailyKinds.conflict`, the same
-   check `normalize` places kinds with, and the emptied slot is
-   `KindPreferences#all_excluded?`, the test rotation's fallback reads.
+   check `normalize` places kinds with. `SectionKindSettings#emptied_slots`
+   uses `KindPreferences#all_excluded?` for the multi-kind check.
 
 A validation failure the checks above did not foresee, such as a legacy row
 whose stored size setting is no longer listed, rolls the save back and is

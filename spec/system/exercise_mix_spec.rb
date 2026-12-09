@@ -460,6 +460,22 @@ RSpec.describe "Exercise mix", type: :system do
     JS
   end
 
+  it "saves frequency and skip for optional Pattern and lets the learner restore it" do
+    open_mix_at(390)
+    find("#weight-pattern").set(3)
+    expect(weights_after_save({ "pattern" => 2.0 })).to eq("pattern" => 2.0)
+    find("#exclude-pattern").click
+    expect(exclusions_after_save(%w[pattern])).to eq(%w[pattern])
+
+    visit setup_path
+    find("#exercise-mix summary").click
+    expect(page).to have_checked_field("exclude-pattern", disabled: false)
+    expect(find("#weight-pattern")).to be_disabled
+    find("#exclude-pattern").click
+    expect(exclusions_after_save([])).to be_empty
+    expect(find("#weight-pattern").value).to eq("3")
+  end
+
   it "locks the last remaining kind in a group rather than letting a slot empty" do
     visit_as(user)
     visit setup_path
