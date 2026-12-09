@@ -113,7 +113,9 @@ Deploy the nullable `exercise_additions.requested_variant` column before
 deploying code that reads it. Before accepting named Add requests, replace
 workers that only read the kind. To restore those workers, first stop named
 requests and drain active named requests with compatible workers. Retain the
-column and saved choices. See [On-demand exercise additions](../../docs/decisions/on-demand-exercise-additions.md#named-variants).
+column and saved choices. Before accepting Bug Hunt requests, verify the
+widened constraint and replace workers that understand only the earlier
+choices. See [Named variants](../../docs/decisions/on-demand-exercise-additions.md#named-variants).
 
 Confirm the `section_rating_revisions` migration from #931 is applied before
 deploying the correction controls and revision-aware planning readers.
