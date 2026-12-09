@@ -9,3 +9,7 @@ stored ordering, independently of the visible heading.
 Rating buttons keep their pressed state and shared delegated action. Clicking
 the selected draft rating clears it through the answer form controller;
 submitted cards render no rating controls.
+
+## Why a scheduled follow-up appears
+
+The editable section can explain that the learner scheduled a follow-up from an earlier review. It uses a fixed translation for the matching section. Keeping this inside the card keeps the reason attached to its exercise when another section is added. The submitted review uses the existing finding result.

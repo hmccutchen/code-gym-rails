@@ -13,6 +13,66 @@ RSpec.describe "Finding practice on learner pages", type: :request do
       scheduled_at: (Time.current if status == "scheduled"))
   end
 
+  describe "why Today includes a scheduled exercise" do
+    let(:practice) { stored_finding(Date.yesterday) }
+    let(:section) do
+      { "concept" => "n_plus_one", "snippet" => "invoices.each { |i| notify(i.owner.name) }",
+        "question" => "What would you change in this report?" }
+    end
+    let(:target) { FindingJudgment.target_for(practice.current_source, section, "notify(i.owner.name)") }
+    let(:receipt) { { "finding_target" => target, "finding_acceptance" => practice.acceptance_identity } }
+    let(:exercise) do
+      user.daily_exercises.create!(plan_notes: receipt, date: Date.current, generated_at: Time.current, section_order: %w[code_review pattern],
+        problem_set: { "code_review" => section, "pattern" => { "question" => "How would you organize the report?" } })
+    end
+    let(:reason) { "This exercise follows up on a finding you scheduled for practice." }
+
+    it "explains only the delivered section without revealing the earlier reasoning" do
+      exercise
+      get root_path
+      page = Nokogiri::HTML(response.body)
+      expect(page.css("[data-section-fold]").select { |card| card.text.include?(reason) }.map { |card| card["data-section-fold"] }).to eq([ "code_review" ])
+      expect(response.body).not_to include(practice.criterion, practice.finding_text, practice.answer_quote, practice.artifact_quote, practice.finding_key)
+      expect(response.body).not_to include(history_path(review: practice.source_response_id))
+
+      practice.update!(status: "deferred")
+      practice.accept_for_practice!
+      get root_path
+      expect(response.body).to include(reason)
+    end
+
+    it "keeps a different language's copy of the artifact from posing as the delivered exercise" do
+      exercise.update!(language: "javascript")
+      get root_path
+      expect(response.body).not_to include(reason)
+    end
+
+    it "keeps the editable hint off a submitted exercise and History" do
+      user.daily_responses.create!(date: Date.current, daily_exercise: exercise, submitted_at: Time.current)
+      [ root_path, history_path ].each do |path|
+        get path
+        expect(response.body).not_to include(reason)
+      end
+    end
+
+    it "omits the explanation when a target or its acceptance cannot be verified" do
+      foreign = finding_source_response(create_fake_provider_user, date: Date.yesterday)
+      other = FindingSource.for(foreign, "code_review")
+      [
+        {}, { "finding_maintenance" => practice.acceptance_identity }, receipt.except("finding_acceptance"),
+        receipt.deep_merge("finding_acceptance" => { "scheduled_at" => 1.day.from_now.utc.iso8601(6) }),
+        receipt.merge("finding_target" => "legacy"), receipt.deep_merge("finding_acceptance" => { "scheduled_at" => "incorrect" }),
+        receipt.deep_merge("finding_target" => { "artifact_digest" => "changed-after-judging" }),
+        receipt.merge("finding_target" => FindingJudgment.target_for(other, section, "notify(i.owner.name)"))
+      ].each do |notes|
+        exercise.update!(plan_notes: notes)
+        get root_path
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include(reason)
+      end
+    end
+  end
+
   it "offers the same grounded choice on submitted Today and History without saving it" do
     day = finding_source_response(user)
     [ root_path, history_path ].each do |path|

@@ -16,6 +16,28 @@ class FindingReviewEvidence
     options
   end
 
+  def self.scheduled_section?(response, section)
+    exercise = response.daily_exercise
+    target = exercise.finding_target
+    return false unless target.is_a?(Hash) && target["section_key"] == section && response.user_id == exercise.user_id
+
+    practice = delivered_practice(response, lock: false)
+    return false unless practice&.scheduled_at && practice.source_response.date < exercise.date
+    return false unless practice.bucket == ConceptBucket.for(section, exercise.language) && acceptance_by_delivery?(exercise, practice)
+
+    FindingTargetGrade.criterion_for_artifact(source: practice.current_source, target: target, data: response.section_data(section)).present?
+  end
+
+  def self.acceptance_by_delivery?(exercise, practice)
+    receipt = exercise.finding_acceptance
+    accepted = Time.iso8601(receipt.fetch("scheduled_at"))
+    receipt == { "practice_id" => practice.id, "scheduled_at" => accepted.utc.iso8601(6) } &&
+      accepted <= exercise.generated_at && accepted <= practice.scheduled_at
+  rescue ArgumentError
+    false
+  end
+  private_class_method :acceptance_by_delivery?
+
   # The review transaction holds the owner and response locks before locking the finding.
   def self.record!(response, sections)
     sections.each do |key|

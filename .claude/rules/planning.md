@@ -247,6 +247,8 @@ through the existing judge retries. Only a matching judged section may commit.
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly
 captured automatic starter, preserving the source, the learner's language and
-difficulty settings, and outstanding maintenance. An explicit Add may choose
+difficulty settings, and outstanding maintenance. Before submission, explain
+a finding follow-up only on its verified delivered section. Keep the target
+reasoning private. An explicit Add may choose
 a kind excluded from automatic rotation for that set. See
 [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

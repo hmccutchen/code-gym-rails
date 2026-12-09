@@ -24,6 +24,9 @@
     <span class="section-status" data-status-for="<%= key %>"><%= section_status(response, key) %></span>
   <% end %>
   </summary>
+  <% if !submitted && FindingReviewEvidence.scheduled_section?(response, key) %>
+    <p class="hint"><%= t("finding_practices.scheduled_reason") %></p>
+  <% end %>
   <% if local_assigns[:picker] %>
     <%= render "daily_kinds/swap", picker: picker %>
   <% end %>
