@@ -119,3 +119,15 @@ Confirm the `section_rating_revisions` migration from #931 is applied before
 deploying the correction controls and revision-aware planning readers.
 Older web and worker versions tolerate the stored rows and use submitted
 ratings until upgraded. Keep the revision table on application rollback.
+
+Before merging the review-objection writer, the owner holds automatic
+production deployments on both Railway services and confirms the #933
+migration has completed. Close web admission, drain or stop in-flight
+work, and verify all older web and worker replicas and generation one-offs
+have retired. Start worker, then web, at the reviewed SHA. Verify both
+services and every replica before admitting traffic. If the rollout cannot
+enforce this order, ship readers only, verify retirement, then release
+the writer separately. After the first objection retain the table. Roll
+back to compatible readers or keep admission and generation paused until
+those readers are restored.
+See [Review objections](../../docs/decisions/review-objections.md#rollout).

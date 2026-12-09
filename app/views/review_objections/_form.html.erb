@@ -1,0 +1,18 @@
+<% control_id = "objection-#{response.id}-#{section}" %>
+<%= form_with url: response_review_objections_path(response), class: "review-objection-form", data: { turbo: false } do |form| %>
+  <%= form.hidden_field :section, value: section, id: nil %>
+  <%= form.hidden_field :return_to, value: origin, id: nil %>
+  <p class="hint"><%= t("review_objections.scope") %></p>
+  <fieldset>
+    <legend><%= t("review_objections.select") %></legend>
+    <% claims.each do |claim| %>
+      <label>
+        <%= form.radio_button :claim_token, claim.token, id: nil, required: true, checked: claim.token == selected %>
+        <span><strong><%= t("review_objections.position", number: claim.index + 1) %></strong> <%= claim.text %></span>
+      </label>
+    <% end %>
+  </fieldset>
+  <%= form.label :body, t("review_objections.explanation"), for: "#{control_id}-body" %>
+  <%= form.text_area :body, value: body, id: "#{control_id}-body", class: "follow-up-input", required: true, maxlength: UserText::MAX_QUESTION_LENGTH, rows: 3 %>
+  <%= form.submit t("review_objections.save"), class: "btn btn-ghost btn-sm" %>
+<% end %>

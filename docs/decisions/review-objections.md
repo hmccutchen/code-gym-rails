@@ -18,27 +18,69 @@ The position is in the as-graded list before removing blanks. Repeated
 wording in two positions identifies two distinct claims. A historical
 string-valued miss occupies position zero. The position in the displayed
 list can differ because the prose judge can merge points and does not
-persist a mapping for the rewrite. A future form must show the original
-claim the learner is contesting. Its writer must verify that claim and grade
-against the owned, submitted, answered and graded section before saving.
+persist a mapping for the rewrite. Today and History offer the original
+wording and numbered position for each missed point in a submitted,
+answered and graded section. The writer verifies the selected claim and
+grade against the learner's response. If the assessment changed while
+the form was open, the learner can reread the choices before submitting.
 See [Review prose judge](review-prose-judge.md).
 
 The learner's explanation is limited to 1,000 characters, the existing
 limit for a review follow-up question. The original claim is retained in
 full. Both texts are private and filtered from Rails parameter logging.
-An ordinary follow-up question or a correction to the learner's own
-difficulty rating remains a separate action.
+Learners can read their saved explanation alongside the claim when they
+revisit the review. Repeating the same explanation for the same claim
+adds no row. A different explanation adds to the history.
 
-## Delivery and evidence
+## How later practice uses the evidence
 
-This release adds empty storage. Existing reviews are not backfilled.
-It introduces no write endpoint or change to review and planning behavior.
-Apply the migration before deploying a future writer. Once there are
-objections, keep the table on application rollback. The down migration
-refuses to drop a populated table.
+An objection records disagreement. It leaves the submitted answer,
+original grade, assessment and mastery receipts intact. The learner's
+explanation goes to storage and the learner's review only. There is no
+provider adjudication step.
 
-A later PR must define how the learner submits an objection and what
-independent evidence can corroborate the disputed claim before it affects
-subsequent training. Recording a disagreement alone supplies neither a
-replacement grade nor mastery credit. The original grade and past mastery
-receipts stay available.
+New finding offers, immediate and scheduled generation, and reinforcement
+objectives for Recall exclude a finding tied to that disputed claim.
+The saved choice stays on record. Generation rechecks the claim before
+delivering a new targeted exercise. An exercise already delivered can
+still be answered and assessed against its frozen criterion, and previously
+recorded results remain available.
+
+Conventional protected practice can still respond to the section's grade.
+When it captures optional guidance from that section, it skips the
+disputed wording and uses another missed point if one is available.
+Work already captured with conventional guidance can finish.
+
+Further engineering work can supply independent evidence for the same
+reasoning. A new source must meet the ordinary finding evidence checks.
+A later grade, a Recall answer or a separate qualifying source does not
+settle the learner's objection to the earlier claim. See
+[Finding-specific practice](finding-specific-practice.md).
+
+## Rollout
+
+Railway normally starts web and worker deployments concurrently. Both
+Puma requests and background jobs can deliver exercises. The #933 migration
+created storage only. For this release the owner uses the following order.
+
+1. Before merging the writer, hold automatic production deployments for
+   both services. Confirm the #933 migration has completed and the
+   `review_objections` table exists in the target database.
+2. Temporarily close web admission. Stop old workers from taking more jobs.
+   Drain or stop in-flight web requests, jobs and generation one-offs.
+   Retire every old web and worker replica and verify that no old process
+   can still deliver an exercise.
+3. Start the worker at the reviewed commit, then start web at the same
+   commit with admission still closed. Verify both services are healthy
+   and every running replica uses that SHA before reopening web admission
+   and restoring automatic deployments.
+
+If the owner cannot enforce that order, keep the writer unexposed. Deploy
+the objection-aware readers in a separate release, verify every older
+process has retired, then release the writer separately. Neither route
+requires a backfill.
+
+After the first objection, keep the table on rollback. Use an
+objection-aware version for both services. If one is unavailable, keep
+web admission and generation paused until compatible readers are restored
+and verified. The down migration refuses to drop a populated table.

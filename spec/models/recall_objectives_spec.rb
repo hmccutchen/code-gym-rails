@@ -40,6 +40,17 @@ RSpec.describe RecallObjectives, type: :model do
     ])
   end
 
+  it "withholds a contested source without removing the same criterion from separate work or displacing retention" do
+    contested = finding_practice(user)
+    other = finding_practice(user, date: 2.days.ago.to_date)
+    due_for(user, "open_closed")
+    contest_missed_claim(contested.source_response)
+    objectives = described_class.for(user)
+    expect(objectives.map { |objective| [ objective.purpose, objective.finding_key ] }).to contain_exactly(
+      [ "reinforcement", other.finding_key ], [ "retention", nil ])
+    expect(contested.reload.status).to eq("scheduled")
+  end
+
   it "does not treat deferred or dismissed findings as accepted practice" do
     finding_practice(user, status: "deferred")
     finding_practice(user, date: 2.days.ago.to_date, status: "dismissed")

@@ -28,6 +28,22 @@ RSpec.describe ReviewProseVerdict do
     end
   end
 
+  describe ".original_missed_slots" do
+    it "uses the visible list only when the original audit is absent" do
+      expect(described_class.original_missed_slots(review.merge("missed" => "Old wording"))).to eq([ "Old wording" ])
+      original = [ "  First  ", "", "First", "First" ]
+      archived = { "missed" => original, "essential_gaps" => [ 2 ] }
+      expect(described_class.original_missed_slots(review.merge("graded_prose" => archived))).to eq(original)
+      expect(described_class.original_missed_slots(review.merge("graded_prose" => { "missed" => [] }))).to eq([])
+    end
+
+    it "returns no slots for an unreadable audit even when the displayed missed list is usable" do
+      [ nil, {}, [], { "missed" => [ "Valid", nil ] }, { "missed" => "Valid", "rating" => "strong" } ].each do |audit|
+        expect(described_class.original_missed_slots(review.merge("graded_prose" => audit))).to be_nil
+      end
+    end
+  end
+
   describe ".parse" do
     it "parses keep" do
       expect(parse("status" => "keep").status).to eq(:keep)

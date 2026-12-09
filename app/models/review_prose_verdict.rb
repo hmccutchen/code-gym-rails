@@ -23,6 +23,23 @@ class ReviewProseVerdict
     review.merge(review.fetch(ORIGINAL_KEY, {})) if review.is_a?(Hash)
   end
 
+  def self.original_missed_slots(review)
+    return unless review.is_a?(Hash)
+    return missed_slots(review["missed"]) unless review.key?(ORIGINAL_KEY)
+
+    original = review[ORIGINAL_KEY]
+    allowed_fields = prose_fields + [ "essential_gaps" ]
+    return unless original.is_a?(Hash) && (original.keys - allowed_fields).empty?
+
+    missed_slots(original["missed"])
+  end
+
+  def self.missed_slots(value)
+    return [ value ] if value.is_a?(String)
+
+    value if value.is_a?(Array) && value.all?(String)
+  end
+
   def self.parse(raw, projection:)
     raise Invalid, "verdict is not an object" unless raw.is_a?(Hash)
     raise Invalid, "unknown status" unless STATUSES.include?(raw["status"])

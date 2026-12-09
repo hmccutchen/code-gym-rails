@@ -28,6 +28,25 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(Nokogiri::HTML(response.body).text).not_to include(source.finding_text)
   end
 
+  it "offers to resume an already delivered attempt after its source claim is contested" do
+    attempt = practice.create_finding_practice_attempt!(status: "ready", language: "ruby_rails", artifact: artifact, target: target)
+    contest_missed_claim(original)
+    get history_path
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.css("a").select { |link| link["href"] == finding_practice_attempt_path(attempt) }.map(&:text)).to include("Resume practice")
+    expect(doc.css(".finding-choice")).to be_empty
+  end
+
+  it "removes generation retry controls for a contested source while keeping its original review accessible" do
+    attempt = practice.create_finding_practice_attempt!(status: "generation_failed", language: "ruby_rails")
+    contest_missed_claim(original)
+    get finding_practice_attempt_path(attempt)
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.text).to include("You contested the original review claim.")
+    expect(doc.css("form").map { |form| form["action"] }).not_to include(retry_finding_practice_attempt_path(attempt))
+    expect(doc.css("a").map { |link| link["href"] }).to include(history_path(review: original.id))
+  end
+
   it "keeps later scheduling available when the original language is no longer eligible" do
     original
     user.update!(language: "javascript")

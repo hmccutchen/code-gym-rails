@@ -81,6 +81,19 @@ RSpec.describe "Scheduled finding generation" do
     expect(exercise.finding_acceptance).to be_nil
   end
 
+  it "discards an in-flight targeted set if the learner contests its original claim, even after cancelling it" do
+    practice
+    context = capture
+    judged = generate(context)
+    expect(judged.finding_target).to be_present
+    contest_missed_claim(response)
+    expect(capture.fetch(:scheduled_findings)).to be_empty
+    expect(practice.reload.status).to eq("scheduled")
+    practice.update!(status: "cancelled")
+    expect(commit(context, judged).status).to eq(:superseded)
+    expect(user.daily_exercises.where(date: Date.current)).not_to exist
+  end
+
   it "uses ordinary judging if the source is withdrawn between capture and dispatch" do
     practice
     context = capture

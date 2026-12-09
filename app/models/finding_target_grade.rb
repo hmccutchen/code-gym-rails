@@ -60,7 +60,7 @@ class FindingTargetGrade
     return unless target["source_response_id"].is_a?(Integer)
 
     prior = response.user.daily_responses.submitted.where(date: ...response.date).find_by(id: target["source_response_id"])
-    FindingSource.for(prior, section) if prior
+    FindingSource.as_graded(prior, section) if prior
   end
   private_class_method :bound, :source_for
 

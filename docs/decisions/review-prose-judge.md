@@ -22,7 +22,11 @@ field are protected because only the prose fields can be named. On a `keep` or a
 grade is stored as the provider returned it, and `AiService#grade_review` strips any
 `graded_prose` key the provider sent, since `graded_prose` is server-owned:
 an edit stores the grader's original prose there, exactly as returned, as
-the audit record.
+the audit record. Today and History display the rewritten feedback. When a
+learner opens the objection form, its choices quote the original missed
+points so the learner can identify the precise claim. A saved objection
+continues to display that claim with the learner’s explanation.
+See [Review objections](review-objections.md).
 
 **The accepted risk is claim preservation.** Citation proves no point was
 dropped or duplicated; it cannot prove a rewrite still says the same thing.

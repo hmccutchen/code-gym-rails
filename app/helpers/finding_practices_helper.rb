@@ -8,7 +8,7 @@ module FindingPracticesHelper
     source = practice ? practice.current_source : FindingSource.for(response, section)
     unless source
       attempt = practice&.finding_practice_attempt
-      return immediate_finding_link(attempt) if attempt&.status == "completed"
+      return immediate_finding_link(attempt) if attempt&.status == "completed" || (attempt&.artifact.present? && practice.graded_source)
 
       return
     end

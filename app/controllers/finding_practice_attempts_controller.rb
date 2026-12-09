@@ -13,6 +13,7 @@ class FindingPracticeAttemptsController < ApplicationController
   def show
     @attempt = current_user.finding_practice_attempts.find(params[:id])
     @practice = @attempt.finding_practice
+    @generation_contested = @attempt.artifact.nil? && @practice.graded_source&.contested?(@practice.source_response)
     @retryable = ImmediateFindingPractice.retryable?(@attempt)
   end
 

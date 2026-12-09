@@ -8,6 +8,16 @@ class FindingSource < Data.define(:user_id, :response_id, :section_key, :finding
   MAX_QUOTE = FindingCriterion::MAX_QUOTE
 
   def self.for(response, section)
+    source = as_graded(response, section)
+    source unless source&.contested?(response)
+  end
+
+  def contested?(response)
+    ReviewObjection.contested_indexes(response, section_key).include?(essential_index)
+  end
+
+  # Already-delivered work can still be assessed against its frozen criterion.
+  def self.as_graded(response, section)
     key = section.to_s
     return unless eligible_section?(response, key) && response.assessed_adaptation_sections.include?(key)
 

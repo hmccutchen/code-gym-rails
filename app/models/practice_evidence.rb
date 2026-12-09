@@ -43,7 +43,8 @@ class PracticeEvidence
             source_response_id: request.fetch("source_response_id"), requested_at: request.fetch("requested_at") }
         end
       end
-    sources = user.daily_responses.where(id: requests.map { |request| request[:source_response_id] }).preload(:daily_exercise).index_by(&:id)
+    sources = user.daily_responses.where(id: requests.map { |request| request[:source_response_id] })
+      .preload(:daily_exercise, :review_objections).index_by(&:id)
     requests.map { |request| request.merge(gap: gap_for(sources[request[:source_response_id]], request)) }
   end
 
@@ -59,10 +60,10 @@ class PracticeEvidence
     return unless response && response.assessed_adaptation_sections.include?(key) &&
       response.mastery_tag(key) == request.values_at(:bucket, :concept)
 
-    missed = ReviewProseVerdict.as_graded(response.ai_review[key])&.dig("missed")
-    return unless missed.is_a?(String) || (missed.is_a?(Array) && missed.all?(String))
-
-    DailyResponse.review_points(missed).find(&:present?)&.first(GAP_LIMIT)
+    points = ReviewProseVerdict.original_missed_slots(response.ai_review[key]).to_a.map { |point| UserText.normalize(point).strip }
+    # The prompt gets only prose, so another slot with the same wording would repeat the disputed claim.
+    disputed = points.values_at(*ReviewObjection.contested_indexes(response, key))
+    points.find { |point| point.present? && !disputed.include?(point) }&.first(GAP_LIMIT)
   end
   private_class_method :gap_for
 end

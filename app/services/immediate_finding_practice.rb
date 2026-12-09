@@ -54,7 +54,7 @@ class ImmediateFindingPractice
     else
       return current_outcome unless @attempt.status == "ready"
     end
-    @source = @practice.current_source
+    @source = @attempt.artifact.present? ? @practice.graded_source : @practice.current_source
     return outcome(:stale) unless @source
 
     if %w[generation_failed generating].include?(@attempt.status)
@@ -133,7 +133,7 @@ class ImmediateFindingPractice
   def finish(payload, error)
     return current_outcome unless @attempt.status == @stage && @attempt.claimed_at == @claim
 
-    if !@attempt.retryable? && @practice.current_source == @source
+    if !@attempt.retryable? && (@stage == "grading" ? @practice.graded_source : @practice.current_source) == @source
       fields = verified_fields(payload) if payload
       failure = error if error && current_route?
     end

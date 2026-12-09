@@ -1,0 +1,15 @@
+en:
+  review_objections:
+    open: "Object to a missed point"
+    scope: "Your grade stays the same, and we set this point aside when planning new practice and recall."
+    select: "Which original point do you disagree with?"
+    position: "Point %{number}"
+    explanation: "Why do you disagree?"
+    save: "Save objection"
+    saved: "Objection saved."
+    unchanged: "This objection is already saved."
+    your_objection: "Your objection"
+    stale: "Choose a point from the current review and submit your explanation again."
+    invalid: "Enter an explanation of up to 1,000 characters and save your objection again."
+    no_points: "This section no longer has a graded missed point you can object to."
+    back: "Back to review"

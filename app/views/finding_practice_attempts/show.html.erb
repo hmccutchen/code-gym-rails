@@ -37,6 +37,8 @@
         <% if result["artifact_quote"].present? %><p><%= t("finding_attempts.artifact_quote") %> <q><%= result["artifact_quote"] %></q></p><% end %>
         <% if result["answer_quote"].present? %><p><%= t("finding_attempts.answer_quote") %> <q><%= result["answer_quote"] %></q></p><% end %>
       </section>
+    <% elsif @generation_contested %>
+      <p role="status"><%= t("finding_attempts.contested") %></p>
     <% elsif @attempt.status != "ready" %>
       <p role="status"><%= t("finding_attempts.states.#{@attempt.status}") %></p>
       <% if @retryable %>

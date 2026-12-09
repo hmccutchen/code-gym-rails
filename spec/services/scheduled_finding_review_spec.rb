@@ -55,6 +55,14 @@ RSpec.describe "Scheduled finding review" do
     expect(ResponseReview.new(response, user: user, reviewer: reviewer).call.status).to eq(:already_reviewed)
   end
 
+  it "preserves separate evidence from already delivered work and its historical result after an objection" do
+    response
+    contest_missed_claim(earlier)
+    expect(run_review.status).to eq(:ready)
+    expect(practice.reload.status).to eq("resolved")
+    expect(FindingReviewEvidence.recent_for(user).sole).to have_attributes(resolved?: true, answer_quote: "Batching owner lookups")
+  end
+
   it "can credit normal reasoning with wording support and discloses that adjustment" do
     section["practice_adjustment"] = "support"
     run_review

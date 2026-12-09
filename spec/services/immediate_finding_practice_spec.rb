@@ -44,6 +44,25 @@ RSpec.describe ImmediateFindingPractice do
     expect(user.daily_responses.count).to eq(1)
   end
 
+  it "withholds an in-flight exercise and rejects another generation after the original claim is contested" do
+    allow(reviewer).to receive(:generate_judged_exercise) do
+      contest_missed_claim(response)
+      judged
+    end
+    attempt = start.attempt.reload
+    expect(attempt).to have_attributes(status: "generation_failed", artifact: nil, target: nil)
+    expect(retry_attempt(attempt).status).to eq(:stale)
+    expect(start.status).to eq(:stale)
+    expect(reviewer).to have_received(:generate_judged_exercise).once
+  end
+
+  it "lets the learner finish the exercise already delivered before an objection" do
+    attempt = start.attempt
+    contest_missed_claim(response)
+    expect(submit(attempt).status).to eq(:completed)
+    expect(attempt.reload).to have_attributes(answer: answer, result: review)
+  end
+
   it "ignores a concurrent start and discards a late result after a stale-claim retry" do
     calls = 0
     allow(reviewer).to receive(:generate_judged_exercise) do

@@ -106,6 +106,11 @@
       <% end %>
       <span class="follow-up-status" aria-live="polite" data-follow-ups-target="status"></span>
     </div>
+    <% claims = ReviewObjection.claims_for(response, section) %>
+    <% objections = response.review_objections.select { |objection| objection.section_key == section } %>
+    <% if claims.any? || objections.any? %>
+      <%= render "review_objections/section", response: response, section: section, claims: claims, objections: objections %>
+    <% end %>
     <% if response.rating_revisable?(section) %>
       <%= render "section_rating_revisions/form", response: response, section: section, section_name: section_name %>
     <% end %>
