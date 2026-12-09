@@ -24,6 +24,9 @@ RSpec.describe "Requested Bug Hunt storage" do
   end
 
   it "accepts Bug Hunt only as Code Review and rejects unknown variants at the database" do
+    migrate(:down)
+    migrate(:up)
+
     insert("bug_hunt")
     expect(exercise.exercise_additions.sole).to have_attributes(kind: "code_review", requested_variant: "bug_hunt")
     expect_rejected("bug_hunt", kind: "challenge")
