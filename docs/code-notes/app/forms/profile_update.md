@@ -127,6 +127,12 @@ the version check and delete a hidden sibling's setting. A save that posts
 mismatch is stale with `layout_changed: true`, which makes the page reload.
 A save that posts no layout, such as the track control's, is not checked.
 
+Setup also posts `frequency_kinds`, the keys of its rendered frequency rows.
+A cached page that posts a layout without those keys used the older form
+with frequency controls only for multi-kind groups. The form passes that
+older roster to `keep_unrendered` so its sparse save preserves singleton
+settings. The model intersects each roster with the account's eligible kinds.
+
 ## `#save_profile`
 
 It assigns the posted fields, validates, and only then calls `LevelChange`

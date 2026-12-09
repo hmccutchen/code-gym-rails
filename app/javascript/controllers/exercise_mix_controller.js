@@ -274,7 +274,11 @@ export default class extends Controller {
     sent.state = JSON.parse(JSON.stringify(state))
     this.onTheWire = sent.state
     const steps = this.shownSteps(state.section_kind_levels)
-    const body = { user: Object.assign(state, { section_kind_preferences_version: this.versionValue }), layout: this.layoutValue }
+    const body = {
+      user: Object.assign(state, { section_kind_preferences_version: this.versionValue }),
+      layout: this.layoutValue,
+      frequency_kinds: this.rowTargets.map((row) => row.dataset.kind)
+    }
     if (steps.length > 0) body.level_suggestion_steps = steps
     return body
   }

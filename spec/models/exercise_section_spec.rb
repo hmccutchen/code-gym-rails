@@ -1418,18 +1418,19 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".rotatable" do
-    it "holds every kind that competes for a slot" do
-      expect(described_class.rotatable(daily: DailyKinds::DEFAULT)).to match_array(described_class.thirds + described_class.fourths)
+    it "includes singleton and grouped optional kinds" do
+      expect(described_class.rotatable(daily: DailyKinds::DEFAULT)).to match_array([ ExerciseSection::Pattern ] + described_class.thirds + described_class.fourths)
     end
 
     it "leaves out a daily kind, and every fourth while one is daily" do
       expect(described_class.rotatable(daily: [ ExerciseSection::Challenge, ExerciseSection::PlanReview ]))
-        .to match_array([ ExerciseSection::Architecture, ExerciseSection::SecurityReview, ExerciseSection::ParsonsProblem ])
+        .to match_array([ ExerciseSection::CodeReview, ExerciseSection::DesignComparison, ExerciseSection::Pattern,
+                          ExerciseSection::Architecture, ExerciseSection::SecurityReview, ExerciseSection::ParsonsProblem ])
     end
 
-    it "omits the kinds whose slot offers no choice" do
+    it "omits the regular pair" do
       expect(described_class.rotatable(daily: DailyKinds::DEFAULT))
-        .not_to include(ExerciseSection::CodeReview, ExerciseSection::DesignComparison, ExerciseSection::Pattern)
+        .not_to include(ExerciseSection::CodeReview, ExerciseSection::DesignComparison)
     end
   end
 end

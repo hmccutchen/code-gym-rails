@@ -88,9 +88,10 @@ read it before changing that area.
   optional pool. Optional weights settle otherwise equal optional hosts.
   The stored regular pair supplies a separate tie preference and uses
   the default weight.
-- **Pattern** (`docs/decisions/daily-kinds.md`): Pattern remains eligible for
-  variety. It is outside `ExerciseSection.rotatable`, the pool with How
-  often and Skip controls.
+- **Pattern** (`docs/decisions/daily-kinds.md`): When Pattern is optional,
+  Setup offers How often and Skip. The same controls apply to other
+  eligible single-kind optional groups. Regular kinds keep their stored
+  optional preferences while the controls are hidden.
 - **Difficulty targets and locks**
   (`docs/decisions/difficulty-targets-and-locks.md`): Per-kind level targets
   (`KindDifficulty::LEVELS`) and locks; an unset kind follows `skill_level`

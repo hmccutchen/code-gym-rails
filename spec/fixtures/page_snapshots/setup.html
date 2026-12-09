@@ -717,7 +717,7 @@
     <p class="card-note">Each new session starts with one exercise. Your regular sections guide recommendations; other eligible kinds also appear. How hard sets difficulty. How often helps order eligible kinds. Changes save automatically.</p>
 
     <div>
-      <p class="card-note"><strong>How often (groups with several kinds)</strong></p>
+      <p class="card-note"><strong>How often (optional kinds)</strong></p>
       <p class="card-note">Frequency helps choose between eligible kinds with similar practice needs and recent use. It does not guarantee how often a kind appears.</p>
       <p class="card-note">Skip removes an optional kind from rotation until you turn Skip off. It does not affect your regular sections.</p>
       <p class="card-note">Skipping removes an optional kind from recommendations. Your regular sections remain eligible; their saved frequency and skip settings apply if you swap them out.</p>
@@ -836,11 +836,28 @@
       </div>
     </fieldset>
       <fieldset class="mix-group">
-        <legend>Also eligible: Pattern of the Month</legend>
+          <legend>Also eligible: Pattern of the Month</legend>
+
         <div class="mix-kinds">
-          <div class="mix-row mix-row-fixed">
-            <span id="mix-name-pattern">Pattern of the Month</span>
-            <fieldset class="mix-difficulty" data-kind="pattern"
+            <div class="mix-row" data-kind="pattern" data-exercise-mix-target="row">
+              <label id="mix-name-pattern" for="weight-pattern">Pattern of the Month</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-pattern mix-frequency-legend-pattern">
+                <legend id="mix-frequency-legend-pattern">How often</legend>
+                <div class="mix-frequency-controls">
+                  <input type="range" id="weight-pattern" min="0" max="4" step="1"
+                         value="2"
+                         aria-valuetext="Default"
+                         data-action="input->exercise-mix#slide">
+                  <output id="weight-label-pattern">Default</output>
+                  <label class="switch-row" for="exclude-pattern">
+                    <span id="exclude-text-pattern">Skip this kind</span>
+                    <input type="checkbox" id="exclude-pattern" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-pattern exclude-text-pattern"
+                           data-action="change->exercise-mix#toggleExclude">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="mix-difficulty" data-kind="pattern"
           data-exercise-mix-target="difficulty" aria-labelledby="mix-name-pattern mix-level-legend-pattern">
   <legend id="mix-level-legend-pattern">How hard</legend>
   <label class="mix-level">
@@ -880,7 +897,7 @@
   </p>
 </fieldset>
 
-            <details class="kind-about" data-kind-about="pattern">
+              <details class="kind-about" data-kind-about="pattern">
   <summary>About Pattern of the Month</summary>
   <div class="kind-about-body">
     <p>This section names a design pattern and why it exists, then asks how you&#39;d apply it to a stated problem. The answer box starts with headings for the parts a full answer covers.</p>
@@ -888,12 +905,12 @@
   </div>
 </details>
 
-          </div>
+            </div>
         </div>
-      </fieldset>
 
+      </fieldset>
       <fieldset class="mix-group mix-group-rotating" data-exercise-mix-target="group">
-        <legend>Other eligible kinds: Architecture Decision, Security Review, Coding Challenge, or Parsons Problem</legend>
+          <legend>Other eligible kinds: Architecture Decision, Security Review, Coding Challenge, or Parsons Problem</legend>
 
         <div class="mix-kinds">
             <div class="mix-row" data-kind="architecture" data-exercise-mix-target="row">
@@ -902,14 +919,14 @@
                 <legend id="mix-frequency-legend-architecture">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-architecture" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-architecture">Default</output>
                   <label class="switch-row" for="exclude-architecture">
                     <span id="exclude-text-architecture">Skip this kind</span>
                     <input type="checkbox" id="exclude-architecture" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-architecture exclude-text-architecture" 
+                           aria-labelledby="mix-name-architecture exclude-text-architecture"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -969,14 +986,14 @@
                 <legend id="mix-frequency-legend-security_review">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-security_review" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-security_review">Default</output>
                   <label class="switch-row" for="exclude-security_review">
                     <span id="exclude-text-security_review">Skip this kind</span>
                     <input type="checkbox" id="exclude-security_review" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-security_review exclude-text-security_review" 
+                           aria-labelledby="mix-name-security_review exclude-text-security_review"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -1036,14 +1053,14 @@
                 <legend id="mix-frequency-legend-challenge">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-challenge" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-challenge">Default</output>
                   <label class="switch-row" for="exclude-challenge">
                     <span id="exclude-text-challenge">Skip this kind</span>
                     <input type="checkbox" id="exclude-challenge" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-challenge exclude-text-challenge" 
+                           aria-labelledby="mix-name-challenge exclude-text-challenge"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -1103,14 +1120,14 @@
                 <legend id="mix-frequency-legend-parsons_problem">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-parsons_problem" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-parsons_problem">Default</output>
                   <label class="switch-row" for="exclude-parsons_problem">
                     <span id="exclude-text-parsons_problem">Skip this kind</span>
                     <input type="checkbox" id="exclude-parsons_problem" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-parsons_problem exclude-text-parsons_problem" 
+                           aria-labelledby="mix-name-parsons_problem exclude-text-parsons_problem"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -1166,10 +1183,10 @@
             </div>
         </div>
 
-        <p class="card-note mix-last-note" hidden>At least one section in this group has to stay in rotation.</p>
+          <p class="card-note mix-last-note" hidden>At least one section in this group has to stay in rotation.</p>
       </fieldset>
       <fieldset class="mix-group mix-group-rotating" data-exercise-mix-target="group">
-        <legend>Other eligible kinds: Plan Review, Ambiguity Hunt, or Pseudocode to Code</legend>
+          <legend>Other eligible kinds: Plan Review, Ambiguity Hunt, or Pseudocode to Code</legend>
 
         <div class="mix-kinds">
             <div class="mix-row" data-kind="plan_review" data-exercise-mix-target="row">
@@ -1178,14 +1195,14 @@
                 <legend id="mix-frequency-legend-plan_review">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-plan_review" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-plan_review">Default</output>
                   <label class="switch-row" for="exclude-plan_review">
                     <span id="exclude-text-plan_review">Skip this kind</span>
                     <input type="checkbox" id="exclude-plan_review" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-plan_review exclude-text-plan_review" 
+                           aria-labelledby="mix-name-plan_review exclude-text-plan_review"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -1245,14 +1262,14 @@
                 <legend id="mix-frequency-legend-ambiguity_hunt">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-ambiguity_hunt" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-ambiguity_hunt">Default</output>
                   <label class="switch-row" for="exclude-ambiguity_hunt">
                     <span id="exclude-text-ambiguity_hunt">Skip this kind</span>
                     <input type="checkbox" id="exclude-ambiguity_hunt" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-ambiguity_hunt exclude-text-ambiguity_hunt" 
+                           aria-labelledby="mix-name-ambiguity_hunt exclude-text-ambiguity_hunt"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -1312,14 +1329,14 @@
                 <legend id="mix-frequency-legend-pseudocode_to_code">How often</legend>
                 <div class="mix-frequency-controls">
                   <input type="range" id="weight-pseudocode_to_code" min="0" max="4" step="1"
-                         value="2" 
+                         value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
                   <output id="weight-label-pseudocode_to_code">Default</output>
                   <label class="switch-row" for="exclude-pseudocode_to_code">
                     <span id="exclude-text-pseudocode_to_code">Skip this kind</span>
                     <input type="checkbox" id="exclude-pseudocode_to_code" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-pseudocode_to_code exclude-text-pseudocode_to_code" 
+                           aria-labelledby="mix-name-pseudocode_to_code exclude-text-pseudocode_to_code"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
@@ -1375,7 +1392,7 @@
             </div>
         </div>
 
-        <p class="card-note mix-last-note" hidden>At least one section in this group has to stay in rotation.</p>
+          <p class="card-note mix-last-note" hidden>At least one section in this group has to stay in rotation.</p>
       </fieldset>
 
     <div id="mix-ladder-preparation" 

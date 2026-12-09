@@ -34,6 +34,17 @@ RSpec.describe "Setup exercise recommendations", type: :request do
 
   def kinds_named(kinds) = kinds.map { |kind| name(kind.key) }.to_sentence(two_words_connector: " or ", last_word_connector: ", or ")
 
+  it "gives a displaced regular kind its optional controls while keeping regular Pattern's difficulty editable" do
+    user.update!(daily_section_kinds: %w[pattern design_comparison])
+    login_as(user)
+    get setup_path
+
+    expect(page_html.at_css("#weight-code_review")).to be_present
+    expect(page_html.at_css("#exclude-code_review")).to be_present
+    expect(page_html.at_css("#weight-pattern, #exclude-pattern")).to be_nil
+    expect(page_html.at_css(".mix-difficulty[data-kind='pattern'] input[type=radio]:not([disabled])")).to be_present
+  end
+
   it "names each rotating group by the kinds it holds, never by a position in the day" do
     login_as(user)
 
@@ -60,6 +71,7 @@ RSpec.describe "Setup exercise recommendations", type: :request do
     get setup_path
 
     expect(page_html.css("#exercise-mix .mix-group > legend").map(&:text)).to include(I18n.t("exercise_mix.single_group", kind: name("pattern")))
+    expect(page_html.css("#exercise-mix .card-note strong").map(&:text)).to include("How often (optional kinds)")
     expect(page_html.at_css("#exercise-mix .mix-unplaced-note")).to be_nil
   end
 end

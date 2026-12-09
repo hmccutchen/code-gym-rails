@@ -612,7 +612,7 @@ en:
     fixed_group: "Your regular sections"
     single_group: "Also eligible: %{kind}"
     rotating_group: "Other eligible kinds: %{kinds}"
-    frequency_heading: "How often (groups with several kinds)"
+    frequency_heading: "How often (optional kinds)"
     exclude_body_strong: "Skip removes an optional kind from rotation until you turn Skip off. It does not affect your regular sections."
     exclude_label: "Skip this kind"
     last_in_slot: "At least one section in this group has to stay in rotation."

@@ -44,7 +44,7 @@ kinds (`KindPreferences#eligible`), quietly undoing "never show me this".
 
 The Exercise mix form posts only the controls it renders, and which those
 are depends on the pair. Setup renders a weight and an exclude box for each
-kind in a multi-kind optional slot, which is `ExerciseSection.rotatable`, and
+eligible kind in an optional slot, which is `ExerciseSection.rotatable`, and
 difficulty controls for the daily kinds and every optional slot's kinds, which
 is `ExerciseSection.pickable`; `spec/requests/setup_unrendered_preferences_spec.rb`
 pins that the page renders exactly those. A daily kind has no weight row, and

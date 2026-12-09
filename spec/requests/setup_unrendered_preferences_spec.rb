@@ -11,9 +11,10 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
                                   headers: json
   end
 
-  def save_mix(user_params, layout: DailyKinds.for(user.reload).map(&:key))
+  def save_mix(user_params, layout: DailyKinds.for(user.reload).map(&:key),
+               frequency_kinds: ExerciseSection.rotatable(daily: DailyKinds.for(user)).map(&:key))
     patch profile_path, params: { user: user_params.merge(section_kind_preferences_version: user.reload.section_kind_preferences_version),
-                                  layout: layout }.to_json, headers: json
+                                  layout: layout, frequency_kinds: frequency_kinds }.to_json, headers: json
   end
 
   def change_track
@@ -39,6 +40,34 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
       expect(response).to have_http_status(:ok), field.to_s
     end
     expect(merged_inside).to eq([ true, true, true ])
+  end
+
+  it "saves singleton preferences, preserves them when the kind becomes regular, and clears them from the current form" do
+    save_mix({ section_kind_weights: { "pattern" => 2.0 }, excluded_section_kinds: %w[pattern] })
+    expect(response).to have_http_status(:ok)
+    expect(KindPreferences.offered_to(user.reload)).not_to include(ExerciseSection::Pattern)
+    swap(1, "pattern")
+    expect(response).to have_http_status(:ok)
+    expect(KindPreferences.offered_to(user.reload)).to include(ExerciseSection::Pattern)
+    save_mix({ section_kind_weights: {}, excluded_section_kinds: [] }, frequency_kinds: ExerciseSection.keys)
+    expect(response).to have_http_status(:ok)
+    expect(user.reload).to have_attributes(section_kind_weights: { "pattern" => 2.0 }, excluded_section_kinds: %w[pattern])
+    swap(1, "design_comparison")
+    expect(response).to have_http_status(:ok)
+    save_mix({ section_kind_weights: {}, excluded_section_kinds: [] })
+    expect(response).to have_http_status(:ok)
+    expect(user.reload).to have_attributes(section_kind_weights: {}, excluded_section_kinds: [])
+  end
+
+  it "preserves preferences missing from an old Setup tab even after its track reply refreshed the version" do
+    user.update!(section_kind_weights: { "pattern" => 2.0 }, excluded_section_kinds: %w[pattern])
+    change_track
+    version = response.parsed_body.fetch("section_kind_preferences_version")
+    patch profile_path, params: { user: { section_kind_weights: { "challenge" => 0.5 }, excluded_section_kinds: [],
+                                         section_kind_levels: {}, locked_section_kinds: [], section_kind_preferences_version: version },
+                                 layout: DailyKinds.for(user).map(&:key) }.to_json, headers: json
+    expect(response).to have_http_status(:ok)
+    expect(user.reload).to have_attributes(section_kind_weights: { "pattern" => 2.0, "challenge" => 0.5 }, excluded_section_kinds: %w[pattern])
   end
 
   it "renders weights for exactly the rotatable kinds and difficulty for exactly the pickable kinds" do

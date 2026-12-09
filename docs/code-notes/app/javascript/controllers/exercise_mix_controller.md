@@ -39,6 +39,10 @@ Without it a screen reader announces the slider's index (`3 of 6`) rather
 than the stop word the sighted user sees. The server renders it and
 `showStop` keeps it in step.
 
+The save includes the keys of every rendered frequency row in `frequency_kinds`.
+This lets the server distinguish clearing a setting in a new tab from saving
+an older form that never displayed it.
+
 ## Last kind in a rotating group
 
 A slot whose eligible kinds are all excluded has nothing to schedule, so the

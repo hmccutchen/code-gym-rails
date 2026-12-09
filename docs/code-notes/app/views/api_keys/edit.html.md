@@ -210,16 +210,16 @@ is introduced.
 ## Rotating groups
 
 The rotating groups are derived from the slot roster, as
-`ExerciseSection.rotatable` and the `User` validations are. A slot holding one
-candidate has nothing to bias, and a future multi-kind slot gets its controls
-without an edit here.
+`ExerciseSection.rotatable` and the `User` validations are. Each eligible optional kind has a frequency control because the planner
+compares candidates across slots. Only a group with multiple candidates
+protects its last unskipped kind.
 
 ## How often, and how hard
 
 Each row asks two separate questions, and each gets its own labelled
-fieldset. A rotating row has "How often" (the weight slider and Skip) and
-"How hard" (the difficulty target and lock); a regular-preference row,
-or one alone in its slot, has only "How hard", since there is nothing to weigh.
+fieldset. An optional row has "How often" (the weight slider and Skip) and
+"How hard" (the difficulty target and lock); a regular-preference row
+has only "How hard".
 The two intro notes use the same two names, so a reader can match the text
 to the controls. The kind's name heads the row above both fieldsets, and each
 fieldset's accessible name is the kind's name plus its legend. The How often

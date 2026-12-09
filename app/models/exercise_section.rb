@@ -91,7 +91,7 @@ class ExerciseSection
   end
 
   def self.rotatable(daily:)
-    optional_slots(daily: daily).values.select { |kinds| kinds.size > 1 }.flatten
+    optional_slots(daily: daily).values.flatten
   end
 
   def self.find(key)
