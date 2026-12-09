@@ -135,6 +135,8 @@ class ExerciseSection
       vocabulary
     end
 
+    def addition_variant = nil
+
     def select_delivery_variant(plan:, language:, rung:) = plan
 
     def planning_host?(mode:) = true

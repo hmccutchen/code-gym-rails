@@ -1,5 +1,4 @@
 class ExerciseAddition < ApplicationRecord
-  PrReview = ExerciseSection::CodeReview::PrReview
   STATUSES = %w[queued running succeeded failed].freeze
   UUID_FORMAT = /\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i
 
@@ -27,18 +26,23 @@ class ExerciseAddition < ApplicationRecord
   end
 
   def self.available_choices(user, exercise)
-    keys = available_kinds(user, exercise).map(&:key)
-    if keys.include?("code_review") && PrReview.eligible_context?(language: exercise.language, rung: user.kind_rungs.fetch("code_review"), source: nil)
-      keys << PrReview::VALUE
+    rungs = user.kind_rungs
+    available_kinds(user, exercise).flat_map do |kind|
+      variant = kind.addition_variant
+      if variant&.eligible_context?(language: exercise.language, rung: rungs.fetch(kind.key))
+        [ kind.key, variant.key ]
+      else
+        kind.key
+      end
     end
-    keys
   end
 
   def choice_key = requested_variant || kind
 
   def choice_key=(choice)
-    self.requested_variant = choice == PrReview::VALUE ? choice : nil
-    self.kind = requested_variant ? "code_review" : choice
+    owner = ExerciseSection.all.find { |section| section.addition_variant&.key == choice } if choice.present?
+    self.requested_variant = owner && choice
+    self.kind = owner&.key || choice
   end
 
   def expired?

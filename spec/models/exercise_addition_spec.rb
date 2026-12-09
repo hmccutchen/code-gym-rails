@@ -42,6 +42,17 @@ RSpec.describe ExerciseAddition, type: :model do
     expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
   end
 
+  it "maps a named choice back to its declaring kind and keeps an ordinary choice unqualified" do
+    variant = ExerciseSection::CodeReview.addition_variant
+    expect(variant.key).to eq("pr_review")
+    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
+    allow(ExerciseSection::Pattern).to receive(:addition_variant).and_return(variant)
+    operation = described_class.new(choice_key: variant.key)
+    expect(operation).to have_attributes(kind: "pattern", requested_variant: variant.key)
+    operation.choice_key = "challenge"
+    expect(operation).to have_attributes(kind: "challenge", requested_variant: nil)
+  end
+
   it "offers nothing once the committed manifest reaches capacity" do
     keys = %w[code_review design_comparison pattern challenge]
     exercise.update!(section_order: keys, problem_set: keys.index_with { {} })

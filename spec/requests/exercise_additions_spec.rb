@@ -47,6 +47,21 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(body.fetch("operation")).to include("kind" => "code_review", "requested_variant" => "pr_review")
   end
 
+  it "uses the kind's declared addition variant for the rendered picker, availability and request acceptance" do
+    user.update!(skill_level: "mid_level")
+    allow(ExerciseSection::CodeReview).to receive(:addition_variant).and_return(nil)
+    get root_path
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css('input[name="addition_kind"][value="code_review"]')).to be_present
+    expect(page.at_css('input[name="addition_kind"][value="pr_review"]')).to be_nil
+    status
+    expect(body.fetch("available_choices")).not_to include("pr_review")
+    post exercise_additions_path, params: { request_uuid: SecureRandom.uuid, kind: "pr_review",
+      draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
+    expect(response).to have_http_status(:conflict)
+    expect(exercise.exercise_additions).to be_empty
+  end
+
   it "offers ordinary Code Review alone when the set language cannot host Authentic PR Review" do
     user.update!(skill_level: "mid_level")
     exercise.update!(language: "javascript")

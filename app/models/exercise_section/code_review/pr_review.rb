@@ -21,6 +21,8 @@ module ExerciseSection::CodeReview::PrReview
                       "Use short values in the same form, such as Ruby literals when the excerpts show them. " \
                       "For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results.".freeze
 
+  def self.key = VALUE
+
   def self.section?(section) = section.is_a?(Hash) && section[FIELD] == VALUE
 
   def self.valid_scope?(language:, rung:, file_range:, source:, target:)
