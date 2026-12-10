@@ -24,7 +24,9 @@ RSpec.describe AiService, "request values" do
     "judge_review"                => defaults.merge(max_tokens: CallProfiles::REVIEW_JUDGE_MAX_TOKENS,
                                                    read_timeout: CallProfiles::REVIEW_JUDGE_READ_TIMEOUT, single_attempt: true),
     "extract_learner_items"       => defaults.merge(max_tokens: CallProfiles::LEARNER_ITEMS_MAX_TOKENS),
-    "explanation_reply"           => defaults.merge(max_tokens: CallProfiles::EXPLANATION_REPLY_MAX_TOKENS)
+    "explanation_reply"           => defaults.merge(max_tokens: CallProfiles::EXPLANATION_REPLY_MAX_TOKENS),
+    "generate_recall_question"    => defaults.merge(max_tokens: CallProfiles::RECALL_QUESTION_MAX_TOKENS),
+    "judge_recall_question"       => defaults.merge(max_tokens: CallProfiles::RECALL_JUDGE_MAX_TOKENS)
   }.freeze
 
   def settings_of(request)
@@ -154,7 +156,14 @@ RSpec.describe AiService, "request values" do
       when "judge_review"                then service.judge_review_prose(user, ExerciseSection::CodeReview, response.ai_review["code_review"], coach: "Rails")
       when "extract_learner_items"       then extract_learner_items
       when "explanation_reply"           then service.explanation_reply(user, concept: "N plus one", phrasing: "What does it do?", explanation: "One query per row.")
+      when "generate_recall_question"    then service.generate_recall_question(user, objective: recall_objective, sections: {}, question_id: SecureRandom.uuid)
+      when "judge_recall_question"       then service.judge_recall_question(user, stem: "Q?", choices: [ { "id" => "a", "text" => "A" } ], sections: {})
       end
+    end
+
+    def recall_objective
+      RecallObjectives::Objective.new(concept: "n_plus_one", bucket: "ruby_rails", purpose: "retention",
+        criterion: nil, criterion_version: nil, finding_key: nil)
     end
 
     def extract_learner_items

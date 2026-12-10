@@ -105,6 +105,22 @@ RSpec.describe DailyResponse, type: :model do
       .to raise_error(ActiveRecord::RecordNotUnique)
   end
 
+  describe "#practice_started?" do
+    let(:response) { described_class.new(answers: {}, section_ratings: {}) }
+
+    it "is false for a fresh response" do
+      expect(response.practice_started?).to be(false)
+      response.answers = { "code_review" => "  ", "pattern" => nil }
+      expect(response.practice_started?).to be(false)
+    end
+
+    it "is true once the response is submitted, holds an answer or holds a rating" do
+      expect(described_class.new(answers: {}, section_ratings: {}, submitted_at: Time.current).practice_started?).to be(true)
+      expect(described_class.new(answers: { "code_review" => "x" }, section_ratings: {}).practice_started?).to be(true)
+      expect(described_class.new(answers: {}, section_ratings: { "code_review" => "right_level" }).practice_started?).to be(true)
+    end
+  end
+
   describe "#review_provider_key" do
     let(:user) { User.create!(email: "label@example.com", provider: "openai", api_keys: { "openai" => "sk-proj-x" }) }
 

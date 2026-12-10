@@ -102,6 +102,13 @@ read it before changing that area.
   caching. `script/compare_models.rb` compares only Claude models, so the
   OpenAI routes are uncompared; its `judge_shape` mode checks one provider's
   judge replies against the verdict shape and picks no model.
+- **Recall questions** ([decision](../../docs/decisions/daily-recall.md#generated-questions)):
+  `generate_recall_question` (assistance) and `judge_recall_question`
+  (judging, with a response schema) are separate, capped calls with no
+  `MODEL_FOR_PURPOSE` entry, so they follow the learner's saved model
+  preferences and otherwise each provider's `DEFAULT_ROUTE` (Sonnet on an
+  Anthropic key). `model_routing_spec` holds both on the default route.
+  Both replies carry the correct choice, so both are parsed `log_raw: false`.
 - **Conversational calls send real turns**
   (`docs/decisions/conversational-calls-send-real-turns.md`): `#duck_response`
   and `#answer_follow_up` pass prior turns to `AiService.request_for` as

@@ -74,6 +74,7 @@ class DailyResponse < ApplicationRecord
   end
 
   def submitted? = submitted_at.present?
+  def practice_started? = submitted? || answers.values.any?(&:present?) || section_ratings.present?
   def reviewed?  = ai_review.present?
 
   def review_provider_key = review_provider.presence || user.provider

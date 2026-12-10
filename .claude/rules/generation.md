@@ -69,6 +69,12 @@ profile's baseline level for rendering and diagnostics. Optional prompt
 keywords preserve direct callers' defaults.
 Existing unstamped rating-driven easing is not reconstructed (#714).
 
+A generated recall question is not part of generation. The daily job only
+queues `PrepareDailyRecallJob` after a saved scheduled set, never a
+click-started one, and
+`daily_recall_isolation_spec` holds it to that. See
+[Daily recall](../../docs/decisions/daily-recall.md#generated-questions).
+
 Each entry states what a change must not break. An entry that names a
 `docs/decisions/` doc has its full reasoning, measurements and history there;
 read it before changing that area.

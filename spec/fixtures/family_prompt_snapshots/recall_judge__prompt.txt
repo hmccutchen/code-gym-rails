@@ -1,0 +1,10 @@
+The question: What makes the query count grow?
+
+The answers:
+a) Sorting in Ruby
+b) Loading each author in the loop
+
+Today's exercise:
+The "architecture" section:
+Title: Pick a search tool
+Question: Which option fits?

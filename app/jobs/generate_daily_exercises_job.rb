@@ -38,13 +38,13 @@ class GenerateDailyExercisesJob < ApplicationJob
   def generate_missing_set(user, claim, remind:)
     return if set_today?(user)
 
-    generate_for(user, claim)
+    generate_for(user, claim, scheduled: remind)
     SendPushReminderJob.perform_later(user_id: user.id) if remind && set_today?(user)
   end
 
   def set_today?(user) = DailyExercise.exists?(user: user, date: Date.current)
 
-  def generate_for(user, claim)
+  def generate_for(user, claim, scheduled:)
     provider_state = PracticeGeneration::ProviderState.capture(user)
     date     = Date.current
     language = user.language_for_today
@@ -58,7 +58,7 @@ class GenerateDailyExercisesJob < ApplicationJob
       return
     end
     provider_state.record_success(user)
-    GenerateConceptReferenceJob.queue_for_new_set(user, result.exercise) if result.status == :saved
+    queue_follow_ups(user, result.exercise, scheduled:) if result.status == :saved
 
     Rails.logger.info(result.status == :duplicate ? skipped_duplicate(user) : "Generated exercise for user #{user.id} on #{Date.current}")
   rescue ProviderError::AllSectionsRejectedError => e
@@ -72,6 +72,11 @@ class GenerateDailyExercisesJob < ApplicationJob
   rescue ActiveRecord::RecordInvalid => e
     raise unless e.record.errors[:date].present?
     Rails.logger.info(skipped_duplicate(user))
+  end
+
+  def queue_follow_ups(user, exercise, scheduled:)
+    GenerateConceptReferenceJob.queue_for_new_set(user, exercise)
+    PrepareDailyRecallJob.queue_for_new_set(user, exercise) if scheduled
   end
 
   # A page may be polling for this set, so a call whose key changed still ends in a failure the poll can report.

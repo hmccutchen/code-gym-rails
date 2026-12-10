@@ -90,4 +90,60 @@ RSpec.describe "Daily recall concurrency", type: :request do
     expect([ first, second ].map { |tab| tab.response.parsed_body.fetch("status") }).to eq([ row.status, row.status ])
     expect(user.daily_recalls.sole).to eq(row)
   end
+
+  describe "an offer beside the job preparing a question" do
+    before do
+      user.concept_masteries.create!(concept: "array_mutation_pitfalls", language: "ruby_rails", mastered_at: 7.days.ago,
+        next_retention_check_on: Date.current, retention_interval_days: 7)
+    end
+
+    let(:service) { AiService.for(user) }
+    let(:calls) { Queue.new }
+    let(:release) { Queue.new }
+
+    def provider(blocking:)
+      DailyRecallPreparation::Provider.new(
+        generate: lambda do |*args, **options|
+          calls << :generate
+          release.pop if blocking
+          service.generate_recall_question(*args, **options)
+        end,
+        judge: ->(*args, **options) { service.judge_recall_question(*args, **options) }
+      )
+    end
+
+    def prepare(blocking: false)
+      DailyRecallPreparation.call(user_id: user.id, exercise_id: exercise.id, provider: provider(blocking: blocking))
+    end
+
+    def offer(tab = self)
+      tab.post offer_daily_recall_path, params: { draft_scope: exercise.draft_scope }, as: :json
+    end
+
+    it "omits the card while the job holds the reservation, then stores the question ready" do
+      job = CallerZoneThread.start { ActiveRecord::Base.connection_pool.with_connection { prepare(blocking: true) } }
+      begin
+        ActiveSupport::Dependencies.interlock.permit_concurrent_loads { expect(calls.pop(timeout: 10)).to eq(:generate) }
+        tab = another_tab
+        offer(tab)
+        expect(tab.response.status).to eq(200)
+        expect(tab.response.parsed_body).to eq("status" => "omitted")
+      ensure
+        release << true
+        outcome = ActiveSupport::Dependencies.interlock.permit_concurrent_loads { job.value }
+      end
+
+      expect(outcome).to eq(:ready)
+      expect(user.daily_recalls.sole).to have_attributes(source: "dynamic", status: "ready")
+    end
+
+    it "makes no call once the offer has recorded a static question" do
+      offer
+      expect(response.parsed_body.dig("recall", "id")).to be_present
+
+      expect(prepare).to eq(:skipped)
+      expect(calls).to be_empty
+      expect(user.daily_recalls.sole).to have_attributes(source: "static", status: "offered")
+    end
+  end
 end

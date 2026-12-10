@@ -17,7 +17,9 @@ module FakeReplies
     "judge_section"               => "checking one section of a generated coding exercise",
     "judge_review"                => "editing the prose of one section's code review",
     "extract_learner_items"       => "reading what an engineer wrote on one day of practice",
-    "explanation_reply"           => "giving short feedback on an engineer's explanation"
+    "explanation_reply"           => "giving short feedback on an engineer's explanation",
+    "generate_recall_question"    => "writing one multiple-choice recall question",
+    "judge_recall_question"       => "checking one multiple-choice recall question"
   }.freeze
 
   def purpose_for(system)

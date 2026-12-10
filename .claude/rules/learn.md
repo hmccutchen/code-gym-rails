@@ -3,6 +3,10 @@ paths:
   - "app/models/recall*.rb"
   - "app/models/daily_recall.rb"
   - "app/services/daily_recall_session.rb"
+  - "app/prompts/recall_*_prompt.rb"
+  - "app/services/daily_recall_preparation.rb"
+  - "app/jobs/prepare_daily_recall_job.rb"
+  - "app/clients/dynamic_recall.rb"
   - "app/controllers/daily_recalls_controller.rb"
   - "app/javascript/controllers/daily_recall_controller.js"
   - "app/views/dashboard/_daily_recall.html.erb"
@@ -27,7 +31,15 @@ paths:
 
 [Daily recall](../../docs/decisions/daily-recall.md) draws from a static,
 versioned bank. Questions and compatible contexts require human review
-before launch. Earlier answered submitted sections within the bounded history establish
+before launch. With `DYNAMIC_RECALL` exactly `"1"`, `PrepareDailyRecallJob`
+writes one generated question after a scheduled set is saved, never a
+click-started one (owner decisions
+A to F in the decision doc). `RecallObjectivePick` keeps answered concepts
+and drops today's concepts and targeted finding. The prompts read today's
+sections only through `SectionContext.render`, never an answer key, learner
+notes, level or track. `RecallQuestionIngest` and `RecallJudgment` are the
+boundaries. A failed question deletes its never-shown row, and the offer
+withdraws a ready reinforcement question with no current reinforcement objective on its concept and bucket. Earlier answered submitted sections within the bounded history establish
 eligibility. Unknown or spoiler-prone contexts omit the offer. Keep the answer key,
 explanation and exercise conflict metadata on the server. Release the
 explanation only after a valid answer or uncertainty and a current

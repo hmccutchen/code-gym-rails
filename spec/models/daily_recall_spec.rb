@@ -114,6 +114,17 @@ RSpec.describe DailyRecall, type: :model do
       expect(recall.reload.exposed_at).to eq(exposed_at)
     end
 
+    it "matches only the same exercise, scope, revision and local date" do
+      recall = described_class.create!(attributes)
+      expect(recall.snapshot_matches?(exercise)).to be(true)
+
+      travel_to(Date.tomorrow.in_time_zone.noon) do
+        exercise.update_columns(date: Date.current)
+        expect(exercise.reload).to have_attributes(id: recall.daily_exercise_id, draft_scope: recall.draft_scope)
+        expect(recall.snapshot_matches?(exercise)).to be(false)
+      end
+    end
+
     it "can withdraw an unused prepared question without exposure" do
       recall = described_class.create!(attributes)
 

@@ -9,8 +9,16 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/recall_safety.rb` — checks the bank's explicit contexts and overlap metadata against every active exercise section.
 - `app/models/recall_objectives.rb` — projects validated scheduled findings and due retention evidence into private, read-only reinforcement and retention objectives.
 - `app/models/recall_selection.rb` — ranks safe earlier encounters using recent offers and recall difficulty.
+- `app/models/recall_encounters.rb` — maps each concept and bucket the learner answered on an earlier submitted day to its earliest date, for both recall sources.
+- `app/models/recall_objective_pick.rb` — picks one recall objective the learner has answered before, leaving out today's concepts and today's targeted finding.
+- `app/models/recall_question_ingest.rb` — checks a provider-written recall question, sets its concept, bucket and purpose from the objective, and shuffles its choices into ids a to d.
+- `app/models/recall_judgment.rb` — the blind-solve verdict's schema and boundary, and whether it accepts a generated recall question.
+- `app/prompts/recall_question_prompt.rb` — prompt text asking the provider for one recall question about an objective, away from today's exercise.
+- `app/prompts/recall_judge_prompt.rb` — prompt text for the blind solve that checks a generated recall question before it is shown.
 - `app/models/daily_recall.rb` — one account-local recall record, its question source, exercise snapshot, first exposure and terminal outcome.
-- `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Projects earlier answered submitted concepts and bounds recall history.
+- `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Bounds recall history and reads earlier answered concepts from `RecallEncounters`.
+- `app/services/daily_recall_preparation.rb` — `DailyRecallPreparation`: reserves today's generated recall row under the user lock, writes and blind-checks a question with no lock held, then stores it ready or deletes the reservation.
+- `app/jobs/prepare_daily_recall_job.rb` — queued at background priority after a scheduled daily set is saved (never a click-started one), only while `DYNAMIC_RECALL` is on; runs `DailyRecallPreparation` on the learner's own provider route.
 - `app/controllers/daily_recalls_controller.rb` — maps the results of `POST /daily_recall/offer` and `POST /daily_recall` to JSON for the dashboard.
 - `app/javascript/controllers/daily_recall_controller.js` — requests recall after the exercise renders and keeps the card independent of practice saves and submission.
 - `app/views/dashboard/_daily_recall.html.erb` — dashboard placeholder for the optional question, skip action and feedback.
@@ -195,6 +203,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/clients/stale_set_banner.rb` — `StaleSetBanner.enabled?`: the deployment-wide `STALE_SET_BANNER` switch for the out-of-date banner, the `out_of_date` freshness answer and the `not_current` reply fields, off unless exactly `"1"`
 - `app/clients/duck_concept_examples.rb` — `DuckConceptExamples.enabled?` reads the default-off `DUCK_CONCEPT_EXAMPLES` switch for the duck teaching trial
 - `app/clients/duck_narrowing.rb` — `DuckNarrowing.enabled?`: the deployment-wide `DUCK_NARROWING` switch for the duck narrowing trial (point labels and the narrowing line), off unless exactly `"1"`
+- `app/clients/dynamic_recall.rb` — `DynamicRecall.enabled?`: the deployment-wide `DYNAMIC_RECALL` switch for generated recall questions, off unless exactly `"1"`
 - `app/clients/review_approach_paragraph.rb` — `ReviewApproachParagraph.enabled?`: the deployment-wide `REVIEW_APPROACH_PARAGRAPH` switch for the review's approach paragraph, off unless exactly `"1"`
 - `app/clients/review_takeaway_presentation.rb` — `ReviewTakeawayPresentation.enabled?` reads the presentation-only `REVIEW_TAKEAWAY` switch, off unless exactly `"1"`
 - `app/clients/review_miss_reason.rb` — `ReviewMissReason.enabled?`: the deployment-wide `REVIEW_MISS_REASON` switch that asks each "missed" entry of an opted-in kind for why the gap matters, off unless exactly `"1"`
@@ -296,6 +305,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/clients/fake_service.rb` — deterministic, zero-cost AiService provider for tests (`provider: "fake"`); overrides only `#call`/`#build_connection`, and `#call` answers by the request's purpose from its `REPLIES` table, so every other AiService code path runs for real against its canned output. A generation prompt that asks for files gets `MULTI_FILE_CODE_REVIEW`, a canned two-file `code_review` the multi-file specs also use, in place of the single-file one. `AiService.for` refuses it outside a local environment.
 - `app/clients/fake_service/immediate_finding.rb` — local short-application fixtures. The simulated judge matches only the proposed public task and rejects an unrecognized one.
 - `app/clients/fake_service/pr_review.rb` — matched PR Review artifacts, blind verdict simulation, and structured grading replies for the local fake provider
+- `app/clients/fake_service/recall.rb` — the fake provider's canned recall question, and a blind verdict that picks that question's correct answer.
 - `spec/support/fake_replies.rb` — `FakeReplies::SYSTEM_PROMPT_MARKERS` and `purpose_for`: the purpose behind a system prompt, for specs that stub a provider's HTTP and use `FakeService` as the reply oracle, since the posted body carries no purpose
 - `spec/support/provider_call_helpers.rb` — `call_provider`: sends a provider a request built with `AiService::Request.build` and its defaults, for the provider specs
 - `spec/support/migration_plan_reset.rb` — clears the connection's prepared statements after every example under `spec/migrations/`, so a plan prepared while a migration spec had changed a table's column order cannot fail a later file (#758)

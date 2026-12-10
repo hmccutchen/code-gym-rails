@@ -33,7 +33,9 @@ RSpec.describe "provider request characterization" do
     "judge_section"               => { response_schema: JudgeVerdict.schema_for(ExerciseSection::CodeReview) },
     "judge_review"                => { response_schema: ReviewProseVerdict.schema },
     "extract_learner_items"       => {},
-    "explanation_reply"           => {}
+    "explanation_reply"           => {},
+    "generate_recall_question"    => {},
+    "judge_recall_question"       => { response_schema: RecallJudgment.schema }
   }.freeze
 
   REQUEST_SNAPSHOT_SHAPES = (KEYWORD_SHAPES.keys + PURPOSE_SHAPES.keys.map { |shape| "purpose__#{shape}" }).freeze

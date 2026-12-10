@@ -204,6 +204,8 @@ RSpec.describe AiService do
       judge_review
       extract_learner_items
       explanation_reply
+      generate_recall_question
+      judge_recall_question
     ].freeze
 
     it "covers every profiled purpose except the two conversational ones" do
@@ -276,6 +278,12 @@ RSpec.describe AiService do
                                                                       note: true, explanation_section: nil))
       spy_class.new(canned_text: { sound: "Right.", correction: nil }.to_json)
                .explanation_reply(user, concept: "N plus one", phrasing: "What does it do?", explanation: "One query per row.")
+      recall_objective = RecallObjectives::Objective.new(concept: "n_plus_one", bucket: "ruby_rails", purpose: "retention",
+        criterion: nil, criterion_version: nil, finding_key: nil)
+      spy_class.new(canned_text: FakeService::Recall::QUESTION.to_json)
+               .generate_recall_question(user, objective: recall_objective, sections: {}, question_id: SecureRandom.uuid)
+      spy_class.new(canned_text: { choice_id: "a", ambiguous: false, hints_at_exercise: false }.to_json)
+               .judge_recall_question(user, stem: "Q?", choices: [ { "id" => "a", "text" => "A" } ], sections: {})
 
       expect(ApiUsage.pluck(:purpose).uniq).to match_array(SINGLE_SHOT_PURPOSES)
       expect(histories.size).to eq(SINGLE_SHOT_PURPOSES.size + 1)
@@ -1971,6 +1979,17 @@ RSpec.describe AiService do
 
       expect { svc.generate_judged_exercise(user).problem_set }
         .to raise_error(ProviderError::InvalidResponseError, "Provider returned invalid JSON for the problem set")
+    end
+
+    it "keeps an unparseable recall question or verdict out of the log" do
+      objective = RecallObjectives::Objective.new(concept: "n_plus_one", bucket: "ruby_rails", purpose: "retention",
+        criterion: nil, criterion_version: nil, finding_key: nil)
+      expect(Rails.logger).not_to receive(:error).with(/Invalid JSON from provider/)
+
+      expect { double_class.new(canned_text: "not json: SENTINEL-ANSWER").generate_recall_question(user, objective: objective, sections: {}, question_id: SecureRandom.uuid) }
+        .to raise_error(ProviderError::InvalidResponseError, "Provider returned invalid JSON for the recall question")
+      expect { double_class.new(canned_text: "not json: SENTINEL-CHOICE").judge_recall_question(user, stem: "Q?", choices: [ { "id" => "a", "text" => "A" } ], sections: {}) }
+        .to raise_error(ProviderError::InvalidResponseError, "Provider returned invalid JSON for the recall verdict")
     end
 
     it "writes no suggestion when ingest rejects the set" do

@@ -1,0 +1,14 @@
+The concept: n_plus_one
+The engineer works in Rails.
+The engineer practised this concept some time ago. Check that they still remember its core idea.
+
+Today's exercise, which the question must stay away from:
+The "architecture" section:
+Title: Pick a search tool
+Scenario: A team needs search.
+Question: Which option fits?
+Options: Build / Buy
+
+The "plan_review" section:
+Plan excerpt:
+1. Drop the old flag.

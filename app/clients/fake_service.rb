@@ -419,7 +419,9 @@ class FakeService < AiService
     "judge_section"               => ->(prompt, &system) { judge_verdict(prompt, system&.call).to_json },
     "judge_review"                => { "status" => "keep" }.to_json,
     "extract_learner_items"       => { "items" => [] }.to_json,
-    "explanation_reply"           => { "sound" => "You named what the concept does.", "correction" => nil }.to_json
+    "explanation_reply"           => { "sound" => "You named what the concept does.", "correction" => nil }.to_json,
+    "generate_recall_question"    => Recall::QUESTION.to_json,
+    "judge_recall_question"       => ->(prompt) { Recall.verdict(prompt).to_json }
   }.freeze
 
   def check_key = :accepted

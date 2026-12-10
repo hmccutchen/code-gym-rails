@@ -309,4 +309,53 @@ RSpec.describe "Daily recall sessions", type: :model do
       end
     end
   end
+  context "with a generated reinforcement question ready for the offer" do
+    include FindingSourceFixtures
+
+    let(:practice) do
+      response = finding_source_response(user, date: Date.yesterday)
+      response.update!(submitted_at: Date.yesterday.in_time_zone.noon)
+      source = FindingSource.for(response, "code_review")
+      response.finding_practices.create!(**source.to_h.slice(*FindingPractice::SOURCE_FIELDS), status: "scheduled", scheduled_at: Time.current)
+    end
+
+    def ready(purpose: "reinforcement")
+      payload = { "schema_version" => 1, "concept" => "n_plus_one", "bucket" => "ruby_rails", "purpose" => purpose,
+        "stem" => "What makes the query count grow with the list?", "explanation" => "Each unloaded association read runs a query.",
+        "choices" => [ { "id" => "a", "text" => "One query per record" }, { "id" => "b", "text" => "Sorting in Ruby" },
+          { "id" => "c", "text" => "A partial per row" } ], "correct_choice_id" => "a" }
+      user.daily_recalls.create!(daily_exercise: exercise, date: Date.current, source: "dynamic", question_id: SecureRandom.uuid,
+        question_version: 1, draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision,
+        status: "ready", selected_at: Time.current, question_payload: payload)
+    end
+
+    it "offers it while a current objective still has its concept and bucket" do
+      practice
+      row = ready
+      expect(offer.status).to eq(:offered)
+      expect(row.reload.status).to eq("offered")
+    end
+
+    it "withdraws it at offer time once the learner's objection removed its objective" do
+      contest_missed_claim(practice.source_response)
+      row = ready
+      expect(offer.status).to eq(:omitted)
+      expect(row.reload).to have_attributes(status: "unavailable", exposed_at: nil)
+    end
+
+    it "withdraws it when only a retention objective for the same concept and bucket remains" do
+      retention = RecallObjectives::Objective.new(concept: "n_plus_one", bucket: "ruby_rails", purpose: "retention",
+        criterion: nil, criterion_version: nil, finding_key: nil)
+      allow(RecallObjectives).to receive(:for).with(user).and_return([ retention ])
+      row = ready
+      expect(offer.status).to eq(:omitted)
+      expect(row.reload.status).to eq("unavailable")
+    end
+
+    it "keeps a retention question, which no finding objection can remove" do
+      row = ready(purpose: "retention")
+      expect(offer.status).to eq(:offered)
+      expect(row.reload.status).to eq("offered")
+    end
+  end
 end
