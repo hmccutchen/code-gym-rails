@@ -12,22 +12,22 @@ class DailyPlan::CodeReviewFormat
 
   def requested? = @chosen.present? && !@standing
 
+  def gives_way?(finding_kind) = @standing && finding_kind == KIND.key
+
   def mode(finding_kind: nil)
-    return KIND.finding_host_fields.fetch(:code_review_mode) if planted_finding?(finding_kind)
+    return KIND.finding_host_fields.fetch(:code_review_mode) if gives_way?(finding_kind)
 
     @chosen ? @chosen.fetch(:code_review_mode) : rolled_mode
   end
 
   def for(kinds, finding_kind: nil)
-    return UNSET.merge(KIND.finding_host_fields) if planted_finding?(finding_kind) && kinds.include?(KIND)
+    return UNSET.merge(KIND.finding_host_fields) if gives_way?(finding_kind) && kinds.include?(KIND)
     return @chosen if @chosen && kinds.include?(@owner)
 
     @automatic_fields ||= UNSET.merge(@automatic.call(rolled_mode))
   end
 
   private
-
-  def planted_finding?(finding_kind) = @standing && finding_kind == KIND.key
 
   def rolled_mode = @rolled_mode ||= @roll_mode.call
 

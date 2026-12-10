@@ -78,7 +78,7 @@ class DailyPlan
     due = user.concepts_due_for_retention_check_in(due_buckets(user, language))
     context = schedule_context || { active: false, note: {}, replacing_id: nil }
     candidates_for = reinforcement_reader(user)
-    select = ->(finding = nil) { single_selection(daily, preferences, history, due, context, hosts_for, candidates_for, finding: finding) }
+    select = ->(finding = nil, finding_kind = nil) { single_selection(daily, preferences, history, due, context, hosts_for, candidates_for, finding: finding, finding_kind: finding_kind) }
     selection, hosts = select.call
     rotation = selection.rotation
     tracks = if context.fetch(:active)
@@ -97,9 +97,9 @@ class DailyPlan
     return plan unless FindingOpportunity.due?(context)
 
     finding_hosts = ->(kind_key) { hosts_for.call([], finding_kind: kind_key) }
-    FindingOpportunity.new(plan, context, finding_hosts, preferences.offered(daily: daily), format).select do |finding|
-      selected, selected_hosts = select.call(finding)
-      plan.with(selected_kinds: selected.kinds, **format.for(selected.kinds, finding_kind: finding.source.section_key),
+    FindingOpportunity.new(plan, context, finding_hosts, preferences.offered(daily: daily), format).select do |finding, finding_kind|
+      selected, selected_hosts = select.call(finding, finding_kind)
+      plan.with(selected_kinds: selected.kinds, **format.for(selected.kinds, finding_kind: finding_kind),
         rotation: selected.rotation, practice_schedule: selected.notes,
         assignments: selected.assignments, code_review_gotcha: day_gotcha(trap, selected.kinds),
         **protected_tracks(selected, daily, due, selected_hosts))
@@ -122,8 +122,7 @@ class DailyPlan
   end
   private_class_method :reinforcement_reader
 
-  def self.single_selection(daily, preferences, history, due, context, hosts_for, candidates_for, finding: nil)
-    finding_kind = finding&.source&.section_key
+  def self.single_selection(daily, preferences, history, due, context, hosts_for, candidates_for, finding: nil, finding_kind: nil)
     hosts = hosts_for.call([], finding_kind: finding_kind)
     checks = due.reject(&:tier_paused?).map { |row| { concept: row.concept, bucket: row.language, overdue_ratio: overdue_ratio(row) } }
     evidence = context.fetch(:active) ? context.fetch(:evidence) : { pending: [], struggle: {}, initial_reviewed_sets: 0 }

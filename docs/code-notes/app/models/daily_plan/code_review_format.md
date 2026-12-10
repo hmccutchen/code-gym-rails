@@ -35,13 +35,34 @@ carry another one, in the finding block.
   finding is checked against.
 - Once the final kinds are known, `#for(kinds, finding_kind:)` gives the
   plan's fields, on both exits of `.for`: the plan built after the first
-  selection, and the plan the finding block builds after re-selection.
+  selection, and the plan the finding block builds after re-selection. The
+  finding block passes the finding's kind only on the pass that plants it.
 
 `FindingOpportunity` asks `#for([kind], finding_kind: kind.key)` for each
 candidate, so a candidate's eligibility is checked in the format the
 finding would be planned with. Its `resolved_variant` leaves an already
 resolved plan alone, so a standing type is not overwritten on a day whose
 finding was checked but not planted.
+
+## The day the finding is planted
+
+The standing type gives way only on the day the finding is planted
+(the owner's rule of 2026-12-10). `#gives_way?(finding_kind)` says whether
+it would: a standing type and a Code Review finding. `FindingOpportunity`
+first re-selects with the finding in the standing format, with hosts
+built for that format. When that turn is maintenance (a retention check or
+a drill on Code Review), it keeps the standing format and marks
+`finding_maintenance`, so the assignment always fits the hosts of the
+format the plan carries; a standing schema review's turn stays on
+data-modeling concepts. Otherwise, when `#gives_way?` holds, it re-selects
+once more in the host format with the maintenance treated as spent, and
+plants the finding there. Reaching that second pass means the standing
+format had no maintenance turn to give, either because Code Review owed
+none or because its hosts could not tag the owed check (a standing schema
+review and a check on a concept outside data modeling); the check stays
+owed for a later Code Review day. Without a standing type, or for a
+finding on another kind, the first pass is the only one, with the same
+hosts and format the single pass used before, so nothing changes there.
 
 ## What an automatic learner sees
 

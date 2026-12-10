@@ -262,8 +262,10 @@ with no `RealSource` excerpt, then the standing choice when it fits the day,
 and otherwise the automatic roll. A chosen format applies only to a plan
 that holds its kind, so a day, Add or regeneration of another kind carries
 the automatic format; the format is asked again once the final kinds are
-known, on both of `.for`'s exits. A learner with no choice plans exactly as
-before. A chosen type sets
+known, on both of `.for`'s exits. The standing choice gives way only on
+the day the finding is planted: a maintenance turn the finding waits behind
+is selected and carried in the standing format. A learner with no choice
+plans exactly as before. A chosen type sets
 `variant_resolved`, so draft time never turns it into PR Review. The
 standing choice comes from the captured settings and the level from the
 captured `kind_rungs`, so `DailyPlan` still reads no `KindDifficulty`. A

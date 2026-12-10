@@ -163,4 +163,67 @@ RSpec.describe DailyPlan, "scheduled findings" do
     expect(second.finding_source).to eq(target)
     expect(second.notes).not_to include("finding_maintenance")
   end
+  context "when Code Review owes a maintenance turn as its finding comes due" do
+    def owing_code_review
+      seed = plan.practice_schedule
+      seed["continuation"]["kind_service"]["ruby_rails"] = ExerciseSection.keys.index_with { seed.fetch("sequence") }.merge("pattern" => 0)
+      seed["continuation"]["service"]["ruby_rails"] = { "code_review" => { "last_lane" => "practice", "last_maintenance" => nil, "concepts" => [] } }
+      seed
+    end
+
+    def due_check(concept)
+      user.concept_masteries.create!(concept: concept, language: "ruby_rails", tier: :standard, mastered_at: 1.month.ago,
+        retention_interval_days: 7, next_retention_check_on: 10.days.ago.to_date)
+    end
+
+    %w[test_file pr_review].each do |type|
+      it "serves the maintenance turn in a standing #{type} and plants the finding in the host format afterwards" do
+        user.update!(skill_level: "senior", section_kind_variants: { "code_review" => type })
+        due_check("memoization")
+        seed = owing_code_review
+
+        kept = plan(review, note: seed)
+        expect(kept.finding_source).to be_nil
+        expect(kept.finding_maintenance).to eq(review.finding_key)
+        expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
+        expect(kept).to have_attributes(code_review_mode: type.to_sym, variant_resolved: true)
+
+        planted = plan(review, note: seed, served_finding_maintenance: [ review.finding_key ])
+        expect(planted.finding_source).to eq(review)
+        expect(planted).to have_attributes(code_review_mode: :application_code, code_review_files: :single, code_review_source: nil)
+      end
+    end
+
+    it "keeps a standing schema review for a maintenance turn its data-modeling hosts can serve" do
+      user.update!(section_kind_variants: { "code_review" => "schema_review" })
+      due_check("missing_index")
+
+      kept = plan(review, note: owing_code_review)
+      expect(kept.finding_source).to be_nil
+      expect(kept.finding_maintenance).to eq(review.finding_key)
+      expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "missing_index")
+      expect(kept).to have_attributes(code_review_mode: :schema_review, variant_resolved: true)
+    end
+
+    it "plants the finding when the standing schema review cannot serve the owed check" do
+      user.update!(section_kind_variants: { "code_review" => "schema_review" })
+      due_check("memoization")
+
+      planted = plan(review, note: owing_code_review)
+      expect(planted.finding_source).to eq(review)
+      expect(planted.finding_maintenance).to be_nil
+      expect(planted.assignments.fetch("code_review")).to include(concept: review.concept)
+      expect(planted).to have_attributes(code_review_mode: :application_code, code_review_files: :single)
+    end
+
+    it "gives an automatic learner the maintenance turn in the day's roll, as before" do
+      due_check("memoization")
+
+      kept = plan(review, note: owing_code_review)
+      expect(kept.finding_source).to be_nil
+      expect(kept.finding_maintenance).to eq(review.finding_key)
+      expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
+      expect(kept).to have_attributes(code_review_mode: :application_code, code_review_files: :single)
+    end
+  end
 end

@@ -22,7 +22,7 @@ class DailyPlan::FindingOpportunity
     @variants = {}
   end
 
-  def select
+  def select(&)
     source = @context.fetch(:scheduled_findings).find { |candidate| eligible?(candidate) }
     return resolved_variant(@plan) unless source
 
@@ -32,13 +32,21 @@ class DailyPlan::FindingOpportunity
     end
 
     normal_retry = @context.fetch(:normal_retry_findings, []).include?(source.finding_key)
-    focused = resolved_variant(yield Choice.new(source, spent, normal_retry))
-    return focused.with(finding_maintenance: source.finding_key) if maintenance?(focused)
+    choice = Choice.new(source, spent, normal_retry)
+    kept = resolved_variant(yield choice, nil)
+    return kept.with(finding_maintenance: source.finding_key) if maintenance?(kept)
 
-    focused.with(finding_source: source)
+    planted(kept, choice, &).with(finding_source: source)
   end
 
   private
+
+  def planted(kept, choice)
+    finding_kind = choice.source.section_key
+    return kept unless @format.gives_way?(finding_kind)
+
+    resolved_variant(yield choice.with(maintenance_spent: true), finding_kind)
+  end
 
   def eligible?(source)
     kind = ExerciseSection.for(source.section_key)
