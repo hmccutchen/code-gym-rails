@@ -223,6 +223,19 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     expect(kind.difficulty_definition(rung: "junior", section: ingest_review)).to eq(kind.difficulty_definition(rung: "junior"))
   end
 
+  it "says two files or both files in its prompts only while its file range is exactly two" do
+    stored = section.merge(marker, "pitched_at" => "mid_level")
+    texts = [
+      kind::PrReview::Generation.guidance(vocabulary: [ "naming" ], target: "flawed"),
+      *kind::PrReview::RUNG_GUIDANCE.values,
+      kind::PrReview::Judgment.request(section: stored, attachment: "", plain_language: "", rung: "mid_level").fetch(:system),
+      kind::PrReview::Grading.request_prompt(key: "code_review", section: stored, plain_language: "")
+    ]
+
+    expect(texts).to all(match(/\b(?:two|both)\b/))
+    expect(kind::PrReview::FILE_RANGE).to eq(2..2)
+  end
+
   it "refuses malformed artifacts instead of shipping ordinary Code Review" do
     [
       marker, { "requirements" => [] }, { "requirements" => [ " " ] },
