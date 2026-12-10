@@ -211,7 +211,7 @@ RSpec.describe "The dormant System Design and Debugging kinds" do
       guided = ExerciseSection::SystemDesign.support_variants.first
 
       expect(guided.plan_fields(roll_mode: -> { raise "no roll" }, source_for: ->(_) { raise "no source" }))
-        .to eq(support_modes: { "system_design" => "guided" })
+        .to eq(requested_support_modes: { "system_design" => "guided" })
       expect(guided.delivered?({ "support_mode" => "guided" })).to be(true)
       expect(guided.delivered?({ "support_mode" => "independent" })).to be(false)
       expect(guided.delivered?({})).to be(false)

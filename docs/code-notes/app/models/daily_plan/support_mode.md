@@ -1,0 +1,41 @@
+# DailyPlan::SupportMode
+
+`app/models/daily_plan/support_mode.rb` decides whether each planned section
+of a kind with support variants (System Design, and Debugging once it is
+offered) is Guided or Independent. It is the one place that decides it.
+The full reasoning is in
+[System Design and Debugging](../../../../decisions/system-design-and-debugging.md),
+"Which mode a section gets".
+
+## The order
+
+1. **An Add request.** A Guided or Independent variant chosen in Add
+   arrives through `DailyPlan::CodeReviewFormat` as
+   `Result#requested_support_modes`, only on a plan that holds its kind.
+   A deliberate choice wins for that one exercise.
+2. **A target on the section.** When the plan put a retention check, a
+   reinforcement entry, a drill or a finding on the section
+   (`.targeted?`), the section is Independent. Guided work is not
+   mastery evidence and cannot resolve a finding, so a target on a guided
+   section would be spent on work that cannot count for it.
+3. **The standing choice** from Setup, read from the captured settings
+   (`.standing`, into `Result#standing_support_modes`), as the Code Review
+   standing type is.
+4. **The rung's default** from the captured `kind_rungs`: Guided at junior,
+   Independent otherwise (`SupportModes#default_support_mode`).
+
+`.targeted?` reads the section's own assignment and finding, and the
+track that feeds its kind: the fourth track for a fourth kind, the main
+track for any other. A plan holds one kind, so the main track's entries are
+that kind's.
+
+## Where it runs
+
+`Result#select_delivery_variant` applies it first, before the early return
+for a resolved Code Review type, so a day whose Code Review type was chosen
+in Add or Setup still resolves its support modes. It takes `kind_rungs`,
+which `ExerciseDraft` captured, so `DailyPlan` reads no `KindDifficulty`.
+When nothing changes it returns the same plan, so applying it twice is
+harmless. The result is `Result#support_modes`, which `ExerciseDraft` hands
+to ingest and to the generation prompt; ingest stamps it on the section as
+`support_mode`.

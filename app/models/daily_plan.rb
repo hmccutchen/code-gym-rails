@@ -4,10 +4,10 @@ class DailyPlan
                         :fourth_reinforcement, :fourth_due_checks, :fourth_established,
                         :code_review_mode, :code_review_source, :code_review_files, :code_review_gotcha, :pr_review_target, :featured_concept, :scenario_flavor,
                         :shared_concept, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments, :finding_source, :finding_maintenance, :variant_resolved,
-                        :support_modes) do
+                        :support_modes, :requested_support_modes, :standing_support_modes) do
     def initialize(pr_review_target: nil, **attributes)
       defaults = { selected_kinds: nil, practice_schedule: nil, assignments: {}, finding_source: nil, finding_maintenance: nil, variant_resolved: false,
-                   support_modes: {} }
+                   support_modes: {}, requested_support_modes: {}, standing_support_modes: {} }
       super(pr_review_target: pr_review_target&.dup&.freeze, **defaults.merge(attributes))
     end
 
@@ -26,9 +26,11 @@ class DailyPlan
     def fourth = kinds.find(&:fourth?)&.key&.to_sym
 
     def select_delivery_variant(language:, kind_rungs:)
-      return self if variant_resolved
+      modes = SupportMode.for(self, kind_rungs: kind_rungs)
+      resolved = modes == support_modes ? self : with(support_modes: modes)
+      return resolved if variant_resolved
 
-      kinds.reduce(self) do |plan, kind|
+      kinds.reduce(resolved) do |plan, kind|
         kind.select_delivery_variant(plan: plan, language: language, rung: kind_rungs[kind.key])
       end
     end
@@ -95,7 +97,8 @@ class DailyPlan
       assignments: context.fetch(:active) ? selection.assignments : {},
       **format.for(selection.kinds),
       code_review_gotcha: existing_trap || day_gotcha(trap, selection.kinds), featured_concept: featured_concept,
-      scenario_flavor: WeightedRoll.pick(SCENARIO_FLAVOR_WEIGHTS))
+      scenario_flavor: WeightedRoll.pick(SCENARIO_FLAVOR_WEIGHTS),
+      standing_support_modes: SupportMode.standing(context.dig(:settings, "section_kind_variants")))
     return plan unless FindingOpportunity.due?(context)
 
     finding_hosts = ->(kind_key) { hosts_for.call([], finding_kind: kind_key) }

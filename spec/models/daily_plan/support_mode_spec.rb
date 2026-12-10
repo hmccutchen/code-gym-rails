@@ -1,0 +1,87 @@
+require "rails_helper"
+
+RSpec.describe DailyPlan::SupportMode do
+  let(:system_design) { ExerciseSection::SystemDesign }
+  let(:code_review) { ExerciseSection::CodeReview }
+
+  def plan_for(kinds, **attributes)
+    DailyPlan::Result.new(daily_kinds: [], rotation: nil, reinforcement: [], due_checks: [], established: [], **DailyPlan::NO_FOURTH_TRACK,
+      code_review_mode: :application_code, code_review_source: nil, code_review_files: :single, code_review_gotcha: nil,
+      featured_concept: nil, scenario_flavor: nil, shared_concept: nil, waiting_checks: [], size: nil, selected_kinds: kinds, **attributes)
+  end
+
+  def resolved(plan, rung: "mid_level")
+    plan.select_delivery_variant(language: "ruby_rails", kind_rungs: { "system_design" => rung, "code_review" => rung }).support_modes
+  end
+
+  describe ".choose" do
+    it "takes an Add request first, then a target, then the standing choice, then the rung's default" do
+      choose = ->(**inputs) { described_class.choose(system_design, **{ requested: nil, targeted: false, standing: nil, rung: "senior" }.merge(inputs)) }
+
+      expect(choose.call(requested: "guided", targeted: true, standing: "independent")).to eq("guided")
+      expect(choose.call(targeted: true, standing: "guided", rung: "junior")).to eq("independent")
+      expect(choose.call(standing: "guided")).to eq("guided")
+      expect(choose.call(standing: "independent", rung: "junior")).to eq("independent")
+      expect(choose.call(rung: "junior")).to eq("guided")
+      %w[mid_level senior principal_engineer].each { |rung| expect(choose.call(rung: rung)).to eq("independent") }
+      expect(choose.call(rung: nil)).to eq("independent")
+    end
+  end
+
+  describe ".standing" do
+    it "reads only support variants from the stored standing choices" do
+      stored = { "system_design" => "system_design_guided", "code_review" => "test_file", "debugging" => "nonsense" }
+
+      expect(described_class.standing(stored)).to eq("system_design" => "guided")
+      expect(described_class.standing(nil)).to eq({})
+    end
+  end
+
+  describe "through DailyPlan::Result#select_delivery_variant" do
+    it "names a mode only for kinds that have support variants" do
+      expect(resolved(plan_for([ system_design ]))).to eq("system_design" => "independent")
+      expect(resolved(plan_for([ system_design ]), rung: "junior")).to eq("system_design" => "guided")
+      expect(resolved(plan_for([ code_review ]))).to eq({})
+    end
+
+    it "keeps an Add request over a retention target on the same section" do
+      plan = plan_for([ system_design ], requested_support_modes: { "system_design" => "guided" },
+        assignments: { "system_design" => { concept: "state_ownership", bucket: "system_design", reason: "retention" } })
+
+      expect(resolved(plan, rung: "senior")).to eq("system_design" => "guided")
+    end
+
+    it "makes a targeted section Independent at every rung, over the standing choice" do
+      targets = [
+        { assignments: { "system_design" => { concept: "state_ownership", bucket: "system_design", reason: "reinforcement" } } },
+        { reinforcement: [ { concept: "state_ownership", bucket: "system_design", tier: "standard" } ] },
+        { due_checks: [ Struct.new(:concept, :language).new("state_ownership", "system_design") ] },
+        { finding_source: Struct.new(:section_key).new("system_design") }
+      ]
+
+      targets.each do |target|
+        plan = plan_for([ system_design ], standing_support_modes: { "system_design" => "guided" }, **target)
+        expect(resolved(plan, rung: "junior")).to eq("system_design" => "independent")
+      end
+    end
+
+    it "follows the standing choice when nothing targets the section" do
+      plan = plan_for([ system_design ], standing_support_modes: { "system_design" => "guided" })
+
+      expect(resolved(plan, rung: "principal_engineer")).to eq("system_design" => "guided")
+    end
+
+    it "still resolves support modes when a Code Review type is already resolved" do
+      plan = plan_for([ system_design ], variant_resolved: true)
+
+      expect(resolved(plan, rung: "junior")).to eq("system_design" => "guided")
+    end
+
+    it "returns the same plan once its modes are resolved" do
+      rungs = { "system_design" => "junior" }
+      delivered = plan_for([ system_design ]).select_delivery_variant(language: "ruby_rails", kind_rungs: rungs)
+
+      expect(delivered.select_delivery_variant(language: "ruby_rails", kind_rungs: rungs)).to equal(delivered)
+    end
+  end
+end

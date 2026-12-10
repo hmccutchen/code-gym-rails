@@ -620,6 +620,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 
 - `app/models/finding_review_evidence.rb` — identifies the delivered follow-up for its editable exercise card, applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
 - `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan; `.due?` says whether a plan hands over to it. It checks each candidate in the format and hosts the finding would be planned with.
+- `app/models/daily_plan/support_mode.rb` — `DailyPlan::SupportMode`: the one authority for a section's Guided or Independent mode, in the order Add request, a target on the section (Independent), standing choice, the rung's default; `Result#select_delivery_variant` applies it before anything else. Pure
 - `app/models/daily_plan/code_review_format.rb` — `DailyPlan::CodeReviewFormat`: the Code Review format a plan with given kinds carries, in the order Add request, planted Code Review finding, standing type, automatic roll; `#mode` gives the mode the hosts use before selection.
 - `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.
 

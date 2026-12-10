@@ -28,10 +28,12 @@ three), because `DailyPlan.for` applies the format to a plan that may already
 carry another one, in the finding block.
 
 A variant requested for another kind (a Guided or Independent System Design
-or Debugging variant, once one is offered) is not a Code Review type. The
-format keeps the planned Code Review fields, the standing choice included,
-and merges the variant's own fields (`support_modes`) into them for a plan
-that holds that kind. It never asks such a variant for a Code Review mode.
+or Debugging variant) is not a Code Review type. The format keeps the
+planned Code Review fields, the standing choice included, and merges the
+variant's own fields (`requested_support_modes`) into them for a plan that
+holds that kind. It never asks such a variant for a Code Review mode, and
+it does not decide the support mode: `DailyPlan::SupportMode` does, with the
+request as its first input.
 
 ## Asked twice
 
@@ -85,6 +87,7 @@ still waits for a day whose roll can host it.
 
 ## Only Code Review
 
-`KIND` is `ExerciseSection::CodeReview`, the one kind with standing types;
-a spec fails if a second kind gains any, since this object would then need
-to look the owner up.
+`KIND` is `ExerciseSection::CodeReview`, the one kind with standing types
+other than support modes; a spec fails if a second kind gains any, since
+this object would then need to look the owner up. A standing Guided or
+Independent choice is read by `DailyPlan::SupportMode.standing`, not here.
