@@ -257,9 +257,10 @@ setting:
 - The Exercise mix form posts only the controls on screen. A daily kind has
   no weight row there, so its weight and exclusion are not posted. `ProfileUpdate` passes every save through
   `SectionKindSettings#keep_unrendered`, which merges back the stored weights and
-  exclusions for kinds outside `ExerciseSection.rotatable` and the stored
-  targets and locks for kinds outside `ExerciseSection.pickable`, the two sets
-  Setup renders controls for.
+  exclusions for kinds outside `ExerciseSection.rotatable`, the kinds Setup
+  renders frequency rows for. Setup renders difficulty controls for every kind
+  (`ExerciseSection.pickable` now holds them all), so targets and locks need
+  no merge.
 - A Setup page left open while another tab swaps a kind was rendered for the
   old pair. Its next save gets the usual 409, and the reply's
   `layout_changed`, decided by the server from the `layout` the page posts,
@@ -545,6 +546,9 @@ changes:
 - 55 of the 57 sets have no `section_order`, and none of those stores two
   or more fourth-slot keys in `problem_set`;
 - no user's `daily_section_kinds` holds two fourth-slot kinds.
+
+A second read-only check found no older set whose recorded pair holds one
+rotated kind while it stores a different one.
 
 The swap's consequence lines that served the rule are gone: the sentence
 naming the fourths a daily fourth hid, and the warning that the outgoing

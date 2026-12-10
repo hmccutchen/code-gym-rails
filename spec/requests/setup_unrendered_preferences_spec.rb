@@ -98,6 +98,17 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
     expect(page.at_css("#exclude-pseudocode_to_code")["checked"]).not_to be_nil
   end
 
+  { %w[code_review plan_review] => "ambiguity_hunt", %w[plan_review ambiguity_hunt] => "pseudocode_to_code" }.each do |pair, sibling|
+    it "saves a weight and Skip for #{sibling} while the pair #{pair.join(' and ')} holds a fourth" do
+      user.update!(daily_section_kinds: pair)
+
+      save_mix({ section_kind_weights: { sibling => 2.0 }, excluded_section_kinds: [ sibling ] })
+
+      expect(response).to have_http_status(:ok)
+      expect(user.reload).to have_attributes(section_kind_weights: { sibling => 2.0 }, excluded_section_kinds: [ sibling ])
+    end
+  end
+
   it "refuses a mix save from a page rendered for an old pair even after a track reply gave it the current version" do
     user.update!(section_kind_weights: { "ambiguity_hunt" => 2.0 })
     user.update!(daily_section_kinds: %w[code_review plan_review])

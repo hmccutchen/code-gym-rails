@@ -24,15 +24,12 @@ class SectionKindSettings
       *(locks_without_levels if changed?(:section_kind_levels, :locked_section_kinds)) ]
   end
 
-  # attrs is a save's posted fields; each stored entry for a kind the current daily places leave without a control is merged back in.
+  # attrs is a save's posted fields; each stored weight and Skip for a kind the page left without a frequency row is merged back in.
   def keep_unrendered(attrs, rendered_frequency_keys = nil)
     weighted = rotatable_keys
     weighted &= rendered_frequency_keys if rendered_frequency_keys
-    shown    = ExerciseSection.pickable(daily: daily).map(&:key)
     keep_hidden(attrs, :section_kind_weights, weights.except(*weighted))
     keep_hidden(attrs, :excluded_section_kinds, excluded - weighted)
-    keep_hidden(attrs, :section_kind_levels, levels.except(*shown))
-    keep_hidden(attrs, :locked_section_kinds, locked - shown)
     attrs
   end
 
