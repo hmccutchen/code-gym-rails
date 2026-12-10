@@ -45,6 +45,10 @@ since the weekend bug hunt was retired (2026-12-09), so it no longer passes
 `weekend: false`. `generate` also pins one
 file, as the single-stage path it used to call did; `judge` keeps the files
 roll, as before.
+The plan is also marked `variant_resolved`, so `ExerciseDraft.call` does not
+roll the PR Review selection again for each candidate. PR Review opens at
+every level, so without the mark one model could get a PR Review request and
+the other a plain code review.
 Both methods are put back when the block ends, even if it raises.
 
 ## `#judge_concept`

@@ -231,10 +231,13 @@ file-path and parse check exists.
   `PrReview::FILE_RANGE`, never the level's `MULTI_FILE_RANGES` entry, so a
   junior or senior PR Review is still two files.
   `CodeReview.file_range(files:, rung:, mode:)` answers it for the mode.
-- **The level sets the depth.** `PrReview::RUNG_GUIDANCE` gives each level
-  its own expectation through the kind's `difficulty_definition`, the same
-  path every kind uses for generation, the judge and grading. The
-  mid-level line is the one PR Review always had.
+- **The level sets the depth in generation.** `PrReview::RUNG_GUIDANCE`
+  gives each level its own expectation through the kind's
+  `difficulty_definition`, which reaches the generation prompt. The
+  mid-level line is the one PR Review always had. The judge and grading
+  get only the level's name, so their mid-level prompts stay byte for byte
+  what they were. Whether they should also see the expectation is open in
+  #851, to be settled after the owner's use.
 - **The judge reviews at the section's level.** Its system prompt names the
   rung the judge is handed ("a junior", "a mid-level", "a senior", "a
   principal" Ruby/Rails engineer).
@@ -244,6 +247,12 @@ file-path and parse check exists.
 
 The mid-level generation, judge and grading prompts are byte for byte what
 they were; prompt snapshots for every level hold that.
+
+- **A Code Review finding waits on PR Review days at every level.** A
+  finding needs an ordinary single-file application excerpt
+  (`CodeReview.finding_host?`), and `DailyPlan::FindingOpportunity` checks
+  the delivery variant the day would get. When that variant is PR Review, the
+  finding waits for another day, as it already did at mid-level.
 
 ### Generation and blind judgment
 

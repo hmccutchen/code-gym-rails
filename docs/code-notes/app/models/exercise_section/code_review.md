@@ -44,6 +44,8 @@ A multi-file section's review asks for one `improved_code` string with each chan
 
 An Authentic PR Review day (`code_review_mode: :pr_review`) is the exception: `.file_range(files:, rung:, mode:)` returns `PrReview::FILE_RANGE`, exactly two files, at every rung and whatever the files roll says. PR Review's artifact, judge and grading all assume two files, so its range belongs to the variant, not to the level. Before PR Review opened to every level on 2026-12-10 it ran only at `mid_level`, whose `:multi` range happened to be `2..2`. The branch sits inside Code Review, which owns its variants, so shared code still passes the mode without asking what it means.
 
+`.difficulty_definition` gives a PR Review plan or section `PrReview::RUNG_GUIDANCE`, and generation reads it. PR Review's own judge (`PrReview::Judgment`) and grader (`PrReview::Grading`) name only the level, so their mid-level prompts are unchanged (#851). `.finding_host?` accepts only an ordinary single-file application excerpt, so a Code Review finding waits on a PR Review day at every level, as it did at mid-level.
+
 `GenerationPrompt`, `ExerciseDraft` and `DailyPlan::FindingOpportunity` call `.file_range(files:, rung:, mode:)` with the plan's files roll, its Code Review mode and the code-review rung from the captured map. The prompt's schema and ingest therefore use the same range, including on a retry, which reuses its draft's map. Easing changes a concept's tier, never the nominal rung, so an eased section keeps its range too.
 
 ## How the prompt asks for files
