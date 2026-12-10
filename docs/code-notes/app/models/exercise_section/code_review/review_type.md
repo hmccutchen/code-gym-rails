@@ -19,7 +19,7 @@ A type answers the same questions as the other named variants:
   every `ExerciseSection.keys` entry (`exercise_addition_spec`).
 - `eligible_context?(rung:)`: the three single-file types fit every
   language and level. Multi-file fits a level only where
-  `CodeReview.file_range(files: :multi, rung:)` allows more than one file,
+  `CodeReview.file_range(files: :multi, rung:, mode:)` allows more than one file,
   so it is never offered at junior. The check derives from
   `MULTI_FILE_RANGES` and names no level.
 - `plan_fields(roll_mode:, source_for:)`: the plan's Code Review format.

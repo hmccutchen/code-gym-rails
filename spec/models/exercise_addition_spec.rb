@@ -70,7 +70,7 @@ RSpec.describe ExerciseAddition, type: :model do
       exercise.update!(language: language)
       KindDifficulty::LEVELS.each do |rung|
         user.update!(section_kind_levels: { "code_review" => rung })
-        multi = ExerciseSection::CodeReview.multi_file_range?(ExerciseSection::CodeReview.file_range(files: :multi, rung: rung))
+        multi = ExerciseSection::CodeReview.multi_file_range?(ExerciseSection::CodeReview.file_range(files: :multi, rung: rung, mode: :application_code))
         choices = described_class.available_choices(user, exercise)
         expect(choices).to include("code_review", "application_code", "test_file", "schema_review")
         expect(choices.include?("multi_file")).to eq(multi)

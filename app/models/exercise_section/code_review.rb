@@ -44,7 +44,7 @@ class ExerciseSection::CodeReview < ExerciseSection
 
   ANSWER_KEY_SCHEMA = answer_key_schema.freeze
 
-  def self.file_range(files:, rung:, mode: nil)
+  def self.file_range(files:, rung:, mode:)
     return PrReview::FILE_RANGE if ingest_variant?(mode: mode)
 
     files == :multi ? MULTI_FILE_RANGES.fetch(rung, MULTI_FILE_RANGES.fetch("junior")) : 1..1

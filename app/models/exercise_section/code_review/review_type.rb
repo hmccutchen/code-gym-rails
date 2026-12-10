@@ -16,7 +16,7 @@ class ExerciseSection::CodeReview::ReviewType
   end
 
   def eligible_context?(rung:, **)
-    @files == :single || ExerciseSection::CodeReview.multi_file_range?(ExerciseSection::CodeReview.file_range(files: @files, rung: rung))
+    @files == :single || ExerciseSection::CodeReview.multi_file_range?(ExerciseSection::CodeReview.file_range(files: @files, rung: rung, mode: @mode))
   end
 
   def delivered?(section, plan:)
