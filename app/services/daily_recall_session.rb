@@ -1,5 +1,4 @@
 class DailyRecallSession
-  HISTORY_LIMIT = 180
   Outcome = Data.define(:status, :payload)
 
   def self.offer(user:, draft_scope:)
@@ -8,15 +7,6 @@ class DailyRecallSession
 
   def self.complete(user:, id:, date:, status:, choice_id: nil)
     new(user.id).complete(id: id, date: date, status: status, choice_id: choice_id)
-  end
-
-  def self.history(user, limit: HISTORY_LIMIT)
-    user.daily_recalls.where("date < ?", Date.current).where.not(exposed_at: nil).order(date: :desc).limit(limit)
-      .select(:question_id, :question_version, :date, :status, :result, :source, :question_payload).map do |recall|
-        question = recall.question
-        { question_id: recall.question_id, date: recall.date, status: recall.status, result: recall.result,
-          concept: question&.concept, bucket: question&.bucket }
-      end
   end
 
   def initialize(user_id)
@@ -149,9 +139,9 @@ class DailyRecallSession
     RecallSelection.pick(questions: questions, encounters: encounters, history: history)
   end
 
-  def encounters = RecallEncounters.for(@user, limit: HISTORY_LIMIT)
+  def encounters = RecallEncounters.for(@user, limit: RecallHistory::LIMIT)
 
-  def history = self.class.history(@user)
+  def history = RecallHistory.for(@user)
 
   def outcome(status, **payload)
     Outcome.new(status: status, payload: { status: status.to_s, **payload })

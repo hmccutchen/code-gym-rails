@@ -13,8 +13,11 @@ and submission can proceed while recall is unavailable or still loading.
 
 Eligibility comes from answered sections on response dates earlier than
 the recall date, submitted before the start of that local date.
-`DailyRecallSession::HISTORY_LIMIT` caps the scan at 180 prior submitted
-responses. If the window contains no eligible encounter, omit the offer.
+`RecallHistory::LIMIT` caps the scan at 180 prior submitted responses,
+and the recall history at 180 earlier shown recalls. `RecallEncounters` and
+`RecallHistory` each count days in the learner's own zone, as
+`RecallObjectives.for` does, so a caller in another zone gets the same
+answer. If the window contains no eligible encounter, omit the offer.
 A failed review still leaves an answered encounter. The selector checks
 each encounter's concept and bucket against the current vocabulary and the
 account's accessible languages. Eligibility requires answered practice.

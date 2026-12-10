@@ -14,7 +14,7 @@ learner has no recall row for today. Once practice has started, the offer
 would withdraw any question, so a question made then would only cost two to
 four calls. The one-row-per-date index stays the last guard.
 `RecallObjectivePick` then chooses an objective from
-`RecallObjectives.for(user)`, `RecallEncounters` and the recall history.
+`RecallObjectives.for(user)`, `RecallEncounters` and `RecallHistory`.
 With no objective the service writes nothing and calls nothing.
 
 Otherwise it creates a `dynamic` row in `running` state. The row carries

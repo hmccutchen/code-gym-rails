@@ -272,7 +272,7 @@ RSpec.describe "Daily recall sessions", type: :model do
     user.daily_recalls.create!(**generated, source: "dynamic", question_id: question_id, question_payload: payload,
       selected_at: 3.days.ago, exposed_at: 3.days.ago, completed_at: 3.days.ago, status: "uncertain")
     user.daily_recalls.create!(**pending, source: "dynamic", question_id: SecureRandom.uuid, status: "pending")
-    stub_const("DailyRecallSession::HISTORY_LIMIT", 2)
+    stub_const("RecallHistory::LIMIT", 2)
     allow(RecallSelection).to receive(:pick).and_call_original
 
     expect(offer.status).to eq(:offered)

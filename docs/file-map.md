@@ -9,14 +9,15 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/recall_safety.rb` — checks the bank's explicit contexts and overlap metadata against every active exercise section.
 - `app/models/recall_objectives.rb` — projects validated scheduled findings and due retention evidence into private, read-only reinforcement and retention objectives.
 - `app/models/recall_selection.rb` — ranks safe earlier encounters using recent offers and recall difficulty.
-- `app/models/recall_encounters.rb` — maps each concept and bucket the learner answered on an earlier submitted day to its earliest date, for both recall sources.
+- `app/models/recall_encounters.rb` — maps each concept and bucket the learner answered on an earlier submitted day to its earliest date, for both recall sources, counting days in the learner's zone.
+- `app/models/recall_history.rb` — reads the learner's shown recalls before today, newest first and bounded by `LIMIT`, with each question's concept and bucket, counting days in the learner's zone.
 - `app/models/recall_objective_pick.rb` — picks one recall objective the learner has answered before, leaving out today's concepts and today's targeted finding.
 - `app/models/recall_question_ingest.rb` — checks a provider-written recall question, sets its concept, bucket and purpose from the objective, and shuffles its choices into ids a to d.
 - `app/models/recall_judgment.rb` — the blind-solve verdict's schema and boundary, and whether it accepts a generated recall question.
 - `app/prompts/recall_question_prompt.rb` — prompt text asking the provider for one recall question about an objective, away from today's exercise.
 - `app/prompts/recall_judge_prompt.rb` — prompt text for the blind solve that checks a generated recall question before it is shown.
 - `app/models/daily_recall.rb` — one account-local recall record, its question source, exercise snapshot, first exposure and terminal outcome.
-- `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Bounds recall history and reads earlier answered concepts from `RecallEncounters`.
+- `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Reads recall history from `RecallHistory` and earlier answered concepts from `RecallEncounters`.
 - `app/services/daily_recall_preparation.rb` — `DailyRecallPreparation`: reserves today's generated recall row under the user lock, writes and blind-checks a question with no lock held, then stores it ready or deletes the reservation.
 - `app/jobs/prepare_daily_recall_job.rb` — queued at background priority after a scheduled daily set is saved (never a click-started one), only while `DYNAMIC_RECALL` is on; runs `DailyRecallPreparation` on the learner's own provider route.
 - `app/controllers/daily_recalls_controller.rb` — maps the results of `POST /daily_recall/offer` and `POST /daily_recall` to JSON for the dashboard.

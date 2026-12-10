@@ -22,6 +22,15 @@ RSpec.describe RecallEncounters, type: :model do
     expect(described_class.for(user, limit: 10)).to eq([ "open_closed", "ruby_rails" ] => Date.current - 5)
   end
 
+  it "counts days before today in the learner's own zone, whatever zone the caller runs in" do
+    user.update!(time_zone: "Pacific/Auckland")
+    answered(Date.new(2026, 12, 10), submitted_at: Time.utc(2026, 12, 10, 9))
+
+    encounters = Time.use_zone("UTC") { described_class.for(user, limit: 10) }
+
+    expect(encounters).to eq([ "open_closed", "ruby_rails" ] => Date.new(2026, 12, 10))
+  end
+
   it "reads only the most recent responses up to the limit" do
     answered(Date.current - 2)
     answered(Date.current - 5, concept: "callbacks")

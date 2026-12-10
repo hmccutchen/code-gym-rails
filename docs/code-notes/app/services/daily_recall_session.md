@@ -7,8 +7,9 @@ This serializes offer and completion across devices and uses the same
 user-first order as account deletion. The database unique index also
 protects the one-record-per-date invariant.
 
-The service reads prior answered submitted concept tags and bounded
-recall history under the owner. If the bank has no safe candidates, it
+The service reads prior answered submitted concept tags
+(`RecallEncounters`) and bounded recall history (`RecallHistory`) under
+the owner. If the bank has no safe candidates, it
 omits the offer before reading either history. The row resolves a static
 question by exact bank version or a generated question from its saved
 payload. The service stamps a ready question's first exposure under the
