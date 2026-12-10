@@ -108,6 +108,7 @@ read it before changing that area.
   `MODEL_FOR_PURPOSE` entry, so they follow the learner's saved model
   preferences and otherwise each provider's `DEFAULT_ROUTE` (Sonnet on an
   Anthropic key). `model_routing_spec` holds both on the default route.
+  Both replies carry the correct choice, so both are parsed `log_raw: false`.
 - **Conversational calls send real turns**
   (`docs/decisions/conversational-calls-send-real-turns.md`): `#duck_response`
   and `#answer_follow_up` pass prior turns to `AiService.request_for` as

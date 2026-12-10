@@ -1981,6 +1981,17 @@ RSpec.describe AiService do
         .to raise_error(ProviderError::InvalidResponseError, "Provider returned invalid JSON for the problem set")
     end
 
+    it "keeps an unparseable recall question or verdict out of the log" do
+      objective = RecallObjectives::Objective.new(concept: "n_plus_one", bucket: "ruby_rails", purpose: "retention",
+        criterion: nil, criterion_version: nil, finding_key: nil)
+      expect(Rails.logger).not_to receive(:error).with(/Invalid JSON from provider/)
+
+      expect { double_class.new(canned_text: "not json: SENTINEL-ANSWER").generate_recall_question(user, objective: objective, sections: {}, question_id: SecureRandom.uuid) }
+        .to raise_error(ProviderError::InvalidResponseError, "Provider returned invalid JSON for the recall question")
+      expect { double_class.new(canned_text: "not json: SENTINEL-CHOICE").judge_recall_question(user, stem: "Q?", choices: [ { "id" => "a", "text" => "A" } ], sections: {}) }
+        .to raise_error(ProviderError::InvalidResponseError, "Provider returned invalid JSON for the recall verdict")
+    end
+
     it "writes no suggestion when ingest rejects the set" do
       svc = double_class.new(canned_text: {
         "code_review"    => { "snippet" => "x = 1", "question" => "q", "concept" => "Invented Concept!!" },

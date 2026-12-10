@@ -371,7 +371,7 @@ class AiService
     call_and_read(user, AiService.request_for("generate_recall_question",
       **RecallQuestionPrompt.generate(concept: objective.concept, purpose: objective.purpose, criterion: criterion,
                                       coach: LanguagePrompts.for(objective.bucket)[:coach], sections: sections))) do |result|
-      reply = parse_json_object(result[:text], subject: "recall question")
+      reply = parse_json_object(result[:text], subject: "recall question", log_raw: false)
       RecallQuestionIngest.call(reply, objective: objective, question_id: question_id) ||
         invalid_reply!("Recall question failed its boundary checks", subject: "recall question")
     end
@@ -380,7 +380,7 @@ class AiService
   def judge_recall_question(user, stem:, choices:, sections:)
     call_and_read(user, AiService.request_for("judge_recall_question",
       **RecallJudgePrompt.generate(stem: stem, choices: choices, sections: sections))) do |result|
-      RecallJudgment.parse(parse_json_object(result[:text], subject: "recall verdict")) ||
+      RecallJudgment.parse(parse_json_object(result[:text], subject: "recall verdict", log_raw: false)) ||
         invalid_reply!("Recall verdict did not match its schema", subject: "recall verdict")
     end
   end
