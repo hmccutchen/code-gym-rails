@@ -2,8 +2,6 @@
 class DailyKindSwap
   Outcome = Data.define(:status, :reason, :message, :want_it_today, :daily_kinds, :version)
 
-  CONFLICT_REASONS = { repeat: :already_daily }.freeze
-
   def self.call(user, place:, kind:, version:)
     new(user, place: place, kind: kind, version: version).call
   end
@@ -35,15 +33,12 @@ class DailyKindSwap
 
   def refusal = shape_refusal || pair_refusal
 
-  def refusal_message(reason) = message(:refused, reason)
-
   private
 
   def pair_refusal
     return :unchanged if current[@place] == @kind
 
-    conflict = DailyKinds.conflict(@kind, held_places.reject.with_index { |_kind, index| index == @place })
-    CONFLICT_REASONS.fetch(conflict) if conflict
+    :already_daily if DailyKinds.repeat?(@kind, held_places.reject.with_index { |_kind, index| index == @place })
   end
 
   def shape_refusal
@@ -61,7 +56,7 @@ class DailyKindSwap
   # A stored historical extra that would clash with the swapped-in kind is dropped.
   def proposed
     kept = held_places.dup.tap { |kinds| kinds[@place] = @kind }
-    kept + current.drop(kept.size).reject { |kind| DailyKinds.conflict(kind, kept) }
+    kept + current.drop(kept.size).reject { |kind| DailyKinds.repeat?(kind, kept) }
   end
 
   def save!

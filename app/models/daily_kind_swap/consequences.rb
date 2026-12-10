@@ -42,10 +42,14 @@ class DailyKindSwap::Consequences
 
   def warning
     return [ I18n.t("protected_practice.unavailable") ] if @practice_policy == :unavailable
-    return [ line(:outgoing_one_fourth, outgoing: name(@outgoing), kind: name(@kind)) ] if @outgoing.fourth? && @kind.fourth?
+    return [ line(:outgoing_outside_pool, outgoing: name(@outgoing)) ] if outgoing_leaves_pool?
     return [ line(:outgoing_excluded, outgoing: name(@outgoing)) ] if @preferences.excluded?(@outgoing)
 
     [ I18n.t("protected_practice.daily_kinds.outgoing", outgoing: name(@outgoing)) ]
+  end
+
+  def outgoing_leaves_pool?
+    ExerciseSection.pickable(daily: @staying + [ @kind ]).exclude?(@outgoing)
   end
 
   def line(key, **values) = I18n.t("daily_kinds.picker.consequences.#{key}", **values)

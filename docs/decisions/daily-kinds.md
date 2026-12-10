@@ -284,7 +284,7 @@ order:
 2. a posted `section_kind_preferences_version` that is not the stored one
    (`stale`, answered 409 with the current pair and version);
 3. the kind already in that place (`unchanged`) or the other daily kind
-   (`already_daily`). The repeat rule is `DailyKinds.conflict`, the same
+   (`already_daily`). The repeat rule is `DailyKinds.repeat?`, the same
    check `normalize` places kinds with.
 
 A validation failure the checks above did not foresee, such as a legacy row
@@ -505,8 +505,8 @@ renders every reachable pair to hold it.
 The owner approved retiring two leftover rules on how section kinds combine
 (roadmap CG-01, second PR):
 
-- **One fourth per pair and per set.** `DailyKinds.conflict` now names only
-  a repeat. A pair may hold two or three fourth-slot kinds, Setup's chooser
+- **One fourth per pair and per set.** `DailyKinds.repeat?` is the only
+  check left on how kinds combine. Both places of a pair may hold fourth-slot kinds, Setup's chooser
   and the swap accept them, and Add offers another fourth beside one the set
   already holds. `PracticeSchedule::Note` no longer counts fourth kinds, so
   a note that records such a pair or set decodes; every other check on its

@@ -86,7 +86,7 @@ RSpec.describe DailyKindSwap::Picker do
       picker = pickers["code_review"]
 
       expect(option(picker, "code_review")).to have_attributes(state: :now, consequences: nil)
-      expect(option(picker, "design_comparison")).to have_attributes(state: :disabled, note: nil, marks: [ "Already regular" ])
+      expect(option(picker, "design_comparison")).to have_attributes(state: :disabled, marks: [ "Already regular" ])
       expect(picker.accent_mark?(option(picker, "code_review"))).to be(true)
       expect(picker.accent_mark?(option(picker, "design_comparison"))).to be(false)
       expect(option(picker, "challenge").state).to eq(:available)
@@ -153,7 +153,7 @@ RSpec.describe DailyKindSwap::Picker do
       user.update!(daily_section_kinds: %w[challenge code_review])
       picker = pickers["code_review"]
 
-      expect(option(picker, "code_review")).to have_attributes(state: :disabled, note: nil,
+      expect(option(picker, "code_review")).to have_attributes(state: :disabled,
                                                                marks: [ "In today's set", "Already regular" ])
     end
 

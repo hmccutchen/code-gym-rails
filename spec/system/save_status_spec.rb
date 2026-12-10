@@ -4,11 +4,9 @@ RSpec.describe "Save status", type: :system do
   let(:user) { create_fake_provider_user(daily_section_count: ExerciseSection::MAX_SECTIONS) }
 
   # Re-enabling the disabled checkbox reproduces a stale tab, the one case that can post a slot-emptying set.
-  def exclude_every_fourth_kind
-    ExerciseSection.fourths.each do |kind|
-      page.execute_script("document.querySelector('#exclude-#{kind.key}').disabled = false")
-      find("#exclude-#{kind.key}").click
-    end
+  def skip_architecture_from_a_stale_page
+    user.update!(section_kind_weights: { "challenge" => 2.0 })
+    find("#exclude-architecture").click
   end
 
   it "reports a dropped connection while answers are auto-saving" do
@@ -122,10 +120,10 @@ RSpec.describe "Save status", type: :system do
     visit setup_path
     find("#exercise-mix summary").click
 
-    exclude_every_fourth_kind
+    skip_architecture_from_a_stale_page
 
-    expect(page).to have_css("#save-status", text: /at least one fourth section/i)
-    expect(user.reload.excluded_section_kinds).not_to match_array(ExerciseSection.fourths.map(&:key))
+    expect(page).to have_css("#save-status", text: I18n.t("exercise_mix.conflict"))
+    expect(user.reload.excluded_section_kinds).not_to include("architecture")
   end
 
   # fetch follows the redirect to the login page, a 200 that would otherwise read as a successful save.
@@ -146,7 +144,7 @@ RSpec.describe "Save status", type: :system do
     visit setup_path
     find("#exercise-mix summary").click
 
-    exclude_every_fourth_kind
+    skip_architecture_from_a_stale_page
     expect(page).to have_css("#save-status")
 
     find("#tz-select", visible: :all).select("Pacific", visible: :all)
@@ -155,7 +153,7 @@ RSpec.describe "Save status", type: :system do
     wait_for { user.reload.time_zone == "America/Los_Angeles" }
 
     expect(user.reload.time_zone).to eq("America/Los_Angeles")
-    expect(page).to have_css("#save-status", text: /at least one fourth section/i)
+    expect(page).to have_css("#save-status", text: I18n.t("exercise_mix.conflict"))
   end
 
   it "clears the report once a later save succeeds" do
@@ -163,14 +161,12 @@ RSpec.describe "Save status", type: :system do
     visit setup_path
     find("#exercise-mix summary").click
 
-    exclude_every_fourth_kind
+    skip_architecture_from_a_stale_page
     expect(page).to have_css("#save-status")
 
-    # Un-excluding one leaves a kind in the group, so this payload is accepted.
-    find("#exclude-#{ExerciseSection.fourths.first.key}").click
+    find("#exclude-architecture").click
 
     expect(page).to have_no_css("#save-status", visible: true)
-    expect(user.reload.excluded_section_kinds)
-      .to match_array(ExerciseSection.fourths.drop(1).map(&:key))
+    expect(user.reload.excluded_section_kinds).to eq(%w[architecture])
   end
 end

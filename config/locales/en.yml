@@ -600,7 +600,7 @@ en:
         weight_more: "You set %{kind} to appear more often in Exercise mix. That setting does nothing while %{kind} is a regular preference, and applies again if you swap it out."
         weight_less: "You set %{kind} to appear less often in Exercise mix. That setting does nothing while %{kind} is a regular preference, and applies again if you swap it out."
         excluded_incoming: "You skip %{kind} in Exercise mix. Skip does not remove it from your regular sections. The setting applies again if you swap it out."
-        outgoing_one_fourth: "%{kind} takes %{outgoing}'s place in the recommendation pool. Swap it back to make it eligible again."
+        outgoing_outside_pool: "After this swap, %{outgoing} stays outside the recommendation pool. Swap it back to make it eligible again."
         outgoing_excluded: "You skip %{outgoing} in Exercise mix, so after this swap it won't appear at all. Swap it back, or turn Skip off for it, to see it."
   daily_sections:
     choose:

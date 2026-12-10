@@ -138,12 +138,12 @@ RSpec.describe DailyKinds do
     end
   end
 
-  describe ".conflict" do
-    it "names the rule a kind would break beside the others, the one statement the swap and normalize share" do
-      expect(described_class.conflict(ExerciseSection::CodeReview, kinds("code_review"))).to eq(:repeat)
-      expect(described_class.conflict(ExerciseSection::AmbiguityHunt, kinds("plan_review"))).to be_nil
-      expect(described_class.conflict(ExerciseSection::AmbiguityHunt, [ nil ])).to be_nil
-      expect(described_class.conflict(ExerciseSection::Pattern, kinds("plan_review"))).to be_nil
+  describe ".repeat?" do
+    it "is true only for a kind already among the others, the one statement the swap and normalize share" do
+      expect(described_class.repeat?(ExerciseSection::CodeReview, kinds("code_review"))).to be(true)
+      expect(described_class.repeat?(ExerciseSection::AmbiguityHunt, kinds("plan_review"))).to be(false)
+      expect(described_class.repeat?(ExerciseSection::AmbiguityHunt, [ nil ])).to be(false)
+      expect(described_class.repeat?(ExerciseSection::Pattern, kinds("plan_review"))).to be(false)
     end
   end
 

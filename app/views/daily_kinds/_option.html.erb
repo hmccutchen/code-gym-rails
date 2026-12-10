@@ -2,7 +2,7 @@
 <% key = option.kind.key %>
 <% id = "#{prefix}-#{key}" %>
 <% name = t("sections.#{key}.name") %>
-<% line_id = option.note ? "#{id}-note" : "#{id}-short" %>
+<% line_id = "#{id}-short" %>
 <% badge_ids = option.marks.each_index.map { |index| "#{id}-badge-#{index}" } %>
 <% described = [ line_id, "#{id}-guide", ("#{id}-consequences" if option.available?) ].compact %>
 <label class="daily-kind-option" for="<%= id %>" data-kind="<%= key %>">
@@ -17,7 +17,7 @@
       <span class="daily-kind-badge<%= " daily-kind-badge-now" if picker.accent_mark?(option) %>" id="<%= badge_id %>"><%= mark %></span>
     <% end %>
   </span>
-  <span class="daily-kind-line" id="<%= line_id %>"><%= option.note || SectionKindGuide.for(key)[:short] %></span>
+  <span class="daily-kind-line" id="<%= line_id %>"><%= SectionKindGuide.for(key)[:short] %></span>
   <%= tag.span id: "#{id}-guide", class: "daily-kind-example", hidden: !option.now?,
                data: { daily_kind_swap_target: "example", kind: key } do %><strong><%= t("responses.kind_about.example_label") %></strong> <%= SectionKindGuide.for(key)[:example] %><% end %>
 </label>

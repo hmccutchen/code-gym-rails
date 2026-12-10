@@ -13,9 +13,12 @@ future recommendation wording.
 pool restrictions. The fourth sentence names only the siblings that leave the
 pool, so a fourth that stays regular in the other place is not among them,
 since a pair may hold two fourths (2026-12-10). `warning` describes the outgoing kind. An unavailable
-practice-policy read suppresses prediction. A fourth replacing a fourth keeps
-the existing pool restriction; a stored outgoing exclusion remains effective.
-Otherwise the outgoing kind remains eligible for future recommendations.
+practice-policy read suppresses prediction. Whether the outgoing kind stays in
+the recommendation pool comes from `ExerciseSection.pickable` for the proposed
+pair, never from a local `fourth?` test: a fourth leaves the pool whenever the
+proposed pair holds any fourth, whether that fourth is the incoming kind or
+the one staying. A stored outgoing exclusion is named next. Otherwise the
+outgoing kind remains eligible for future recommendations.
 
 A single exercise cannot share a concept with another planned section, so the
 old pair-sharing calculation and same-day promise are removed. Historical sets

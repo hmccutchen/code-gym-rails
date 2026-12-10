@@ -215,8 +215,8 @@ is introduced.
 
 The rotating groups are derived from the slot roster, as
 `ExerciseSection.rotatable` and the `User` validations are. Each eligible optional kind has a frequency control because the planner
-compares candidates across slots. Only a group with multiple candidates
-protects its last unskipped kind.
+compares candidates across slots. Skip may cover every kind in a group, so
+no row locks its Skip box.
 
 ## How often, and how hard
 

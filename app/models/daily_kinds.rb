@@ -49,12 +49,10 @@ class DailyKinds
 
   def self.stored(keys) = keys == DEFAULT.map(&:key) ? [] : keys
 
-  def self.conflict(kind, others)
-    :repeat if others.include?(kind)
-  end
+  def self.repeat?(kind, others) = others.include?(kind)
 
   def self.fitting(kind, placed)
-    return nil if kind.nil? || conflict(kind, placed)
+    return nil if kind.nil? || repeat?(kind, placed)
 
     kind
   end
