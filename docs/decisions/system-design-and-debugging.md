@@ -38,8 +38,10 @@ reader that sorts by registry order keeps its order. Each extends
   render it, and mastery, the rung ledger and account deletion read it like
   any other kind. `SectionKindGuide` and the locale have copy for both.
 
-A kind stops being dormant when its class drops the `extend`: System Design in
-CG-01.12, Debugging in CG-01.13 and CG-01.14.
+A kind stops being dormant when its class drops the `extend`. System Design
+does so in CG-01.12. Debugging's hooks become defined in CG-01.13, while its
+`.offered?` stays false through that slice; Debugging becomes offered in
+CG-01.14.
 
 ### Own buckets
 
@@ -123,4 +125,21 @@ Two reversible migrations ship with the readers, following
   once a response holds a frozen stage.
 
 Nothing writes either until a later slice, so this release is safe to roll
-back until then.
+back until then. Once a later release writes System Design or Debugging
+rows, this release is the rollback floor.
+
+This release renders stored System Design and Debugging rows on Today,
+the submitted dashboard and History. It does not review a day that holds
+one (the grading hooks raise `DormantKindError`), expire a queued Add
+request for one (`ExerciseAddition` checks its kind against the offered
+kinds on every save), or re-save a stored level or lock for one (Setup
+refuses the save while the stored value names the kind). Before rolling
+back to this release, run these read-only queries against production. Any
+`open_sets`, any queued or running request, or any user counted names
+something that will stop working after the rollback:
+
+```sql
+SELECT count(*) AS sets, count(*) FILTER (WHERE r.submitted_at IS NULL OR r.ai_review IS NULL) AS open_sets FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_exercise_id = e.id WHERE e.problem_set ?| array['system_design','debugging'];
+SELECT status, count(*) FROM exercise_additions WHERE kind IN ('system_design','debugging') GROUP BY status;
+SELECT count(*) FROM users WHERE section_kind_levels ?| array['system_design','debugging'] OR locked_section_kinds ?| array['system_design','debugging'];
+```
