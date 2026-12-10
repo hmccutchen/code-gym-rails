@@ -104,8 +104,8 @@ RSpec.describe "Learn tab filter", type: :system do
   it "ranks a prefix match above a typo within a group" do
     visit_learn_as("ruby_rails")
 
-    filter_to "inher", %w[composition_over_inheritance dependency_inversion]
-    expect(visible_concepts).to eq(%w[composition_over_inheritance dependency_inversion])
+    filter_to "inher", %w[composition_over_inheritance dependency_inversion component_interaction interface_design]
+    expect(visible_concepts).to eq(%w[composition_over_inheritance dependency_inversion component_interaction interface_design])
   end
 
   it "allows no typo in a word under five letters" do
