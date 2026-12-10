@@ -3,7 +3,6 @@ require "rails_helper"
 RSpec.describe "Save status", type: :system do
   let(:user) { create_fake_provider_user(daily_section_count: ExerciseSection::MAX_SECTIONS) }
 
-  # Re-enabling the disabled checkbox reproduces a stale tab, the one case that can post a slot-emptying set.
   def skip_architecture_from_a_stale_page
     user.update!(section_kind_weights: { "challenge" => 2.0 })
     find("#exclude-architecture").click
