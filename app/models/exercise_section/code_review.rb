@@ -310,7 +310,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   end
 
   def self.difficulty_definition(rung:, mode: nil, section: nil)
-    return super unless ingest_variant?(mode: mode) || PrReview.section?(section)
+    return super unless ingest_variant?(mode: mode)
 
     ExerciseSection::DifficultyDefinition.new(rung: rung, expectation: PrReview::RUNG_GUIDANCE.fetch(rung))
   end

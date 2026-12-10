@@ -217,7 +217,10 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
       .to eq("Trace the behavior across both files, evaluate it against the requirements, and support a review disposition.")
     expect(expectations.values.map(&:expectation).uniq.size).to eq(KindDifficulty::LEVELS.size)
     expect(expectations.transform_values(&:rung)).to eq(KindDifficulty::LEVELS.index_with(&:itself))
-    expect(kind.difficulty_definition(rung: "junior", section: ingest_review)).to eq(expectations.fetch("junior"))
+  end
+
+  it "leaves a stored PR Review section on the ordinary Code Review definition, since only generation reads PR Review's" do
+    expect(kind.difficulty_definition(rung: "junior", section: ingest_review)).to eq(kind.difficulty_definition(rung: "junior"))
   end
 
   it "refuses malformed artifacts instead of shipping ordinary Code Review" do
