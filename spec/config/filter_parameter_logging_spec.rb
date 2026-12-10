@@ -66,6 +66,14 @@ RSpec.describe "Request log parameter filtering" do
     expect(ConceptMastery.new(review_reconciliation: fields["review_reconciliation"]).inspect).to include("review_reconciliation: [FILTERED]")
   end
 
+  it "keeps a Debugging section's frozen stage answers out of parameters and record inspection" do
+    stages = { "debugging" => [ { "answer" => "my first check", "frozen_at" => "today" } ] }
+
+    expect(outcome("debugging_stages" => stages)).to eq("debugging_stages" => "[FILTERED]")
+    expect(ActiveRecord::Base.inspection_filter.filter("debugging_stages" => stages)).to eq("debugging_stages" => "[FILTERED]")
+    expect(DailyResponse.new(debugging_stages: stages).inspect).to include("debugging_stages: [FILTERED]")
+  end
+
   it "filters a browser install's push keys but keeps its endpoint" do
     expect(outcome("p256dh" => "k", "auth" => "a", "endpoint" => "https://fcm.googleapis.com/x"))
       .to eq("p256dh" => "[FILTERED]", "auth" => "[FILTERED]", "endpoint" => "https://fcm.googleapis.com/x")

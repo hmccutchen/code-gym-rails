@@ -279,7 +279,8 @@ the pair through `DailyKindSwap`. Under the user-row lock it refuses, in
 order:
 
 1. a place outside `0...COUNT` (`invalid_place`) or an unknown kind
-   (`unknown_kind`);
+   (`unknown_kind`), which includes a registered kind that is not offered
+   yet (`ExerciseSection.offered`);
 2. a posted `section_kind_preferences_version` that is not the stored one
    (`stale`, answered 409 with the current pair and version);
 3. the kind already in that place (`unchanged`) or the other daily kind

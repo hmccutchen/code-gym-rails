@@ -265,7 +265,7 @@ RSpec.describe GenerationPrompt do
     end
 
     it "changes nothing for a kind other than code_review, at every language, mode and rung" do
-      others = ExerciseSection.all - [ ExerciseSection::CodeReview ]
+      others = ExerciseSection.offered - [ ExerciseSection::CodeReview ]
       combinations = DailyExercise::LANGUAGES.product(DailyPlan::CODE_REVIEW_MODES, KindDifficulty::LEVELS, others)
 
       combinations.each do |language, mode, rung, kind|

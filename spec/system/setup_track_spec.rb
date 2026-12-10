@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Changing the track on Setup", type: :system, with_csrf: true do
-  let(:targets) { ExerciseSection.keys.index_with { "junior" }.merge("pattern" => "senior") }
+  let(:targets) { ExerciseSection.offered_keys.index_with { "junior" }.merge("pattern" => "senior") }
   let(:user) do
     create_fake_provider_user.tap do |account|
       account.update!(skill_level: "junior", section_kind_levels: targets, locked_section_kinds: [ "challenge" ])

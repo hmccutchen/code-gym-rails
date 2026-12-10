@@ -23,9 +23,15 @@ for a standing PR Review reaching a day whose kind was not Code Review,
 where `ExerciseDraft.validate_variant_plan!` refused the plan. The rule
 covers every chosen format, so there is no branch for PR Review alone.
 
-Every answer is a complete set of the five fields (`UNSET` fills the last
-two), because `DailyPlan.for` applies the format to a plan that may already
+Every answer is a complete set of the six fields (`UNSET` fills the last
+three), because `DailyPlan.for` applies the format to a plan that may already
 carry another one, in the finding block.
+
+A variant requested for another kind (a Guided or Independent System Design
+or Debugging variant, once one is offered) is not a Code Review type. The
+format keeps the planned Code Review fields, the standing choice included,
+and merges the variant's own fields (`support_modes`) into them for a plan
+that holds that kind. It never asks such a variant for a Code Review mode.
 
 ## Asked twice
 

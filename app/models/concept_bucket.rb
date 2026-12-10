@@ -4,15 +4,20 @@ class ConceptBucket
   PLAN_REVIEW        = "plan_review".freeze
   AMBIGUITY_HUNT     = "ambiguity_hunt".freeze
   PSEUDOCODE_TO_CODE = "pseudocode_to_code".freeze
+  SYSTEM_DESIGN      = "system_design".freeze
+  DEBUGGING          = "debugging".freeze
 
   SPECIAL_BUCKETS = {
     ARCHITECTURE       => ARCHITECTURE,
     PLAN_REVIEW        => PLAN_REVIEW,
     AMBIGUITY_HUNT     => AMBIGUITY_HUNT,
-    PSEUDOCODE_TO_CODE => PSEUDOCODE_TO_CODE
+    PSEUDOCODE_TO_CODE => PSEUDOCODE_TO_CODE,
+    SYSTEM_DESIGN      => SYSTEM_DESIGN,
+    DEBUGGING          => DEBUGGING
   }.freeze
 
-  LANGUAGE_INDEPENDENT = SPECIAL_BUCKETS.values.freeze
+  # Only offered kinds' buckets: a dormant kind's bucket reaches no Learn list, guide, drill or recall until its kind is offered.
+  LANGUAGE_INDEPENDENT = SPECIAL_BUCKETS.select { |key, _bucket| ExerciseSection.find(key).offered? }.values.freeze
 
   # Reads the setting, never User#language_for_today, so a library does not change with tomorrow's roll.
   def self.language_buckets_for(language)
@@ -24,7 +29,7 @@ class ConceptBucket
   end
 
   def self.valid_identity?(concept:, bucket:)
-    concept.is_a?(String) && bucket.is_a?(String) && slice_for("mixed").include?(bucket) &&
+    concept.is_a?(String) && bucket.is_a?(String) && (language_buckets_for("mixed") + SPECIAL_BUCKETS.values).include?(bucket) &&
       vocabulary_for(bucket).include?(concept)
   end
 

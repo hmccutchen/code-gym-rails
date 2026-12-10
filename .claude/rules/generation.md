@@ -217,6 +217,18 @@ read it before changing that area.
   `.section_without_answer_keys`. `AmbiguityHunt.reject_unusable!`
   refuses only when that kind won the slot, a refusal costs only that section,
   and a wrong planted count is not a failure.
+- **Dormant System Design and Debugging**
+  (`docs/decisions/system-design-and-debugging.md`): `system_design` and
+  `debugging` are appended to `ExerciseSection.all`, each with its own
+  language-independent bucket and vocabulary, and extend
+  `ExerciseSection::Dormant` until their slice offers them. Choosing reads
+  `ExerciseSection.offered`; reading reads `.all`, so a stored section of
+  either renders and records. Their plan, draft, judge and grading hooks
+  raise `DormantKindError`. A plan names a Guided or Independent mode in
+  `support_modes`; ingest stamps `support_mode` from it, a server stamp
+  stripped from provider output and from the judge. `SectionDemand` is the
+  one rule for normal-demand work (not eased, not guided, and with
+  `.normal?` a known `pitched_at`); no reader tests `eased` itself.
 - **Sections are named by kind, never by position**
   (`docs/decisions/kind-named-prompt-sections.md`): every prompt refers to a
   section by its JSON key (`The "architecture" section is…`, the
@@ -241,7 +253,8 @@ read it before changing that area.
   (`docs/decisions/each-section-records-the-rung-it-was-pitched-at.md`):
   `ProblemSetIngest` strips provider copies, then stamps `pitched_at` (from
   `KindDifficulty#rung_for`) on every returned section, and `eased: true` on
-  an unlocked section offered at reduced tier. Both are server-owned. `eased`
+  an unlocked section offered at reduced tier. Both are server-owned, and
+  evidence readers ask `SectionDemand`, never `eased` directly. `eased`
   reaches no prompt; `pitched_at` reaches only the review prompt, and the
   judge strips every `ProblemSetIngest::SERVER_STAMPS` field.
 - **Exercise code is re-indented once, at ingest**

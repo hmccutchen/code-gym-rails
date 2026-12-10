@@ -80,7 +80,7 @@ class ReviewBaselineExport
     scope.includes(:daily_exercise).order(date: :desc).limit(@batch_size).to_a
   end
 
-  def kinds_to_fill = ExerciseSection.keys.reject { |kind| ExerciseSection.for(kind).rating_fixed? }
+  def kinds_to_fill = ExerciseSection.offered_keys.reject { |kind| ExerciseSection.for(kind).rating_fixed? }
 
   # The evidence rule's own filter, minus any kind whose rating Ruby fixes rather than the grader.
   def gradable_sections(response)

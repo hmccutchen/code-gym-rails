@@ -1782,12 +1782,12 @@ RSpec.describe AiService do
 
       it "measures every reachable protected/fixed shape without raising the ladder ceiling" do
         shapes = (DailyKinds::FEWEST..DailyKinds::MOST).flat_map do |count|
-          ExerciseSection.all.combination(count).select { |kinds| kinds.count(&:fourth?) <= DailyPlan::FOURTH_SLOT_CAPACITY }
+          ExerciseSection.offered.combination(count).select { |kinds| kinds.count(&:fourth?) <= DailyPlan::FOURTH_SLOT_CAPACITY }
         end
         measurements = DailyExercise::LANGUAGES.product(DailyPlan::CODE_REVIEW_MODES, shapes)
           .map { |language, mode, kinds| largest_block_for(language, mode, kinds, assigned: true) }
         largest = @block_measurements.max_by { |entry| entry.fetch(:characters) }
-        longest_concepts = ExerciseSection.all.to_h do |kind|
+        longest_concepts = ExerciseSection.offered.to_h do |kind|
           [ kind, DailyExercise::LANGUAGES.flat_map { |language| ConceptVocabulary.for_section(kind.key, language) }.max_by(&:length) ]
         end
         practice = shapes.map do |kinds|
@@ -5169,7 +5169,7 @@ RSpec.describe AiService, "#judge_section" do
     svc = FakeService.new("fake-key")
     captured = nil
     allow(svc).to receive(:call_and_log).and_wrap_original { |m, *args, **options| captured = args.last; m.call(*args, **options) }
-    stamped = section.merge("eased" => true, "source" => "excerpt-trace-id",
+    stamped = section.merge("eased" => true, "support_mode" => "guided", "source" => "excerpt-trace-id",
                             "current_schema" => "create_table :orders do |t|")
 
     svc.judge_section(user, ExerciseSection::CodeReview, stamped, rung: "senior", locked: false)
@@ -6221,7 +6221,7 @@ RSpec.describe AiService, "the grading rubric" do
   end
 
   it "has every kind whose rating the grader chooses name its main point and essential pieces" do
-    graded_by_rubric = ExerciseSection.all.select { |kind| kind.method(:fixed_rating).owner == ExerciseSection.singleton_class }
+    graded_by_rubric = ExerciseSection.offered.select { |kind| kind.method(:fixed_rating).owner == ExerciseSection.singleton_class }
 
     graded_by_rubric.each do |kind|
       note = kind.grading_note(section: {}, answer: nil)

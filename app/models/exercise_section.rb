@@ -1,6 +1,7 @@
 # Design notes: docs/code-notes/app/models/exercise_section.md
 class ExerciseSection
   InvalidGrade = Class.new(StandardError)
+  DormantKindError = Class.new(StandardError)
 
   MAX_SCAFFOLD_LABELS       = 4
   MAX_SCAFFOLD_LABEL_LENGTH = 80
@@ -22,7 +23,15 @@ class ExerciseSection
 
   def self.all
     [ CodeReview, DesignComparison, Pattern, Challenge, Architecture, SecurityReview, ParsonsProblem,
-      PlanReview, AmbiguityHunt, PseudocodeToCode ]
+      PlanReview, AmbiguityHunt, PseudocodeToCode, SystemDesign, Debugging ]
+  end
+
+  def self.offered
+    all.select(&:offered?)
+  end
+
+  def self.offered_keys
+    offered.map(&:key)
   end
 
   def self.ingest_variant_kind(mode:)
@@ -127,6 +136,8 @@ class ExerciseSection
       false
     end
 
+    def offered? = true
+
     def vocabulary_key
       :concepts
     end
@@ -148,6 +159,8 @@ class ExerciseSection
     def standing_variant(key) = standing_variants.find { |variant| variant.key == key }
 
     def type_control? = standing_variants.any?
+
+    def support_variants = []
 
     def select_delivery_variant(plan:, language:, rung:) = plan
 

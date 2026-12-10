@@ -93,7 +93,7 @@ RSpec.describe "About each section kind", type: :request do
     day(date: Date.current - 1, ratings: { "code_review" => "right_level", "pattern" => "too_easy" })
     get setup_path
 
-    expect(about_keys).to match_array(ExerciseSection.keys.map(&:to_s))
-    expect(doc.css(".mix-row > details.kind-about").size).to eq(ExerciseSection.keys.size)
+    expect(about_keys).to match_array(ExerciseSection.offered_keys.map(&:to_s))
+    expect(doc.css(".mix-row > details.kind-about").size).to eq(ExerciseSection.offered_keys.size)
   end
 end

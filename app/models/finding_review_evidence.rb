@@ -142,7 +142,7 @@ class FindingReviewEvidence
     assistance = adjustment(response.section_data(section))
     effect = if result["outcome"] != "addressed" || assistance == "unknown"
       "pending"
-    elsif assistance == "simplified"
+    elsif %w[simplified guided].include?(assistance)
       "normal_retry"
     else
       "resolved"
@@ -155,9 +155,11 @@ class FindingReviewEvidence
   def self.adjustment(data)
     return "unknown" unless KindDifficulty::LEVELS.include?(data["pitched_at"])
 
+    return "guided" if ExerciseSection::SupportModes.guided?(data)
+
     mode = data["practice_adjustment"]
-    return "simplified" if data["eased"] == true && mode == "simplified"
-    return mode if %w[normal normal_retry support].include?(mode) && !data["eased"]
+    return "simplified" if mode == "simplified" && SectionDemand.reduced?(data)
+    return mode if %w[normal normal_retry support].include?(mode) && SectionDemand.normal?(data)
 
     "unknown"
   end

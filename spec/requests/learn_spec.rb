@@ -895,7 +895,7 @@ RSpec.describe "Learn", type: :request do
     it "enqueues one ladder-only refreshing job per gap across every kind's level, deduplicated" do
       user.update!(section_kind_levels: { "code_review" => "senior", "challenge" => "junior" })
       expected = LadderCoverage.for(user).gaps
-      expect(expected.size).to be < ExerciseSection.all.sum { |kind| LadderCoverage.for(user).for_kind(kind).gaps.size }
+      expect(expected.size).to be < ExerciseSection.offered.sum { |kind| LadderCoverage.for(user).for_kind(kind).gaps.size }
 
       expect {
         post prepare_learn_ladders_path

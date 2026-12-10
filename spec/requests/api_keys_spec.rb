@@ -397,7 +397,7 @@ RSpec.describe "ApiKeys", type: :request do
     it "renders difficulty controls for every section kind, fixed ones without a slider" do
       get setup_path
 
-      ExerciseSection.all.each { |kind| expect(response.body).to include(%(data-kind="#{kind.key}")) }
+      ExerciseSection.offered.each { |kind| expect(response.body).to include(%(data-kind="#{kind.key}")) }
       expect(response.body).to include(%(id="lock-code_review"))
       expect(response.body).not_to include(%(id="weight-code_review"))
       expect(response.body).not_to include(%(id="exclude-code_review"))

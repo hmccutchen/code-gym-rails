@@ -43,7 +43,7 @@ class RungLedger
       next if concept.blank? || concept == "other"
 
       data = exercise.problem_set[section]
-      next unless data.is_a?(Hash) && data["pitched_at"].present? && !data["eased"]
+      next unless SectionDemand.normal?(data)
       next unless ExerciseSection.for(section).mastery_evidence?(data)
 
       grouped[[ concept, ConceptBucket.for(section, exercise.language), data["pitched_at"] ]] << section

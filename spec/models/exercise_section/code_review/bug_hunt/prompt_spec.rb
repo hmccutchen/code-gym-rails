@@ -78,7 +78,7 @@ RSpec.describe ExerciseSection::CodeReview, "judging a bug_hunt section" do
   end
 
   it "leaves every other kind's judge task and guidance as they were" do
-    (ExerciseSection.all - [ described_class ]).each do |kind|
+    (ExerciseSection.offered - [ described_class ]).each do |kind|
       expect(kind.judge_task_for(hunt)).to eq(kind.judge_task)
       expect(kind.judge_guidance_for(hunt)).to eq(kind.judge_guidance)
     end

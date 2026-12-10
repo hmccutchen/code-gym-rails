@@ -528,6 +528,8 @@ en:
       plan_review: "Plan review"
       ambiguity_hunt: "Ambiguity hunting"
       pseudocode_to_code: "Pseudocode to code"
+      system_design: "Design from requirements"
+      debugging: "Symptom-first debugging"
     groups:
       core: "Core"
       data_modeling: "Data modeling"
@@ -750,6 +752,12 @@ en:
     pseudocode_to_code:
       name: "Pseudocode to Code"
       placeholder: "Write your plan in pseudocode — steps, not syntax…"
+    system_design:
+      name: "Design from requirements"
+      placeholder: "Your design: the parts, what each one owns, and how they work together…"
+    debugging:
+      name: "Symptom-first debugging"
+      placeholder: "What could cause this, and what would you check first?"
   pseudocode:
     critique_button: "Check my plan"
     critique_heading: "Worth reconsidering before you submit:"

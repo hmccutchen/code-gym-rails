@@ -56,7 +56,7 @@ RSpec.describe KindDifficulty do
 
       rungs = difficulty.rungs(skill_level: "mid_level")
 
-      expect(rungs.keys).to eq(ExerciseSection.keys)
+      expect(rungs.keys).to eq(ExerciseSection.offered_keys)
       expect(rungs).to include("challenge" => "senior", "pattern" => "mid_level", "code_review" => "mid_level")
     end
   end

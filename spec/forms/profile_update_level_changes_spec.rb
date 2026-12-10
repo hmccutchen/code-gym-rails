@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe ProfileUpdate, "level changes", type: :model do
   let(:user) do
     create_user_with_key(time_zone: "America/Los_Angeles")
-      .tap { |account| account.update!(section_kind_levels: ExerciseSection.keys.index_with { "junior" }) }
+      .tap { |account| account.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" }) }
   end
   let(:local_today) { Date.new(2026, 10, 13) }
 
@@ -43,7 +43,7 @@ RSpec.describe ProfileUpdate, "level changes", type: :model do
     end
 
     it "records nothing when the same target is saved again" do
-      save(section_kind_levels: ExerciseSection.keys.index_with { "junior" })
+      save(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" })
 
       expect(user.reload.level_suggestion_cutoffs).to eq({})
       expect(user.level_suggestion_events).to be_empty
@@ -102,7 +102,7 @@ RSpec.describe ProfileUpdate, "level changes", type: :model do
       save(skill_level: "mid_level")
 
       cutoffs = user.reload.level_suggestion_cutoffs
-      expect(cutoffs.keys).to match_array(ExerciseSection.keys - [ "pattern" ])
+      expect(cutoffs.keys).to match_array(ExerciseSection.offered_keys - [ "pattern" ])
       expect(cutoffs.values.uniq).to eq([ { "level" => "mid_level", "through" => local_today.iso8601 } ])
     end
 
@@ -198,7 +198,7 @@ RSpec.describe ProfileUpdate, "level changes", type: :model do
       save(skill_level: "mid_level")
 
       rows = user.level_suggestion_events
-      expect(rows.pluck(:kind)).to match_array(ExerciseSection.keys - [ "pattern" ])
+      expect(rows.pluck(:kind)).to match_array(ExerciseSection.offered_keys - [ "pattern" ])
       expect(rows.pluck(:source, :from_level, :to_level).uniq).to eq([ %w[skill_level_edit junior mid_level] ])
       expect(rows.find_by(kind: "code_review").window_size).to eq(2)
     end
@@ -214,13 +214,13 @@ RSpec.describe ProfileUpdate, "level changes", type: :model do
     it "writes nothing for targets equal to the rung each kind already had" do
       account = create_user_with_key(email: "fresh@example.com", track_chosen: false)
 
-      save(account, section_kind_levels: ExerciseSection.keys.index_with { "junior" })
+      save(account, section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" })
 
       expect(account.level_suggestion_events).to be_empty
     end
 
     it "writes the row for a single kind's move to senior" do
-      user.update!(section_kind_levels: ExerciseSection.keys.index_with { "senior" }.merge("pattern" => "mid_level"))
+      user.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "senior" }.merge("pattern" => "mid_level"))
 
       move("pattern" => "senior")
 
@@ -259,7 +259,7 @@ RSpec.describe ProfileUpdate, "level changes", type: :model do
   end
 
   describe "a track change" do
-    let(:preset) { ExerciseSection.keys.index_with { "junior" } }
+    let(:preset) { ExerciseSection.offered_keys.index_with { "junior" } }
 
     def chosen(**attrs)
       create_user_with_key(email: "chosen@example.com", time_zone: "UTC").tap { |account| account.update!(**attrs) }
@@ -283,7 +283,7 @@ RSpec.describe ProfileUpdate, "level changes", type: :model do
 
       save(account, skill_level: "mid_level")
 
-      moved = ExerciseSection.keys - %w[code_review pattern]
+      moved = ExerciseSection.offered_keys - %w[code_review pattern]
       expect(account.reload.level_suggestion_cutoffs).to eq(
         moved.index_with { { "level" => "mid_level", "through" => "2026-10-14" } }
       )

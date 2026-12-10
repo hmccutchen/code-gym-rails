@@ -21,7 +21,7 @@ module ExerciseMixLadders
     {
       count: count,
       button_label: t("exercise_mix.ladders_button", count: count),
-      coverage: ExerciseSection.all.to_h { |kind| [ kind.key, ladder_coverage_label(kind) ] }
+      coverage: ExerciseSection.offered.to_h { |kind| [ kind.key, ladder_coverage_label(kind) ] }
     }
   end
 end

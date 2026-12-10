@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "Track choice and level suggestion isolation" do
   around { |example| travel_to(Time.utc(2026, 10, 14, 15)) { example.run } }
 
-  def twin(email, chosen, cutoffs: {}, suggestions: true, levels: ExerciseSection.keys.index_with { "junior" })
+  def twin(email, chosen, cutoffs: {}, suggestions: true, levels: ExerciseSection.offered_keys.index_with { "junior" })
     User.create!(
       email: email, time_zone: "UTC", provider: "fake", api_keys: { "fake" => "fake-test-key" },
       language: "ruby_rails", track_chosen_at: (Time.current if chosen),

@@ -3,9 +3,11 @@ class DailyPlan
   Result = Data.define(:daily_kinds, :rotation, :reinforcement, :due_checks, :established,
                         :fourth_reinforcement, :fourth_due_checks, :fourth_established,
                         :code_review_mode, :code_review_source, :code_review_files, :code_review_gotcha, :pr_review_target, :featured_concept, :scenario_flavor,
-                        :shared_concept, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments, :finding_source, :finding_maintenance, :variant_resolved) do
+                        :shared_concept, :waiting_checks, :size, :selected_kinds, :practice_schedule, :assignments, :finding_source, :finding_maintenance, :variant_resolved,
+                        :support_modes) do
     def initialize(pr_review_target: nil, **attributes)
-      defaults = { selected_kinds: nil, practice_schedule: nil, assignments: {}, finding_source: nil, finding_maintenance: nil, variant_resolved: false }
+      defaults = { selected_kinds: nil, practice_schedule: nil, assignments: {}, finding_source: nil, finding_maintenance: nil, variant_resolved: false,
+                   support_modes: {} }
       super(pr_review_target: pr_review_target&.dup&.freeze, **defaults.merge(attributes))
     end
 
@@ -116,7 +118,7 @@ class DailyPlan
   def self.reinforcement_reader(user)
     groups = {}
     lambda do |hosts|
-      groups[hosts] ||= user.concepts_needing_reinforcement(hostable: ->(concept, bucket) { hosts.hosts(ExerciseSection.all, concept, bucket).any? })
+      groups[hosts] ||= user.concepts_needing_reinforcement(hostable: ->(concept, bucket) { hosts.hosts(ExerciseSection.offered, concept, bucket).any? })
         .partition { |entry| entry[:drilled] }
     end
   end

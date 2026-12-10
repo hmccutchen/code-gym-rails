@@ -50,7 +50,7 @@ RSpec.describe "Profile track preview and Apply", type: :request do
     expect(user.reload.attributes.slice(*%w[section_kind_levels locked_section_kinds section_kind_weights excluded_section_kinds section_kind_preferences_version]))
       .to eq(before.slice(*%w[section_kind_levels locked_section_kinds section_kind_weights excluded_section_kinds section_kind_preferences_version]))
     expect(user.skill_level).to eq("senior")
-    moved = ExerciseSection.keys - user.section_kind_levels.keys
+    moved = ExerciseSection.offered_keys - user.section_kind_levels.keys
     expect(user.level_suggestion_cutoffs.keys).to match_array(moved)
     expect(user.level_suggestion_events.pluck(:kind, :source)).to match_array(moved.map { |kind| [ kind, "skill_level_edit" ] })
     expect(response.parsed_body).to include("skill_level" => "senior", "kind_rungs" => user.kind_rungs)
@@ -58,7 +58,7 @@ RSpec.describe "Profile track preview and Apply", type: :request do
   end
 
   it "applies an all-targeted baseline change without false movement or a version bump" do
-    user.update!(section_kind_levels: ExerciseSection.keys.index_with { "junior" })
+    user.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" })
     version = user.section_kind_preferences_version
     body = preview
     expect(body["preview_html"]).to include(I18n.t("tracks.preview.baseline_only"))
@@ -67,7 +67,7 @@ RSpec.describe "Profile track preview and Apply", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(user.reload).to have_attributes(skill_level: "senior", section_kind_preferences_version: version,
-                                          section_kind_levels: ExerciseSection.keys.index_with { "junior" }, level_suggestion_cutoffs: {})
+                                          section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" }, level_suggestion_cutoffs: {})
     expect(user.level_suggestion_events).to be_empty
     body = preview
     expect(body["already_saved"]).to be(true)
@@ -130,7 +130,7 @@ RSpec.describe "Profile track preview and Apply", type: :request do
     expect(response.parsed_body["kind_rungs"]).to include("pattern" => "mid_level", "code_review" => "senior")
     expect(user.reload).to have_attributes(section_kind_levels: levels, locked_section_kinds: locks,
                                           section_kind_preferences_version: before["section_kind_preferences_version"])
-    moved = ExerciseSection.keys - [ "code_review" ]
+    moved = ExerciseSection.offered_keys - [ "code_review" ]
     expect(user.level_suggestion_cutoffs.keys).to match_array(moved)
     expect(user.level_suggestion_events.pluck(:kind, :source, :from_level, :to_level))
       .to match_array(moved.map { |kind| [ kind, "skill_level_edit", "junior", "mid_level" ] })

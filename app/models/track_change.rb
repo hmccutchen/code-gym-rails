@@ -11,7 +11,7 @@ class TrackChange
     @changed = after.filter_map do |kind, rung|
       { kind: kind, from: before[kind], to: rung } unless before[kind] == rung
     end
-    @retained = ExerciseSection.all.filter_map do |kind|
+    @retained = ExerciseSection.offered.filter_map do |kind|
       { kind: kind.key, level: difficulty.level_for(kind), locked: difficulty.locked?(kind) } if difficulty.targeted?(kind)
     end
   end

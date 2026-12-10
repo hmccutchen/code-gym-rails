@@ -4,7 +4,7 @@ RSpec.describe "Learning track dismissal events", type: :request do
   let(:json) { { "Content-Type" => "application/json", "Accept" => "application/json" } }
   let(:user) do
     create_user_with_key.tap do |account|
-      account.update!(section_kind_levels: ExerciseSection.keys.index_with { "junior" })
+      account.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" })
     end
   end
 
@@ -122,7 +122,7 @@ RSpec.describe "Learning track dismissal events", type: :request do
 
   describe "a refused write" do
     it "builds a valid row for every kind and reason" do
-      ExerciseSection.keys.each do |kind|
+      ExerciseSection.offered_keys.each do |kind|
         %w[dismissed removed].each do |action|
           rows = LevelSuggestionEvent.dismissal_rows(user, kinds: [ kind ], action: action, results: {})
           expect(rows.map { |row| user.level_suggestion_events.build(row) }).to all(be_valid)

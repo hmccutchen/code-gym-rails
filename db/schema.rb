@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -151,6 +151,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120100) do
     t.bigint "user_id", null: false
     t.string "review_provider"
     t.jsonb "mastery_application", default: {}, null: false
+    t.jsonb "debugging_stages", default: {}, null: false
     t.index ["daily_exercise_id"], name: "index_daily_responses_on_daily_exercise_id", unique: true
     t.index ["user_id", "date"], name: "index_daily_responses_on_user_id_and_date", unique: true
     t.index ["user_id"], name: "index_daily_responses_on_user_id"
@@ -180,7 +181,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120100) do
     t.string "requested_variant"
     t.index ["daily_exercise_id", "request_uuid"], name: "index_exercise_additions_on_daily_exercise_id_and_request_uuid", unique: true
     t.index ["daily_exercise_id"], name: "index_exercise_additions_one_active_per_exercise", unique: true, where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))"
-    t.check_constraint "requested_variant IS NULL OR kind::text = 'code_review'::text AND (requested_variant::text = ANY (ARRAY['pr_review'::character varying, 'bug_hunt'::character varying, 'application_code'::character varying, 'test_file'::character varying, 'schema_review'::character varying, 'multi_file'::character varying]::text[]))", name: "exercise_additions_requested_variant"
+    t.check_constraint "requested_variant IS NULL OR kind::text = 'code_review'::text AND (requested_variant::text = ANY (ARRAY['pr_review'::character varying, 'bug_hunt'::character varying, 'application_code'::character varying, 'test_file'::character varying, 'schema_review'::character varying, 'multi_file'::character varying]::text[])) OR kind::text = 'system_design'::text AND (requested_variant::text = ANY (ARRAY['system_design_guided'::character varying, 'system_design_independent'::character varying]::text[])) OR kind::text = 'debugging'::text AND (requested_variant::text = ANY (ARRAY['debugging_guided'::character varying, 'debugging_independent'::character varying]::text[]))", name: "exercise_additions_requested_variant"
     t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "exercise_additions_status"
   end
 

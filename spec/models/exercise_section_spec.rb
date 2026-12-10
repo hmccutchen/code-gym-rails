@@ -85,7 +85,7 @@ RSpec.describe ExerciseSection do
   end
 
   it "names only code fields that appear in each kind's schema, since any other name would go unformatted silently" do
-    described_class.all.each do |kind|
+    described_class.offered.each do |kind|
       fragments = [ 1..1, 2..3 ].map { |file_range| kind.schema_fragment(label: "Ruby", file_range: file_range) }.join
 
       kind.code_fields.each do |field|
@@ -109,7 +109,7 @@ RSpec.describe ExerciseSection do
     it "lists every section kind in the order the app has always enumerated them" do
       expect(described_class.keys).to eq(%w[
         code_review design_comparison pattern challenge architecture security_review parsons_problem
-        plan_review ambiguity_hunt pseudocode_to_code
+        plan_review ambiguity_hunt pseudocode_to_code system_design debugging
       ])
     end
   end
@@ -667,7 +667,7 @@ RSpec.describe ExerciseSection do
 
   describe ".layout" do
     it "places each kind in exactly one slot for the default pair, so no kind counts twice in a denominator" do
-      expect(described_class.layout(daily: DailyKinds::DEFAULT).values.flatten).to match_array(described_class.all)
+      expect(described_class.layout(daily: DailyKinds::DEFAULT).values.flatten).to match_array(described_class.offered)
     end
   end
 
@@ -733,10 +733,10 @@ RSpec.describe ExerciseSection do
     end
 
     it "places each kind in exactly one slot for every pair" do
-      described_class.all.combination(2).each do |pair|
+      described_class.offered.combination(2).each do |pair|
         kinds = described_class.layout(daily: pair).values.flatten
         expect(kinds).to eq(kinds.uniq)
-        expect(kinds).to match_array(described_class.all)
+        expect(kinds).to match_array(described_class.offered)
       end
     end
   end
@@ -945,7 +945,7 @@ RSpec.describe ExerciseSection do
       end
     end
 
-    ExerciseSection.all.each do |kind|
+    ExerciseSection.offered.each do |kind|
       context kind.key do
         it_behaves_like "a section kind's schema fragment", kind
       end
@@ -1058,7 +1058,7 @@ RSpec.describe ExerciseSection do
     end
 
     it "is accepted by every kind with the full context the assembler passes" do
-      ExerciseSection.all.each do |kind|
+      ExerciseSection.offered.each do |kind|
         expect { guidance(kind, vocabulary: RAILS_VOCAB, mode: :application_code,
                                  artifact: "a Rails migration", test_framework: "an RSpec-style",
                                  source: RealSource::APPLICATION_CODE.first) }
@@ -1118,7 +1118,7 @@ RSpec.describe ExerciseSection do
     end
 
     it "has no kind stating another kind's vocabulary" do
-      ExerciseSection.all.each do |kind|
+      ExerciseSection.offered.each do |kind|
         next if [ ExerciseSection::CodeReview, ExerciseSection::Pattern ].include?(kind)
 
         text = guidance(kind, vocabulary: ConceptVocabulary.for_section(kind.key, "ruby_rails"))
@@ -1306,8 +1306,8 @@ RSpec.describe ExerciseSection do
   end
 
   describe "review context per kind" do
-    it "is implemented by every registered kind" do
-      ExerciseSection.all.each do |kind|
+    it "is implemented by every offered kind" do
+      ExerciseSection.offered.each do |kind|
         expect { kind.review_context(section: {}, answer: "a", rating: "right_level") }
           .not_to raise_error, "#{kind} does not implement .review_context"
       end
@@ -1422,14 +1422,14 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".pickable" do
-    it "is every kind, in registry order, for the default pair" do
-      expect(described_class.pickable(daily: DailyKinds::DEFAULT)).to eq(described_class.all)
+    it "is every offered kind, in registry order, for the default pair" do
+      expect(described_class.pickable(daily: DailyKinds::DEFAULT)).to eq(described_class.offered)
     end
 
     it "keeps the other fourths while a fourth is daily" do
       daily = [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ]
 
-      expect(described_class.pickable(daily: daily)).to eq(described_class.all)
+      expect(described_class.pickable(daily: daily)).to eq(described_class.offered)
     end
   end
 
@@ -1454,7 +1454,7 @@ end
 
 RSpec.describe ExerciseSection, "judge facets" do
   it "gives every kind a task and prose fields drawn from its own schema" do
-    ExerciseSection.all.each do |kind|
+    ExerciseSection.offered.each do |kind|
       expect(kind.judge_task).to be_a(String).and(satisfy { |s| s.length > 20 })
       expect(kind.prose_fields).to include("question")
       expect(kind.prose_fields).not_to include("concept", "snippet", "starter_code", "blocks", "plan_excerpt", "planted_ambiguities", "problem_statement", "answer_scaffold", "diagram", "options",

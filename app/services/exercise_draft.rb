@@ -45,7 +45,8 @@ class ExerciseDraft
       reply, language: language, expected_keys: kinds.map(&:key), daily: plan.daily_kinds, code_review_source: plan.code_review_source,
       code_review_files: files, code_review_mode: plan.code_review_mode, pr_review_target: plan.pr_review_target,
       pitched_at: kind_rungs, eased_for: eased_concepts_for(plan, difficulty),
-      assignments: adjustments || {}, fixed_concepts: plan.assignments.transform_values { |entry| entry.fetch(:concept) }
+      assignments: adjustments || {}, fixed_concepts: plan.assignments.transform_values { |entry| entry.fetch(:concept) },
+      support_modes: plan.support_modes
     )
 
     diagnostics = GenerationDiagnostics.new(user)
@@ -107,7 +108,7 @@ class ExerciseDraft
       code_review_mode: draft.plan.code_review_mode, pr_review_target: draft.plan.pr_review_target,
       pitched_at: draft.kind_rungs.slice(kind.key),
       eased_for: eased_concepts_for(draft.plan, draft.difficulty).slice(kind.key),
-      assignments: (draft.adjustments || {}).slice(kind.key)
+      assignments: (draft.adjustments || {}).slice(kind.key), support_modes: draft.plan.support_modes.slice(kind.key)
     )
     GenerationDiagnostics.new(user).key_notes(ingested.key_notes, attempt: "retry", code_review_mode: draft.plan.code_review_mode,
                                                                   code_review_files: files)

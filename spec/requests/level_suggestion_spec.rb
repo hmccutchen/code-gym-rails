@@ -4,7 +4,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   let(:json) { { "Content-Type" => "application/json", "Accept" => "application/json" } }
 
   # Seeded without a save's cutoffs, so no cutoff hides the evidence the examples build.
-  def track_user(levels = ExerciseSection.keys.index_with { "junior" })
+  def track_user(levels = ExerciseSection.offered_keys.index_with { "junior" })
     create_user_with_key.tap { |user| user.update_columns(section_kind_levels: levels) }
   end
 
@@ -119,7 +119,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "offers a mid-level kind senior, and keeps kinds bound for another level out of its card" do
-    user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("code_review" => "mid_level"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("code_review" => "mid_level"))
     reviewed_window(user, { "code_review" => "mid_level", "pattern" => "junior" })
     login_as(user)
 
@@ -132,7 +132,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "offers nothing to a senior kind with good results, since principal engineer is never suggested" do
-    user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("code_review" => "senior"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("code_review" => "senior"))
     reviewed_window(user, { "code_review" => "senior" })
     login_as(user)
 
@@ -142,7 +142,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "lists no kind without five results of its own, even when another kind is targeted higher" do
-    user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("code_review" => "senior"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("code_review" => "senior"))
     reviewed_window(user, { "code_review" => "senior", "pattern" => "junior" }, count: LevelSuggestion::WINDOW - 1)
     reviewed_day(user, Date.current - 4, { "code_review" => "senior" })
     login_as(user)
@@ -153,7 +153,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "describes a step back honestly when only two results exist" do
-    user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("code_review" => "senior"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("code_review" => "senior"))
     [ 1, 0 ].each do |ago|
       reviewed_day(user, Date.current - ago, { "code_review" => { rung: "senior", ai: "developing", self: "too_hard" } })
     end
@@ -167,7 +167,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "counts a step back over the latest three when more results exist" do
-    user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("code_review" => "mid_level"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("code_review" => "mid_level"))
     reviewed_window(user, { "code_review" => { rung: "mid_level", ai: "developing", self: "too_hard" } }, count: 2)
     reviewed_window(user, { "code_review" => "mid_level" }, ending: Date.current - 2, count: 3)
     login_as(user)
@@ -179,7 +179,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "offers no step back when the AI rated every too-hard result solid or better" do
-    user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("code_review" => "senior"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("code_review" => "senior"))
     reviewed_window(user, { "code_review" => { rung: "senior", ai: "strong", self: "too_hard" } }, count: 2)
     login_as(user)
 
@@ -250,7 +250,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "keeps suggesting step-backs after every kind reaches senior" do
-    user = track_user(ExerciseSection.keys.index_with { "senior" }.merge("pattern" => "mid_level"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "senior" }.merge("pattern" => "mid_level"))
     login_as(user)
     apply_levels(user, user.section_kind_levels.merge("pattern" => "senior"))
     travel 2.days
@@ -263,7 +263,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "does not flap across a senior to mid-level to senior cycle" do
-    levels = ExerciseSection.keys.index_with { "junior" }.merge("architecture" => "senior")
+    levels = ExerciseSection.offered_keys.index_with { "junior" }.merge("architecture" => "senior")
     user = track_user(levels)
     reviewed_window(user, { "architecture" => "mid_level" }, ending: Date.current - 2)
     reviewed_window(user, { "architecture" => { rung: "senior", ai: "developing", self: "too_hard" } }, count: 2)
@@ -311,7 +311,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
   end
 
   it "keeps the senior targets on the final Apply" do
-    user = track_user(ExerciseSection.keys.index_with { "senior" }.merge("pattern" => "mid_level"))
+    user = track_user(ExerciseSection.offered_keys.index_with { "senior" }.merge("pattern" => "mid_level"))
     login_as(user)
     apply_levels(user, user.section_kind_levels.merge("pattern" => "senior"))
 
@@ -371,7 +371,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     end
 
     it "refuses a kind targeted at principal engineer" do
-      user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("architecture" => "principal_engineer"))
+      user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("architecture" => "principal_engineer"))
       login_as(user)
       dismiss(%w[pattern architecture])
 
@@ -380,7 +380,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     end
 
     it "refuses an untargeted kind whose skill level is principal engineer" do
-      user = track_user(ExerciseSection.keys.index_with { "junior" }.except("architecture"))
+      user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.except("architecture"))
       user.update_column(:skill_level, "principal_engineer")
       login_as(user)
       dismiss(%w[pattern architecture])
@@ -390,7 +390,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     end
 
     it "sets aside an untargeted kind at the rung its skill level gives it" do
-      user = track_user(ExerciseSection.keys.index_with { "junior" }.except("architecture"))
+      user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.except("architecture"))
       login_as(user)
       dismiss(%w[architecture])
 
@@ -399,7 +399,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     end
 
     it "sets aside a kind at mid-level" do
-      user = track_user(ExerciseSection.keys.index_with { "junior" }.merge("pattern" => "mid_level"))
+      user = track_user(ExerciseSection.offered_keys.index_with { "junior" }.merge("pattern" => "mid_level"))
       login_as(user)
 
       dismiss([ "pattern" ])

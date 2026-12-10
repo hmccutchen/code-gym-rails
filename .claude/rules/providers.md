@@ -272,6 +272,7 @@ read it before changing that area.
   is anchored (`/\Acode\z/`); a bare `:code` would also hide `pseudocode`
   and every `code_review` key. The same list is Active Record's
   `filter_attributes`, so these columns also read `[FILTERED]` in `inspect`.
+  `debugging_stages` is on it, since its stages hold a Debugging answer.
   A reply that can quote an engineer's answer (a review grade, a pseudocode
   critique) is parsed with `log_raw: false`, and jobs log `user <id>`, never an
   email. A `[provider_failure]` line carries only the purpose or reply
