@@ -29,8 +29,8 @@ date, which is unique per account, so it holds one batch at a time rather
 than every reviewed day (#594). That bound on memory is the main gain.
 
 It also stops after a batch once every kind the grader rates has its 10:
-every registered kind except one whose rating Ruby fixes, which could never
-fill. That stop rarely fires. The rotating kinds share one or two slots a
+every offered kind except one whose rating Ruby fixes, which could never
+fill. A dormant kind is left out too, since no new day holds one. That stop rarely fires. The rotating kinds share one or two slots a
 day, and an account that excludes a kind or keeps a Daily sections setting
 of 1 or 2 never gets some kinds at all, so most exports still read to the
 oldest day. The export is the same either way.

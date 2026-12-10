@@ -11,7 +11,7 @@ PROFILES = {
 }.freeze
 
 DEFAULT_PAIR = DailyKinds::DEFAULT.map(&:key)
-OPTIONAL     = ExerciseSection.keys - DEFAULT_PAIR
+OPTIONAL     = ExerciseSection.offered_keys - DEFAULT_PAIR
 DAYS         = 50
 FIXTURE      = Rails.root.join("spec/fixtures/competency_gate/default_pair_histories.json")
 

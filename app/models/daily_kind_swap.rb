@@ -13,7 +13,7 @@ class DailyKindSwap
   def initialize(user, place:, kind:, version:)
     @user    = user
     @place   = Integer(place.to_s, 10, exception: false)
-    @kind    = ExerciseSection.find(kind.to_s)
+    @kind    = ExerciseSection.find(kind.to_s).presence_in(ExerciseSection.offered)
     @version = version
   end
 

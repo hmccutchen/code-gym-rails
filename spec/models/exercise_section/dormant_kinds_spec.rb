@@ -144,6 +144,27 @@ RSpec.describe "The dormant System Design and Debugging kinds" do
       expect(options).to eq(earlier_keys)
     end
 
+    it "cannot be swapped into the regular pair, which refuses it as an unknown kind" do
+      %w[system_design debugging].each do |key|
+        outcome = DailyKindSwap.call(user, place: 0, kind: key, version: user.section_kind_preferences_version)
+
+        expect(outcome.reason).to eq(:unknown_kind)
+        expect(DailyKindSwap.refusal(user, place: 0, kind: key)).to eq(:unknown_kind)
+      end
+      expect(user.daily_kind_swap_events).to be_empty
+    end
+
+    it "is left out of the review baseline export's kinds to fill" do
+      require Rails.root.join("script/review_baseline_export")
+
+      expect(ReviewBaselineExport.new(user_id: user.id).send(:kinds_to_fill)).not_to include("system_design", "debugging")
+    end
+
+    it "is left out of the competency gate fixture's optional kinds" do
+      expect(Rails.root.join("script/record_competency_gate_fixture.rb").read)
+        .to include("OPTIONAL     = ExerciseSection.offered_keys - DEFAULT_PAIR")
+    end
+
     it "is missing from the exercise mix ladders" do
       page = Class.new do
         def self.helper_method(*) = nil

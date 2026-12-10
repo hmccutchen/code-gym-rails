@@ -106,8 +106,8 @@ RSpec.describe ReviewBaselineExport do
       expect(daily_response_selects { export.call }.size).to eq(3)
     end
 
-    it "fills every registered kind except one whose rating Ruby fixes" do
-      expect(described_class.new(user_id: user.id).send(:kinds_to_fill)).to eq(ExerciseSection.keys - [ "parsons_problem" ])
+    it "fills every offered kind except one whose rating Ruby fixes" do
+      expect(described_class.new(user_id: user.id).send(:kinds_to_fill)).to eq(ExerciseSection.offered_keys - [ "parsons_problem" ])
     end
   end
 
