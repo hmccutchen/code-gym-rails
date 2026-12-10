@@ -124,13 +124,38 @@ RSpec.describe "The dormant System Design and Debugging kinds" do
       expect(ConceptHosts.for(user).pairs_by_kind.keys).not_to include(*dormant)
     end
 
-    it "is missing from the Add picker, the swap sheet and the exercise mix ladders" do
+    it "is missing from the Add picker" do
       helper = Object.new.extend(ExerciseAdditionsHelper)
       def helper.t(key) = key
       keys = []
       helper.each_addition_choice { |key, *| keys << key }
 
+      expect(keys).to include(*earlier_keys)
       expect(keys).not_to include("system_design", "debugging")
+    end
+
+    it "is missing from the swap sheet" do
+      exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current,
+                                       problem_set: { "code_review" => { "question" => "q", "concept" => "memoization" } },
+                                       plan_notes: { "daily_kinds" => %w[code_review design_comparison] })
+
+      options = DailyKindSwap::Picker.new(user, place: 0, exercise: exercise).options.map { |option| option.kind.key }
+
+      expect(options).to eq(earlier_keys)
+    end
+
+    it "is missing from the exercise mix ladders" do
+      page = Class.new do
+        def self.helper_method(*) = nil
+        include ExerciseMixLadders
+        public :ladder_preparation
+        attr_reader :current_user
+
+        def initialize(user) = @current_user = user
+        def t(key, **) = key
+      end
+
+      expect(page.new(user).ladder_preparation[:coverage].keys).to eq(earlier_keys)
     end
   end
 
