@@ -201,8 +201,8 @@ With one account that comparison is a direction, not a verdict.
 ## Authentic PR Review foundation
 
 PR Review is a regular Code Review variation. It reuses two numbered
-excerpts and the existing changed-line matcher for mid-level Ruby/Rails
-exercises. It requires a bounded scenario, one to three short requirements,
+excerpts and the existing changed-line matcher for Ruby/Rails exercises at
+every level. It requires a bounded scenario, one to three short requirements,
 and two parseable Ruby files at relative application paths. At least one
 changed line must be marked, and each supplied changed-line quote must
 resolve. The existing trusted `code_review_mode` selects the variant. Code
@@ -217,6 +217,33 @@ Once delivered, valid PR Review results enter ordinary Code Review
 progression from day one. Existing mastery, exposure, retention, workload,
 and level rules apply. Review the grading after real use via
 [#851](https://github.com/hmccutchen/code-gym-rails/issues/851).
+
+### Every level (2026-12-10)
+
+PR Review first ran only at `mid_level`, pending the quality check in #851.
+On 2026-12-10 the owner opened it to every level in
+`KindDifficulty::LEVELS` without waiting for that check. The owner is the
+only user and will give feedback from real use, so #851's validation now
+follows real use instead of gating it. JavaScript stays out until its own
+file-path and parse check exists.
+
+- **Two files at every level.** PR Review's file range is its own
+  `PrReview::FILE_RANGE`, never the level's `MULTI_FILE_RANGES` entry, so a
+  junior or senior PR Review is still two files.
+  `CodeReview.file_range(files:, rung:, mode:)` answers it for the mode.
+- **The level sets the depth.** `PrReview::RUNG_GUIDANCE` gives each level
+  its own expectation through the kind's `difficulty_definition`, the same
+  path every kind uses for generation, the judge and grading. The
+  mid-level line is the one PR Review always had.
+- **The judge reviews at the section's level.** Its system prompt names the
+  rung the judge is handed ("a junior", "a mid-level", "a senior", "a
+  principal" Ruby/Rails engineer).
+- **Grading reads the stored `pitched_at`.** A section at any level is
+  gradable, and the grading request names that level. A section with no
+  known level is reported as ungradable.
+
+The mid-level generation, judge and grading prompts are byte for byte what
+they were; prompt snapshots for every level hold that.
 
 ### Generation and blind judgment
 
@@ -242,7 +269,7 @@ stay out of generation diagnostics.
 ### Daily delivery and grading
 
 After the ordinary plan and its difficulty are captured, eligible generated
-Ruby/Rails application-code slots at mid-level draw ordinary Code Review
+Ruby/Rails application-code slots at any level draw ordinary Code Review
 60% of the time and PR Review 40% of the time. The PR Review draw splits
 acceptable and flawed targets equally. Curated excerpts and other modes
 retain their existing selection. The variant uses the same slot, assignments,

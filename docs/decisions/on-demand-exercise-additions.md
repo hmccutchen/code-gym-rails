@@ -53,8 +53,10 @@ PR Review. A null variant means the learner requested the kind
 and left format selection to the planner. This applies to historical rows
 and new requests for ordinary kinds.
 
-The picker offers Authentic PR Review when Code Review is available, the set
-uses Ruby/Rails and the learner's effective Code Review level is mid-level.
+The picker offers Authentic PR Review when Code Review is available and the
+set uses Ruby/Rails, at any effective Code Review level (mid-level only until
+the owner's decision of 2026-12-10; see
+[Every level](multi-file-code-review.md#every-level-2026-12-10)).
 The learner can request it on a weekend too. The public choice token is
 `pr_review`. Replaying a request UUID preserves its first accepted choice.
 The worker rechecks eligibility and appends only a judged Authentic PR

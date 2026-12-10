@@ -144,7 +144,11 @@ read it before changing that area.
   section kept until keyed grading; the judge gets `MultiFile::JUDGE_GUIDANCE`
   and the grader `MultiFile::GRADING_NOTE`, which reads no key. Files never
   roll on a `bug_hunt` day, and a section with files is dropped when its judge
-  fails (`.ships_unjudged?`), as a bug hunt is.
+  fails (`.ships_unjudged?`), as a bug hunt is. Authentic PR Review is
+  always two files (`PrReview::FILE_RANGE`, through `CodeReview.file_range`'s
+  `mode:`), Ruby only, at every level since the owner's decision of
+  2026-12-10; its depth comes from `PrReview::RUNG_GUIDANCE`
+  (`docs/decisions/multi-file-code-review.md`, "Every level").
 - **`bug_hunt`, the fourth `code_review` mode**
   (`docs/decisions/bug-hunt.md`): A goal line (`purpose`, at most
   160 characters, deleted on every other mode, so it marks the section) and
