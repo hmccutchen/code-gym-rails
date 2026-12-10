@@ -18,7 +18,7 @@ class GenerateConceptReferenceJob < ApplicationJob
   # The set is already saved, so a failed enqueue must not fail its job; submit and Learn's prepare queue the rest.
   def self.queue_for_new_set(user, exercise)
     queue_missing(user, exercise.concept_pairs(before_submission: true), priority: JobPriority::BACKGROUND)
-  rescue SolidQueue::Job::EnqueueError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed => e
+  rescue *ENQUEUE_FAILURES => e
     Rails.logger.error("Could not queue concept write-ups for user #{user.id} on #{exercise.date}: #{e.class}: #{e.message}")
   end
 

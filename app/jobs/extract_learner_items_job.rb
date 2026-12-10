@@ -24,7 +24,7 @@ class ExtractLearnerItemsJob < ApplicationJob
   def self.queue(user, exercise, run, **timing)
     set(priority: JobPriority::BACKGROUND, **timing)
       .perform_later(user_id: user.id, daily_exercise_id: exercise.id, daily_response_id: exercise.daily_response&.id, run: run)
-  rescue SolidQueue::Job::EnqueueError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed => e
+  rescue *ENQUEUE_FAILURES => e
     Rails.logger.error("Could not queue learner items (#{run}) for user #{user.id} on #{exercise.date}: #{e.class}")
   end
 

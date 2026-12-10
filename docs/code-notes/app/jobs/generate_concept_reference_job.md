@@ -130,7 +130,9 @@ It rescues only those failures: `SolidQueue::Job::EnqueueError`, and
 connection loss, which Rails raises as `ActiveRecord::ConnectionNotEstablished`
 (with `ConnectionTimeoutError`, a subclass, when the pool has no free
 connection) or as `ActiveRecord::ConnectionFailed` when the connection drops
-during a query. It logs them at error level and the set's job goes on. The
+during a query. `ApplicationJob::ENQUEUE_FAILURES` holds that list, and
+`PrepareDailyRecallJob` and `ExtractLearnerItemsJob` rescue the same one.
+It logs them at error level and the set's job goes on. The
 missing write-ups are queued again on submit, or by Learn's prepare button.
 Any other database error, such as a `StatementInvalid` from a broken query
 in `missing_for`, is a defect, so it is not rescued and fails the job where

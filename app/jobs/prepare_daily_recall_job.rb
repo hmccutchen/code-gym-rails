@@ -10,7 +10,7 @@ class PrepareDailyRecallJob < ApplicationJob
     return unless DynamicRecall.enabled?
 
     set(priority: JobPriority::BACKGROUND).perform_later(user_id: user.id, exercise_id: exercise.id)
-  rescue SolidQueue::Job::EnqueueError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed => e
+  rescue *ENQUEUE_FAILURES => e
     Rails.logger.error("Could not queue a recall question for user #{user.id} on #{exercise.date}: #{e.class}")
   end
 
