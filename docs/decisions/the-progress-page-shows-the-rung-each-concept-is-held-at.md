@@ -6,7 +6,7 @@ groups Learn uses (`ConceptBucket.slice_for`, `ConceptGroup.grouped`),
 nothing regrouped; a single-group bucket shows one disclosure under the
 bucket's name, as Learn shows it flat. `RungLedger` is the one rule:
 for a concept, bucket and rung, the most recent day that answered a
-reviewed, un-eased section pitched at that rung; held when both ratings
+reviewed, normal-demand section (`SectionDemand.normal?`) pitched at that rung; held when both ratings
 were favourable on every such section that day, the co-favourable and
 least-favourable-section rules `record_review!` applies, with a review that
 stored no rating counted as no signal as there; the standing

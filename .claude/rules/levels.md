@@ -67,7 +67,7 @@ read it before changing that area.
   untargeted kind during graduation still needs its own decision.
 - **Level suggestions** (`docs/decisions/level-suggestions.md`): One-rung
   level proposals per section kind on the submitted dashboard; nothing moves
-  without an explicit Apply. `LevelSuggestion` reads only answered, un-eased,
+  without an explicit Apply. `LevelSuggestion` reads only answered, normal-demand (`SectionDemand.normal?`: not eased, not guided),
   `pitched_at`- and `RUBRIC_VERSION`-stamped results, never suggests to or
   from principal engineer, and skips locked kinds. A rung change records a
   cutoff under the user-row lock (`LevelChange#record_cutoffs`), except a move

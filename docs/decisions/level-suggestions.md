@@ -33,7 +33,7 @@ exercises in cursor batches without a global response-count cap. Identifiable
 supplementary bug hunts supply no up/down evidence, cannot clear a veto,
 advance newest dates or occupy that window. Other core work, old weekend rows included, keeps
 its effects. Only assessed,
-un-eased sections with a `pitched_at` stamp, an AI rating and the current
+normal-demand sections (`SectionDemand.normal?`: not eased or guided, with a `pitched_at` stamp), an AI rating and the current
 `ReviewedSectionResults::RUBRIC_VERSION` stamp contribute, because the AI rating now
 decides alone and only a rubric grade rates against the stated level.
 Raising `RUBRIC_VERSION` restarts suggestion evidence and strict workload

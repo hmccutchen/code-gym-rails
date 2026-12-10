@@ -214,7 +214,7 @@ read it before changing that area.
   (`docs/decisions/the-progress-page-shows-the-rung-each-concept-is-held-at.md`):
   `/progress` shows the rung each concept is held at, grouped as Learn groups
   it. `RungLedger` is the one rule: pure over the responses given, never
-  compares to today, uses reviewed un-eased sections and co-favourable
+  compares to today, uses reviewed normal-demand sections (`SectionDemand.normal?`) and co-favourable
   ratings, and shows `developing_toward` between rungs. The page never shows
   tier, `ConceptMastery`, drills, streak or bucket totals; hosts come from
   `ConceptHosts`.
