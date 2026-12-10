@@ -103,7 +103,7 @@ class SectionKindSettings
     return [ [ :section_kind_variants, "must be an object" ] ] unless posted.is_a?(Hash)
 
     stored = @stored[:section_kind_variants].is_a?(Hash) ? @stored[:section_kind_variants] : {}
-    posted.reject { |key, value| stored[key] == value }.filter_map do |key, value|
+    posted.reject { |key, value| stored.key?(key) && stored[key] == value }.filter_map do |key, value|
       next if ExerciseSection.find(key)&.standing_variant(value)
 
       [ :section_kind_variants, "names a type #{key} does not offer: #{value}" ]

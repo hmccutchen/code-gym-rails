@@ -133,6 +133,12 @@ RSpec.describe SectionKindSettings do
     expect(settings(**retired, stored: retired).problems).to be_empty
   end
 
+  it "refuses an empty type for a kind with no stored entry, since Automatic is the entry left out" do
+    [ { "pattern" => nil }, { "unknown_kind" => nil }, { "code_review" => nil } ].each do |posted|
+      expect(settings(section_kind_variants: posted).problems.map(&:first)).to eq([ :section_kind_variants ])
+    end
+  end
+
   it "merges stored types for kinds with no type control back into a save" do
     stored = settings(section_kind_variants: { "code_review" => "test_file", "retired_kind" => "x", "pattern" => "kept" })
     attrs = stored.keep_unrendered({ section_kind_variants: {} })
