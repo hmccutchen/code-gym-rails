@@ -92,6 +92,12 @@ RSpec.describe ExerciseSection::SystemDesign do
       expect(section).not_to include("synthesis")
     end
 
+    it "has an option id for the best option and every other option" do
+      parts = ExerciseSection::SystemDesign::Parts
+
+      expect(parts::OPTION_IDS.size).to eq(parts::OTHER_OPTION_COUNT.max + 1)
+    end
+
     it "rolls the option order" do
       orders = Array.new(20) { delivered(guided, mode: "guided").dig("answer_key", "parts", "part_1", "best") }
 
