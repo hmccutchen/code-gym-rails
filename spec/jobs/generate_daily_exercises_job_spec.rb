@@ -106,6 +106,24 @@ RSpec.describe GenerateDailyExercisesJob do
     end
   end
 
+  describe "the recall question for the new set" do
+    it "queues one only when a set is saved and the switch is on" do
+      stub_env("DYNAMIC_RECALL" => "1")
+      stub_provider(problem_set: { "code_review" => { "question" => "q", "concept" => "n_plus_one" } })
+
+      expect { described_class.new.perform(user_id: user.id) }
+        .to have_enqueued_job(PrepareDailyRecallJob).with(user_id: user.id, exercise_id: anything).at_priority(JobPriority::BACKGROUND)
+      expect { described_class.new.perform(user_id: user.id) }.not_to have_enqueued_job(PrepareDailyRecallJob)
+    end
+
+    it "queues none while the switch is off" do
+      stub_provider(problem_set: { "code_review" => { "question" => "q", "concept" => "n_plus_one" } })
+
+      expect { described_class.new.perform(user_id: user.id) }.not_to have_enqueued_job(PrepareDailyRecallJob)
+      expect(user.daily_exercises.count).to eq(1)
+    end
+  end
+
   describe "the user named in log lines" do
     let(:logged) { StringIO.new }
 

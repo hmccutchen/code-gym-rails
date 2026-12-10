@@ -160,4 +160,44 @@ RSpec.describe "Daily recall requests", type: :request do
       expect(recall.reload).to have_attributes(status: "unavailable", exposed_at: nil)
     end
   end
+  describe "a question the recall job wrote" do
+    include FindingSourceFixtures
+
+    let(:exercise) do
+      user.daily_exercises.create!(date: Date.current, language: "ruby_rails", generated_at: Time.current, section_order: %w[architecture],
+        problem_set: { "architecture" => { "concept" => "build_vs_buy", "question" => "Build or buy a parser?" } })
+    end
+    let(:practice) do
+      response = finding_source_response(user, date: Date.yesterday)
+      response.update!(submitted_at: Date.yesterday.in_time_zone.noon)
+      source = FindingSource.for(response, "code_review")
+      response.finding_practices.create!(**source.to_h.slice(*FindingPractice::SOURCE_FIELDS), status: "scheduled", scheduled_at: Time.current)
+    end
+
+    before do
+      stub_env("DYNAMIC_RECALL" => "1")
+      practice
+      PrepareDailyRecallJob.perform_now(user_id: user.id, exercise_id: exercise.id)
+    end
+
+    it "offers it, grades the answer and returns the explanation only after it" do
+      recall = user.daily_recalls.sole
+      post offer_daily_recall_path, params: { draft_scope: exercise.draft_scope }, as: :json
+      expect(response.parsed_body.dig("recall", "question", "stem")).to eq(FakeService::Recall::QUESTION.fetch("stem"))
+      expect(response.body).not_to include("correct_choice_id", FakeService::Recall::QUESTION.fetch("explanation"))
+
+      post daily_recall_path, params: { id: recall.id, date: recall.date.iso8601, status: "answered",
+        choice_id: recall.question.correct_choice_id }, as: :json
+      expect(response.parsed_body).to eq("status" => "answered", "result" => "correct",
+        "explanation" => FakeService::Recall::QUESTION.fetch("explanation"))
+    end
+
+    it "withdraws it at offer time once the learner objects to the finding behind it" do
+      contest_missed_claim(practice.source_response)
+
+      post offer_daily_recall_path, params: { draft_scope: exercise.draft_scope }, as: :json
+      expect(response.parsed_body).to eq("status" => "omitted")
+      expect(user.daily_recalls.sole).to have_attributes(status: "unavailable", exposed_at: nil)
+    end
+  end
 end

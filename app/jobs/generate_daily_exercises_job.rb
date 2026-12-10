@@ -58,7 +58,7 @@ class GenerateDailyExercisesJob < ApplicationJob
       return
     end
     provider_state.record_success(user)
-    GenerateConceptReferenceJob.queue_for_new_set(user, result.exercise) if result.status == :saved
+    queue_follow_ups(user, result.exercise) if result.status == :saved
 
     Rails.logger.info(result.status == :duplicate ? skipped_duplicate(user) : "Generated exercise for user #{user.id} on #{Date.current}")
   rescue ProviderError::AllSectionsRejectedError => e
@@ -72,6 +72,11 @@ class GenerateDailyExercisesJob < ApplicationJob
   rescue ActiveRecord::RecordInvalid => e
     raise unless e.record.errors[:date].present?
     Rails.logger.info(skipped_duplicate(user))
+  end
+
+  def queue_follow_ups(user, exercise)
+    GenerateConceptReferenceJob.queue_for_new_set(user, exercise)
+    PrepareDailyRecallJob.queue_for_new_set(user, exercise)
   end
 
   # A page may be polling for this set, so a call whose key changed still ends in a failure the poll can report.

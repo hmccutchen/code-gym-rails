@@ -90,4 +90,30 @@ RSpec.describe "Daily recall concurrency", type: :request do
     expect([ first, second ].map { |tab| tab.response.parsed_body.fetch("status") }).to eq([ row.status, row.status ])
     expect(user.daily_recalls.sole).to eq(row)
   end
+  it "keeps one row per date when an offer races the job preparing a question" do
+    user.concept_masteries.create!(concept: "array_mutation_pitfalls", language: "ruby_rails", mastered_at: 7.days.ago,
+      next_retention_check_on: Date.current, retention_interval_days: 7)
+    service = AiService.for(user)
+    calls = Queue.new
+    provider = DailyRecallPreparation::Provider.new(
+      generate: ->(*args, **options) { calls << :generate; service.generate_recall_question(*args, **options) },
+      judge: ->(*args, **options) { service.judge_recall_question(*args, **options) }
+    )
+    tab = another_tab
+    outcome = nil
+
+    race(-> { tab.post offer_daily_recall_path, params: { draft_scope: exercise.draft_scope }, as: :json },
+      -> { outcome = DailyRecallPreparation.call(user_id: user.id, exercise_id: exercise.id, provider: provider) })
+
+    row = user.daily_recalls.sole
+    expect(tab.response.status).to eq(200)
+    if outcome == :ready
+      expect(row).to have_attributes(source: "dynamic", status: "ready")
+      expect(tab.response.parsed_body).to eq("status" => "omitted")
+    else
+      expect(outcome).to eq(:skipped)
+      expect(row).to have_attributes(source: "static", status: "offered")
+      expect(calls).to be_empty
+    end
+  end
 end

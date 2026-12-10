@@ -385,6 +385,10 @@ class AiService
     end
   end
 
+  def recall_question_provider
+    DailyRecallPreparation::Provider.new(generate: method(:generate_recall_question), judge: method(:judge_recall_question))
+  end
+
   def self.error_code_for(error) = error.is_a?(ProviderError) ? error.class.error_code : ProviderError.error_code
 
   def self.failure_code_for(error) = error.is_a?(ProviderError) ? error.class.failure_code : ProviderError.failure_code

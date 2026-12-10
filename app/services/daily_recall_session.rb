@@ -81,10 +81,15 @@ class DailyRecallSession
     return outcome(:omitted) if recall.preparing?
 
     question = recall.question
-    return close_offer(recall, "invalidated") unless safe_now?(question, exercise, recall)
+    return close_offer(recall, "invalidated") unless safe_now?(question, exercise, recall) && (!recall.ready? || objective_current?(question))
 
     recall.offer! if recall.ready?
     offered_outcome(recall, question)
+  end
+
+  def objective_current?(question)
+    question.purpose != "reinforcement" ||
+      RecallObjectives.for(@user).any? { |objective| [ objective.concept, objective.bucket ] == [ question.concept, question.bucket ] }
   end
 
   def practice_started?(exercise)

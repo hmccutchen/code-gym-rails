@@ -17,6 +17,8 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/prompts/recall_judge_prompt.rb` — prompt text for the blind solve that checks a generated recall question before it is shown.
 - `app/models/daily_recall.rb` — one account-local recall record, its question source, exercise snapshot, first exposure and terminal outcome.
 - `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Bounds recall history and reads earlier answered concepts from `RecallEncounters`.
+- `app/services/daily_recall_preparation.rb` — `DailyRecallPreparation`: reserves today's generated recall row under the user lock, writes and blind-checks a question with no lock held, then stores it ready or deletes the reservation.
+- `app/jobs/prepare_daily_recall_job.rb` — queued at background priority after a new daily set is saved, only while `DYNAMIC_RECALL` is on; runs `DailyRecallPreparation` on the learner's own provider route.
 - `app/controllers/daily_recalls_controller.rb` — maps the results of `POST /daily_recall/offer` and `POST /daily_recall` to JSON for the dashboard.
 - `app/javascript/controllers/daily_recall_controller.js` — requests recall after the exercise renders and keeps the card independent of practice saves and submission.
 - `app/views/dashboard/_daily_recall.html.erb` — dashboard placeholder for the optional question, skip action and feedback.
@@ -201,6 +203,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/clients/stale_set_banner.rb` — `StaleSetBanner.enabled?`: the deployment-wide `STALE_SET_BANNER` switch for the out-of-date banner, the `out_of_date` freshness answer and the `not_current` reply fields, off unless exactly `"1"`
 - `app/clients/duck_concept_examples.rb` — `DuckConceptExamples.enabled?` reads the default-off `DUCK_CONCEPT_EXAMPLES` switch for the duck teaching trial
 - `app/clients/duck_narrowing.rb` — `DuckNarrowing.enabled?`: the deployment-wide `DUCK_NARROWING` switch for the duck narrowing trial (point labels and the narrowing line), off unless exactly `"1"`
+- `app/clients/dynamic_recall.rb` — `DynamicRecall.enabled?`: the deployment-wide `DYNAMIC_RECALL` switch for generated recall questions, off unless exactly `"1"`
 - `app/clients/review_approach_paragraph.rb` — `ReviewApproachParagraph.enabled?`: the deployment-wide `REVIEW_APPROACH_PARAGRAPH` switch for the review's approach paragraph, off unless exactly `"1"`
 - `app/clients/review_takeaway_presentation.rb` — `ReviewTakeawayPresentation.enabled?` reads the presentation-only `REVIEW_TAKEAWAY` switch, off unless exactly `"1"`
 - `app/clients/review_miss_reason.rb` — `ReviewMissReason.enabled?`: the deployment-wide `REVIEW_MISS_REASON` switch that asks each "missed" entry of an opted-in kind for why the gap matters, off unless exactly `"1"`

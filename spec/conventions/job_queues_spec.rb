@@ -37,7 +37,7 @@ RSpec.describe "The queue each job runs on" do
     expect(job_classes).to include(GenerateDailyExercisesJob, EnqueueDueGenerationsJob, SendPushReminderJob, SweepDuckThreadsJob)
     expect(provider_job_classes).to contain_exactly(GenerateDailyExercisesJob, RegenerateExerciseJob, GenerateAdditionalExerciseJob,
                                                     GenerateConceptReferenceJob, GenerateRecognitionGuideJob, ExtractLearnerItemsJob,
-                                                    RefreshProviderModelCatalogJob)
+                                                    RefreshProviderModelCatalogJob, PrepareDailyRecallJob)
     expect(worker_environments.keys).to include("production", "development", "test")
   end
 

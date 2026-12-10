@@ -1,0 +1,47 @@
+# DailyRecallPreparation
+
+`PrepareDailyRecallJob` runs this once a new daily set is saved, and only
+while `DYNAMIC_RECALL` is exactly `"1"`. It follows capture, call and commit.
+
+## Capture
+
+Under the user row lock, in the learner's time zone, it locks the current
+exercise. It goes on only when that exercise is the one the job was given,
+is dated today and is not being regenerated, and when the learner has no
+recall row for today. The one-row-per-date index stays the last guard.
+`RecallObjectivePick` then chooses an objective from
+`RecallObjectives.for(user)`, `RecallEncounters` and the recall history.
+With no objective the service writes nothing and calls nothing.
+
+Otherwise it creates a `dynamic` row in `running` state. The row carries
+the exercise id, draft scope and manifest revision, and `selected_at` is
+the claim token. The row goes straight to `running`, since this service
+reserves and claims in the same transaction. The capture also keeps today's
+sections without `ExerciseSection.all_answer_key_fields`, and the prompts
+read them only through `SectionContext.render`.
+
+## Call
+
+With no lock held, it asks for a question and then for a blind solve. The
+judge sees only the stem, the choices and today's sections. A rejection
+buys one more question and solve. A second rejection, a provider error or a
+setup error ends the attempt with no question.
+
+## Commit
+
+Under the user lock again, then the exercise and the recall row, it checks
+that the row is still `running` with the same `selected_at`. A row another
+caller now holds is left alone. The question becomes `ready` only when the
+row still matches the current exercise and date
+(`DailyRecall#snapshot_matches?`), the set is not being regenerated, and
+the same objective is still in `RecallObjectives.for(user)`. A learner's
+objection to the finding removes it from that list.
+
+Any other outcome deletes the row (owner decision C). The row was never
+shown, so deleting it lets the static bank offer a question that day.
+
+A row left in `running` by a worker that died during the call stays there.
+The offer path omits the card for a `running` row, so that day has no
+recall question. The job is not retried, and no sweep clears the row.
+
+See the [daily recall decision](../../../decisions/daily-recall.md).
