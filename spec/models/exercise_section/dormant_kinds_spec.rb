@@ -200,10 +200,10 @@ RSpec.describe "The dormant System Design and Debugging kinds" do
     end
 
     it "keeps every variant key unique across all kinds" do
-      keys = ExerciseSection.all.flat_map { |kind| kind.addition_variants + kind.standing_variants + kind.support_variants }.map(&:key).uniq
+      keys = ExerciseSection.all.flat_map { |kind| (kind.addition_variants + kind.standing_variants + kind.support_variants).map(&:key).uniq }
       support = ExerciseSection.all.flat_map(&:support_variants).map(&:key)
 
-      expect(keys.size).to eq(keys.uniq.size)
+      expect(keys).to eq(keys.uniq)
       expect(support & (ExerciseSection.all.flat_map { |kind| kind.addition_variants + kind.standing_variants }.map(&:key))).to be_empty
     end
 
