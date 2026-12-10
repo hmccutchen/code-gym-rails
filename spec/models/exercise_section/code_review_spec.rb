@@ -471,14 +471,18 @@ RSpec.describe ExerciseSection::CodeReview, "multi-file generation" do
       "senior" => [ 1..1, 2..3 ], "principal_engineer" => [ 1..1, 2..3 ]
     }.each do |rung, (single, multi)|
       it "gives #{single} on a single-file day and #{multi} on a multi-file day at #{rung}" do
-        expect(described_class.file_range(files: :single, rung: rung)).to eq(single)
-        expect(described_class.file_range(files: :multi, rung: rung)).to eq(multi)
+        expect(described_class.file_range(files: :single, rung: rung, mode: :application_code)).to eq(single)
+        expect(described_class.file_range(files: :multi, rung: rung, mode: :application_code)).to eq(multi)
       end
     end
 
     it "treats an unknown or missing rung as junior" do
-      expect(described_class.file_range(files: :multi, rung: "wizard")).to eq(1..1)
-      expect(described_class.file_range(files: :multi, rung: nil)).to eq(1..1)
+      expect(described_class.file_range(files: :multi, rung: "wizard", mode: :application_code)).to eq(1..1)
+      expect(described_class.file_range(files: :multi, rung: nil, mode: :application_code)).to eq(1..1)
+    end
+
+    it "requires the mode, so no caller can skip PR Review's own range" do
+      expect { described_class.file_range(files: :multi, rung: "mid_level") }.to raise_error(ArgumentError, /mode/)
     end
 
     it "has a range for every level, none wider than the file slots" do

@@ -156,4 +156,44 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
                                   layout: %w[code_review challenge] }.to_json, headers: json
     expect(JSON.parse(response.body)).to include("layout_changed" => false)
   end
+
+  it "saves a standing Code Review type, keeps it through other saves, and returns it to a stale page" do
+    save_mix({ section_kind_variants: { "code_review" => "schema_review" } })
+    expect(response).to have_http_status(:ok)
+    expect(user.reload.section_kind_variants).to eq("code_review" => "schema_review")
+
+    patch profile_path, params: { user: { section_kind_weights: { "pattern" => 2.0 } } }.to_json, headers: json
+    expect(response).to have_http_status(:ok)
+    expect(user.reload.section_kind_variants).to eq("code_review" => "schema_review")
+
+    patch profile_path, params: { user: { section_kind_weights: {}, section_kind_preferences_version: user.section_kind_preferences_version - 1 },
+                                  layout: DailyKinds.for(user).map(&:key) }.to_json, headers: json
+    expect(response).to have_http_status(:conflict)
+    expect(response.parsed_body.dig("current", "section_kind_variants")).to eq("code_review" => "schema_review")
+
+    save_mix({ section_kind_variants: {} })
+    expect(response).to have_http_status(:ok)
+    expect(user.reload.section_kind_variants).to eq({})
+  end
+
+  it "refuses a Code Review type Setup does not offer, or one that is not an object" do
+    [ { "code_review" => "bug_hunt" }, { "pattern" => "test_file" }, { "code_review" => "retired" } ].each do |variants|
+      save_mix({ section_kind_variants: variants })
+      expect(response).to have_http_status(:unprocessable_content), variants.inspect
+    end
+    save_mix({ section_kind_variants: [ "test_file" ] })
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(user.reload.section_kind_variants).to eq({})
+  end
+
+  it "renders the Code Review type choice with Automatic first and the stored type selected" do
+    user.update!(section_kind_variants: { "code_review" => "multi_file" })
+
+    get setup_path
+    select = Nokogiri::HTML(response.body).at_css("select[data-exercise-mix-target='variant'][data-kind='code_review']")
+
+    expect(select.css("option").map { |option| option["value"] })
+      .to eq([ "", *ExerciseSection::CodeReview.standing_variants.map(&:key) ])
+    expect(select.at_css("option[selected]")["value"]).to eq("multi_file")
+  end
 end

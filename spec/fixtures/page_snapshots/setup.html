@@ -774,6 +774,20 @@
   </p>
 </fieldset>
 
+            <div class="mix-variant">
+  <label for="variant-code_review">Type of Code Review</label>
+  <select id="variant-code_review" data-kind="code_review" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-code_review">
+    <option value="" selected="selected">Automatic</option>
+      <option value="application_code">Application code review</option>
+      <option value="test_file">Test file review</option>
+      <option value="schema_review">Schema review</option>
+      <option value="multi_file">Multi-file review</option>
+      <option value="pr_review">PR Review</option>
+  </select>
+  <p class="card-note" id="variant-note-code_review">Automatic mixes the types. When the type you pick can&#39;t be used on a day, such as PR Review outside Ruby on Rails or Multi-file review at the junior level, that day uses Automatic. It also uses Automatic when practice you accepted on a Code Review finding is due.</p>
+</div>
+
             <details class="kind-about" data-kind-about="code_review">
   <summary>About Code Review</summary>
   <div class="kind-about-body">
@@ -825,6 +839,7 @@
   </p>
 </fieldset>
 
+            
             <details class="kind-about" data-kind-about="design_comparison">
   <summary>About Design Comparison</summary>
   <div class="kind-about-body">
@@ -898,6 +913,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="pattern">
   <summary>About Pattern of the Month</summary>
   <div class="kind-about-body">
@@ -971,6 +987,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="architecture">
   <summary>About Architecture Decision</summary>
   <div class="kind-about-body">
@@ -1038,6 +1055,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="security_review">
   <summary>About Security Review</summary>
   <div class="kind-about-body">
@@ -1105,6 +1123,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="challenge">
   <summary>About Coding Challenge</summary>
   <div class="kind-about-body">
@@ -1172,6 +1191,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="parsons_problem">
   <summary>About Parsons Problem</summary>
   <div class="kind-about-body">
@@ -1245,6 +1265,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="plan_review">
   <summary>About Plan Review</summary>
   <div class="kind-about-body">
@@ -1312,6 +1333,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="ambiguity_hunt">
   <summary>About Ambiguity Hunt</summary>
   <div class="kind-about-body">
@@ -1379,6 +1401,7 @@
   </p>
 </fieldset>
 
+              
               <details class="kind-about" data-kind-about="pseudocode_to_code">
   <summary>About Pseudocode to Code</summary>
   <div class="kind-about-body">

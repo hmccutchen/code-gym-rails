@@ -44,7 +44,7 @@ class ExerciseSection::CodeReview < ExerciseSection
 
   ANSWER_KEY_SCHEMA = answer_key_schema.freeze
 
-  def self.file_range(files:, rung:, mode: nil)
+  def self.file_range(files:, rung:, mode:)
     return PrReview::FILE_RANGE if ingest_variant?(mode: mode)
 
     files == :multi ? MULTI_FILE_RANGES.fetch(rung, MULTI_FILE_RANGES.fetch("junior")) : 1..1
@@ -55,6 +55,8 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.finding_host?(plan, files:)
     plan.code_review_mode == :application_code && plan.code_review_source.nil? && files == (1..1)
   end
+
+  def self.finding_host_fields = APPLICATION_CODE.plan_fields(roll_mode: nil, source_for: ->(_mode) { })
 
   def self.finding_artifact?(section)
     !bug_hunt?(section) && files(section).empty? && !section.key?(PrReview::FIELD) &&
@@ -89,7 +91,14 @@ class ExerciseSection::CodeReview < ExerciseSection
     PlantedKey::QuoteTally.new(verbatim: count, reference: 0, scenario: 0, unresolved: [])
   end
 
-  def self.addition_variants = [ PrReview, BugHunt ]
+  APPLICATION_CODE = ReviewType.new(key: "application_code", mode: :application_code, files: :single)
+  TEST_FILE = ReviewType.new(key: "test_file", mode: :test_file, files: :single)
+  SCHEMA_REVIEW = ReviewType.new(key: "schema_review", mode: :schema_review, files: :single)
+  MULTI_FILE = ReviewType.new(key: "multi_file", files: :multi)
+
+  def self.standing_variants = [ APPLICATION_CODE, TEST_FILE, SCHEMA_REVIEW, MULTI_FILE, PrReview ]
+
+  def self.addition_variants = [ *standing_variants, BugHunt ]
 
   def self.select_delivery_variant(plan:, language:, rung:)
     target = PrReview.select_target(mode: plan.code_review_mode, language: language, rung: rung, source: plan.code_review_source)
@@ -303,7 +312,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   end
 
   def self.difficulty_definition(rung:, mode: nil, section: nil)
-    return super unless ingest_variant?(mode: mode) || PrReview.section?(section)
+    return super unless ingest_variant?(mode: mode)
 
     ExerciseSection::DifficultyDefinition.new(rung: rung, expectation: PrReview::RUNG_GUIDANCE.fetch(rung))
   end

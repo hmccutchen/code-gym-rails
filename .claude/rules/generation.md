@@ -9,7 +9,7 @@ paths:
   - "app/services/practice_generation/**"
   - "spec/prompts/practice_guidance_spec.rb"
   - "app/clients/{ai_service,fake_service,caller_zone_thread}.rb"
-  - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt}.rb"
+  - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt,pr_review_prompt,variant_prompts}.rb"
   - "app/models/{problem_set_ingest,planted_key}.rb"
   - "app/models/planted_key/**"
   - "app/services/{judged_generation,exercise_draft}.rb"
@@ -126,7 +126,9 @@ read it before changing that area.
 - **`code_review` content modes**
   (`docs/decisions/code-review-content-modes.md`): every automatic day's `code_review`, weekends included, rolls
   `application_code`, `test_file` or `schema_review`
-  (`DailyPlan::CODE_REVIEW_MODE_WEIGHTS`), and `bug_hunt` comes only from an explicit Add; only `schema_review` narrows to
+  (`DailyPlan::CODE_REVIEW_MODE_WEIGHTS`) unless the learner chose a type
+  in Add or Setup (`CodeReview::ReviewType`, "Choosing the type" in the
+  same doc), and `bug_hunt` comes only from an explicit Add; only `schema_review` narrows to
   `DATA_MODELING_CONCEPTS` via `ConceptVocabulary.selectable_for_section`. A
   Ruby `application_code` or `schema_review` day may be grounded in a
   `RealSource` excerpt; `test_file` has no pool. Ingest stamps the server's
@@ -150,7 +152,8 @@ read it before changing that area.
   `mode:`), Ruby only, at every level since the owner's decision of
   2026-12-10; generation's depth comes from `PrReview::RUNG_GUIDANCE`, and
   the judge and grading get only the level's name (open in #851). A Code
-  Review finding waits on a PR Review day at every level
+  Review finding waits on an automatic PR Review day at every level, and
+  a standing type gives way on the day one is planted
   (`docs/decisions/multi-file-code-review.md`, "Every level").
 - **`bug_hunt`, the fourth `code_review` mode**
   (`docs/decisions/bug-hunt.md`): A goal line (`purpose`, at most
@@ -209,8 +212,9 @@ read it before changing that area.
   track holding one concept (`FOURTH_SLOT_CAPACITY`): reinforcement is cut to
   one and gives the slot up to an overdue retention check. The
   `planted_ambiguities` answer key must never reach the page, a pre-submission
-  AI context or logs; strip sites read
-  `ExerciseSection.all_answer_key_fields`. `AmbiguityHunt.reject_unusable!`
+  AI context or logs; strip sites go through
+  `ExerciseSection.without_answer_keys` or, for one section,
+  `.section_without_answer_keys`. `AmbiguityHunt.reject_unusable!`
   refuses only when that kind won the slot, a refusal costs only that section,
   and a wrong planted count is not a failure.
 - **Sections are named by kind, never by position**
@@ -276,5 +280,6 @@ read it before changing that area.
   `scenario` match, or `unresolved`, and only an unresolved span makes
   `quote_missing`. Every keyed kind's hidden-key prompt line comes from
   `PlantedKey.hidden_key_line`, ending in `PlantedKey::GROUNDING`.
-  Strip sites read `ExerciseSection.all_answer_key_fields`, which stays at
-  two entries.
+  Strip sites go through `ExerciseSection.without_answer_keys` or
+  `.section_without_answer_keys`, which read `.all_answer_key_fields`; it
+  stays at two entries.

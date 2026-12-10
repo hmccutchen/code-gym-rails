@@ -551,6 +551,22 @@ RSpec.describe "Exercise mix", type: :system do
     expect(find("#lock-code_review")).to be_checked
   end
 
+  it "saves a Code Review type, keeps it across a manual reload, and returns to Automatic" do
+    visit_as(user)
+    visit setup_path
+    find("#exercise-mix summary").click
+
+    expect(find("#variant-code_review").value).to eq("")
+    find("#variant-code_review").select("Schema review")
+    wait_for { user.reload.section_kind_variants == { "code_review" => "schema_review" } }
+
+    visit setup_path
+    find("#exercise-mix summary").click
+    expect(find("#variant-code_review").value).to eq("schema_review")
+    find("#variant-code_review").select("Automatic")
+    wait_for { user.reload.section_kind_variants == {} }
+  end
+
   it "clears the lock when the level goes back to the default, and hides coverage" do
     user.update!(section_kind_levels: { "challenge" => "senior" }, locked_section_kinds: [ "challenge" ])
     visit_as(user)

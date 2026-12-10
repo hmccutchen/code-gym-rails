@@ -1,9 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Daily recall isolation" do
-  let(:guarded) { /DailyRecall(?:Session)?\b|daily_recalls?\b|(?:RecallSelection|RecallObjectives)\b/ }
+  let(:guarded) { /DailyRecall(?:Session)?\b|daily_recalls?\b|(?:RecallSelection|RecallObjectives|RecallHistory)\b/ }
   let(:owners) do
-    %w[app/models/daily_recall.rb app/models/recall_selection.rb app/models/recall_objectives.rb app/services/daily_recall_session.rb
+    %w[app/models/daily_recall.rb app/models/recall_selection.rb app/models/recall_objectives.rb app/models/recall_history.rb app/services/daily_recall_session.rb
        app/models/user.rb app/models/account_data.rb app/services/daily_recall_preparation.rb
        app/jobs/prepare_daily_recall_job.rb]
   end
@@ -29,7 +29,8 @@ RSpec.describe "Daily recall isolation" do
     file = "app/models/practice_schedule/recall_dependency.rb"
     [ "DailyRecall.where(result: 'incorrect')", "user.daily_recalls.pluck(:result)",
       "exercise.daily_recall.result", "DailyRecallSession.offer(user: user, draft_scope: scope)",
-      "RecallSelection.pick(questions: questions, encounters: encounters, history: history)", "RecallObjectives.for(user)" ].each do |source|
+      "RecallSelection.pick(questions: questions, encounters: encounters, history: history)", "RecallObjectives.for(user)",
+      "RecallHistory.for(user)" ].each do |source|
       expect(forbidden_readers(file => source)).to eq([ file ])
     end
   end

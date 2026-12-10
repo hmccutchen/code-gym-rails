@@ -68,6 +68,12 @@ says what a deviation from one requires.
   `GenerationPrompt` predates it, rendering the user prompt from an
   instance; its system prompt is the class method
   `GenerationPrompt.system_prompt`.
+  A variant's text follows the same line. A fragment slotted into a family's
+  template, such as PR Review's generation guidance, stays on the kind beside
+  every other kind's equivalent. A variant that replaces the whole request,
+  such as PR Review's judge and grading text, gets a prompt class of its
+  own, which the family reaches through `VariantPrompts`, since a model may
+  not name a prompt class.
 - **One request value per provider call** — every provider call carries one
   `AiService::Request`: the purpose, the per-call values (system, prompt,
   history, response schema) and the settings (token cap, read timeout,

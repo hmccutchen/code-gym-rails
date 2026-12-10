@@ -33,6 +33,33 @@ RSpec.describe DailyPlan, "concepts for an additional exercise" do
     expect(delivered.assignments.fetch("code_review")).to include(concept: due.concept, reason: "retention")
   end
 
+  %w[application_code test_file schema_review].each do |mode|
+    it "keeps a requested #{mode} review as one file of that type, never turning it into PR Review" do
+      user.update!(skill_level: "mid_level")
+      allow(WeightedRoll).to receive(:pick).and_call_original
+      allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
+      context = PracticeGeneration.capture(user, date: Date.current).merge(requested_kind: "code_review", requested_variant: mode)
+
+      plan = described_class.for(user, language: "ruby_rails", schedule_context: context)
+      delivered = plan.select_delivery_variant(language: "ruby_rails", kind_rungs: context.fetch(:kind_rungs))
+
+      expect(delivered).to have_attributes(code_review_mode: mode.to_sym, code_review_files: :single, pr_review_target: nil,
+        code_review_gotcha: nil, variant_resolved: true)
+      expect(delivered.kinds).to eq([ ExerciseSection::CodeReview ])
+    end
+  end
+
+  it "plans a requested multi-file review with files, an ordinary mode and no excerpt" do
+    user.update!(skill_level: "senior")
+    context = PracticeGeneration.capture(user, date: Date.current).merge(requested_kind: "code_review", requested_variant: "multi_file")
+
+    plan = described_class.for(user, language: "ruby_rails", schedule_context: context)
+      .select_delivery_variant(language: "ruby_rails", kind_rungs: context.fetch(:kind_rungs))
+
+    expect(plan).to have_attributes(code_review_files: :multi, code_review_source: nil, pr_review_target: nil, variant_resolved: true)
+    expect(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).to have_key(plan.code_review_mode)
+  end
+
   { "weekday" => Date.new(2026, 11, 26), "Saturday" => Date.new(2026, 11, 28) }.each do |day, date|
     it "plans a requested Bug Hunt on a #{day} with a fresh trap and no assigned concept" do
       taken = BugHuntGotchas.for_language("ruby_rails").first.concept

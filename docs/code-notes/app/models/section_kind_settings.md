@@ -16,7 +16,8 @@ did, so a person sees the same refusal.
 ## The rules run only on a changed field
 
 `#problems` checks `section_kind_weights`, `excluded_section_kinds`,
-`section_kind_levels`, `locked_section_kinds` and `daily_section_kinds` only
+`section_kind_levels`, `locked_section_kinds`, `daily_section_kinds` and
+`section_kind_variants` only
 when that column differs from its stored value (`#changed?`). If the rules
 ran on every save, a kind retired from the registry would make every user who
 names it unsavable, logins included.
@@ -63,3 +64,21 @@ of the retained `daily_section_count`. Former third and fourth fixed choices
 now have the ordinary optional controls. Their weights and exclusions can be
 changed or cleared; `keep_unrendered` retains only controls the current pair
 actually hides. Historical values remain stored for interpreting old sets.
+
+## Standing types (`section_kind_variants`)
+
+`section_kind_variants` maps a kind key to the standing type Setup saved,
+such as `{"code_review" => "test_file"}`; an empty map is Automatic.
+`#variant_problems` accepts only a key from that kind's
+`.standing_variants`, so Bug Hunt and an unknown key are refused, and like
+the weight check it looks only at the entries a save adds or changes.
+`#keep_unrendered` merges back stored entries for kinds with no type
+control (`ExerciseSection.type_control?`, which Setup's view asks too), so a save never drops a type Setup did not show.
+
+`.for` builds the object only from the columns the user row has loaded.
+Railway starts web and worker together, and only web migrates, so a worker
+that booted before a column's migration lacks that attribute until it
+restarts, as happened with `users.section_kind_variants`. `User`'s `before_save` builds this
+object on every save, so reading the column there would fail every user
+save in that worker. Without the column the field is absent from both
+sides and never counts as changed.

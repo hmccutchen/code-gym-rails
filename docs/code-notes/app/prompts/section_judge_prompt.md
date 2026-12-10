@@ -14,8 +14,9 @@ captured configured target; the kind resolves any effective-rung exception.
 The definition reads visible section context, never an answer key.
 
 A kind with its own judge (`kind.judge_variant(section)`, today only
-Authentic PR Review's `PrReview::Judgment`) gets the same rung as `rung:`,
-so its system prompt can name the level it reviews at. That judge gets the
+Authentic PR Review's `PrReview::Judgment`) gets its request from the
+prompt class `VariantPrompts.for` names (`PrReviewPrompt.judge`), with the
+same rung as `rung:`, so its system prompt can name the level it reviews at. That judge gets the
 level's name only, never `PrReview::RUNG_GUIDANCE`, so its mid-level prompt
 stays byte for byte what it was; #851 holds whether it should. The rung comes from
 this call, never from the section's `pitched_at`, which the judge never

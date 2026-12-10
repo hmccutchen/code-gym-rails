@@ -42,13 +42,16 @@ RSpec.describe "Exercise mix request bodies", type: :system do
     settle
     find(".mix-difficulty[data-kind='code_review'] input[value='']").click
     settle
-    mix = lambda do |weights, excluded, levels, locked|
+    find("#variant-code_review").select("Test file review")
+    settle
+    mix = lambda do |weights, excluded, levels, locked, variants = {}|
       {
         "user" => {
           "section_kind_weights" => weights,
           "excluded_section_kinds" => excluded,
           "section_kind_levels" => levels,
-          "locked_section_kinds" => locked
+          "locked_section_kinds" => locked,
+          "section_kind_variants" => variants
         },
         "layout" => layout,
         "frequency_kinds" => ExerciseSection.optional_slots(daily: DailyKinds.for(user)).values.flatten.map(&:key)
@@ -59,7 +62,8 @@ RSpec.describe "Exercise mix request bodies", type: :system do
       mix.({ "challenge" => 0.25 }, %w[challenge], {}, []),
       mix.({ "challenge" => 0.25 }, %w[challenge], { "code_review" => "senior" }, []),
       mix.({ "challenge" => 0.25 }, %w[challenge], { "code_review" => "senior" }, %w[code_review]),
-      mix.({ "challenge" => 0.25 }, %w[challenge], {}, [])
+      mix.({ "challenge" => 0.25 }, %w[challenge], {}, []),
+      mix.({ "challenge" => 0.25 }, %w[challenge], {}, [], { "code_review" => "test_file" })
     ]
     expect(bodies_without_version).to eq(expected_mix)
     saved = user.reload.attributes
@@ -80,6 +84,7 @@ RSpec.describe "Exercise mix request bodies", type: :system do
                             "preferences_version" => saved["section_kind_preferences_version"] } }
     ])
     expect(user.reload).to have_attributes(skill_level: "senior", section_kind_weights: { "challenge" => 0.25 },
-                                           excluded_section_kinds: %w[challenge], section_kind_levels: {}, locked_section_kinds: [])
+                                           excluded_section_kinds: %w[challenge], section_kind_levels: {}, locked_section_kinds: [],
+                                           section_kind_variants: { "code_review" => "test_file" })
   end
 end

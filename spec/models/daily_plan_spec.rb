@@ -297,6 +297,64 @@ RSpec.describe DailyPlan do
     end
   end
 
+  describe "a standing Code Review type" do
+    let(:learner) { create_user_with_key(email: "standing-type@example.com") }
+
+    def plan_for(owner, language: "ruby_rails", **extra)
+      context = PracticeGeneration.capture(owner, date: Date.current).merge(extra)
+      DailyPlan.for(owner, language: language, schedule_context: context)
+        .select_delivery_variant(language: language, kind_rungs: context.fetch(:kind_rungs))
+    end
+
+    it "plans the chosen type and keeps it from turning into PR Review" do
+      learner.update!(skill_level: "mid_level", section_kind_variants: { "code_review" => "test_file" })
+      pin_code_review_mode(:application_code)
+
+      expect(plan_for(learner)).to have_attributes(code_review_mode: :test_file, code_review_files: :single, variant_resolved: true)
+    end
+
+    it "plans PR Review every day it is chosen and eligible" do
+      learner.update!(skill_level: "junior", section_kind_variants: { "code_review" => "pr_review" })
+
+      expect(plan_for(learner)).to have_attributes(code_review_mode: :pr_review, code_review_files: :multi)
+      expect(%w[acceptable flawed]).to include(plan_for(learner).pr_review_target)
+    end
+
+    it "falls back to the automatic roll when the chosen type is not available that day" do
+      pin_code_review_mode(:schema_review)
+      learner.update!(skill_level: "junior", section_kind_variants: { "code_review" => "multi_file" })
+      expect(plan_for(learner)).to have_attributes(code_review_mode: :schema_review, code_review_files: :single, variant_resolved: false)
+
+      learner.update!(skill_level: "mid_level", section_kind_variants: { "code_review" => "pr_review" })
+      expect(plan_for(learner, language: "javascript")).to have_attributes(code_review_mode: :schema_review, variant_resolved: false)
+    end
+
+    it "leaves Automatic, an unknown stored type and a missing setting on today's roll" do
+      pin_code_review_mode(:test_file)
+      [ {}, { "code_review" => "retired_type" }, { "code_review" => "bug_hunt" } ].each do |stored|
+        learner.update_columns(section_kind_variants: stored)
+        expect(plan_for(learner.reload)).to have_attributes(code_review_mode: :test_file, variant_resolved: false)
+      end
+
+      context = PracticeGeneration.capture(learner, date: Date.current)
+      context = context.merge(settings: context.fetch(:settings).except("section_kind_variants"))
+      expect(DailyPlan.for(learner, language: "ruby_rails", schedule_context: context).code_review_mode).to eq(:test_file)
+    end
+
+    it "gives way to a type requested through Add" do
+      learner.update!(section_kind_variants: { "code_review" => "test_file" })
+
+      plan = plan_for(learner, requested_kind: "code_review", requested_variant: "schema_review")
+      expect(plan).to have_attributes(code_review_mode: :schema_review, variant_resolved: true)
+    end
+
+    it "applies to a plain Code Review Add" do
+      learner.update!(section_kind_variants: { "code_review" => "schema_review" })
+
+      expect(plan_for(learner, requested_kind: "code_review")).to have_attributes(code_review_mode: :schema_review, variant_resolved: true)
+    end
+  end
+
   describe "fourth-slot retention check selection" do
     it "offers a due plan_review-bucket concept only when the bucket matches" do
       user.concept_masteries.create!(concept: "scope_creep", language: "plan_review", tier: :standard,

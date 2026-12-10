@@ -6,7 +6,7 @@
     <% elsif exercise.regenerated_at.present? %>
       <p class="hint"><%= t("dashboard.exercise.already_regenerated") %></p>
     <% elsif exercise.regeneration_offered?(response) %>
-      <% has_progress = response.persisted? && (response.submitted? || response.answers.values.any?(&:present?)) %>
+      <% has_progress = response.persisted? && response.practice_started? %>
       <% confirm_msg = has_progress ?
            t("dashboard.exercise.regenerate_confirm_with_progress") :
            t("dashboard.exercise.regenerate_confirm") %>

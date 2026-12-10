@@ -142,4 +142,11 @@ RSpec.describe "Conventions held over app/ source" do
 
     expect(offenders.map { |path| relative(path) }).to be_empty, "fetch outside request.js: #{offenders.map { |path| relative(path) }.join(', ')}"
   end
+
+  it "strips answer-key fields only inside ExerciseSection" do
+    stripping = Dir[Rails.root.join("app/**/*.rb")].sort.reject { |path| relative(path) == "app/models/exercise_section.rb" }
+      .select { |path| File.read(path).match?(/except\(\*ExerciseSection\.all_answer_key_fields/) }
+
+    expect(stripping.map { |path| relative(path) }).to be_empty
+  end
 end

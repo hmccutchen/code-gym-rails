@@ -6,7 +6,7 @@ class ProfileUpdate
     end
   end
 
-  PREFERENCE_KEYS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds].freeze
+  PREFERENCE_KEYS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds section_kind_variants].freeze
   LOCKED_KEYS = %i[choose_track skill_level section_kind_levels daily_section_kinds daily_section_count].freeze
   TRACK_CHOICE_KEYS = %w[choose_track skill_level].freeze
   TRACK_CONFIRMATION_KEYS = %w[from to preferences_version].freeze
@@ -39,6 +39,7 @@ class ProfileUpdate
     return "Excluded section kinds must be a list of strings" unless list_of_strings?(:excluded_section_kinds)
     return "Section difficulty must map each section to a level" unless object?(:section_kind_levels)
     return "Locked section kinds must be a list of strings" unless list_of_strings?(:locked_section_kinds)
+    return "Section types must map each section to a type" unless object?(:section_kind_variants)
     return "Display preferences must use the listed options" unless object?(:display_preferences)
     return full_rule(:skill_level, User::SKILL_LEVEL_RULE) unless text_or_null?(:skill_level)
     return "Time zone must be text" unless text_or_null?(:time_zone)
@@ -185,13 +186,13 @@ class ProfileUpdate
   def profile_attributes
     permitted = @user_params.permit(:time_zone, :daily_section_count, :skill_level, :level_suggestions,
                                     section_kind_weights: {}, excluded_section_kinds: [],
-                                    section_kind_levels: {}, locked_section_kinds: [],
+                                    section_kind_levels: {}, locked_section_kinds: [], section_kind_variants: {},
                                     daily_section_kinds: [], display_preferences: {})
     permitted[:time_zone] = permitted[:time_zone].to_s.strip.presence if permitted.key?(:time_zone)
     permitted[:daily_section_count] = nil if permitted[:daily_section_count] == User::AUTOMATIC_SECTION_COUNT
     permitted[:daily_section_kinds] = DailyKinds.stored(permitted[:daily_section_kinds]) if permitted.key?(:daily_section_kinds)
     # permit(x: {}) yields Parameters, which a jsonb column cannot serialize.
-    %i[section_kind_weights section_kind_levels display_preferences].each do |key|
+    %i[section_kind_weights section_kind_levels section_kind_variants display_preferences].each do |key|
       permitted[key] = permitted[key].to_h if permitted.key?(key)
     end
     settings = @user.section_kind_settings

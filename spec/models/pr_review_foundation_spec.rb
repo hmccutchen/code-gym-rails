@@ -217,7 +217,23 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
       .to eq("Trace the behavior across both files, evaluate it against the requirements, and support a review disposition.")
     expect(expectations.values.map(&:expectation).uniq.size).to eq(KindDifficulty::LEVELS.size)
     expect(expectations.transform_values(&:rung)).to eq(KindDifficulty::LEVELS.index_with(&:itself))
-    expect(kind.difficulty_definition(rung: "junior", section: ingest_review)).to eq(expectations.fetch("junior"))
+  end
+
+  it "leaves a stored PR Review section on the ordinary Code Review definition, since only generation reads PR Review's" do
+    expect(kind.difficulty_definition(rung: "junior", section: ingest_review)).to eq(kind.difficulty_definition(rung: "junior"))
+  end
+
+  it "says two files or both files in its prompts only while its file range is exactly two" do
+    stored = section.merge(marker, "pitched_at" => "mid_level")
+    texts = [
+      kind::PrReview::Generation.guidance(vocabulary: [ "naming" ], target: "flawed"),
+      *kind::PrReview::RUNG_GUIDANCE.values,
+      PrReviewPrompt.judge(section: stored, attachment: "", rung: "mid_level").fetch(:system),
+      PrReviewPrompt.grading(key: "code_review", section: stored)
+    ]
+
+    expect(texts).to all(match(/\b(?:two|both)\b/))
+    expect(kind::PrReview::FILE_RANGE).to eq(2..2)
   end
 
   it "refuses malformed artifacts instead of shipping ordinary Code Review" do

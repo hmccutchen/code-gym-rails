@@ -1,7 +1,5 @@
 # Design notes: docs/code-notes/app/services/daily_recall_preparation.md
 class DailyRecallPreparation
-  ATTEMPTS = 2
-
   Provider = Data.define(:generate, :judge)
   Capture = Data.define(:recall_id, :question_id, :claim, :objective, :sections)
 
@@ -49,16 +47,16 @@ class DailyRecallPreparation
 
   def pick(exercise)
     RecallObjectivePick.pick(objectives: RecallObjectives.for(@user), exercise_concepts: exercise.section_concepts.filter_map(&:last),
-      finding_key: exercise.finding_target&.dig("finding_key"), history: DailyRecallSession.history(@user),
-      encounters: RecallEncounters.for(@user, limit: DailyRecallSession::HISTORY_LIMIT))
+      finding_key: exercise.finding_target&.dig("finding_key"), history: RecallHistory.for(@user),
+      encounters: RecallEncounters.for(@user))
   end
 
   def public_sections(exercise)
-    exercise.active_section_keys.to_h { |key| [ key, exercise.problem_set.fetch(key, {}).except(*ExerciseSection.all_answer_key_fields) ] }
+    exercise.active_section_keys.to_h { |key| [ key, ExerciseSection.section_without_answer_keys(exercise.problem_set.fetch(key, {})) ] }
   end
 
   def prepared_question(capture)
-    ATTEMPTS.times do
+    DailyRecall::PREPARATION_ATTEMPTS.times do
       payload = @provider.generate.call(@user, objective: capture.objective, sections: capture.sections, question_id: capture.question_id)
       verdict = @provider.judge.call(@user, stem: payload["stem"], choices: payload["choices"], sections: capture.sections)
       return payload if verdict.accepts?(payload["correct_choice_id"])

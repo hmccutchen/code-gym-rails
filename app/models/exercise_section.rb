@@ -86,8 +86,12 @@ class ExerciseSection
 
   def self.without_answer_keys(problem_set)
     problem_set.transform_values do |section|
-      section.is_a?(Hash) ? section.except(*all_answer_key_fields) : section
+      section.is_a?(Hash) ? section_without_answer_keys(section) : section
     end
+  end
+
+  def self.section_without_answer_keys(section)
+    section.except(*all_answer_key_fields)
   end
 
   def self.rotatable(daily:)
@@ -138,6 +142,12 @@ class ExerciseSection
     def addition_variants = []
 
     def addition_variant(key) = addition_variants.find { |variant| variant.key == key }
+
+    def standing_variants = []
+
+    def standing_variant(key) = standing_variants.find { |variant| variant.key == key }
+
+    def type_control? = standing_variants.any?
 
     def select_delivery_variant(plan:, language:, rung:) = plan
 

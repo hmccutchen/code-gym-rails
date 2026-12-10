@@ -6,7 +6,7 @@ paths:
   - "spec/**/*{finding_source,finding_target_grade}*"
   - "app/services/{response_review,review_grading}.rb"
   - "app/clients/{review_prose_judge,review_approach_paragraph,review_miss_reason,review_takeaway_presentation,ai_service}.rb"
-  - "app/prompts/{review_prose_judge_prompt,review_prompt,difficulty_prompt,prompt_standards}.rb"
+  - "app/prompts/{review_prose_judge_prompt,review_prompt,difficulty_prompt,prompt_standards,pr_review_prompt,variant_prompts}.rb"
   - "app/models/{review_prose_verdict,rubric_check,daily_response,review_follow_up,review_short_version,review_takeaway}.rb"
   - "app/controllers/{responses,review_objections}_controller.rb"
   - "app/models/review_objection.rb"

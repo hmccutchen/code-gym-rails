@@ -12,13 +12,17 @@ class DailyPlan::FindingOpportunity
     end
   end
 
-  def initialize(plan, context, hosts, pool)
-    @plan, @context, @hosts, @pool = plan, context, hosts, pool
+  def self.due?(context)
+    context.fetch(:active) && !context[:requested_kind] && !context[:replacing_id] && context[:scheduled_findings].present?
+  end
+
+  def initialize(plan, context, hosts_for, pool, format)
+    @plan, @context, @hosts_for, @pool, @format = plan, context, hosts_for, pool, format
     @rungs = context.fetch(:kind_rungs)
     @variants = {}
   end
 
-  def select
+  def select(&)
     source = @context.fetch(:scheduled_findings).find { |candidate| eligible?(candidate) }
     return resolved_variant(@plan) unless source
 
@@ -28,20 +32,29 @@ class DailyPlan::FindingOpportunity
     end
 
     normal_retry = @context.fetch(:normal_retry_findings, []).include?(source.finding_key)
-    focused = resolved_variant(yield Choice.new(source, spent, normal_retry))
-    return focused.with(finding_maintenance: source.finding_key) if maintenance?(focused)
+    choice = Choice.new(source, spent, normal_retry)
+    kept = resolved_variant(yield choice, nil)
+    return kept.with(finding_maintenance: source.finding_key) if maintenance?(kept)
 
-    focused.with(finding_source: source)
+    planted(kept, choice, &).with(finding_source: source)
   end
 
   private
 
+  def planted(kept, choice)
+    finding_kind = choice.source.section_key
+    return kept unless @format.gives_way?(finding_kind)
+
+    resolved_variant(yield choice.with(maintenance_spent: true), finding_kind)
+  end
+
   def eligible?(source)
     kind = ExerciseSection.for(source.section_key)
-    return false unless @pool.include?(kind) && @hosts.can_tag?(kind, source.concept, source.bucket)
+    hosts = @hosts_for.call(kind.key)
+    return false unless @pool.include?(kind) && hosts.can_tag?(kind, source.concept, source.bucket)
 
-    variant = @variants[kind] ||= kind.select_delivery_variant(plan: @plan.with(selected_kinds: [ kind ]),
-      language: @hosts.language, rung: @rungs.fetch(kind.key))
+    variant = @variants[kind] ||= @plan.with(selected_kinds: [ kind ], **@format.for([ kind ], finding_kind: kind.key))
+      .select_delivery_variant(language: hosts.language, kind_rungs: @rungs)
     files = ExerciseSection::CodeReview.file_range(files: variant.code_review_files, rung: @rungs.fetch(ExerciseSection::CodeReview.key),
                                                    mode: variant.code_review_mode)
     kind.finding_host?(variant, files: files)
@@ -49,7 +62,7 @@ class DailyPlan::FindingOpportunity
 
   def resolved_variant(plan)
     variant = @variants[plan.kinds.sole]
-    return plan unless variant
+    return plan unless variant && !plan.variant_resolved
 
     plan.with(code_review_mode: variant.code_review_mode, code_review_files: variant.code_review_files,
       pr_review_target: variant.pr_review_target, variant_resolved: true)
@@ -57,7 +70,8 @@ class DailyPlan::FindingOpportunity
 
   def owed_maintenance?
     note = @context.fetch(:note)
-    maintenance?(@plan) && note.dig("continuation", "service", @hosts.language, @plan.kinds.sole.key, "last_lane") == "practice"
+    language = @hosts_for.call(@plan.kinds.sole.key).language
+    maintenance?(@plan) && note.dig("continuation", "service", language, @plan.kinds.sole.key, "last_lane") == "practice"
   end
 
   def maintenance?(plan) = %w[retention drill].include?(plan.assignments.dig(plan.kinds.sole.key, :reason))

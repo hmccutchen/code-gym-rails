@@ -13,8 +13,12 @@ and submission can proceed while recall is unavailable or still loading.
 
 Eligibility comes from answered sections on response dates earlier than
 the recall date, submitted before the start of that local date.
-`DailyRecallSession::HISTORY_LIMIT` caps the scan at 180 prior submitted
-responses. If the window contains no eligible encounter, omit the offer.
+`RecallEncounters::LIMIT` caps the scan at 180 prior submitted responses,
+and `RecallHistory::LIMIT` caps the recall history at 180 earlier shown
+recalls. The two count different rows, so each has its own limit. `RecallEncounters` and
+`RecallHistory` each count days in the learner's own zone, as
+`RecallObjectives.for` does, so a caller in another zone gets the same
+answer. If the window contains no eligible encounter, omit the offer.
 A failed review still leaves an answered encounter. The selector checks
 each encounter's concept and bucket against the current vocabulary and the
 account's accessible languages. Eligibility requires answered practice.
@@ -233,6 +237,15 @@ changed set and a withdrawn objective all delete the never-shown reservation
 under the lock, so the static bank can still offer a question that day. An
 exception other than a provider or setup error is raised again after the
 delete, so the job still fails. A row another caller now holds is left alone.
+
+A worker that dies during the call runs no rescue, so its row stays
+`running` and the offer would omit the card for the rest of the day. The
+offer therefore deletes a `running` row older than
+`DailyRecall::PREPARATION_STALE_AFTER`, the worst case of the job's calls
+from `CallProfiles` plus `DailyExercise::WRITE_MARGIN`, and goes on to the
+static bank. It takes the user, exercise and recall row locks the commit
+takes and checks the age on the locked row. A job that somehow outlived its
+worst case finds its row gone at commit and writes nothing (#949).
 
 **An objection after the question is ready (E).** At offer time a `ready`
 reinforcement question is withdrawn, and the card omitted, when no current

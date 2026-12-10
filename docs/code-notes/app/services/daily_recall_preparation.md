@@ -14,14 +14,14 @@ learner has no recall row for today. Once practice has started, the offer
 would withdraw any question, so a question made then would only cost two to
 four calls. The one-row-per-date index stays the last guard.
 `RecallObjectivePick` then chooses an objective from
-`RecallObjectives.for(user)`, `RecallEncounters` and the recall history.
+`RecallObjectives.for(user)`, `RecallEncounters` and `RecallHistory`.
 With no objective the service writes nothing and calls nothing.
 
 Otherwise it creates a `dynamic` row in `running` state. The row carries
 the exercise id, draft scope and manifest revision, and `selected_at` is
 the claim token. The row goes straight to `running`, since this service
 reserves and claims in the same transaction. The capture also keeps today's
-sections without `ExerciseSection.all_answer_key_fields`, and the prompts
+sections stripped by `ExerciseSection.section_without_answer_keys`, and the prompts
 read them only through `SectionContext.render`.
 
 ## Call
@@ -51,9 +51,21 @@ objection to the finding removes it from that list.
 Any other outcome deletes the row (owner decision C). The row was never
 shown, so deleting it lets the static bank offer a question that day.
 
+## A worker that dies during the call
+
 A row left in `running` by a worker process that was killed during the call
-stays there, since no rescue runs.
-The offer path omits the card for a `running` row, so that day has no
-recall question. The job is not retried, and no sweep clears the row.
+gets no rescue and no retry. `DailyRecall::PREPARATION_BUDGET` is the
+worst case of the job's calls (`PREPARATION_ATTEMPTS` of each, from
+`CallProfiles`), and the job's queue permit lasts that long too.
+`DailyRecall::PREPARATION_STALE_AFTER` adds `DailyExercise::WRITE_MARGIN`
+for the reserve and the commit around the calls. Both live on the model,
+which answers whether a row is abandoned, so the service and the offer read
+one window. The offer path deletes a `running` row whose
+`selected_at` is older than that window (`DailyRecall#preparation_abandoned?`)
+and goes on as if there were none, so the static bank can offer a question.
+It reads the row under the same user, exercise and recall row locks the
+commit takes, so the age it checks is the committed one. A live job cannot
+still be calling past its worst case, and if one were, its commit finds the
+row gone and returns `:superseded` without writing.
 
 See the [daily recall decision](../../../decisions/daily-recall.md).

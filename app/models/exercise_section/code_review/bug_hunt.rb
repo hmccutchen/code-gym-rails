@@ -23,7 +23,7 @@ module ExerciseSection::CodeReview::BugHunt
 
   def self.mode?(mode) = mode == MODE
 
-  def self.plan_fields = { code_review_mode: MODE, code_review_source: nil, code_review_files: :single }
+  def self.plan_fields(**) = { code_review_mode: MODE, code_review_source: nil, code_review_files: :single }
 
   def self.eligible_context?(language:, existing_concepts: [], **)
     BugHuntGotchas::BY_LANGUAGE.key?(language) && (BugHuntGotchas.concepts(language) - existing_concepts).any?
@@ -37,6 +37,8 @@ module ExerciseSection::CodeReview::BugHunt
   end
 
   def self.section?(section) = section.is_a?(Hash) && section.key?(PURPOSE_FIELD)
+
+  def self.delivered?(section, **) = section?(section)
 
   def self.optional_key_fields(key)
     return {} unless key.is_a?(Hash)

@@ -824,6 +824,15 @@ RSpec.describe ExerciseSection do
     end
   end
 
+  describe ".section_without_answer_keys" do
+    it "drops every kind's answer-key fields from one section and leaves the section itself alone" do
+      section = { "question" => "Which?", "answer_key" => { "better" => "a" }, "planted_ambiguities" => [ "ties" ] }
+
+      expect(described_class.section_without_answer_keys(section)).to eq("question" => "Which?")
+      expect(section).to have_key("answer_key")
+    end
+  end
+
   describe ".narrow_vocabulary" do
     it "returns the vocabulary unchanged for every kind but design_comparison, at any rung or none" do
       vocabulary = %w[n_plus_one memoization]
@@ -1456,6 +1465,11 @@ RSpec.describe ExerciseSection, "judge facets" do
   it "marks the discovery kinds" do
     expect(ExerciseSection.all.select(&:discovery?).map(&:key))
       .to match_array(%w[code_review design_comparison security_review plan_review parsons_problem])
+  end
+
+  it "gives a type control to exactly the kinds with standing types" do
+    expect(ExerciseSection.all.select(&:type_control?)).to eq(ExerciseSection.all.select { |kind| kind.standing_variants.any? })
+    expect(ExerciseSection.all.select(&:type_control?)).to eq([ ExerciseSection::CodeReview ])
   end
 end
 

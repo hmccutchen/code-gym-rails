@@ -1,5 +1,4 @@
 class DailyRecallSession
-  HISTORY_LIMIT = 180
   Outcome = Data.define(:status, :payload)
 
   def self.offer(user:, draft_scope:)
@@ -8,15 +7,6 @@ class DailyRecallSession
 
   def self.complete(user:, id:, date:, status:, choice_id: nil)
     new(user.id).complete(id: id, date: date, status: status, choice_id: choice_id)
-  end
-
-  def self.history(user, limit: HISTORY_LIMIT)
-    user.daily_recalls.where("date < ?", Date.current).where.not(exposed_at: nil).order(date: :desc).limit(limit)
-      .select(:question_id, :question_version, :date, :status, :result, :source, :question_payload).map do |recall|
-        question = recall.question
-        { question_id: recall.question_id, date: recall.date, status: recall.status, result: recall.result,
-          concept: question&.concept, bucket: question&.bucket }
-      end
   end
 
   def initialize(user_id)
@@ -29,7 +19,7 @@ class DailyRecallSession
       next outcome(:omitted) unless exercise && !exercise.regenerating?
       next outcome(:stale) unless exercise.draft_scope == draft_scope.to_s
 
-      recall = @user.daily_recalls.lock.find_by(date: Date.current)
+      recall = without_abandoned_preparation(@user.daily_recalls.lock.find_by(date: Date.current))
       next existing_offer(recall, exercise) if recall
       next outcome(:omitted) if practice_started?(exercise)
 
@@ -72,6 +62,14 @@ class DailyRecallSession
 
   def current_exercise
     @user.current_exercise&.tap(&:lock!)
+  end
+
+  def without_abandoned_preparation(recall)
+    return recall unless recall&.preparation_abandoned?
+
+    recall.destroy!
+    Rails.logger.info("Swept an abandoned recall reservation for user #{@user.id}")
+    nil
   end
 
   def existing_offer(recall, exercise)
@@ -149,9 +147,9 @@ class DailyRecallSession
     RecallSelection.pick(questions: questions, encounters: encounters, history: history)
   end
 
-  def encounters = RecallEncounters.for(@user, limit: HISTORY_LIMIT)
+  def encounters = RecallEncounters.for(@user)
 
-  def history = self.class.history(@user)
+  def history = RecallHistory.for(@user)
 
   def outcome(status, **payload)
     Outcome.new(status: status, payload: { status: status.to_s, **payload })

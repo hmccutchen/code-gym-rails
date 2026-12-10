@@ -65,14 +65,13 @@ class SectionJudgePrompt
   end
 
   def self.visible(kind, section)
-    section.except(*ExerciseSection.all_answer_key_fields, *ProblemSetIngest::SERVER_STAMPS, *kind.judge_hidden_fields)
+    ExerciseSection.section_without_answer_keys(section).except(*ProblemSetIngest::SERVER_STAMPS, *kind.judge_hidden_fields)
   end
 
   def self.generate(kind:, section:, rung:, locked:)
     variant = kind.judge_variant(section)
     if variant
-      return variant.request(section: section, attachment: attachment_block(kind, section),
-                             plain_language: PromptStandards::PLAIN_LANGUAGE_STANDARD, rung: rung)
+      return VariantPrompts.for(variant).judge(section: section, attachment: attachment_block(kind, section), rung: rung)
     end
 
     shown = visible(kind, section)

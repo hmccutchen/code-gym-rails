@@ -622,6 +622,11 @@ en:
       senior: "Senior"
       principal_engineer: "Principal engineer"
     lock_label: "Lock at this level"
+    variant_label:
+      code_review: "Type of Code Review"
+    variant_automatic: "Automatic"
+    variant_note:
+      code_review: "Automatic mixes the types. When the type you pick can't be used on a day, such as PR Review outside Ruby on Rails or Multi-file review at the junior level, that day uses Automatic. It also uses Automatic when practice you accepted on a Code Review finding is due."
     difficulty_heading: "How hard (every section)"
     lock_body: "Pick a level for a section, or leave it on your track. Lock means this section is always pitched at the level you chose. Easing for concepts you're finding hard, and adjustments from your difficulty ratings, stop applying to it — including the first time you meet a concept. Your progress is still tracked, and unlocking uses it again straight away."
     coverage: "%{grounded} of %{total} concepts have AI difficulty guidance."
@@ -685,6 +690,18 @@ en:
         one: "changed line %{lines}"
         other: "changed lines %{lines}"
       changed_range: "%{first}–%{last}"
+    application_code:
+      name: "Application code review"
+      short: "Review one file of application code for a planted issue."
+    test_file:
+      name: "Test file review"
+      short: "Review one test file for a planted test smell."
+    schema_review:
+      name: "Schema review"
+      short: "Review one proposed migration for a planted data-modeling flaw."
+    multi_file:
+      name: "Multi-file review"
+      short: "Follow a planted issue across two or three files."
     bug_hunt:
       name: "Bug Hunt"
       short: "Find the one planted trap in a few lines of code."

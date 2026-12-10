@@ -232,7 +232,10 @@ model its replies report.
 ## `JudgedSet`
 
 `solves` defaults to an empty list, so a set built without a judge (the job
-specs' stand-ins) carries none.
+specs' stand-ins) carries none. `plan` is the `DailyPlan::Result` the draft
+used, handed back so an Add commit can check a requested Code Review type
+that leaves no marker on its section; it defaults to nil, and a nil plan
+fails that check.
 
 ## `#exercise_draft_provider` and `#generation_prompt`
 

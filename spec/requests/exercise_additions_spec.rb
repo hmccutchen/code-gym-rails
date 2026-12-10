@@ -80,6 +80,28 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(exercise.exercise_additions.sole).to have_attributes(kind: "code_review", requested_variant: "bug_hunt")
   end
 
+  it "offers each Code Review type in the picker and status, and stores the chosen type on its Code Review request" do
+    user.update!(skill_level: "junior")
+    get root_path
+    picker = Nokogiri::HTML5(response.body)
+    %w[application_code test_file schema_review].each do |type|
+      expect(picker.at_css(%(label[data-kind="#{type}"]:not([hidden]) input[value="#{type}"]))).to be_present
+    end
+    expect(picker.at_css('label[data-kind="multi_file"][hidden]')).to be_present
+    status
+    expect(body.fetch("available_choices")).to include("application_code", "test_file", "schema_review")
+    expect(body.fetch("available_choices")).not_to include("multi_file")
+
+    user.update!(skill_level: "senior")
+    status
+    expect(body.fetch("available_choices")).to include("multi_file")
+    uuid = SecureRandom.uuid
+    post exercise_additions_path, params: { request_uuid: uuid, kind: "multi_file",
+      draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
+    expect(response).to have_http_status(:accepted)
+    expect(exercise.exercise_additions.sole).to have_attributes(kind: "code_review", requested_variant: "multi_file")
+  end
+
   it "uses the kind's declared addition variant for the rendered picker, availability and request acceptance" do
     user.update!(skill_level: "mid_level")
     allow(ExerciseSection::CodeReview).to receive(:addition_variants).and_return([])

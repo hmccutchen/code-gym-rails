@@ -41,8 +41,11 @@ reviews and every round of GitHub review.
   theme, and gives each finding a disposition.
 - **What gets fixed in this PR.** A confirmed finding inside the Scope that
   could lose or corrupt data, is a security problem, breaks a rule under
-  "Rules that block review", or defeats the Purpose. Every other finding is
-  answered from the PR description, or handled as an out-of-scope finding.
+  "Rules that block review", or defeats the Purpose. A confirmed finding
+  outside the Scope is fixed in this PR too, test-first, and the Scope
+  grows to name it; the owner decided on 2026-12-10 that findings are not
+  left as separate GitHub issues. Every other finding is answered from the
+  PR description.
 - **Stop and ask the owner,** the repository's one developer, who directs
   the agents doing the work. Ask before anything changes when a finding would
   change the design, when a theme holds three or more findings, when a fix
@@ -50,9 +53,9 @@ reviews and every round of GitHub review.
   branch added in review, or when a finding depends on stored data that may
   never occur. For that last case, propose a read-only production query
   instead of new handling.
-- **Three rounds at most.** Stop requesting reviews after the third round,
-  or sooner when no open finding is in the fix-now class. The rest become
-  GitHub issues, which counts as resolving them.
+- **Review until clean.** Keep requesting the GitHub review after each push
+  until it comes back approved or with no comments. There is no round
+  limit.
 
 **Findings are checked before any code changes.** A finding counts as
 confirmed once a focused failing spec reproduces it, or, for a finding about
@@ -62,9 +65,7 @@ when the change is high-risk: it touches concurrency, security, a migration
 or data integrity. That agent checks the finding against the code and reports
 it as confirmed, with the file and line or a failing spec that shows it, or
 as rejected, with the reason. Fix only confirmed findings, test-first.
-Out-of-scope findings become GitHub issues. Post a
-PR comment listing what was fixed, what was rejected and why, and which
-issues were opened. Reviewers can run specs, and two runs sharing the test
+Post a PR comment listing what was fixed and what was rejected and why. Reviewers can run specs, and two runs sharing the test
 database fail falsely, so don't run the suite while a review agent is
 working.
 

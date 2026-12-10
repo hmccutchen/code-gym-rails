@@ -58,6 +58,31 @@ RSpec.describe "Scheduled finding generation" do
     expect(PracticeGeneration.capture(user, date: Date.tomorrow).fetch(:scheduled_findings)).to eq([ source ])
   end
 
+  context "when automatic PR Review selection would take the Code Review day" do
+    before do
+      allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
+      practice
+    end
+
+    ExerciseSection::CodeReview.standing_variants.map(&:key).each do |type|
+      it "plants the finding as one application code file with no excerpt under a standing #{type}" do
+        user.update!(skill_level: "senior", section_kind_variants: { "code_review" => type })
+        judged = generate(capture)
+
+        expect(judged.finding_target).to include("finding_key" => source.finding_key)
+        expect(judged.plan).to have_attributes(code_review_mode: :application_code, code_review_files: :single,
+          code_review_source: nil, pr_review_target: nil)
+      end
+    end
+
+    it "leaves the finding waiting for an automatic learner, as before" do
+      judged = generate(capture)
+
+      expect(judged.finding_target).to be_nil
+      expect(judged.plan.finding_source).to be_nil
+    end
+  end
+
   it "leaves an already captured ordinary set alone when the learner accepts a finding during generation" do
     context = capture
     practice

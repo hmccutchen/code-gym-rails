@@ -253,6 +253,25 @@ judged section may commit. A requested Bug Hunt is a `bug_hunt` day for that
 one exercise, weekday or not, so it receives no assigned concept; a plain
 Code Review Add rolls the ordinary modes on any day.
 
+A learner can choose the Code Review type (application code, test file,
+schema review, multi-file, PR Review) in Add or as a standing choice in
+Setup (`users.section_kind_variants`, empty for Automatic). `DailyPlan.for`
+asks `DailyPlan::CodeReviewFormat` for the format: an Add request first,
+then a planted Code Review finding, which gets one application code file
+with no `RealSource` excerpt, then the standing choice when it fits the day,
+and otherwise the automatic roll. A chosen format applies only to a plan
+that holds its kind, so a day, Add or regeneration of another kind carries
+the automatic format; the format is asked again once the final kinds are
+known, on both of `.for`'s exits. The standing choice gives way only on
+the day the finding is planted: a maintenance turn the finding waits behind
+is selected and carried in the standing format. A learner with no choice
+plans exactly as before. A chosen type sets
+`variant_resolved`, so draft time never turns it into PR Review. The
+standing choice comes from the captured settings and the level from the
+captured `kind_rungs`, so `DailyPlan` still reads no `KindDifficulty`. A
+plain Code Review Add follows the standing choice. See
+[Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).
+
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly
 captured automatic starter, preserving the source, the learner's language and

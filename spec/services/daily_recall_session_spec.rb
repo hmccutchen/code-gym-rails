@@ -272,7 +272,7 @@ RSpec.describe "Daily recall sessions", type: :model do
     user.daily_recalls.create!(**generated, source: "dynamic", question_id: question_id, question_payload: payload,
       selected_at: 3.days.ago, exposed_at: 3.days.ago, completed_at: 3.days.ago, status: "uncertain")
     user.daily_recalls.create!(**pending, source: "dynamic", question_id: SecureRandom.uuid, status: "pending")
-    stub_const("DailyRecallSession::HISTORY_LIMIT", 2)
+    stub_const("RecallHistory::LIMIT", 2)
     allow(RecallSelection).to receive(:pick).and_call_original
 
     expect(offer.status).to eq(:offered)
@@ -280,6 +280,31 @@ RSpec.describe "Daily recall sessions", type: :model do
       a_hash_including(question_id: question.id, concept: question.concept, bucket: question.bucket),
       a_hash_including(question_id: question_id, status: "uncertain", concept: "open_closed", bucket: "ruby_rails")
     ]))
+  end
+
+  context "with a generated question still being written" do
+    def running(selected_at)
+      user.daily_recalls.create!(daily_exercise: exercise, date: Date.current, source: "dynamic", question_id: SecureRandom.uuid,
+        question_version: 1, draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision,
+        status: "running", selected_at: selected_at)
+    end
+
+    it "sweeps a reservation older than the preparation job's budget so the offer goes on" do
+      encounter
+      running(DailyRecall::PREPARATION_STALE_AFTER.ago - 1.second)
+
+      expect(offer.status).to eq(:offered)
+      expect(user.daily_recalls.sole).to have_attributes(source: "static", status: "offered", question_id: question.id)
+    end
+
+    it "leaves a reservation within the budget to the job that holds it and omits the card" do
+      encounter
+      row = running(DailyRecall::PREPARATION_STALE_AFTER.ago + 1.minute)
+
+      expect(offer.status).to eq(:omitted)
+      expect(user.daily_recalls.sole).to eq(row)
+      expect(row.reload.status).to eq("running")
+    end
   end
 
   context "with real safety checks" do

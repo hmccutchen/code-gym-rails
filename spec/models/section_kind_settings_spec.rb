@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe SectionKindSettings do
   def settings(stored: {}, **values)
     defaults = { section_kind_weights: {}, excluded_section_kinds: [], section_kind_levels: {}, locked_section_kinds: [],
-                 daily_section_kinds: [] }
+                 daily_section_kinds: [], section_kind_variants: {} }
     described_class.new(**defaults.merge(values), stored: defaults.merge(stored))
   end
 
@@ -121,5 +121,37 @@ RSpec.describe SectionKindSettings do
                       section_kind_weights: { "challenge" => 2.0 })
 
     expect(pinned.keep_unrendered(section_kind_weights: {})).to eq(section_kind_weights: {})
+  end
+
+  it "accepts only a kind's standing types and checks only the entries a save adds or changes" do
+    expect(settings(section_kind_variants: { "code_review" => "test_file" }).problems).to be_empty
+    expect(settings(section_kind_variants: { "code_review" => "bug_hunt" }).problems.map(&:first)).to eq([ :section_kind_variants ])
+    expect(settings(section_kind_variants: { "pattern" => "test_file" }).problems.map(&:first)).to eq([ :section_kind_variants ])
+    expect(settings(section_kind_variants: [ "test_file" ]).problems.map(&:first)).to eq([ :section_kind_variants ])
+
+    retired = { section_kind_variants: { "code_review" => "retired_type" } }
+    expect(settings(**retired, stored: retired).problems).to be_empty
+  end
+
+  it "refuses an empty type for a kind with no stored entry, since Automatic is the entry left out" do
+    [ { "pattern" => nil }, { "unknown_kind" => nil }, { "code_review" => nil } ].each do |posted|
+      expect(settings(section_kind_variants: posted).problems.map(&:first)).to eq([ :section_kind_variants ])
+    end
+  end
+
+  it "merges stored types for kinds with no type control back into a save" do
+    stored = settings(section_kind_variants: { "code_review" => "test_file", "retired_kind" => "x", "pattern" => "kept" })
+    attrs = stored.keep_unrendered({ section_kind_variants: {} })
+
+    expect(attrs[:section_kind_variants]).to eq("pattern" => "kept")
+  end
+
+  it "reads a user whose process loaded its columns before the types column existed" do
+    user = User.new
+    allow(user).to receive(:has_attribute?).and_call_original
+    allow(user).to receive(:has_attribute?).with(:section_kind_variants).and_return(false)
+    expect(user).not_to receive(:section_kind_variants)
+
+    expect(described_class.for(user).changed?).to be(false)
   end
 end

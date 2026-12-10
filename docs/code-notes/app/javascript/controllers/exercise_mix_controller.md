@@ -3,8 +3,10 @@
 ## What it owns
 
 Setup's Exercise mix: the per-kind weight sliders, the exclude checkboxes, the
-difficulty radios, the locks, and the ladder-preparation button that sits
-under them.
+difficulty radios, the locks, the standing type select (`variant` targets,
+`section_kind_variants`, empty for Automatic), and the ladder-preparation
+button that sits under them. The type select is one more field in the same
+payload, merge and conflict handling as the others.
 
 ## One payload, one version, one queue
 

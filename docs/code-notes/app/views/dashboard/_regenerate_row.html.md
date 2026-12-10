@@ -16,6 +16,11 @@ spinner. The form posts `exercise.draft_scope`, which
 The request then blocks on the provider (10 to 30 seconds) until the
 redirect lands.
 
+The confirmation warns that work will be erased once
+`DailyResponse#practice_started?` says practice has started, the rule the
+recall offer uses too. A section rating with no answer counts, since a new
+set erases it as well (#951).
+
 ## Locked while a submit runs
 
 Both buttons are `answer-form` `replaceButton` targets, so the controller

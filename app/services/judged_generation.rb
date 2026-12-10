@@ -48,7 +48,7 @@ class JudgedGeneration
     finish(set, dropped, outcomes) if @finish
     AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: @draft.plan.notes(kind_rungs: @draft.kind_rungs),
                              solves: @chains.flat_map { |key, chain| chain.solves(dropped: dropped.include?(key)) },
-                             schedule_context: @draft.schedule_context, finding_target: @finding_target)
+                             schedule_context: @draft.schedule_context, finding_target: @finding_target, plan: @draft.plan)
   end
 
   private

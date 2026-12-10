@@ -109,6 +109,23 @@ constraint and the saved request, including terminal rows. Before restoring
 an older worker, stop accepting new Bug Hunt requests and let compatible
 workers finish any active ones.
 
+### Code Review types by name (2026-12-10)
+
+Add also offers each Code Review type by name: application code, test file,
+schema review and multi-file, stored as `requested_variant` on a
+`code_review` row like PR Review and Bug Hunt. The plain Code Review choice
+stays Automatic and follows the learner's standing type from Setup, if any.
+Multi-file is offered only at a level that shows more than one file. The
+worker appends only a judged section whose plan matches the requested type
+(`CodeReview::ReviewType#delivered?`). The reasons and the planning order
+are in [Choosing the type](code-review-content-modes.md#choosing-the-type-2026-12-10).
+
+The migration `AllowCodeReviewTypesOnExerciseAdditions` widens the database
+check to the four keys. Its rollback refuses while any row names one, so
+once a learner has requested a type, keep the widened check and the row.
+An older worker that reads a new key fails that request rather than
+planning an ordinary Code Review.
+
 ## Lifecycle and locks
 
 The request service, worker and abandoned-operation recovery use the same
