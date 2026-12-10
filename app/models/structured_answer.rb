@@ -36,7 +36,7 @@ module StructuredAnswer
 
   def self.parse(json)
     parsed = JSON.parse(json)
-    parsed if parsed.is_a?(Hash) && parsed.values.all?(String)
+    parsed.transform_values { |answer| UserText.normalize(answer) } if parsed.is_a?(Hash) && parsed.values.all?(String)
   rescue JSON::ParserError
     nil
   end

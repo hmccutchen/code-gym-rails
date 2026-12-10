@@ -12,6 +12,13 @@ answer.
   is not an object of strings, a part id the section's `parts` list does not
   have, or a choice that is not one of that part's option ids. A section with
   no `parts` list takes no structured answer.
+- **Cleaned per part.** `DailyResponse.normalize_answers` cleans the whole
+  string with `UserText.clean` first, but a JSON escape such as `\u202e`
+  survives that and turns back into the character once parsed. `.decode`
+  runs `UserText.normalize` on each part after parsing, so a part holding only
+  an escaped invisible character reads as blank, and the re-encoded value is
+  what gets saved. The length limit stays on the whole string, which per-part
+  cleaning only shortens.
 - **Answered.** An encoding whose answers are all blank counts as
   unanswered; one non-blank part makes it answered.
 

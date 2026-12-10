@@ -111,5 +111,19 @@ RSpec.describe StructuredAnswer do
       expect(DailyResponse.normalize_answers({ "system_design" => encoded("owner" => "") }, exercise)).to eq("system_design" => "")
       expect(DailyResponse.normalize_answers({ "system_design" => encoded("owner" => "z") }, exercise)).to eq({})
     end
+
+    it "cleans each part after reading it, so a JSON escape cannot bring back a stripped character" do
+      escaped_bidi = 'parts:{"failure":"‮"}'
+
+      expect(DailyResponse.answered?("system_design", escaped_bidi, section)).to be(false)
+      expect(DailyResponse.normalize_answers({ "system_design" => escaped_bidi }, exercise)).to eq("system_design" => "")
+    end
+
+    it "saves an escaped control character stripped, and saving the saved value again changes nothing" do
+      saved = DailyResponse.normalize_answers({ "system_design" => 'parts:{"failure":"Re\u0000try​"}' }, exercise)
+
+      expect(saved).to eq("system_design" => 'parts:{"failure":"Retry"}')
+      expect(DailyResponse.normalize_answers(saved, exercise)).to eq(saved)
+    end
   end
 end
