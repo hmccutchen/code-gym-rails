@@ -122,7 +122,7 @@ rendered for, and `SectionKindSettings#keep_unrendered` keeps only what the
 current pair hides. A matching version does not prove the page has the right
 controls: a track save's reply hands the page the new version without
 rebuilding them, so after a swap in another tab the next mix save would pass
-the version check and delete a hidden sibling's setting. A save that posts
+the version check and delete a hidden daily kind's setting. A save that posts
 `layout` is therefore checked under the user lock (`#layout_moved?`), and a
 mismatch is stale with `layout_changed: true`, which makes the page reload.
 A save that posts no layout, such as the track control's, is not checked.

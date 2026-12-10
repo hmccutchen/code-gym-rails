@@ -144,8 +144,10 @@ read it before changing that area.
   place under the user-row lock and writes a `DailyKindSwapEvent`. It
   refuses stale versions and repeats. Since 2026-12-10, when the rules
   against these were retired, a pair may hold more than one fourth kind,
-  Add may add a second fourth, and Skip may cover a whole group. A regular fourth still keeps its siblings out of
-  `optional_slots`, since historical sets read that layout.
+  Add may add a second fourth, and Skip may cover a whole group. A regular
+  fourth no longer hides the other fourths: the `fourth` slot is `fourths`
+  minus the pair, and historical sets read that layout (no stored set
+  changed reading, by a production check).
   `SectionKindSettings#keep_unrendered` preserves
   settings Setup does not show. A save from a page rendered for another
   pair returns 409 (`layout_changed`).

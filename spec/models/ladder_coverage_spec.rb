@@ -85,14 +85,13 @@ RSpec.describe LadderCoverage do
     expect(gaps).to include([ "n_plus_one", "ruby_rails" ])
   end
 
-  it "prepares nothing for a daily fourth's siblings, which no set can hold" do
+  it "prepares the other fourths beside a daily fourth, since a set can rotate them in" do
     user.update!(daily_section_kinds: %w[code_review plan_review])
-    sibling_buckets = %w[ambiguity_hunt pseudocode_to_code].map { |key| ConceptBucket.for(key, nil) }
+    other_fourths = %w[ambiguity_hunt pseudocode_to_code].map { |key| ConceptBucket.for(key, nil) }
 
     gaps = described_class.for(user.reload).gaps
 
-    expect(gaps.map(&:last)).to include(ConceptBucket.for("plan_review", nil))
-    expect(gaps.map(&:last) & sibling_buckets).to be_empty
+    expect(gaps.map(&:last)).to include(ConceptBucket.for("plan_review", nil), *other_fourths)
   end
 
   it "prepares a daily kind the user had excluded, since every set holds it" do

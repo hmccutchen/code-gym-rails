@@ -106,9 +106,13 @@ RSpec.describe PracticeSchedule::SingleSlot do
     expect(replacement.notes.slice("sequence", "continuation")).to eq(original.notes.slice("sequence", "continuation"))
   end
 
-  it "keeps fourth siblings unavailable when a fourth is a regular preference" do
-    selected = plan(pair: [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ])
-    expect(selected.notes.fetch("continuation").fetch("kind_service").fetch("ruby_rails").keys & %w[ambiguity_hunt pseudocode_to_code]).to be_empty
+  it "keeps the other fourths eligible when a fourth is a regular preference" do
+    pair = [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ]
+    turn = described_class.plan(context: {}, daily: pair, preferences: preferences,
+      evidence: evidence, hosts: hosts, rotation_history: [], due: [], drills: [], requested_kind: "ambiguity_hunt")
+    expect(turn.kinds).to eq([ ExerciseSection::AmbiguityHunt ])
+    expect(turn.rotation).to include(fourth: :ambiguity_hunt)
+    expect(preferences.offered(daily: pair)).to include(ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode)
   end
 
   it "retains valid prior practice service when translating format one" do

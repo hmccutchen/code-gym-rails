@@ -23,8 +23,8 @@ optional kind unseen for more than `GAP_WEEKDAYS` (20) weekdays, longest
 gap first, never seen before seen, ties in registry order. The
 candidates are the kinds in the pair's optional slots
 (`ExerciseSection.optional_slots(daily:)`), so a default kind the user
-swapped out can be added, while a daily fourth's siblings never can,
-because the pair's layout has no fourth slot. Both respect
+swapped out can be added, while a daily fourth's siblings never could,
+because the pair's layout then had no fourth slot. Both respect
 the user's exclusions, and (a) reads hosting through `DayHosts`. The added
 kind fills its own slot (`ExerciseSection.slot_for(kind, daily:)`) without weights, and
 `DailyPlan` decides the concept tracks again so the check can land in it.

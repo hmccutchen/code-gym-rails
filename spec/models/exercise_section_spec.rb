@@ -727,16 +727,16 @@ RSpec.describe ExerciseSection do
       expect(layout("pattern", "design_comparison").keys).to eq(%i[pattern design_comparison third fourth code_review])
     end
 
-    it "takes the fourth slot out of rotation while a fourth kind is daily" do
-      expect(layout("code_review", "plan_review").keys).to eq(%i[code_review plan_review pattern third design_comparison])
+    it "keeps the other fourths rotating while a fourth kind is daily" do
+      expect(layout("code_review", "plan_review")).to include(fourth: [ ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode ])
+      expect(layout("code_review", "plan_review").keys).to eq(%i[code_review plan_review pattern third fourth design_comparison])
     end
 
-    it "places each kind in exactly one slot for every reachable pair" do
-      every_pair = described_class.all.combination(2).reject { |pair| pair.count(&:fourth?) > 1 }
-      every_pair.each do |pair|
+    it "places each kind in exactly one slot for every pair" do
+      described_class.all.combination(2).each do |pair|
         kinds = described_class.layout(daily: pair).values.flatten
         expect(kinds).to eq(kinds.uniq)
-        expect(kinds).to match_array(pair.any?(&:fourth?) ? described_class.all - (described_class.fourths - pair) : described_class.all)
+        expect(kinds).to match_array(described_class.all)
       end
     end
   end
@@ -777,6 +777,13 @@ RSpec.describe ExerciseSection do
 
       expect(described_class.resolved_keys(set, daily: daily)).to eq(%w[architecture code_review challenge])
       expect(described_class.resolved_keys(set, daily: DailyKinds::DEFAULT)).to eq(%w[code_review architecture])
+    end
+
+    it "reads a daily fourth and a rotated fourth as two sections" do
+      set   = { "code_review" => { "q" => "?" }, "plan_review" => { "q" => "?" }, "ambiguity_hunt" => { "q" => "?" } }
+      daily = [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ]
+
+      expect(described_class.resolved_keys(set, daily: daily)).to eq(%w[code_review plan_review ambiguity_hunt])
     end
   end
 
@@ -1410,10 +1417,10 @@ RSpec.describe ExerciseSection do
       expect(described_class.pickable(daily: DailyKinds::DEFAULT)).to eq(described_class.all)
     end
 
-    it "leaves out a daily fourth's siblings, which no slot can hold" do
+    it "keeps the other fourths while a fourth is daily" do
       daily = [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ]
 
-      expect(described_class.pickable(daily: daily)).to eq(described_class.all - [ ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode ])
+      expect(described_class.pickable(daily: daily)).to eq(described_class.all)
     end
   end
 
@@ -1422,10 +1429,11 @@ RSpec.describe ExerciseSection do
       expect(described_class.rotatable(daily: DailyKinds::DEFAULT)).to match_array([ ExerciseSection::Pattern ] + described_class.thirds + described_class.fourths)
     end
 
-    it "leaves out a daily kind, and every fourth while one is daily" do
+    it "leaves out only the daily kinds, so the other fourths rotate beside a daily fourth" do
       expect(described_class.rotatable(daily: [ ExerciseSection::Challenge, ExerciseSection::PlanReview ]))
         .to match_array([ ExerciseSection::CodeReview, ExerciseSection::DesignComparison, ExerciseSection::Pattern,
-                          ExerciseSection::Architecture, ExerciseSection::SecurityReview, ExerciseSection::ParsonsProblem ])
+                          ExerciseSection::Architecture, ExerciseSection::SecurityReview, ExerciseSection::ParsonsProblem,
+                          ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode ])
     end
 
     it "omits the regular pair" do

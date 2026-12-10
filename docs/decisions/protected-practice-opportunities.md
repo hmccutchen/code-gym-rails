@@ -125,8 +125,9 @@ Once ready, a newly inserted Automatic two-section set repeats variety,
 pair, pair. Variety replaces one place; it never adds workload. Other sizes,
 fixed settings and one new-pair acknowledgement pause the phase without
 resetting it. With an empty eligible pool the pair remains and the variety
-phase is consumed. Exclusions have no fallback override, and a daily fourth
-keeps every fourth sibling unavailable even when that daily kind is omitted.
+phase is consumed. Exclusions have no fallback override. Until 2026-12-10 a
+daily fourth kept the other fourths unavailable even when that daily kind
+was omitted (`daily-kinds.md`, last section).
 
 The last informative weak or too-hard assessment protects a regular kind.
 A comfortable normal assessment clears that protection; comfortable eased

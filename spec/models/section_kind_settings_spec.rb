@@ -80,6 +80,11 @@ RSpec.describe SectionKindSettings do
     expect(moved_pair.problems).to eq([])
   end
 
+  it "accepts a weight and Skip for another fourth while the pair holds a fourth" do
+    expect(settings(daily_section_kinds: %w[code_review plan_review], section_kind_weights: { "ambiguity_hunt" => 2.0 },
+                    excluded_section_kinds: %w[pseudocode_to_code]).problems).to eq([])
+  end
+
   it "refuses levels and locks outside the vocabularies, and a lock with no level" do
     expect(settings(section_kind_levels: { "pattern" => "nope" }).problems)
       .to eq([ [ :section_kind_levels, "has an unsupported level for pattern, which must be one of #{KindDifficulty::LEVELS.join(', ')}" ] ])
@@ -99,6 +104,16 @@ RSpec.describe SectionKindSettings do
     expect(hidden.keep_unrendered(section_kind_weights: { "architecture" => 0.5 }, excluded_section_kinds: []))
       .to eq(section_kind_weights: { "challenge" => 2.0, "architecture" => 0.5 }, excluded_section_kinds: %w[parsons_problem])
     expect(hidden.keep_unrendered(name: "Kept")).to eq(name: "Kept")
+  end
+
+  it "keeps stored weights outside the posted roster and passes posted levels and locks through for every pair" do
+    [ [], %w[code_review plan_review], %w[challenge parsons_problem] ].each do |pair|
+      stored = settings(daily_section_kinds: pair, section_kind_weights: { "pattern" => 2.0 },
+                        section_kind_levels: { "challenge" => "senior" }, locked_section_kinds: %w[challenge])
+
+      expect(stored.keep_unrendered({ section_kind_weights: {}, section_kind_levels: {}, locked_section_kinds: [] }, %w[challenge]))
+        .to eq({ section_kind_weights: { "pattern" => 2.0 }, section_kind_levels: {}, locked_section_kinds: [] }), pair.inspect
+    end
   end
 
   it "allows the newly visible weight of a former fixed extra to be cleared" do

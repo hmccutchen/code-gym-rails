@@ -26,6 +26,12 @@ RSpec.describe ExerciseAddition, type: :model do
     expect(kinds).not_to include("code_review", "plan_review", "parsons_problem")
   end
 
+  it "offers the other fourths while the pair holds a fourth" do
+    user.update!(daily_section_kinds: %w[code_review plan_review])
+
+    expect(described_class.available_kinds(user.reload, exercise).map(&:key)).to include("plan_review", "ambiguity_hunt", "pseudocode_to_code")
+  end
+
   it "offers PR review only for an available Ruby/Rails Code Review at its effective mid-level rung" do
     exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
     user.update!(skill_level: "senior", section_kind_levels: { "code_review" => "mid_level" },

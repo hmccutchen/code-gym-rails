@@ -41,15 +41,17 @@ are depends on the pair. Setup renders a weight and an exclude box for each
 eligible kind in an optional slot, which is `ExerciseSection.rotatable`, and
 difficulty controls for the daily kinds and every optional slot's kinds, which
 is `ExerciseSection.pickable`; `spec/requests/setup_unrendered_preferences_spec.rb`
-pins that the page renders exactly those. A daily kind has no weight row, and
-while a fourth kind is daily its two siblings have no row at all (D1).
+pins that the page renders exactly those. A daily kind has no weight row.
 `ProfileUpdate#profile_attributes` passes every save through
 `#keep_unrendered`, which merges back the stored weights and
-exclusions for kinds outside `rotatable` and the stored difficulty targets and
-locks for kinds outside `pickable`. A swap can therefore be undone without
-losing any of those settings, and an unrelated save never deletes them.
+exclusions for kinds outside `rotatable`, or outside the posted
+`frequency_kinds` roster when the page sent one. A swap can therefore be
+undone without losing a weight or Skip, and an unrelated save never deletes
+them. Difficulty targets and locks need no merge: since the fourth slot stopped
+emptying on 2026-12-10, `pickable` holds every kind for every pair, so Setup
+renders difficulty controls for every kind and a save posts them all.
 Only entries for kinds still in `ExerciseSection.keys` are kept, so a retired
-kind's stored entries drop out on the next save that posts that field.
+kind's stored weight or Skip drops out on the next save that posts that field.
 `#weight_problems` and `#exclusion_problems` check only the entries a save
 adds or changes against the pair's rotatable kinds; a kept entry was valid when it
 was stored and must not refuse an unrelated save.

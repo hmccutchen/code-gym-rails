@@ -34,7 +34,7 @@ In a day's plan, every slot except a daily kind's may be empty, meaning the day 
 
 ## `.optional_slots`
 
-A daily fourth-slot kind takes the whole `fourth` slot out, so its siblings never rotate in beside it. Historical sets with no `section_order` read their active sections through this layout, which is why the rule was left in place when the other one-fourth rules were retired on 2026-12-10 (`docs/decisions/daily-kinds.md`, last section).
+Each pooled slot is its kinds minus the pair, and a slot left empty is dropped. A daily fourth-slot kind leaves the other fourths in the `fourth` slot, so they rotate beside it. Historical sets with no `section_order` read their active sections through this layout; a production check on 2026-12-10 found no stored set that reads differently since the `fourth` slot stopped emptying (`docs/decisions/daily-kinds.md`, last section).
 
 ## `.default_daily`
 
@@ -42,7 +42,7 @@ The registry states which kinds form the default pair, and `DailyKinds::DEFAULT`
 
 ## `.pickable`
 
-The kinds a plan can ever hold for a pair: the pair plus every kind in its optional slots, in registry order. A daily fourth's siblings are in no slot, so they are left out. For the default pair it is every kind. `KindPreferences#offered` takes it and removes excluded optional kinds, and keeps only the daily kinds when the Daily sections setting leaves nothing to rotate; `LadderCoverage`, the Progress page and the level-suggestion card read that answer through `KindPreferences.offered_to`.
+The kinds a plan can ever hold for a pair: the pair plus every kind in its optional slots, in registry order. Every kind sits in the pair or in an optional slot, so it is every kind for any pair; it stays the one place that says so. `KindPreferences#offered` takes it and removes excluded optional kinds, and keeps only the daily kinds when the Daily sections setting leaves nothing to rotate; `LadderCoverage`, the Progress page and the level-suggestion card read that answer through `KindPreferences.offered_to`.
 
 ## Named Add choices
 
