@@ -131,8 +131,9 @@ class GenerationPrompt
   def schema_for(kinds)
     label = config[:label]
 
-    sections = kinds.map { |kind| kind.schema_fragment(label: label, file_range: code_review_file_range, mode: @plan.code_review_mode) }
-                    .join(",\n  ")
+    sections = kinds.map do |kind|
+      kind.schema_fragment(label: label, file_range: code_review_file_range, mode: @plan.code_review_mode, support_mode: @plan.support_modes[kind.key])
+    end.join(",\n  ")
 
     <<~SCHEMA
       {
@@ -327,7 +328,8 @@ class GenerationPrompt
       file_range:     code_review_file_range,
       code_style:     language_config[:code_style],
       gotcha:         @plan.code_review_gotcha,
-      pr_review_target: @plan.pr_review_target
+      pr_review_target: @plan.pr_review_target,
+      support_mode:   @plan.support_modes[kind.key]
     )
   end
 end

@@ -14,8 +14,8 @@ RSpec.describe DailyPlan::CodeReviewFormat do
       automatic: ->(mode) { automatic_calls << mode; { code_review_mode: mode, code_review_source: nil, code_review_files: :single } })
   end
 
-  it "is the format of the one kind that has standing types" do
-    expect(ExerciseSection.all.select { |kind| kind.standing_variants.any? }).to eq([ described_class::KIND ])
+  it "is the format of the one kind whose standing types are not support modes" do
+    expect(ExerciseSection.all.select { |kind| (kind.standing_variants - kind.support_variants).any? }).to eq([ described_class::KIND ])
   end
 
   it "gives an automatic learner the one roll for every kind and every finding" do

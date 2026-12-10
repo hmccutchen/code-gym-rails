@@ -190,7 +190,7 @@ class ProblemSetIngest
 
   def reject_if_unusable(key)
     kind = ExerciseSection.for(key)
-    options = { language: @language, file_range: @code_review_files, mode: @code_review_mode }
+    options = { language: @language, file_range: @code_review_files, mode: @code_review_mode, support_mode: @support_modes[key] }
     options[:variant_target] = @variant_target if kind == @variant_kind
     kind.reject_unusable!(@problem_set[key], **options)
     nil

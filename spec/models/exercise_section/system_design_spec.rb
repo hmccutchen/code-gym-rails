@@ -1,0 +1,179 @@
+require "rails_helper"
+
+RSpec.describe ExerciseSection::SystemDesign do
+  let(:independent) { FakeService::SystemDesign::INDEPENDENT.deep_dup }
+  let(:guided) { FakeService::SystemDesign::GUIDED.deep_dup }
+
+  def ingest(section, mode:)
+    ProblemSetIngest.call({ "system_design" => section.deep_dup }, language: "ruby_rails", expected_keys: [ "system_design" ],
+      daily: DailyKinds::DEFAULT, pitched_at: { "system_design" => "junior" }, support_modes: ({ "system_design" => mode } if mode).to_h)
+  end
+
+  def delivered(section, mode:) = ingest(section, mode: mode).problem_set.fetch("system_design")
+
+  def refusal(section, mode:)
+    ingest(section, mode: mode)
+  rescue ProviderError::UnusableSectionError => error
+    error.code
+  end
+
+  describe "registration" do
+    it "is offered in the third slot, appended so stored layouts keep their order" do
+      expect(described_class.offered?).to be(true)
+      expect(ExerciseSection.thirds.last).to eq(described_class)
+      expect(ExerciseSection::Debugging.offered?).to be(false)
+    end
+
+    it "offers its Guided and Independent variants in Add and Setup" do
+      expect(described_class.addition_variants.map(&:key)).to eq(%w[system_design_guided system_design_independent])
+      expect(described_class.standing_variants).to eq(described_class.addition_variants)
+    end
+
+    it "keeps the list of answer-key fields at two entries" do
+      expect(described_class.answer_key_fields).to eq([ "answer_key" ])
+      expect(ExerciseSection.all_answer_key_fields.size).to eq(2)
+    end
+  end
+
+  describe "the boundary" do
+    it "accepts an Independent section and stamps its mode" do
+      section = delivered(independent, mode: "independent")
+
+      expect(section).to include("support_mode" => "independent", "pitched_at" => "junior")
+      expect(section).not_to include("parts", "synthesis")
+      expect(section["answer_key"].keys).to eq(%w[reference_design key_decisions])
+    end
+
+    it "holds a plan with no mode to the Independent shape and stamps nothing" do
+      expect(delivered(independent, mode: nil)).not_to include("support_mode")
+      expect(refusal(guided, mode: nil)).to eq("system_design.parts_unexpected")
+    end
+
+    it "refuses steps on an Independent section, so the design is never handed over" do
+      expect(refusal(guided, mode: "independent")).to eq("system_design.parts_unexpected")
+      expect(refusal(independent.merge("synthesis" => "Describe it."), mode: "independent")).to eq("system_design.parts_unexpected")
+    end
+
+    it "refuses a Guided section without usable steps and a synthesis" do
+      [ independent,
+        guided.merge("parts" => guided["parts"].first(2)),
+        guided.except("synthesis"),
+        guided.merge("parts" => [ *guided["parts"].first(2), { "prompt" => "Pick", "best_option" => "x", "other_options" => [], "why" => "y" } ]),
+        guided.merge("parts" => [ *guided["parts"].first(2), { "prompt" => "Pick", "best_option" => "x", "other_options" => [ "y" ] } ]) ].each do |section|
+        expect(refusal(section, mode: "guided")).to eq("system_design.parts_unusable")
+      end
+    end
+
+    it "refuses unusable requirements, constraints or reference design" do
+      expect(refusal(independent.merge("functional_requirements" => [ "One" ]), mode: "independent")).to eq("system_design.requirements_unusable")
+      expect(refusal(independent.merge("constraints" => %w[a b c d]), mode: "independent")).to eq("system_design.constraints_unusable")
+      expect(refusal(independent.merge("answer_key" => { "key_decisions" => [] }), mode: "independent")).to eq("system_design.answer_key_incomplete")
+    end
+  end
+
+  describe "arranging a Guided section" do
+    let(:section) { delivered(guided, mode: "guided") }
+
+    it "moves each choice's best option into the answer key under the id its position gives it" do
+      guided["parts"].each_with_index do |raw, index|
+        part = section["parts"][index]
+        expect(part.keys).to eq(raw.key?("best_option") ? %w[id prompt options] : %w[id prompt])
+        next unless raw.key?("best_option")
+
+        best = section.dig("answer_key", "parts", part["id"])
+        expect(ExerciseSection::SystemDesign::Parts.option_text(part, best["best"])).to eq(raw["best_option"])
+        expect(best["why"]).to eq(raw["why"])
+        expect(part["options"].map { |option| option["text"] }).to match_array([ raw["best_option"], *raw["other_options"] ])
+      end
+    end
+
+    it "ends with the synthesis as a written step" do
+      expect(section["parts"].last).to eq("id" => "synthesis", "prompt" => guided["synthesis"])
+      expect(section).not_to include("synthesis")
+    end
+
+    it "rolls the option order" do
+      orders = Array.new(20) { delivered(guided, mode: "guided").dig("answer_key", "parts", "part_1", "best") }
+
+      expect(orders.uniq).to contain_exactly("a", "b")
+    end
+
+    it "takes a structured answer checked against its steps, where all-blank is unanswered" do
+      blank = StructuredAnswer.encode({ "part_1" => "", "synthesis" => " " }, section)
+      partial = StructuredAnswer.encode({ "synthesis" => "A server-owned board." }, section)
+
+      expect(DailyResponse.answered?("system_design", blank, section)).to be(false)
+      expect(DailyResponse.answered?("system_design", partial, section)).to be(true)
+      expect(described_class.decode_answer(StructuredAnswer.encode({ "part_1" => "z" }, section), section_data: section)).to be_nil
+    end
+  end
+
+  describe "what reaches a provider before review" do
+    let(:section) { delivered(guided, mode: "guided") }
+
+    it "gives the duck the requirements, constraints and steps, never the key or the mode" do
+      context = SectionContext.render(section)
+
+      expect(context).to include(guided["functional_requirements"].first, guided["constraints"].first, guided["parts"].first["prompt"],
+                                 guided["parts"].first["best_option"], "Options: ")
+      expect(context).not_to include(guided["parts"].first["why"], guided["answer_key"]["reference_design"], "guided", "answer_key")
+    end
+
+    it "judges each mode with its own guidance, never showing the key or the mode" do
+      [ [ section, "steps add up to the whole design" ], [ delivered(independent, mode: "independent"), "names the parts" ] ].each do |judged, line|
+        prompt = SectionJudgePrompt.generate(kind: described_class, section: judged, rung: "junior", locked: false)[:prompt]
+
+        expect(prompt).to include(line, "underdetermined", "scope_mismatch")
+        expect(prompt).not_to include("reference_design", "support_mode", "answer_key", guided["parts"].first["why"])
+      end
+    end
+  end
+
+  describe "grading" do
+    it "grades against the requirements, with the reference as one viable design and each keyed option" do
+      section = delivered(guided, mode: "guided")
+      best = section.dig("answer_key", "parts", "part_1", "best")
+      answer = StructuredAnswer.encode({ "part_1" => best, "synthesis" => "The server owns the cutoff." }, section)
+      context = described_class.review_context(section: section, answer: answer, rating: "right_level")
+
+      expect(context).to include("Support: Guided", "one viable design, not the only answer", guided["answer_key"]["reference_design"],
+                                 "#{best.upcase} fits best. Why: #{guided["parts"].first["why"]}", "Their choice: #{best.upcase}.",
+                                 "The server owns the cutoff.", "Their self-rating: right_level")
+      expect(described_class.grading_note(section: section, answer: answer)).to include("differing from the reference is never a miss")
+    end
+
+    it "grades an Independent answer as written" do
+      section = delivered(independent, mode: "independent")
+      context = described_class.review_context(section: section, answer: "A job per event.", rating: nil)
+
+      expect(context).to include("Support: Independent", "A job per event.", independent["functional_requirements"].first)
+      expect(described_class.improved_code?).to be(false)
+    end
+
+    it "pitches each rung with its own expectation" do
+      expect(described_class.difficulty_definition(rung: "junior").to_s).to include("what each part is responsible for")
+      expect(described_class.difficulty_definition(rung: "principal_engineer").to_s).to include("migration path")
+    end
+  end
+
+  describe "the generation prompt" do
+    let(:user) { User.new(email: "system-design-snapshot@example.com", skill_level: "junior", focus_areas: []) }
+
+    %w[guided independent].each do |mode|
+      it "renders the #{mode} section exactly as recorded" do
+        text = render_generation_prompt(user, "ruby_rails", third: :system_design, fourth: nil, pattern: nil,
+          daily_kinds: DailyKinds::DEFAULT, support_modes: { "system_design" => mode }, only: described_class)
+
+        expect_prompt_snapshot("generation_user__system_design__#{mode}", text)
+      end
+    end
+
+    it "asks for steps only in Guided mode" do
+      schema = ->(mode) { described_class.schema_fragment(label: "x", support_mode: mode) }
+
+      expect(schema.call("guided")).to include('"parts"', '"synthesis"')
+      expect(schema.call("independent")).not_to include('"parts"', '"synthesis"')
+      expect(schema.call(nil)).to eq(schema.call("independent"))
+    end
+  end
+end

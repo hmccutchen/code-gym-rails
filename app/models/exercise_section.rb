@@ -47,7 +47,7 @@ class ExerciseSection
   end
 
   def self.thirds
-    [ Architecture, SecurityReview, Challenge, ParsonsProblem ]
+    [ Architecture, SecurityReview, Challenge, ParsonsProblem, SystemDesign ]
   end
 
   def self.fourths

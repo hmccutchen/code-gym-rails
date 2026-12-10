@@ -136,7 +136,7 @@ RSpec.describe ExerciseSection do
 
   describe ".thirds" do
     it "lists the third-slot kinds in the resolution precedence order active_section_keys relies on" do
-      expect(described_class.thirds.map(&:key)).to eq(%w[architecture security_review challenge parsons_problem])
+      expect(described_class.thirds.map(&:key)).to eq(%w[architecture security_review challenge parsons_problem system_design])
     end
   end
 
@@ -206,7 +206,8 @@ RSpec.describe ExerciseSection do
         ExerciseSection::PseudocodeToCode => { glossary: true, concept: true },
         ExerciseSection::CodeReview => { glossary: true, concept: true },
         ExerciseSection::SecurityReview => { glossary: true, concept: true },
-        ExerciseSection::DesignComparison => { glossary: true, concept: true }
+        ExerciseSection::DesignComparison => { glossary: true, concept: true },
+        ExerciseSection::SystemDesign => { glossary: true, concept: true }
       }
 
       expect(ExerciseSection.all.select { |kind| kind.answer_key_fields.any? }).to match_array(decided.keys)
@@ -718,7 +719,7 @@ RSpec.describe ExerciseSection do
       expect(layout("architecture", "code_review")).to eq(
         architecture: [ ExerciseSection::Architecture ], code_review: [ ExerciseSection::CodeReview ],
         pattern: [ ExerciseSection::Pattern ],
-        third: [ ExerciseSection::SecurityReview, ExerciseSection::Challenge, ExerciseSection::ParsonsProblem ],
+        third: [ ExerciseSection::SecurityReview, ExerciseSection::Challenge, ExerciseSection::ParsonsProblem, ExerciseSection::SystemDesign ],
         fourth: described_class.fourths, design_comparison: [ ExerciseSection::DesignComparison ]
       )
     end
@@ -864,7 +865,7 @@ RSpec.describe ExerciseSection do
       section = { "question" => "" }
 
       (described_class.all - [ ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode, ExerciseSection::CodeReview,
-                               ExerciseSection::SecurityReview, ExerciseSection::DesignComparison ]).each do |kind|
+                               ExerciseSection::SecurityReview, ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ]).each do |kind|
         expect { kind.reject_unusable!(section) }.not_to change { section }
       end
     end
@@ -887,15 +888,16 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".judge_guidance" do
-    it "is absent for every kind but design_comparison" do
-      expect((described_class.all - [ ExerciseSection::DesignComparison ]).map(&:judge_guidance)).to all(be_nil)
-      expect(ExerciseSection::DesignComparison.judge_guidance).to include("Solve it before judging")
+    it "is absent for every kind but design_comparison and system_design" do
+      solved = [ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ]
+      expect((described_class.all - solved).map(&:judge_guidance)).to all(be_nil)
+      expect(solved.map(&:judge_guidance)).to all(include("Solve it before judging"))
     end
   end
 
   describe ".reference_opens_before_answer?" do
-    it "is false only for design_comparison, whose reference would give its reason away" do
-      expect(described_class.all.reject(&:reference_opens_before_answer?)).to eq([ ExerciseSection::DesignComparison ])
+    it "is false only for design_comparison and system_design, whose reference would give the reason or the design away" do
+      expect(described_class.all.reject(&:reference_opens_before_answer?)).to eq([ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ])
     end
   end
 
@@ -1442,7 +1444,7 @@ RSpec.describe ExerciseSection do
       expect(described_class.rotatable(daily: [ ExerciseSection::Challenge, ExerciseSection::PlanReview ]))
         .to match_array([ ExerciseSection::CodeReview, ExerciseSection::DesignComparison, ExerciseSection::Pattern,
                           ExerciseSection::Architecture, ExerciseSection::SecurityReview, ExerciseSection::ParsonsProblem,
-                          ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode ])
+                          ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode, ExerciseSection::SystemDesign ])
     end
 
     it "omits the regular pair" do
@@ -1469,7 +1471,7 @@ RSpec.describe ExerciseSection, "judge facets" do
 
   it "gives a type control to exactly the kinds with standing types" do
     expect(ExerciseSection.all.select(&:type_control?)).to eq(ExerciseSection.all.select { |kind| kind.standing_variants.any? })
-    expect(ExerciseSection.all.select(&:type_control?)).to eq([ ExerciseSection::CodeReview ])
+    expect(ExerciseSection.all.select(&:type_control?)).to eq([ ExerciseSection::CodeReview, ExerciseSection::SystemDesign ])
   end
 end
 

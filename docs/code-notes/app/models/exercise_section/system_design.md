@@ -1,22 +1,45 @@
 # app/models/exercise_section/system_design.rb
 
 `ExerciseSection::SystemDesign` is the "Design from requirements" kind from
-CG-01. CG-01.11 registers it before anything writes one, so every reader can
-already meet a stored section. Nothing offers it yet: it extends
-`ExerciseSection::Dormant`. The full reasoning is in
+CG-01. CG-01.11 registered it while dormant; CG-01.12 offers it. The full
+reasoning is in
 [System Design and Debugging](../../../../decisions/system-design-and-debugging.md).
 
+- **Slot.** It is appended to `ExerciseSection.thirds`, so stored layouts
+  keep their order and it rotates with the other third-slot kinds.
 - **Bucket.** It records under its own language-independent bucket,
   `system_design`, with the vocabulary `ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS`.
-  The bucket stays out of `ConceptBucket::LANGUAGE_INDEPENDENT` while the kind
-  is dormant, so Learn, Progress, drills and recall do not list it.
-- **Answers.** A plain written answer works as for every other kind. A Guided
-  answer is `parts:` JSON, read through `StructuredAnswer::Kind`.
-- **Variants.** `system_design_guided` and `system_design_independent`
-  (`ExerciseSection::SupportModes`). `addition_variants` and
-  `standing_variants` stay empty until CG-01.12 offers them.
-- **Evidence.** A guided section counts toward completion and workload but is
-  not mastery evidence (`.mastery_evidence?` from `SupportModes`).
-
-CG-01.12 removes `extend ExerciseSection::Dormant` and adds the generation,
-judge and grading hooks.
+  Once offered, the bucket is in `ConceptBucket::LANGUAGE_INDEPENDENT`, so
+  Learn, Progress, recognition guides, drills and recall list it.
+- **Shape.** A scenario, `functional_requirements` (2-5),
+  `constraints` (2-3) and a one-sentence design objective. The field names
+  are not `requirements`, which PR Review already uses for its own list.
+  `answer_key` holds `reference_design`, `key_decisions` and, in a Guided
+  section, the keyed option of each choice step. It is the kind's one
+  answer-key field, so every existing strip site hides it before review.
+- **Modes.** The planned support mode (`DailyPlan::SupportMode`) reaches
+  generation as `support_mode:` and ingest as the boundary check's
+  `support_mode:`. An Independent section must arrive without steps; a
+  Guided one must arrive with usable steps and a synthesis
+  (`SystemDesign::Parts`). A plan that names no mode is held to the
+  Independent shape and gets no stamp.
+- **Judge.** The ordinary section judge, with task and guidance per mode
+  (`.judge_task_for`, `.judge_guidance_for`), read from the stored
+  `support_mode` stamp. It never sees the answer key.
+- **Grading.** One grade per section and no new review field, so
+  `RUBRIC_VERSION` is unchanged. The review context gives the reference
+  design and each choice step's keyed option as hidden grading data. The
+  grading note says the reference is one viable design and a different
+  defensible design is not a miss. The page shows the reference only once
+  the section is reviewed.
+- **Answers.** An Independent answer is the textarea. A Guided answer is
+  `parts:` JSON, read through `StructuredAnswer::Kind` and written by the
+  `system-design-answer` controller.
+- **Variants.** `system_design_guided` and `system_design_independent` are
+  its Add and Setup choices. Setup's Automatic leaves the mode to the rung's
+  default.
+- **Evidence.** A guided section counts toward completion and workload but
+  is not mastery evidence (`.mastery_evidence?` from `SupportModes`).
+- **Not yet.** `.finding_artifact?`, `.finding_host?` and
+  `.recall_context?` keep their false defaults, so no System Design section
+  becomes a finding or a recall question yet.
