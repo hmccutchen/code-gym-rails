@@ -32,6 +32,7 @@ class DailyResponse < ApplicationRecord
 
   include ReviewQueries
   include PseudocodeRounds
+  include DebuggingStages
 
   AI_REVIEW_FIELDS = {
     "correct"          => { list: true  },

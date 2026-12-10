@@ -163,3 +163,13 @@ instead of planning it as an ordinary Code Review. Both rollbacks refuse
 once a learner has saved or requested a type; keep the column and the
 widened check after that. See
 [Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).
+
+The System Design and Debugging foundation (CG-01.11) ships two migrations
+with readers only (`AllowSupportVariantsOnExerciseAdditions`,
+`AddDebuggingStagesToDailyResponses`). Nothing writes a support variant, a
+`support_mode` stamp or a frozen stage until CG-01.12 and CG-01.13, so this
+release rolls back freely until then. Both `down` migrations refuse once a
+request names a Guided or Independent variant or a response holds a frozen
+stage. Once a later release writes System Design or Debugging rows, this
+release is the rollback floor: older code cannot read those sets. See
+[System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#deployment).
