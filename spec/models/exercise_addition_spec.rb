@@ -32,7 +32,7 @@ RSpec.describe ExerciseAddition, type: :model do
     expect(described_class.available_kinds(user.reload, exercise).map(&:key)).to include("plan_review", "ambiguity_hunt", "pseudocode_to_code")
   end
 
-  it "offers PR review only for an available Ruby/Rails Code Review at its effective mid-level rung" do
+  it "offers PR review for an available Ruby/Rails Code Review at every effective rung" do
     exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
     user.update!(skill_level: "senior", section_kind_levels: { "code_review" => "mid_level" },
       locked_section_kinds: %w[code_review])
@@ -44,8 +44,10 @@ RSpec.describe ExerciseAddition, type: :model do
     exercise.update!(language: "ruby_rails", problem_set: { "pattern" => {}, "code_review" => {} })
     expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
     exercise.update!(problem_set: { "pattern" => {} })
-    user.update!(section_kind_levels: { "code_review" => "junior" })
-    expect(described_class.available_choices(user, exercise)).not_to include("pr_review")
+    KindDifficulty::LEVELS.each do |rung|
+      user.update!(section_kind_levels: { "code_review" => rung })
+      expect(described_class.available_choices(user, exercise)).to include("code_review", "pr_review")
+    end
   end
 
   it "offers Bug Hunt by name for an available Code Review in each language with a trap registry, at every rung" do

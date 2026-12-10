@@ -42,7 +42,8 @@ class DailyPlan::FindingOpportunity
 
     variant = @variants[kind] ||= kind.select_delivery_variant(plan: @plan.with(selected_kinds: [ kind ]),
       language: @hosts.language, rung: @rungs.fetch(kind.key))
-    files = ExerciseSection::CodeReview.file_range(files: variant.code_review_files, rung: @rungs.fetch(ExerciseSection::CodeReview.key))
+    files = ExerciseSection::CodeReview.file_range(files: variant.code_review_files, rung: @rungs.fetch(ExerciseSection::CodeReview.key),
+                                                   mode: variant.code_review_mode)
     kind.finding_host?(variant, files: files)
   end
 

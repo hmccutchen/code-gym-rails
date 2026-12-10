@@ -17,6 +17,13 @@ module ExerciseSection::CodeReview::PrReview
   INPUT_FIELDS = [ "scenario", "question", "concept", REQUIREMENTS, PlantedKey::FIELD ].freeze
   KEY_FIELDS = %w[case evidence reason behavior].freeze
   BEHAVIOR_FIELDS = %w[requirement expected observed].freeze
+  RUNG_GUIDANCE = {
+    "junior" => "Trace the behavior across both files along a short, direct path, check it against each requirement, and support a review disposition.",
+    "mid_level" => "Trace the behavior across both files, evaluate it against the requirements, and support a review disposition.",
+    "senior" => "Trace the behavior across both files, judge whether it holds under a constraint the requirements state, and support a review disposition.",
+    "principal_engineer" => "Trace the behavior across both files, weigh the change's wider effects using only the stated requirements and shown code, " \
+                            "and support a review disposition."
+  }.freeze
   BEHAVIOR_GUIDANCE = "Record the one-based requirement number and the expected and observed results for its condition. " \
                       "Use short values in the same form, such as Ruby literals when the excerpts show them. " \
                       "For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results.".freeze
@@ -41,7 +48,7 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.eligible_context?(language:, rung:, source: nil, **)
-    language == "ruby_rails" && rung == "mid_level" && source.nil?
+    language == "ruby_rails" && KindDifficulty::LEVELS.include?(rung) && source.nil?
   end
 
   def self.valid_context?(section, file_parts:)

@@ -77,6 +77,26 @@ RSpec.describe "Submitted PR Review grading" do
     expect(sibling.prompt).not_to include("Private cross-check for this submitted section only:", "PRIVATE GRADE KEY")
   end
 
+  it "grades a PR Review at the level it was pitched at, for every level" do
+    KindDifficulty::LEVELS.each do |rung|
+      exercise.update!(problem_set: exercise.problem_set.merge("code_review" => section.merge("pitched_at" => rung)))
+      expect(service).to receive(:call_and_log) do |_actor, request|
+        expect(request.prompt).to include("Pitched at: #{rung}. Give distinct qualitative feedback")
+        { text: rated_reply.to_json }
+      end
+
+      expect(grade.fetch(:review)).to include("ungradable" => false, "rating" => "solid")
+    end
+  end
+
+  it "withholds a grade from a PR Review with no known level" do
+    expect(service).not_to receive(:call_and_log)
+    [ nil, "staff" ].each do |rung|
+      exercise.update!(problem_set: exercise.problem_set.merge("code_review" => section.merge("pitched_at" => rung)))
+      expect(grade.fetch(:review)).to include("ungradable" => true)
+    end
+  end
+
   it "uses the shared rubric and defines only the essential review gaps in the section prompt" do
     allow(service).to receive(:call_and_log) do |_actor, request|
       expect(request.system).to include(ReviewPrompt::RATING_RUBRIC)

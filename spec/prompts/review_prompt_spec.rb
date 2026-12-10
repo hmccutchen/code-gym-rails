@@ -94,6 +94,16 @@ RSpec.describe ReviewPrompt do
                            described_class.section_prompt(key: "code_review", section: section, answer: nil, rung: "mid_level"))
   end
 
+  KindDifficulty::LEVELS.each do |rung|
+    it "renders a submitted PR Review's grading request at #{rung} exactly as recorded" do
+      section = FakeService::PrReview.section("acceptable").merge("review_variant" => "pr_review", "pitched_at" => rung)
+
+      prompt = described_class.for_variant(ExerciseSection::CodeReview::PrReview::Grading, key: "code_review", section: section)
+
+      expect_prompt_snapshot("review__code_review_pr_review_#{rung}__prompt", prompt)
+    end
+  end
+
   describe "the approach paragraph" do
     let(:start_line) { "how an experienced engineer would start on this kind of problem" }
     let(:walkthrough_section) { day_a.first[:section] }

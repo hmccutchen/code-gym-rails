@@ -38,6 +38,28 @@ RSpec.describe "Authentic PR Review", type: :request do
     expect(saved.assessed_adaptation_sections).to include("code_review")
   end
 
+  %w[junior senior principal_engineer].each do |rung|
+    it "delivers a named Add with two files and grades it at #{rung}" do
+      user.update!(skill_level: rung)
+      exercise = user.daily_exercises.create!(date: Date.current, language: "ruby_rails", generated_at: Time.current,
+        section_order: %w[pattern], problem_set: { "pattern" => FakeService::EXERCISE_PROBLEM_SET.fetch("pattern") })
+      login_as(user)
+
+      post exercise_additions_path, params: { request_uuid: SecureRandom.uuid, kind: "pr_review",
+        draft_scope: exercise.draft_scope, revision: exercise.manifest_revision }, as: :json
+      expect(response).to have_http_status(:accepted)
+      GenerateAdditionalExerciseJob.perform_now(addition_id: exercise.exercise_additions.sole.id)
+
+      section = exercise.reload.problem_set.fetch("code_review")
+      expect(section).to include("review_variant" => "pr_review", "pitched_at" => rung, "file_2_path" => be_present)
+      post responses_path, params: { response: { draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision,
+        answers: { code_review: "Compare the caller's no-slot return value to the requirement." },
+        section_ratings: { code_review: "right_level" }, submit: "1" } }, as: :json
+      post review_response_path(exercise.daily_response)
+      expect(exercise.daily_response.reload.ai_review.fetch("code_review")).to include("rating" => "solid", "ungradable" => false)
+    end
+  end
+
   it "generates, submits, grades, and replays an ordinary progression-eligible review" do
     user.update!(skill_level: "mid_level")
     pin_code_review_mode(:application_code)

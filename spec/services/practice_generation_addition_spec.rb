@@ -33,9 +33,12 @@ RSpec.describe "Practice generation additions" do
 
     before { user.update!(skill_level: "mid_level") }
 
-    it "freezes the stored variant and rechecks the effective Code Review rung before capture" do
+    it "freezes the stored variant and rechecks eligibility before capture, at any Code Review rung" do
       expect(capture).to include(requested_kind: "code_review", requested_variant: "pr_review")
       user.update!(section_kind_levels: { "code_review" => "senior" }, locked_section_kinds: %w[code_review])
+      expect(PracticeGeneration.capture_addition(user, addition: operation, claim: operation.claimed_at))
+        .to include(requested_variant: "pr_review")
+      exercise.update!(language: "javascript")
       expect(PracticeGeneration.capture_addition(user, addition: operation, claim: operation.claimed_at)).to be_nil
     end
 

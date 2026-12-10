@@ -128,6 +128,19 @@ RSpec.describe ModelComparison do
     expect(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).to have_key(plans.first.code_review_mode)
   end
 
+  it "keeps the planned code review variant when the selection roll would pick PR Review" do
+    allow(WeightedRoll).to receive(:pick).and_call_original
+    allow(WeightedRoll).to receive(:pick).with(DailyKinds::DEFAULT.index_with { KindPreferences::DEFAULT_MULTIPLIER })
+      .and_return(ExerciseSection::CodeReview)
+    allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_return(:application_code)
+    allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
+
+    plans = plans_drafted { comparison.generate(user.id) }
+
+    expect(plans.size).to eq(ModelComparison::CANDIDATES.fetch("generate").size)
+    expect(plans).to all(have_attributes(code_review_mode: :application_code, code_review_files: :single, pr_review_target: nil))
+  end
+
   it "plans the judge comparison with no featured concept either" do
     submit_set_showing(user, "n_plus_one", date: Date.current - 3)
     FeaturedConcept.for(user)

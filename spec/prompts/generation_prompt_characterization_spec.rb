@@ -147,6 +147,15 @@ RSpec.describe "generation prompt characterization" do
     }
   ).freeze
 
+  PR_REVIEW_FIXTURES = KindDifficulty::LEVELS.to_h { |rung|
+    [ "case__ruby_rails__pr_review_#{rung}",
+      { render:   -> { render_case("ruby_rails", pattern: :pattern, code_review_mode: :pr_review, code_review_files: :multi,
+                                   pr_review_target: "flawed", difficulty: KindDifficulty.new(levels: { "code_review" => rung }, locked: [])) },
+        includes: [ "Sections at #{rung}: code_review", "- code_review: #{ExerciseSection::CodeReview.difficulty_definition(rung: rung, mode: :pr_review).expectation}",
+                    "Show exactly two related Ruby application excerpts", '"file_2_changed"' ],
+        excludes: [ '"file_3_path"', "The code_review snippet must be" ] } ]
+  }.freeze
+
   MULTI_FILE_MODES = DailyPlan::CODE_REVIEW_MODES.select { |mode| ExerciseSection::CodeReview.multi_file_mode?(mode) }.freeze
 
   MULTI_FILE_FIXTURES = DailyExercise::LANGUAGES.product(MULTI_FILE_MODES, MULTI_FILE_RUNGS.keys)
@@ -343,7 +352,7 @@ RSpec.describe "generation prompt characterization" do
       excludes: [ "as their concept today", "Retention checks due today", '"challenge": {' ],
       schema:   %w[pseudocode_to_code]
     }
-  }.merge(MULTI_FILE_FIXTURES).merge(BUG_HUNT_FIXTURES).freeze
+  }.merge(MULTI_FILE_FIXTURES).merge(BUG_HUNT_FIXTURES).merge(PR_REVIEW_FIXTURES).freeze
 
   def render_case(language, as: user, **plan)
     render_generation_prompt(as, language, **BARE_PLAN.merge(plan))

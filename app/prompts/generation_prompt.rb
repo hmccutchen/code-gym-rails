@@ -144,7 +144,8 @@ class GenerationPrompt
   def config = LanguagePrompts.for(@language)
 
   def code_review_file_range
-    ExerciseSection::CodeReview.file_range(files: @plan.code_review_files, rung: @kind_rungs.fetch(ExerciseSection::CodeReview.key))
+    ExerciseSection::CodeReview.file_range(files: @plan.code_review_files, rung: @kind_rungs.fetch(ExerciseSection::CodeReview.key),
+                                           mode: @plan.code_review_mode)
   end
 
   def kinds_for(only)

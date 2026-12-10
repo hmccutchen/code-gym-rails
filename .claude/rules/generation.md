@@ -115,7 +115,8 @@ read it before changing that area.
   (`docs/decisions/kind-difficulty-expectations.md`): every kind supplies
   `difficulty_definition(rung:, mode:, section:)`, composing the shared
   standard with its own `RUNG_GUIDANCE`. Generation passes mode; the section
-  judge, grading and walkthroughs pass the stored section. The same value
+  judge, grading and walkthroughs pass the stored section (PR Review's own
+  judge and grader name only the level). The same value
   supplies the effective reference rung; ladders retain kind ownership
   until the renderer groups compatible guidance. Baselines remain with ladders,
   which cannot override them or the format. Reuse comparison guidance
@@ -144,7 +145,13 @@ read it before changing that area.
   section kept until keyed grading; the judge gets `MultiFile::JUDGE_GUIDANCE`
   and the grader `MultiFile::GRADING_NOTE`, which reads no key. Files never
   roll on a `bug_hunt` day, and a section with files is dropped when its judge
-  fails (`.ships_unjudged?`), as a bug hunt is.
+  fails (`.ships_unjudged?`), as a bug hunt is. Authentic PR Review is
+  always two files (`PrReview::FILE_RANGE`, through `CodeReview.file_range`'s
+  `mode:`), Ruby only, at every level since the owner's decision of
+  2026-12-10; generation's depth comes from `PrReview::RUNG_GUIDANCE`, and
+  the judge and grading get only the level's name (open in #851). A Code
+  Review finding waits on a PR Review day at every level
+  (`docs/decisions/multi-file-code-review.md`, "Every level").
 - **`bug_hunt`, the fourth `code_review` mode**
   (`docs/decisions/bug-hunt.md`): A goal line (`purpose`, at most
   160 characters, deleted on every other mode, so it marks the section) and

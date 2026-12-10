@@ -47,6 +47,17 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(body.fetch("operation")).to include("kind" => "code_review", "requested_variant" => "pr_review")
   end
 
+  it "lists Authentic PR Review in the picker and status at every Code Review level" do
+    KindDifficulty::LEVELS.each do |rung|
+      user.update!(skill_level: rung)
+      get root_path
+      picker = Nokogiri::HTML5(response.body)
+      expect(picker.at_css('input[name="addition_kind"][value="pr_review"]')).to be_present
+      status
+      expect(body.fetch("available_choices")).to include("code_review", "pr_review")
+    end
+  end
+
   it "offers Bug Hunt by name in the picker and status, and keeps the choice on accept and replay" do
     get root_path
     picker = Nokogiri::HTML5(response.body)

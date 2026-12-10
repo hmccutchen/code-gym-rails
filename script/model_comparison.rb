@@ -707,7 +707,7 @@ class ModelComparison
   end
 
   def comparison_plan(user, language)
-    Time.use_zone(user.effective_time_zone) { DailyPlan.for(user, language: language) }
+    Time.use_zone(user.effective_time_zone) { DailyPlan.for(user, language: language) }.with(variant_resolved: true)
   end
 
   def fixed_draft(service, user, language)
