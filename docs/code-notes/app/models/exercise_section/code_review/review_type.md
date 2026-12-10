@@ -31,6 +31,13 @@ A type answers the same questions as the other named variants:
   `CodeReview.select_delivery_variant` cannot turn a chosen application
   code review into PR Review at draft time.
 - `delivered?(section, plan:)`: whether a judged Add matches the request.
+  A single-file type compares the plan's mode with its own. Multi-file has
+  no mode of its own, so it accepts any plan mode that can show files and
+  is not PR Review (`CodeReview.multi_file_mode?` and
+  `.ingest_variant?`). It reads no `DailyPlan` constant, so the type never
+  depends on the mode weights. `review_type_spec` holds each type against
+  a matching plan, the wrong mode, the wrong files, PR Review and Bug Hunt
+  sections, a section of the other shape and a missing plan.
 
 ## Why commit checks the plan
 

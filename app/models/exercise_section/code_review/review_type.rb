@@ -24,6 +24,7 @@ class ExerciseSection::CodeReview::ReviewType
     return false if ExerciseSection::CodeReview::PrReview.section?(section) || ExerciseSection::CodeReview::BugHunt.section?(section)
     return false unless (@files == :multi) == ExerciseSection::CodeReview.files(section).any?
 
-    @mode ? plan.code_review_mode == @mode : DailyPlan::CODE_REVIEW_MODE_WEIGHTS.key?(plan.code_review_mode)
+    mode = plan.code_review_mode
+    @mode ? mode == @mode : ExerciseSection::CodeReview.multi_file_mode?(mode) && !ExerciseSection::CodeReview.ingest_variant?(mode: mode)
   end
 end
