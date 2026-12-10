@@ -107,6 +107,13 @@ RSpec.describe ExerciseSection::SystemDesign do
       end
     end
 
+    it "stamps Guided exactly when it stores steps, so either test reads the same" do
+      delivered_sections = [ section, delivered(independent, mode: "independent"), delivered(independent, mode: nil) ]
+
+      expect(delivered_sections.map { |stored| [ stored["support_mode"] == "guided", described_class.guided_parts(stored).any? ] })
+        .to all(satisfy { |guided_stamp, steps| guided_stamp == steps })
+    end
+
     it "ends with the synthesis as a written step" do
       expect(section["parts"].last).to eq("id" => "synthesis", "prompt" => guided["synthesis"])
       expect(section).not_to include("synthesis")
