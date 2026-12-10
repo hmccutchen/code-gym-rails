@@ -9,6 +9,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
   REQUIREMENT_COUNT = (2..5).freeze
   CONSTRAINT_COUNT = (2..3).freeze
   KEY_DECISION_COUNT = (2..4).freeze
+  MAX_SHORT_TEXT_LENGTH = 240
 
   RUNG_GUIDANCE = {
     "junior" => "Break the system into a few parts, say what each part is responsible for, and show how they work together to meet the requirements.",
@@ -52,7 +53,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
       refuse!("requirements_unusable", list_refusal(REQUIREMENTS_FIELD, REQUIREMENT_COUNT)) unless usable_list?(section[REQUIREMENTS_FIELD], REQUIREMENT_COUNT)
       refuse!("constraints_unusable", list_refusal(CONSTRAINTS_FIELD, CONSTRAINT_COUNT)) unless usable_list?(section[CONSTRAINTS_FIELD], CONSTRAINT_COUNT)
       reject_unusable_parts!(section, support_mode)
-      return if section[ANSWER_KEY_FIELD].is_a?(Hash) && usable_text?(section.dig(ANSWER_KEY_FIELD, "reference_design"))
+      return if section[ANSWER_KEY_FIELD].is_a?(Hash) && key_text?(section.dig(ANSWER_KEY_FIELD, "reference_design"))
 
       refuse!("answer_key_incomplete", "System design answer key has no usable reference_design")
     end
@@ -106,7 +107,13 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     private
 
-    def usable_list?(items, count) = items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| usable_text?(item) }
+    def usable_list?(items, count) = items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| short_text?(item) }
+
+    def short_text?(value) = bounded_text?(value, MAX_SHORT_TEXT_LENGTH)
+
+    def key_text?(value) = bounded_text?(value, PlantedKey::MAX_LENGTH)
+
+    def bounded_text?(value, max) = usable_text?(value) && value.strip.length <= max
 
     def list_refusal(field, count) = "System design needs #{count.min}-#{count.max} usable #{field}"
 
@@ -119,7 +126,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def reject_unusable_parts!(section, support_mode)
       if support_mode == ExerciseSection::SupportModes::GUIDED
-        return if Parts.usable?(section, ->(value) { usable_text?(value) })
+        return if Parts.usable?(section, short_text: ->(value) { short_text?(value) }, key_text: ->(value) { key_text?(value) })
 
         refuse!("parts_unusable", "Guided system design has no usable parts and synthesis")
       elsif Parts.provided?(section)

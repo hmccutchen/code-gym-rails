@@ -17,6 +17,14 @@ reasoning is in
   `answer_key` holds `reference_design`, `key_decisions` and, in a Guided
   section, the keyed option of each choice step. It is the kind's one
   answer-key field, so every existing strip site hides it before review.
+- **Length.** The boundary refuses provider text past a bound, with the
+  refusal code of the field it sits in. Requirements, constraints, step
+  prompts, options and the synthesis prompt share `MAX_SHORT_TEXT_LENGTH`
+  (240 characters, the bound PR Review puts on its own provider-written
+  requirement lines, `PrReview::MAX_REQUIREMENT_LENGTH`). The scaffold
+  label bound of 80 would refuse lines the fake provider already writes.
+  `reference_design` and each step's `why` are grading data and take
+  `PlantedKey::MAX_LENGTH`, as other answer keys do.
 - **Modes.** The planned support mode (`DailyPlan::SupportMode`) reaches
   generation as `support_mode:` and ingest as the boundary check's
   `support_mode:`. An Independent section must arrive without steps; a

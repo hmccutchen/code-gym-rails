@@ -69,6 +69,26 @@ RSpec.describe ExerciseSection::SystemDesign do
       expect(refusal(independent.merge("constraints" => %w[a b c d]), mode: "independent")).to eq("system_design.constraints_unusable")
       expect(refusal(independent.merge("answer_key" => { "key_decisions" => [] }), mode: "independent")).to eq("system_design.answer_key_incomplete")
     end
+
+    short = "x" * (described_class::MAX_SHORT_TEXT_LENGTH + 1)
+    keyed = "x" * (PlantedKey::MAX_LENGTH + 1)
+    choice = ->(section, change) { section["parts"].first.merge!(change) }
+    {
+      "a requirement" => [ "independent", "requirements_unusable", ->(section) { section["functional_requirements"][0] = short } ],
+      "a constraint" => [ "independent", "constraints_unusable", ->(section) { section["constraints"][0] = short } ],
+      "the reference design" => [ "independent", "answer_key_incomplete", ->(section) { section["answer_key"]["reference_design"] = keyed } ],
+      "a step prompt" => [ "guided", "parts_unusable", ->(section) { choice.call(section, "prompt" => short) } ],
+      "the best option" => [ "guided", "parts_unusable", ->(section) { choice.call(section, "best_option" => short) } ],
+      "another option" => [ "guided", "parts_unusable", ->(section) { choice.call(section, "other_options" => [ short ]) } ],
+      "a step's why" => [ "guided", "parts_unusable", ->(section) { choice.call(section, "why" => keyed) } ],
+      "the synthesis prompt" => [ "guided", "parts_unusable", ->(section) { section["synthesis"] = short } ]
+    }.each do |field, (mode, code, lengthen)|
+      it "refuses #{field} past its bound with #{code}" do
+        section = (mode == "guided" ? guided : independent).tap { |raw| lengthen.call(raw) }
+
+        expect(refusal(section, mode: mode)).to eq("system_design.#{code}")
+      end
+    end
   end
 
   describe "arranging a Guided section" do

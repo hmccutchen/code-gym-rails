@@ -13,19 +13,19 @@ module ExerciseSection::SystemDesign::Parts
 
   def self.provided?(section) = section.key?(FIELD) || section.key?(SYNTHESIS_FIELD)
 
-  def self.usable?(section, usable_text)
+  def self.usable?(section, short_text:, key_text:)
     parts = section[FIELD]
-    parts.is_a?(Array) && PART_COUNT.cover?(parts.size) && usable_text.call(section[SYNTHESIS_FIELD]) &&
-      parts.all? { |part| usable_part?(part, usable_text) }
+    parts.is_a?(Array) && PART_COUNT.cover?(parts.size) && short_text.call(section[SYNTHESIS_FIELD]) &&
+      parts.all? { |part| usable_part?(part, short_text, key_text) }
   end
 
-  def self.usable_part?(part, usable_text)
-    return false unless part.is_a?(Hash) && usable_text.call(part["prompt"])
+  def self.usable_part?(part, short_text, key_text)
+    return false unless part.is_a?(Hash) && short_text.call(part["prompt"])
     return true unless choice?(part)
 
     others = part["other_options"]
-    usable_text.call(part["best_option"]) && usable_text.call(part["why"]) &&
-      others.is_a?(Array) && OTHER_OPTION_COUNT.cover?(others.size) && others.all? { |option| usable_text.call(option) }
+    short_text.call(part["best_option"]) && key_text.call(part["why"]) &&
+      others.is_a?(Array) && OTHER_OPTION_COUNT.cover?(others.size) && others.all? { |option| short_text.call(option) }
   end
   private_class_method :usable_part?
 

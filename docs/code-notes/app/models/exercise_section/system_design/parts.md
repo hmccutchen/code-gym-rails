@@ -6,7 +6,9 @@ with a synthesis the learner writes in their own words.
 - **From the provider.** A choice step has `prompt`, `best_option`,
   `other_options` (1 or 2) and `why`; a written step has `prompt` alone.
   `synthesis` is a field of its own. `.usable?` is the boundary check, run
-  from `SystemDesign.reject_unusable!`.
+  from `SystemDesign.reject_unusable!`, which hands it the kind's two
+  length predicates: `short_text:` for prompts, options and the synthesis,
+  `key_text:` for `why`.
 - **Arranged once.** `.arrange!` runs from ingest after the section is
   accepted, as Design Comparison's does. It rolls each choice step's option
   order, names the options `a`, `b`, `c` by position, and moves the best
