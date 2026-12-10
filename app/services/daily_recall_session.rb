@@ -92,10 +92,7 @@ class DailyRecallSession
       RecallObjectives.for(@user).any? { |objective| [ objective.purpose, objective.concept, objective.bucket ] == [ question.purpose, question.concept, question.bucket ] }
   end
 
-  def practice_started?(exercise)
-    response = exercise.daily_response
-    response && (response.submitted? || response.answers.values.any?(&:present?) || response.section_ratings.present?)
-  end
+  def practice_started?(exercise) = exercise.daily_response&.practice_started?
 
   def valid_completion?(status, choice_id, question)
     DailyRecall::COMPLETIONS.include?(status) && (status != "answered" || question&.choice?(choice_id))

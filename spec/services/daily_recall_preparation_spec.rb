@@ -64,6 +64,14 @@ RSpec.describe DailyRecallPreparation, type: :model do
     expect(calls.size).to eq(2)
   end
 
+  it "makes no row and no call once the learner has started practice" do
+    exercise.create_daily_response!(user: user, date: exercise.date, answers: { "architecture" => "Buy a hosted search tool." })
+
+    expect(prepare).to eq(:skipped)
+    expect(user.daily_recalls).to be_empty
+    expect(calls).to be_empty
+  end
+
   it "makes no row and no call when no objective fits beside today's exercise" do
     exercise.update!(problem_set: { "architecture" => exercise.problem_set["architecture"].merge("concept" => "n_plus_one") })
 

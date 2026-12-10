@@ -63,6 +63,14 @@ Older reviews stored a single string instead of a list, so a non-array value is 
 
 The value is a literal rather than derived from the review chain's timeouts, because deriving it would couple load order between this model and `AiService`. `ai_service_spec` checks that it outlasts the longest review chain.
 
+## `#practice_started?`
+
+The one statement of when a learner has started a day's practice: the
+response is submitted, holds a non-blank answer, or holds a section rating.
+`DailyRecallSession` uses it to hide or close the recall card, and
+`DailyRecallPreparation` uses it to skip making a question the offer would
+withdraw.
+
 ## `#matches_visible_draft?`
 
 The readiness check compares the complete visible draft for the active

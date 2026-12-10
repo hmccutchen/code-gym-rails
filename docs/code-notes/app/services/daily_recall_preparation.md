@@ -8,8 +8,11 @@ hand queues no job. It follows capture, call and commit.
 
 Under the user row lock, in the learner's time zone, it locks the current
 exercise. It goes on only when that exercise is the one the job was given,
-is dated today and is not being regenerated, and when the learner has no
-recall row for today. The one-row-per-date index stays the last guard.
+is dated today and is not being regenerated, when the learner has not
+started practice on it (`DailyResponse#practice_started?`), and when the
+learner has no recall row for today. Once practice has started, the offer
+would withdraw any question, so a question made then would only cost two to
+four calls. The one-row-per-date index stays the last guard.
 `RecallObjectivePick` then chooses an objective from
 `RecallObjectives.for(user)`, `RecallEncounters` and the recall history.
 With no objective the service writes nothing and calls nothing.

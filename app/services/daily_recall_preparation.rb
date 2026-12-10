@@ -36,7 +36,7 @@ class DailyRecallPreparation
   def reserve(exercise_id)
     exercise = @user.current_exercise&.tap(&:lock!)
     return unless exercise&.id == exercise_id && exercise.date == Date.current && !exercise.regenerating?
-    return if @user.daily_recalls.exists?(date: Date.current)
+    return if exercise.daily_response&.practice_started? || @user.daily_recalls.exists?(date: Date.current)
 
     objective = pick(exercise)
     return unless objective

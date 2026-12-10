@@ -195,7 +195,9 @@ recalled concept, then reinforcement over retention, then a stable order.
 **Capture, call, commit.** `DailyRecallPreparation` reserves a `dynamic`
 row in `running` state under the user lock, bound to the exercise id,
 local date, draft scope and manifest revision, with `selected_at` as the
-claim. It calls the provider with no lock held. Under the lock again it
+claim. It reserves nothing once the learner has started practice
+(`DailyResponse#practice_started?`, the same rule the offer uses), since the
+offer would withdraw the question. It calls the provider with no lock held. Under the lock again it
 stores the question `ready` only when the claim, the exercise snapshot
 (`DailyRecall#snapshot_matches?`, which includes the date) and the objective
 are all still current. `docs/code-notes/app/services/daily_recall_preparation.md`
