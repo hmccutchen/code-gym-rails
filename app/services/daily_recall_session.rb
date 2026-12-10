@@ -147,7 +147,7 @@ class DailyRecallSession
     RecallSelection.pick(questions: questions, encounters: encounters, history: history)
   end
 
-  def encounters = RecallEncounters.for(@user, limit: RecallHistory::LIMIT)
+  def encounters = RecallEncounters.for(@user)
 
   def history = RecallHistory.for(@user)
 

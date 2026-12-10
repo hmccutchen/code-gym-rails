@@ -37,4 +37,13 @@ RSpec.describe RecallEncounters, type: :model do
 
     expect(described_class.for(user, limit: 1)).to eq([ "open_closed", "ruby_rails" ] => Date.current - 2)
   end
+
+  it "bounds the read by its own limit, apart from the recall history's" do
+    answered(Date.current - 2)
+    answered(Date.current - 5, concept: "callbacks")
+    stub_const("RecallEncounters::LIMIT", 1)
+    stub_const("RecallHistory::LIMIT", 5)
+
+    expect(described_class.for(user)).to eq([ "open_closed", "ruby_rails" ] => Date.current - 2)
+  end
 end

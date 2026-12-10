@@ -9,7 +9,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/recall_safety.rb` — checks the bank's explicit contexts and overlap metadata against every active exercise section.
 - `app/models/recall_objectives.rb` — projects validated scheduled findings and due retention evidence into private, read-only reinforcement and retention objectives.
 - `app/models/recall_selection.rb` — ranks safe earlier encounters using recent offers and recall difficulty.
-- `app/models/recall_encounters.rb` — maps each concept and bucket the learner answered on an earlier submitted day to its earliest date, for both recall sources, counting days in the learner's zone.
+- `app/models/recall_encounters.rb` — maps each concept and bucket the learner answered on an earlier submitted day to its earliest date, for both recall sources, bounded by its own `LIMIT` of submitted responses and counting days in the learner's zone.
 - `app/models/recall_history.rb` — reads the learner's shown recalls before today, newest first and bounded by `LIMIT`, with each question's concept and bucket, counting days in the learner's zone.
 - `app/models/recall_objective_pick.rb` — picks one recall objective the learner has answered before, leaving out today's concepts and today's targeted finding.
 - `app/models/recall_question_ingest.rb` — checks a provider-written recall question, sets its concept, bucket and purpose from the objective, and shuffles its choices into ids a to d.

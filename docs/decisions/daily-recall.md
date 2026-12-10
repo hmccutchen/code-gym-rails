@@ -13,8 +13,9 @@ and submission can proceed while recall is unavailable or still loading.
 
 Eligibility comes from answered sections on response dates earlier than
 the recall date, submitted before the start of that local date.
-`RecallHistory::LIMIT` caps the scan at 180 prior submitted responses,
-and the recall history at 180 earlier shown recalls. `RecallEncounters` and
+`RecallEncounters::LIMIT` caps the scan at 180 prior submitted responses,
+and `RecallHistory::LIMIT` caps the recall history at 180 earlier shown
+recalls. The two count different rows, so each has its own limit. `RecallEncounters` and
 `RecallHistory` each count days in the learner's own zone, as
 `RecallObjectives.for` does, so a caller in another zone gets the same
 answer. If the window contains no eligible encounter, omit the offer.

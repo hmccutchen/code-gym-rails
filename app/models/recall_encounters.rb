@@ -1,5 +1,7 @@
 class RecallEncounters
-  def self.for(user, limit:)
+  LIMIT = 180
+
+  def self.for(user, limit: LIMIT)
     Time.use_zone(user.effective_time_zone) do
       buckets = ConceptBucket.slice_for(user.language)
       prior = user.daily_responses.where("date < ? AND submitted_at < ?", Date.current, Date.current.beginning_of_day)

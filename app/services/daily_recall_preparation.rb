@@ -48,7 +48,7 @@ class DailyRecallPreparation
   def pick(exercise)
     RecallObjectivePick.pick(objectives: RecallObjectives.for(@user), exercise_concepts: exercise.section_concepts.filter_map(&:last),
       finding_key: exercise.finding_target&.dig("finding_key"), history: RecallHistory.for(@user),
-      encounters: RecallEncounters.for(@user, limit: RecallHistory::LIMIT))
+      encounters: RecallEncounters.for(@user))
   end
 
   def public_sections(exercise)
