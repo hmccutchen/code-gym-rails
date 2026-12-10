@@ -10,6 +10,15 @@ class DailyRecallSession
     new(user.id).complete(id: id, date: date, status: status, choice_id: choice_id)
   end
 
+  def self.history(user, limit: HISTORY_LIMIT)
+    user.daily_recalls.where("date < ?", Date.current).where.not(exposed_at: nil).order(date: :desc).limit(limit)
+      .select(:question_id, :question_version, :date, :status, :result, :source, :question_payload).map do |recall|
+        question = recall.question
+        { question_id: recall.question_id, date: recall.date, status: recall.status, result: recall.result,
+          concept: question&.concept, bucket: question&.bucket }
+      end
+  end
+
   def initialize(user_id)
     @user_id = user_id
   end
@@ -98,7 +107,7 @@ class DailyRecallSession
   def safe_now?(question, exercise, recall)
     return false unless question && exercise && !exercise.regenerating? &&
       ConceptBucket.slice_for(@user.language).include?(question.bucket)
-    return recall.snapshot_matches?(exercise) && recall.date == exercise.date if recall&.dynamic?
+    return recall.snapshot_matches?(exercise) if recall&.dynamic?
 
     (!recall || recall.daily_exercise_id == exercise.id) && RecallSafety.safe?(question, exercise)
   end
@@ -138,31 +147,9 @@ class DailyRecallSession
     RecallSelection.pick(questions: questions, encounters: encounters, history: history)
   end
 
-  def encounters
-    buckets = ConceptBucket.slice_for(@user.language)
-    prior = @user.daily_responses.where("date < ? AND submitted_at < ?", Date.current, Date.current.beginning_of_day)
-      .includes(:daily_exercise).order(date: :desc, id: :desc).limit(HISTORY_LIMIT)
-    prior.each_with_object({}) do |response, found|
-      next unless response.concept_tags.is_a?(Hash) && response.answers.is_a?(Hash) && response.daily_exercise&.problem_set.is_a?(Hash)
+  def encounters = RecallEncounters.for(@user, limit: HISTORY_LIMIT)
 
-      response.answered_concept_tags.each do |kind, concept|
-        bucket = ConceptBucket.for(kind, response.daily_exercise.language)
-        next unless buckets.include?(bucket) && ConceptBucket.valid_kind_identity?(kind: kind, concept: concept, bucket: bucket)
-
-        identity = [ concept, bucket ]
-        found[identity] = [ found[identity], response.date ].compact.min
-      end
-    end
-  end
-
-  def history
-    @user.daily_recalls.where("date < ?", Date.current).where.not(exposed_at: nil).order(date: :desc).limit(HISTORY_LIMIT)
-      .select(:question_id, :question_version, :date, :status, :result, :source, :question_payload).map do |recall|
-        question = recall.question
-        { question_id: recall.question_id, date: recall.date, status: recall.status, result: recall.result,
-          concept: question&.concept, bucket: question&.bucket }
-      end
-  end
+  def history = self.class.history(@user)
 
   def outcome(status, **payload)
     Outcome.new(status: status, payload: { status: status.to_s, **payload })

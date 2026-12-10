@@ -41,7 +41,8 @@ class DailyRecall < ApplicationRecord
   end
 
   def snapshot_matches?(exercise)
-    exercise&.id == daily_exercise_id && exercise.draft_scope == draft_scope && exercise.manifest_revision == manifest_revision
+    exercise&.id == daily_exercise_id && exercise.date == date && exercise.draft_scope == draft_scope &&
+      exercise.manifest_revision == manifest_revision
   end
 
   def offer!

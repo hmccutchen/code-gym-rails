@@ -9,8 +9,10 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/recall_safety.rb` — checks the bank's explicit contexts and overlap metadata against every active exercise section.
 - `app/models/recall_objectives.rb` — projects validated scheduled findings and due retention evidence into private, read-only reinforcement and retention objectives.
 - `app/models/recall_selection.rb` — ranks safe earlier encounters using recent offers and recall difficulty.
+- `app/models/recall_encounters.rb` — maps each concept and bucket the learner answered on an earlier submitted day to its earliest date, for both recall sources.
+- `app/models/recall_objective_pick.rb` — picks one recall objective the learner has answered before, leaving out today's concepts and today's targeted finding.
 - `app/models/daily_recall.rb` — one account-local recall record, its question source, exercise snapshot, first exposure and terminal outcome.
-- `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Projects earlier answered submitted concepts and bounds recall history.
+- `app/services/daily_recall_session.rb` — locks the account, current exercise and daily record to offer or complete recall. Bounds recall history and reads earlier answered concepts from `RecallEncounters`.
 - `app/controllers/daily_recalls_controller.rb` — maps the results of `POST /daily_recall/offer` and `POST /daily_recall` to JSON for the dashboard.
 - `app/javascript/controllers/daily_recall_controller.js` — requests recall after the exercise renders and keeps the card independent of practice saves and submission.
 - `app/views/dashboard/_daily_recall.html.erb` — dashboard placeholder for the optional question, skip action and feedback.
