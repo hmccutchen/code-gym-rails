@@ -228,8 +228,8 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     texts = [
       kind::PrReview::Generation.guidance(vocabulary: [ "naming" ], target: "flawed"),
       *kind::PrReview::RUNG_GUIDANCE.values,
-      kind::PrReview::Judgment.request(section: stored, attachment: "", plain_language: "", rung: "mid_level").fetch(:system),
-      kind::PrReview::Grading.request_prompt(key: "code_review", section: stored, plain_language: "")
+      PrReviewPrompt.judge(section: stored, attachment: "", rung: "mid_level").fetch(:system),
+      PrReviewPrompt.grading(key: "code_review", section: stored)
     ]
 
     expect(texts).to all(match(/\b(?:two|both)\b/))

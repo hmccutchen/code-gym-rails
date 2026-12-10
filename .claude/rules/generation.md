@@ -9,7 +9,7 @@ paths:
   - "app/services/practice_generation/**"
   - "spec/prompts/practice_guidance_spec.rb"
   - "app/clients/{ai_service,fake_service,caller_zone_thread}.rb"
-  - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt}.rb"
+  - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt,pr_review_prompt,variant_prompts}.rb"
   - "app/models/{problem_set_ingest,planted_key}.rb"
   - "app/models/planted_key/**"
   - "app/services/{judged_generation,exercise_draft}.rb"

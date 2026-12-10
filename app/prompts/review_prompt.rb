@@ -63,7 +63,7 @@ class ReviewPrompt
   end
 
   def self.for_variant(variant, key:, section:)
-    variant.request_prompt(key: key, section: section, plain_language: PromptStandards::PLAIN_LANGUAGE_STANDARD)
+    VariantPrompts.for(variant).grading(key: key, section: section)
   end
 
   def self.for_section(key:, section:, answer:, answered:, rung:, approach: false, why: false)
