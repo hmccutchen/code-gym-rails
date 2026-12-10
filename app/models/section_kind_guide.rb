@@ -78,8 +78,8 @@ module SectionKindGuide
     },
     "system_design" => {
       short: "Design a small system from its requirements.",
-      summary: "Read a short list of requirements and constraints, then describe a design that meets them. " \
-               "You write the design in words: the parts, what each one owns, and how they work together.",
+      summary: "Read a short list of requirements and constraints, then describe in words a design that meets them: the parts, " \
+               "what each one owns, and how they work together. In Guided mode you answer a few steps first, then describe the whole design.",
       example: "A small clinic wants patients to book appointments online, and no slot may be booked twice. " \
                "You describe the parts you'd build, where bookings live, and what happens when two people pick the same slot."
     },

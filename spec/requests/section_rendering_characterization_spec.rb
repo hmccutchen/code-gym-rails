@@ -55,6 +55,12 @@ RSpec.describe "section rendering", type: :request do
       "problem_statement" => "P2C-PROBLEM",
       "teaching_note" => "P2C-HINT", "concept" => "unhandled_empty_input",
       "answer_key" => { "missable_requirements" => [ "P2C-SECRET-REQUIREMENT" ] }
+    },
+    "system_design" => {
+      "title" => "SD-TITLE", "question" => "SD-QUESTION", "scenario" => "SD-SCENARIO",
+      "functional_requirements" => [ "SD-REQUIREMENT-ONE", "SD-REQUIREMENT-TWO" ], "constraints" => [ "SD-CONSTRAINT-ONE", "SD-CONSTRAINT-TWO" ],
+      "teaching_note" => "SD-HINT", "concept" => "state_ownership",
+      "answer_key" => { "reference_design" => "SD-REVIEWED-REFERENCE", "key_decisions" => [ "SD-REVIEWED-DECISION" ] }
     }
   }.freeze
 
@@ -67,7 +73,8 @@ RSpec.describe "section rendering", type: :request do
     "parsons_problem" => "3 — Parsons Problem: PB-TITLE",
     "plan_review"     => "4 — Plan Review: PR-TITLE",
     "ambiguity_hunt"  => "4 — Ambiguity Hunt: AH-TITLE",
-    "pseudocode_to_code" => "4 — Pseudocode to Code: P2C-TITLE"
+    "pseudocode_to_code" => "4 — Pseudocode to Code: P2C-TITLE",
+    "system_design"   => "3 — Design from requirements: SD-TITLE"
   }.freeze
 
   # Read from the page's text, since a highlighted snippet puts each token in its own span.
@@ -80,13 +87,16 @@ RSpec.describe "section rendering", type: :request do
     "parsons_problem" => [ "PB-BLOCK-ONE", "PB-BLOCK-TWO", "PB-BLOCK-THREE" ],
     "plan_review"     => [ "PR-EXCERPT" ],
     "ambiguity_hunt"  => [ "AH-REQUEST" ],
-    "pseudocode_to_code" => [ "P2C-PROBLEM" ]
+    "pseudocode_to_code" => [ "P2C-PROBLEM" ],
+    "system_design"   => [ "SD-REQUIREMENT-ONE", "SD-REQUIREMENT-TWO", "SD-CONSTRAINT-ONE", "SD-CONSTRAINT-TWO" ]
   }.freeze
 
   ANSWER_KEY_MARKERS = %w[
     AH-SECRET-ONE AH-SECRET-TWO CR-SECRET-ISSUE CR-SECRET-WHY CR-SECRET-FIX SEC-SECRET-VULN SEC-SECRET-EXPLOIT SEC-SECRET-FIX
     PR-SECRET-FLAW PR-SECRET-PUSHBACK P2C-SECRET-REQUIREMENT
   ].freeze
+
+  REVIEWED_ONLY_MARKERS = %w[SD-REVIEWED-REFERENCE SD-REVIEWED-DECISION].freeze
 
   # The read-only render replays blocks in the stored order, so assert on the blocks, not the answer string.
   PARSONS_ANSWER = "order:0,2,1".freeze
@@ -210,6 +220,7 @@ RSpec.describe "section rendering", type: :request do
             reviewed ].each do |render|
             render.call
             ANSWER_KEY_MARKERS.each { |secret| expect(response.body).not_to include(secret) }
+            REVIEWED_ONLY_MARKERS.each { |marker| expect(response.body).not_to include(marker) } unless render == reviewed
           end
         end
       end

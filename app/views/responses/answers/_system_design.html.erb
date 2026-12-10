@@ -1,0 +1,70 @@
+<%# Locals: kind, key, data, exercise, response, submitted. %>
+<% parts = kind.guided_parts(data) %>
+<% if submitted %>
+  <% if parts.any? %>
+    <% given = ExerciseSection::SystemDesign::Parts.answers(data, response.answer_for(key)) %>
+    <div class="answer-display design-steps">
+      <% parts.each_with_index do |part, index| %>
+        <p><strong><%= t("sections.system_design.step", number: index + 1) %>:</strong> <%= part["prompt"] %></p>
+        <% chosen = ExerciseSection::SystemDesign::Parts.option_text(part, given[part["id"]]) %>
+        <% if ExerciseSection::SystemDesign::Parts.options(part).any? %>
+          <p><%= chosen ? t("sections.system_design.your_choice", option: chosen) : t("sections.system_design.no_choice") %></p>
+        <% else %>
+          <p><%= given[part["id"]].presence || t("responses.answered.skipped") %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="answer-display"><%= response.answer_for(key) || t("responses.answered.skipped") %></div>
+  <% end %>
+  <% answer_key = data[kind::ANSWER_KEY_FIELD] %>
+  <% if response.section_reviewed?(key) && answer_key.is_a?(Hash) %>
+    <div class="design-reference">
+      <h3><%= t("sections.system_design.reference_heading") %></h3>
+      <p class="hint"><%= t("sections.system_design.reference_note") %></p>
+      <p><%= answer_key["reference_design"] %></p>
+      <% if answer_key["key_decisions"].present? %>
+        <h4><%= t("sections.system_design.key_decisions") %></h4>
+        <ul><% Array(answer_key["key_decisions"]).each do |decision| %><li><%= decision %></li><% end %></ul>
+      <% end %>
+      <% parts.each_with_index do |part, index| %>
+        <% best = answer_key.dig(ExerciseSection::SystemDesign::Parts::KEY_FIELD, part["id"]) %>
+        <% next unless best.is_a?(Hash) %>
+        <p><strong><%= t("sections.system_design.step", number: index + 1) %>:</strong>
+          <%= t("sections.system_design.best_option", option: ExerciseSection::SystemDesign::Parts.option_text(part, best["best"])) %> <%= best["why"] %></p>
+      <% end %>
+    </div>
+  <% end %>
+<% elsif parts.any? %>
+  <% given = ExerciseSection::SystemDesign::Parts.answers(data, response.answers[key]) %>
+  <div class="design-steps" data-controller="system-design-answer" data-action="answer-form:restored->system-design-answer#show"
+       data-system-design-answer-prefix-value="<%= StructuredAnswer::PREFIX %>">
+    <% parts.each_with_index do |part, index| %>
+      <% options = ExerciseSection::SystemDesign::Parts.options(part) %>
+      <% if options.any? %>
+        <fieldset class="design-step">
+          <legend><%= t("sections.system_design.step", number: index + 1) %>: <%= part["prompt"] %></legend>
+          <% options.each do |option| %>
+            <label>
+              <input type="radio" name="system-design-<%= key %>-<%= part["id"] %>" value="<%= option["id"] %>"
+                     <%= "checked" if given[part["id"]] == option["id"] %>
+                     data-system-design-answer-target="choice" data-part="<%= part["id"] %>" data-action="change->system-design-answer#compose">
+              <%= option["text"] %>
+            </label>
+          <% end %>
+        </fieldset>
+      <% else %>
+        <div class="design-step">
+          <label for="system-design-<%= key %>-<%= part["id"] %>"><%= t("sections.system_design.step", number: index + 1) %>: <%= part["prompt"] %></label>
+          <textarea id="system-design-<%= key %>-<%= part["id"] %>" class="<%= kind.answer_class %>" data-part="<%= part["id"] %>"
+                    data-system-design-answer-target="written" data-action="input->system-design-answer#compose"
+                    maxlength="<%= ExerciseSection::SystemDesign::Parts::MAX_WRITTEN_LENGTH %>"
+                    placeholder="<%= t("sections.system_design.step_placeholder") %>"><%= given[part["id"]] %></textarea>
+        </div>
+      <% end %>
+    <% end %>
+    <textarea name="response[answers][<%= key %>]" data-field="<%= key %>" data-system-design-answer-target="field" hidden><%= "\n" %><%= response.answers[key] %></textarea>
+  </div>
+<% else %>
+  <%= render "responses/answers/textarea", kind: kind, key: key, data: data, exercise: exercise, response: response, submitted: submitted %>
+<% end %>

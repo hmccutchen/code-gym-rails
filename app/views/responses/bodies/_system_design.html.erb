@@ -1,0 +1,10 @@
+<%# Locals: kind, data, exercise, response, submitted. %>
+<% [ [ kind::REQUIREMENTS_FIELD, "requirements" ], [ kind::CONSTRAINTS_FIELD, "constraints" ] ].each do |field, label| %>
+  <% items = data[field] %>
+  <% if items.is_a?(Array) && items.any? %>
+    <h3 class="design-list-heading"><%= t("sections.system_design.#{label}") %></h3>
+    <ol class="design-list">
+      <% items.each do |item| %><li><%= section_glossary_wrap(item, kind: kind, submitted: submitted) %></li><% end %>
+    </ol>
+  <% end %>
+<% end %>

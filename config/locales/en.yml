@@ -626,9 +626,11 @@ en:
     lock_label: "Lock at this level"
     variant_label:
       code_review: "Type of Code Review"
+      system_design: "Support for Design from requirements"
     variant_automatic: "Automatic"
     variant_note:
       code_review: "Automatic mixes the types. When the type you pick can't be used on a day, such as PR Review outside Ruby on Rails or Multi-file review at the junior level, that day uses Automatic. It also uses Automatic when practice you accepted on a Code Review finding is due."
+      system_design: "Automatic breaks the design into steps for you at the junior level, and leaves the design to you at every other level. Either way the difficulty stays at your level. A design that practices a concept you're due to review leaves the design to you."
     difficulty_heading: "How hard (every section)"
     lock_body: "Pick a level for a section, or leave it on your track. Lock means this section is always pitched at the level you chose. Easing for concepts you're finding hard, and adjustments from your difficulty ratings, stop applying to it — including the first time you meet a concept. Your progress is still tracked, and unlocking uses it again straight away."
     coverage: "%{grounded} of %{total} concepts have AI difficulty guidance."
@@ -755,6 +757,22 @@ en:
     system_design:
       name: "Design from requirements"
       placeholder: "Your design: the parts, what each one owns, and how they work together…"
+      requirements: "Requirements"
+      constraints: "Constraints"
+      step: "Step %{number}"
+      step_placeholder: "Your answer…"
+      your_choice: "You chose %{option}"
+      no_choice: "(no choice)"
+      reference_heading: "One design that works"
+      reference_note: "This is one viable design, shown as an illustration. Yours can differ and still meet the requirements."
+      key_decisions: "Decisions it turns on"
+      best_option: "Best fit: %{option}"
+    system_design_guided:
+      name: "Design from requirements, guided"
+      short: "Design a small system one step at a time, then describe it in your own words."
+    system_design_independent:
+      name: "Design from requirements, on your own"
+      short: "Design a small system from its requirements, with no steps given."
     debugging:
       name: "Symptom-first debugging"
       placeholder: "What could cause this, and what would you check first?"

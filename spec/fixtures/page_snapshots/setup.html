@@ -56,6 +56,7 @@
     "controllers/push_launch_controller": "/assets/controllers/push_launch_controller-DIGEST.js",
     "controllers/review_alternates_controller": "/assets/controllers/review_alternates_controller-DIGEST.js",
     "controllers/save_switch_controller": "/assets/controllers/save_switch_controller-DIGEST.js",
+    "controllers/system_design_answer_controller": "/assets/controllers/system_design_answer_controller-DIGEST.js",
     "controllers/time_zone_controller": "/assets/controllers/time_zone_controller-DIGEST.js",
     "controllers/value_row_controller": "/assets/controllers/value_row_controller-DIGEST.js",
     "controllers/welcome_controller": "/assets/controllers/welcome_controller-DIGEST.js",
@@ -102,6 +103,7 @@
 <link rel="modulepreload" href="/assets/controllers/push_launch_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/review_alternates_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/save_switch_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/system_design_answer_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/time_zone_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/value_row_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/welcome_controller-DIGEST.js" nonce="NONCE">
@@ -414,6 +416,14 @@
     .comparison-key { margin-top: 1rem; font-size: .92rem; line-height: 1.6; }
     .comparison-key h3 { font-size: .95rem; margin-bottom: .4rem; }
     .comparison-key p { margin-bottom: .4rem; }
+    .design-list-heading { font-size: .95rem; margin-bottom: .3rem; }
+    .design-list { margin: 0 0 1rem 1.25rem; font-size: .95rem; line-height: 1.6; }
+    .design-step { border: none; padding: 0; margin: 0 0 1rem; }
+    .design-step legend, .design-step > label { display: block; font-size: .95rem; margin-bottom: .4rem; }
+    fieldset.design-step label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+    .design-reference { margin-top: 1rem; font-size: .92rem; line-height: 1.6; }
+    .design-reference h3, .design-reference h4 { font-size: .95rem; margin-bottom: .4rem; }
+    .design-reference p { margin-bottom: .4rem; }
 
     details.ref { margin-bottom: 1rem; }
     details.ref summary { cursor: pointer; font-size: .85rem; color: var(--slot-accent, var(--accent-text)); padding: .4rem 0; list-style: none; }
@@ -926,7 +936,7 @@
         </div>
       </fieldset>
       <fieldset class="mix-group mix-group-rotating">
-          <legend>Other eligible kinds: Architecture Decision, Security Review, Coding Challenge, or Parsons Problem</legend>
+          <legend>Other eligible kinds: Architecture Decision, Security Review, Coding Challenge, Parsons Problem, or Design from requirements</legend>
 
         <div class="mix-kinds">
             <div class="mix-row" data-kind="architecture" data-exercise-mix-target="row">
@@ -1201,6 +1211,84 @@
 </details>
 
             </div>
+            <div class="mix-row" data-kind="system_design" data-exercise-mix-target="row">
+              <label id="mix-name-system_design" for="weight-system_design">Design from requirements</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-system_design mix-frequency-legend-system_design">
+                <legend id="mix-frequency-legend-system_design">How often</legend>
+                <div class="mix-frequency-controls">
+                  <input type="range" id="weight-system_design" min="0" max="4" step="1"
+                         value="2"
+                         aria-valuetext="Default"
+                         data-action="input->exercise-mix#slide">
+                  <output id="weight-label-system_design">Default</output>
+                  <label class="switch-row" for="exclude-system_design">
+                    <span id="exclude-text-system_design">Skip this kind</span>
+                    <input type="checkbox" id="exclude-system_design" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-system_design exclude-text-system_design"
+                           data-action="change->exercise-mix#toggleExclude">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="mix-difficulty" data-kind="system_design"
+          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-system_design mix-level-legend-system_design">
+  <legend id="mix-level-legend-system_design">How hard</legend>
+  <label class="mix-level">
+    <input type="radio" name="level-system_design" value="" checked 
+           data-action="change->exercise-mix#chooseLevel">
+    <span data-skill-level-label>Your track (Junior)</span>
+  </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="junior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Junior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="mid_level"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Mid-level</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="senior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Senior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="principal_engineer"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Principal engineer</span>
+    </label>
+  <label class="switch-row" for="lock-system_design">
+    <span id="lock-text-system_design">Lock at this level</span>
+    <input type="checkbox" class="switch mix-lock-box" id="lock-system_design" role="switch"
+           aria-labelledby="mix-name-system_design lock-text-system_design"
+            disabled
+           data-action="change->exercise-mix#toggleLock">
+  </label>
+  <p class="card-note mix-coverage" hidden>
+    0 of 10 concepts have AI difficulty guidance.
+  </p>
+</fieldset>
+
+              <div class="mix-variant">
+  <label for="variant-system_design">Support for Design from requirements</label>
+  <select id="variant-system_design" data-kind="system_design" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-system_design">
+    <option value="" selected="selected">Automatic</option>
+      <option value="system_design_guided">Design from requirements, guided</option>
+      <option value="system_design_independent">Design from requirements, on your own</option>
+  </select>
+  <p class="card-note" id="variant-note-system_design">Automatic breaks the design into steps for you at the junior level, and leaves the design to you at every other level. Either way the difficulty stays at your level. A design that practices a concept you&#39;re due to review leaves the design to you.</p>
+</div>
+
+              <details class="kind-about" data-kind-about="system_design">
+  <summary>About Design from requirements</summary>
+  <div class="kind-about-body">
+    <p>Read a short list of requirements and constraints, then describe in words a design that meets them: the parts, what each one owns, and how they work together. In Guided mode you answer a few steps first, then describe the whole design.</p>
+    <p><strong>Example:</strong> A small clinic wants patients to book appointments online, and no slot may be booked twice. You describe the parts you&#39;d build, where bookings live, and what happens when two people pick the same slot.</p>
+  </div>
+</details>
+
+            </div>
         </div>
       </fieldset>
       <fieldset class="mix-group mix-group-rotating">
@@ -1417,7 +1505,7 @@
     <div id="mix-ladder-preparation" 
          data-exercise-mix-target="preparation">
       <p class="card-note" id="mix-ladder-explanation">Optional: prepare concept-specific guidance that tells the AI what problems at each section&#39;s level should look like. Your levels work without it. The count is the concepts behind your sections&#39; levels that still need guidance; this does not generate a new exercise set.</p>
-      <form class="mix-ladders" method="post" action="/learn/prepare_ladders"><button class="btn btn-sm" id="prepare-ladders" data-exercise-mix-target="prepareButton" aria-describedby="mix-ladder-explanation mix-ladder-cost" type="submit">Prepare AI guidance for 77 concepts</button></form>
+      <form class="mix-ladders" method="post" action="/learn/prepare_ladders"><button class="btn btn-sm" id="prepare-ladders" data-exercise-mix-target="prepareButton" aria-describedby="mix-ladder-explanation mix-ladder-cost" type="submit">Prepare AI guidance for 87 concepts</button></form>
       <p class="card-note" id="mix-ladder-cost">One provider call per concept, on your API key. It adds the guidance and leaves each reference&#39;s text as it is; a concept with no reference yet gets one written in full. No one else sees them.</p>
     </div>
   </details>

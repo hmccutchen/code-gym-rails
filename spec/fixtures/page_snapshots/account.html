@@ -55,6 +55,7 @@
     "controllers/push_launch_controller": "/assets/controllers/push_launch_controller-DIGEST.js",
     "controllers/review_alternates_controller": "/assets/controllers/review_alternates_controller-DIGEST.js",
     "controllers/save_switch_controller": "/assets/controllers/save_switch_controller-DIGEST.js",
+    "controllers/system_design_answer_controller": "/assets/controllers/system_design_answer_controller-DIGEST.js",
     "controllers/time_zone_controller": "/assets/controllers/time_zone_controller-DIGEST.js",
     "controllers/value_row_controller": "/assets/controllers/value_row_controller-DIGEST.js",
     "controllers/welcome_controller": "/assets/controllers/welcome_controller-DIGEST.js",
@@ -101,6 +102,7 @@
 <link rel="modulepreload" href="/assets/controllers/push_launch_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/review_alternates_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/save_switch_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/system_design_answer_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/time_zone_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/value_row_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/welcome_controller-DIGEST.js" nonce="NONCE">
@@ -413,6 +415,14 @@
     .comparison-key { margin-top: 1rem; font-size: .92rem; line-height: 1.6; }
     .comparison-key h3 { font-size: .95rem; margin-bottom: .4rem; }
     .comparison-key p { margin-bottom: .4rem; }
+    .design-list-heading { font-size: .95rem; margin-bottom: .3rem; }
+    .design-list { margin: 0 0 1rem 1.25rem; font-size: .95rem; line-height: 1.6; }
+    .design-step { border: none; padding: 0; margin: 0 0 1rem; }
+    .design-step legend, .design-step > label { display: block; font-size: .95rem; margin-bottom: .4rem; }
+    fieldset.design-step label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+    .design-reference { margin-top: 1rem; font-size: .92rem; line-height: 1.6; }
+    .design-reference h3, .design-reference h4 { font-size: .95rem; margin-bottom: .4rem; }
+    .design-reference p { margin-bottom: .4rem; }
 
     details.ref { margin-bottom: 1rem; }
     details.ref summary { cursor: pointer; font-size: .85rem; color: var(--slot-accent, var(--accent-text)); padding: .4rem 0; list-style: none; }

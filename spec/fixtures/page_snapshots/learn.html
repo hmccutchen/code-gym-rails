@@ -55,6 +55,7 @@
     "controllers/push_launch_controller": "/assets/controllers/push_launch_controller-DIGEST.js",
     "controllers/review_alternates_controller": "/assets/controllers/review_alternates_controller-DIGEST.js",
     "controllers/save_switch_controller": "/assets/controllers/save_switch_controller-DIGEST.js",
+    "controllers/system_design_answer_controller": "/assets/controllers/system_design_answer_controller-DIGEST.js",
     "controllers/time_zone_controller": "/assets/controllers/time_zone_controller-DIGEST.js",
     "controllers/value_row_controller": "/assets/controllers/value_row_controller-DIGEST.js",
     "controllers/welcome_controller": "/assets/controllers/welcome_controller-DIGEST.js",
@@ -101,6 +102,7 @@
 <link rel="modulepreload" href="/assets/controllers/push_launch_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/review_alternates_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/save_switch_controller-DIGEST.js" nonce="NONCE">
+<link rel="modulepreload" href="/assets/controllers/system_design_answer_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/time_zone_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/value_row_controller-DIGEST.js" nonce="NONCE">
 <link rel="modulepreload" href="/assets/controllers/welcome_controller-DIGEST.js" nonce="NONCE">
@@ -413,6 +415,14 @@
     .comparison-key { margin-top: 1rem; font-size: .92rem; line-height: 1.6; }
     .comparison-key h3 { font-size: .95rem; margin-bottom: .4rem; }
     .comparison-key p { margin-bottom: .4rem; }
+    .design-list-heading { font-size: .95rem; margin-bottom: .3rem; }
+    .design-list { margin: 0 0 1rem 1.25rem; font-size: .95rem; line-height: 1.6; }
+    .design-step { border: none; padding: 0; margin: 0 0 1rem; }
+    .design-step legend, .design-step > label { display: block; font-size: .95rem; margin-bottom: .4rem; }
+    fieldset.design-step label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+    .design-reference { margin-top: 1rem; font-size: .92rem; line-height: 1.6; }
+    .design-reference h3, .design-reference h4 { font-size: .95rem; margin-bottom: .4rem; }
+    .design-reference p { margin-bottom: .4rem; }
 
     details.ref { margin-bottom: 1rem; }
     details.ref summary { cursor: pointer; font-size: .85rem; color: var(--slot-accent, var(--accent-text)); padding: .4rem 0; list-style: none; }
@@ -574,8 +584,8 @@
 
   <div class="card learn-prepare">
     <p>
-      76 concepts haven&#39;t been written up yet.
-      10 guides on how to look for each group&#39;s problems haven&#39;t been written yet.
+      86 concepts haven&#39;t been written up yet.
+      11 guides on how to look for each group&#39;s problems haven&#39;t been written yet.
       Writing these up runs against your own API key, and what it writes is yours alone.
     </p>
     <form id="learn-prepare-form" data-controller="loading-form" data-action="submit-&gt;loading-form#submit pageshow@window-&gt;loading-form#restore" class="button_to" method="post" action="/learn/prepare"><button class="btn btn-sm" type="submit">Write up the rest</button></form>
@@ -1051,6 +1061,59 @@
             </li>
             <li class="learn-entry" data-learn-filter-target="entry" data-concept="undefined_failure_path" data-search="undefined failure path pseudocode to code">
               <a href="/learn/pseudocode_to_code/undefined_failure_path">Undefined failure path</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="learn-bucket" data-learn-filter-target="section">
+    <h2>Design from requirements</h2>
+
+    <div class="learn-groups">
+      <div class="card learn-group-block" id="learn-group-system_design-core"
+           data-learn-filter-target="block">
+
+
+        <ul class="learn-list">
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="responsibility_assignment" data-search="responsibility assignment design from requirements">
+              <a href="/learn/system_design/responsibility_assignment">Responsibility assignment</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="component_interaction" data-search="component interaction design from requirements">
+              <a href="/learn/system_design/component_interaction">Component interaction</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="interface_design" data-search="interface design design from requirements">
+              <a href="/learn/system_design/interface_design">Interface design</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="state_ownership" data-search="state ownership design from requirements">
+              <a href="/learn/system_design/state_ownership">State ownership</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="persistence_choice" data-search="persistence choice design from requirements">
+              <a href="/learn/system_design/persistence_choice">Persistence choice</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="failure_recovery" data-search="failure recovery design from requirements">
+              <a href="/learn/system_design/failure_recovery">Failure recovery</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="consistency_requirements" data-search="consistency requirements design from requirements">
+              <a href="/learn/system_design/consistency_requirements">Consistency requirements</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="load_growth" data-search="load growth design from requirements">
+              <a href="/learn/system_design/load_growth">Load growth</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="migration_path" data-search="migration path design from requirements">
+              <a href="/learn/system_design/migration_path">Migration path</a>
+                <span class="learn-ungenerated">not written yet</span>
+            </li>
+            <li class="learn-entry" data-learn-filter-target="entry" data-concept="operational_constraints" data-search="operational constraints design from requirements">
+              <a href="/learn/system_design/operational_constraints">Operational constraints</a>
                 <span class="learn-ungenerated">not written yet</span>
             </li>
         </ul>
