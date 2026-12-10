@@ -25,7 +25,14 @@ read them only through `SectionContext.render`.
 With no lock held, it asks for a question and then for a blind solve. The
 judge sees only the stem, the choices and today's sections. A rejection
 buys one more question and solve. A second rejection, a provider error or a
-setup error ends the attempt with no question.
+setup error ends the attempt with no question, and the commit deletes the
+row.
+
+Any other exception during the call, such as a bug or a lost database
+connection, runs the same commit with no question, so the row is deleted
+under the same locks and token check. The exception is then raised again,
+so the job still fails loudly. Every failure in the call releases the
+reservation, and the static bank can still offer a question that day.
 
 ## Commit
 
@@ -40,7 +47,8 @@ objection to the finding removes it from that list.
 Any other outcome deletes the row (owner decision C). The row was never
 shown, so deleting it lets the static bank offer a question that day.
 
-A row left in `running` by a worker that died during the call stays there.
+A row left in `running` by a worker process that was killed during the call
+stays there, since no rescue runs.
 The offer path omits the card for a `running` row, so that day has no
 recall question. The job is not retried, and no sweep clears the row.
 

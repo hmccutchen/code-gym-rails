@@ -220,10 +220,12 @@ or a hint at today's exercise. `RecallJudgment` accepts the question only
 when its pick matches the key and nothing is flagged. A rejection buys one
 more question and check, and a second rejection ends the attempt.
 
-**On failure (C).** A failed or rejected question, a provider or setup
-error, a changed set and a withdrawn objective all delete the never-shown
-reservation under the lock, so the static bank can still offer a question
-that day. A row another caller now holds is left alone.
+**On failure (C).** Every failure releases the reservation. A rejected
+question, a provider or setup error, any other exception during the call, a
+changed set and a withdrawn objective all delete the never-shown reservation
+under the lock, so the static bank can still offer a question that day. An
+exception other than a provider or setup error is raised again after the
+delete, so the job still fails. A row another caller now holds is left alone.
 
 **An objection after the question is ready (E).** At offer time a `ready`
 reinforcement question is withdrawn, and the card omitted, when no current

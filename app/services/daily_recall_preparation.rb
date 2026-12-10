@@ -18,7 +18,7 @@ class DailyRecallPreparation
     capture = with_owner { reserve(exercise_id) }
     return :skipped unless capture
 
-    payload = prepared_question(capture)
+    payload = released_on_failure(capture) { prepared_question(capture) }
     with_owner { commit(capture, payload) } || :skipped
   end
 
@@ -68,6 +68,13 @@ class DailyRecallPreparation
   rescue ProviderError, SetupError => e
     Rails.logger.warn("Recall question for user #{@user_id} failed (#{ProviderFailure.classify(e)}): #{e.message}")
     nil
+  end
+
+  def released_on_failure(capture)
+    yield
+  rescue StandardError
+    with_owner { commit(capture, nil) }
+    raise
   end
 
   def commit(capture, payload)

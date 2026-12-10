@@ -94,6 +94,26 @@ RSpec.describe DailyRecallPreparation, type: :model do
     expect(user.daily_recalls).to be_empty
   end
 
+  {
+    ProviderError::TimeoutError => ProviderError::TimeoutError.new("slow"),
+    SetupError => SetupError.new("no key")
+  }.each do |error_class, error|
+    it "deletes the reservation and returns released after a #{error_class}" do
+      expect(prepare(during_call: -> { raise error })).to eq(:released)
+      expect(user.daily_recalls).to be_empty
+    end
+  end
+
+  {
+    RuntimeError => RuntimeError.new("boom"),
+    ActiveRecord::StatementInvalid => ActiveRecord::StatementInvalid.new("lost connection")
+  }.each do |error_class, error|
+    it "deletes the reservation and re-raises after a #{error_class}" do
+      expect { prepare(during_call: -> { raise error }) }.to raise_error(error_class)
+      expect(user.daily_recalls).to be_empty
+    end
+  end
+
   it "deletes the reservation when the set changes during the call" do
     expect(prepare(during_call: -> { exercise.update!(plan_notes: { "draft_revision" => 1 }) })).to eq(:released)
     expect(user.daily_recalls).to be_empty
