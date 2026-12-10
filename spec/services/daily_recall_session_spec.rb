@@ -291,7 +291,7 @@ RSpec.describe "Daily recall sessions", type: :model do
 
     it "sweeps a reservation older than the preparation job's budget so the offer goes on" do
       encounter
-      running(DailyRecallPreparation::STALE_AFTER.ago - 1.second)
+      running(DailyRecall::PREPARATION_STALE_AFTER.ago - 1.second)
 
       expect(offer.status).to eq(:offered)
       expect(user.daily_recalls.sole).to have_attributes(source: "static", status: "offered", question_id: question.id)
@@ -299,7 +299,7 @@ RSpec.describe "Daily recall sessions", type: :model do
 
     it "leaves a reservation within the budget to the job that holds it and omits the card" do
       encounter
-      row = running(DailyRecallPreparation::STALE_AFTER.ago + 1.minute)
+      row = running(DailyRecall::PREPARATION_STALE_AFTER.ago + 1.minute)
 
       expect(offer.status).to eq(:omitted)
       expect(user.daily_recalls.sole).to eq(row)

@@ -54,11 +54,14 @@ shown, so deleting it lets the static bank offer a question that day.
 ## A worker that dies during the call
 
 A row left in `running` by a worker process that was killed during the call
-gets no rescue and no retry. `BUDGET` is the worst case of the job's calls,
-from `CallProfiles`, and the job's queue permit lasts that long too.
-`STALE_AFTER` adds `DailyExercise::WRITE_MARGIN` for the reserve and the
-commit around the calls. The offer path deletes a `running` row whose
-`selected_at` is older than `STALE_AFTER` (`DailyRecall#preparation_abandoned?`)
+gets no rescue and no retry. `DailyRecall::PREPARATION_BUDGET` is the
+worst case of the job's calls (`PREPARATION_ATTEMPTS` of each, from
+`CallProfiles`), and the job's queue permit lasts that long too.
+`DailyRecall::PREPARATION_STALE_AFTER` adds `DailyExercise::WRITE_MARGIN`
+for the reserve and the commit around the calls. Both live on the model,
+which answers whether a row is abandoned, so the service and the offer read
+one window. The offer path deletes a `running` row whose
+`selected_at` is older than that window (`DailyRecall#preparation_abandoned?`)
 and goes on as if there were none, so the static bank can offer a question.
 It reads the row under the same user, exercise and recall row locks the
 commit takes, so the age it checks is the committed one. A live job cannot

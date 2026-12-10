@@ -65,7 +65,7 @@ class DailyRecallSession
   end
 
   def without_abandoned_preparation(recall)
-    return recall unless recall&.preparation_abandoned?(DailyRecallPreparation::STALE_AFTER)
+    return recall unless recall&.preparation_abandoned?
 
     recall.destroy!
     Rails.logger.info("Swept an abandoned recall reservation for user #{@user.id}")

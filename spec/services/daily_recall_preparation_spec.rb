@@ -140,17 +140,17 @@ RSpec.describe DailyRecallPreparation, type: :model do
   end
 
   it "derives how long a reservation may run from the worst case of its calls" do
-    calls = DailyRecallPreparation::ATTEMPTS * (CallProfiles.worst_case_seconds_for("generate_recall_question") +
-                                                CallProfiles.worst_case_seconds_for("judge_recall_question"))
+    calls = DailyRecall::PREPARATION_ATTEMPTS * (CallProfiles.worst_case_seconds_for("generate_recall_question") +
+                                                 CallProfiles.worst_case_seconds_for("judge_recall_question"))
 
-    expect(described_class::BUDGET).to eq(calls.seconds)
-    expect(described_class::STALE_AFTER).to be > described_class::BUDGET
-    expect(PrepareDailyRecallJob.concurrency_duration).to eq(described_class::BUDGET)
+    expect(DailyRecall::PREPARATION_BUDGET).to eq(calls.seconds)
+    expect(DailyRecall::PREPARATION_STALE_AFTER).to eq(DailyRecall::PREPARATION_BUDGET + DailyExercise::WRITE_MARGIN)
+    expect(PrepareDailyRecallJob.concurrency_duration).to eq(DailyRecall::PREPARATION_BUDGET)
   end
 
   it "writes nothing when the offer swept its reservation as abandoned during the call" do
     swept = lambda do
-      user.daily_recalls.sole.update_columns(selected_at: described_class::STALE_AFTER.ago - 1.second)
+      user.daily_recalls.sole.update_columns(selected_at: DailyRecall::PREPARATION_STALE_AFTER.ago - 1.second)
       DailyRecallSession.offer(user: user, draft_scope: exercise.draft_scope)
     end
 

@@ -4,6 +4,10 @@ class DailyRecall < ApplicationRecord
   STATUSES = (STATIC_STATUSES + PREPARATION_STATUSES + %w[ready unavailable]).freeze
   COMPLETIONS = %w[answered uncertain skipped].freeze
   IMMUTABLE_AFTER_SET = %i[selected_at exposed_at question_payload].freeze
+  PREPARATION_ATTEMPTS = 2
+  PREPARATION_BUDGET = (PREPARATION_ATTEMPTS * (CallProfiles.worst_case_seconds_for("generate_recall_question") +
+                                                CallProfiles.worst_case_seconds_for("judge_recall_question"))).seconds
+  PREPARATION_STALE_AFTER = PREPARATION_BUDGET + DailyExercise::WRITE_MARGIN
 
   belongs_to :user
   belongs_to :daily_exercise
@@ -32,8 +36,8 @@ class DailyRecall < ApplicationRecord
   def unavailable? = status == "unavailable"
   def offered? = status == "offered"
 
-  def preparation_abandoned?(stale_after)
-    status == "running" && selected_at.present? && selected_at < stale_after.ago
+  def preparation_abandoned?
+    status == "running" && selected_at.present? && selected_at < PREPARATION_STALE_AFTER.ago
   end
 
   def question

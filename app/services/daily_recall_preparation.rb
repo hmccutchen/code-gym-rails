@@ -1,10 +1,5 @@
 # Design notes: docs/code-notes/app/services/daily_recall_preparation.md
 class DailyRecallPreparation
-  ATTEMPTS = 2
-  BUDGET = (ATTEMPTS * (CallProfiles.worst_case_seconds_for("generate_recall_question") +
-                        CallProfiles.worst_case_seconds_for("judge_recall_question"))).seconds
-  STALE_AFTER = BUDGET + DailyExercise::WRITE_MARGIN
-
   Provider = Data.define(:generate, :judge)
   Capture = Data.define(:recall_id, :question_id, :claim, :objective, :sections)
 
@@ -61,7 +56,7 @@ class DailyRecallPreparation
   end
 
   def prepared_question(capture)
-    ATTEMPTS.times do
+    DailyRecall::PREPARATION_ATTEMPTS.times do
       payload = @provider.generate.call(@user, objective: capture.objective, sections: capture.sections, question_id: capture.question_id)
       verdict = @provider.judge.call(@user, stem: payload["stem"], choices: payload["choices"], sections: capture.sections)
       return payload if verdict.accepts?(payload["correct_choice_id"])

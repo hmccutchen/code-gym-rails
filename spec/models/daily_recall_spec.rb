@@ -15,6 +15,14 @@ RSpec.describe DailyRecall, type: :model do
     expect(described_class.new(attributes.merge(status: "uncertain", completed_at: Time.current))).to be_valid
   end
 
+  it "counts only a running reservation older than the preparation window as abandoned" do
+    row = described_class.new(attributes.merge(source: "dynamic", status: "running", selected_at: DailyRecall::PREPARATION_STALE_AFTER.ago - 1.second))
+
+    expect(row.preparation_abandoned?).to be(true)
+    expect(row.tap { |recall| recall.selected_at = 1.minute.ago }.preparation_abandoned?).to be(false)
+    expect(row.tap { |recall| recall.assign_attributes(status: "ready", selected_at: 1.day.ago) }.preparation_abandoned?).to be(false)
+  end
+
   it "keeps the question and local date immutable" do
     row = described_class.create!(attributes)
     expect { row.update!(date: Date.tomorrow) }.to raise_error(ActiveRecord::ReadonlyAttributeError)

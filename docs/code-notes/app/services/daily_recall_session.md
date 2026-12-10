@@ -16,7 +16,7 @@ payload. The service stamps a ready question's first exposure under the
 same lock. The generated question must still match the original exercise
 ID, local date, draft scope and manifest revision before delivery or
 feedback. An unexposed reservation cannot be completed. A `running` reservation
-older than `DailyRecallPreparation::STALE_AFTER` belongs to a worker that
+older than `DailyRecall::PREPARATION_STALE_AFTER` belongs to a worker that
 died during its calls, so the offer deletes it under the same locks and
 goes on as if there were no row. A ready reinforcement
 question is withdrawn at offer time when no reinforcement objective from
