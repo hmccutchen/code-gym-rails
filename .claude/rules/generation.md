@@ -152,7 +152,8 @@ read it before changing that area.
   `mode:`), Ruby only, at every level since the owner's decision of
   2026-12-10; generation's depth comes from `PrReview::RUNG_GUIDANCE`, and
   the judge and grading get only the level's name (open in #851). A Code
-  Review finding waits on a PR Review day at every level
+  Review finding waits on an automatic PR Review day at every level, and
+  a standing type gives way on the day one is planted
   (`docs/decisions/multi-file-code-review.md`, "Every level").
 - **`bug_hunt`, the fourth `code_review` mode**
   (`docs/decisions/bug-hunt.md`): A goal line (`purpose`, at most

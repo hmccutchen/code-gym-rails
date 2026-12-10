@@ -16,12 +16,8 @@ class DailyPlan::FindingOpportunity
     context.fetch(:active) && !context[:requested_kind] && !context[:replacing_id] && context[:scheduled_findings].present?
   end
 
-  def self.waits_on?(context, kind)
-    due?(context) && context.fetch(:scheduled_findings).any? { |source| source.section_key == kind.key }
-  end
-
-  def initialize(plan, context, hosts, pool)
-    @plan, @context, @hosts, @pool = plan, context, hosts, pool
+  def initialize(plan, context, hosts_for, pool, format)
+    @plan, @context, @hosts_for, @pool, @format = plan, context, hosts_for, pool, format
     @rungs = context.fetch(:kind_rungs)
     @variants = {}
   end
@@ -46,10 +42,11 @@ class DailyPlan::FindingOpportunity
 
   def eligible?(source)
     kind = ExerciseSection.for(source.section_key)
-    return false unless @pool.include?(kind) && @hosts.can_tag?(kind, source.concept, source.bucket)
+    hosts = @hosts_for.call(kind.key)
+    return false unless @pool.include?(kind) && hosts.can_tag?(kind, source.concept, source.bucket)
 
-    variant = @variants[kind] ||= kind.select_delivery_variant(plan: @plan.with(selected_kinds: [ kind ]),
-      language: @hosts.language, rung: @rungs.fetch(kind.key))
+    variant = @variants[kind] ||= @plan.with(selected_kinds: [ kind ], **@format.for([ kind ], finding_kind: kind.key))
+      .select_delivery_variant(language: hosts.language, kind_rungs: @rungs)
     files = ExerciseSection::CodeReview.file_range(files: variant.code_review_files, rung: @rungs.fetch(ExerciseSection::CodeReview.key),
                                                    mode: variant.code_review_mode)
     kind.finding_host?(variant, files: files)
@@ -57,7 +54,7 @@ class DailyPlan::FindingOpportunity
 
   def resolved_variant(plan)
     variant = @variants[plan.kinds.sole]
-    return plan unless variant
+    return plan unless variant && !plan.variant_resolved
 
     plan.with(code_review_mode: variant.code_review_mode, code_review_files: variant.code_review_files,
       pr_review_target: variant.pr_review_target, variant_resolved: true)
@@ -65,7 +62,8 @@ class DailyPlan::FindingOpportunity
 
   def owed_maintenance?
     note = @context.fetch(:note)
-    maintenance?(@plan) && note.dig("continuation", "service", @hosts.language, @plan.kinds.sole.key, "last_lane") == "practice"
+    language = @hosts_for.call(@plan.kinds.sole.key).language
+    maintenance?(@plan) && note.dig("continuation", "service", language, @plan.kinds.sole.key, "last_lane") == "practice"
   end
 
   def maintenance?(plan) = %w[retention drill].include?(plan.assignments.dig(plan.kinds.sole.key, :reason))

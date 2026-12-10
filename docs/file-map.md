@@ -612,8 +612,8 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `config/locales/finding_practices.en.yml` — learner-facing English copy for finding recommendations, decisions and outcomes.
 
 - `app/models/finding_review_evidence.rb` — identifies the delivered follow-up for its editable exercise card, applies a scheduled finding result under the review transaction, derives the need for normal demand after an eased result, and verifies the dated exercise evidence shown in review and Progress.
-- `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan; `.due?` says whether a plan hands over to it, and `.waits_on?` whether a finding for a kind could be planned today.
-- `app/models/daily_plan/chosen_format.rb` — `DailyPlan::ChosenFormat`: the Code Review format a learner chose, from a type named in Add (`.requested`) or the standing type in the captured settings when it fits the day (`.standing`), or nil for the automatic roll.
+- `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan; `.due?` says whether a plan hands over to it. It checks each candidate in the format and hosts the finding would be planned with.
+- `app/models/daily_plan/code_review_format.rb` — `DailyPlan::CodeReviewFormat`: the Code Review format a plan with given kinds carries, in the order Add request, planted Code Review finding, standing type, automatic roll; `#mode` gives the mode the hosts use before selection.
 - `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.
 
 - `app/models/finding_practice_attempt.rb` — stores the judged artifact, frozen answer and feedback for one immediate follow-up. Its finding determines its owner, and deleting that finding removes the attempt.

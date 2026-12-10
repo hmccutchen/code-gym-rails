@@ -80,15 +80,28 @@ kind so a later kind with its own formats can share the column.
 `DailyPlan.for` decides the day's format in this order:
 
 1. A type requested through Add.
-2. A scheduled Code Review finding. When a finding accepted for Code Review
-   could be planned today, the standing choice steps aside, because the
-   finding needs a single-file application code review and the standing
-   choice would hide it. The automatic roll then decides, as it does
-   without a standing choice.
+2. A planted Code Review finding. On the day a finding accepted for Code
+   Review is planted, the standing choice gives way: the finding is planned
+   as one application code file with no `RealSource` excerpt, the format
+   `CodeReview.finding_host?` accepts. On every other day the standing
+   choice holds. A learner with no standing choice keeps the automatic
+   roll, so their finding still waits for a day the roll can host it.
 3. The standing choice, when the type fits that day. A type that does not
    fit falls back to Automatic for the day: PR Review outside Ruby on Rails,
    multi-file at a level that shows one file, or a key no longer offered.
 4. The automatic roll.
+
+A chosen format belongs to its kind. A day, an Add or a regeneration whose
+kind is not Code Review carries the automatic format, so a standing PR
+Review never reaches a Challenge day. `DailyPlan::CodeReviewFormat` owns
+this order and is asked twice: before selection, for the hosts, and again
+once the final kinds are known.
+
+A standing schema review keeps Code Review on data-modeling concepts.
+Schema review narrows the section's vocabulary to DATA_MODELING_CONCEPTS,
+so with it as the standing type, reinforcement and retention checks for
+other concepts land on the other kinds. That is what the learner chose;
+Automatic restores the full vocabulary.
 
 A plain Code Review Add, with no type named, follows the standing choice,
 since the learner asked for "my Code Review" rather than a particular type.
