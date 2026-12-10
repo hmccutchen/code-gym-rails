@@ -142,8 +142,11 @@ read it before changing that area.
   `.optional_slots(daily:)`. A new set's active kind comes from its
   manifest. `DailyKindSwap` (`PATCH /daily_kinds/:place`) changes a pair
   place under the user-row lock and writes a `DailyKindSwapEvent`. It
-  refuses stale versions, repeats, a second fourth kind and a pair that
-  leaves a multi-kind optional group fully excluded. `SectionKindSettings#keep_unrendered` preserves
+  refuses stale versions and repeats. A pair may hold more than one fourth
+  kind, Add may add a second fourth, and Skip may cover a whole group
+  (retired 2026-12-10). A regular fourth still keeps its siblings out of
+  `optional_slots`, since historical sets read that layout.
+  `SectionKindSettings#keep_unrendered` preserves
   settings Setup does not show. A save from a page rendered for another
   pair returns 409 (`layout_changed`).
 - **Daily sections setting** (`docs/decisions/daily-sections-setting.md`):

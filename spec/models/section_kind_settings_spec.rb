@@ -71,20 +71,13 @@ RSpec.describe SectionKindSettings do
     end
   end
 
-  it "checks emptied slots against the pair alone, since rotation fills no place a chosen extra section holds" do
-    pinned = settings(daily_section_kinds: %w[code_review design_comparison challenge],
-                      excluded_section_kinds: thirds - %w[challenge])
-
-    expect(pinned.problems).to eq([])
-  end
-
-  it "refuses an exclusion that empties an optional slot, whether the exclusions or the pair moved" do
-    expect(settings(excluded_section_kinds: thirds).problems)
-      .to include([ :excluded_section_kinds, "must leave at least one third section in rotation" ])
+  it "accepts an exclusion that skips every kind in an optional group, whether the exclusions or the pair moved" do
+    expect(settings(excluded_section_kinds: thirds).problems).to eq([])
+    expect(settings(excluded_section_kinds: %w[plan_review ambiguity_hunt pseudocode_to_code]).problems).to eq([])
 
     moved_pair = settings(excluded_section_kinds: %w[architecture security_review challenge], daily_section_kinds: %w[parsons_problem code_review],
                           stored: { excluded_section_kinds: %w[architecture security_review challenge] })
-    expect(moved_pair.problems).to include([ :excluded_section_kinds, "must leave at least one third section in rotation" ])
+    expect(moved_pair.problems).to eq([])
   end
 
   it "refuses levels and locks outside the vocabularies, and a lock with no level" do
@@ -97,12 +90,6 @@ RSpec.describe SectionKindSettings do
 
   it "refuses a pair DailyKinds does not accept" do
     expect(settings(daily_section_kinds: %w[nope]).problems.map(&:first)).to eq([ :daily_section_kinds ])
-  end
-
-  it "names the slots a set of exclusions would empty for any pair" do
-    expect(settings(excluded_section_kinds: thirds).emptied_slots.transform_values { |kinds| kinds.map(&:key) })
-      .to eq(third: thirds)
-    expect(settings.emptied_slots).to be_empty
   end
 
   it "merges the stored entries for controls the pair hides back into a save, and leaves other fields alone" do

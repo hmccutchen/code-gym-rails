@@ -94,21 +94,16 @@ RSpec.describe DailyKindSwap::Picker do
       expect(picker.options.map { |option| option.kind.key }).to eq(ExerciseSection.keys)
     end
 
-    it "disables the other fourths while a fourth is the other daily kind, naming all three" do
+    it "offers another fourth while a fourth is the other daily kind" do
       user.update!(daily_section_kinds: %w[code_review plan_review])
-      picker = pickers["code_review"]
 
-      expect(option(picker, "ambiguity_hunt")).to have_attributes(
-        state: :disabled, note: "Only one of Plan Review, Ambiguity Hunt and Pseudocode to Code can be a daily section."
-      )
+      expect(option(pickers["code_review"], "ambiguity_hunt").state).to eq(:available)
     end
 
-    it "disables a kind whose swap would leave a group with nothing to rotate, saying which kinds are off" do
+    it "offers a kind whose swap leaves every other kind in its group skipped" do
       user.update!(excluded_section_kinds: %w[security_review challenge parsons_problem])
-      picker = pickers["code_review"]
 
-      expect(option(picker, "architecture").state).to eq(:disabled)
-      expect(option(picker, "architecture").note).to include("Coding Challenge").and include("Security Review")
+      expect(option(pickers["code_review"], "architecture").state).to eq(:available)
     end
 
     it "describes future recommendation eligibility even on a historical two-section set" do

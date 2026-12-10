@@ -188,7 +188,6 @@ RSpec.describe "ApiKeys", type: :request do
       expect(groups).not_to be_empty
       groups.each do |group|
         expect(group.css(".mix-row").size).to eq(group.css("> .mix-kinds > .mix-row").size)
-        expect(group.css("> .mix-kinds .mix-last-note")).to be_empty
       end
     end
 

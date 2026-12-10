@@ -9,6 +9,7 @@ class DailyKindSwap::Consequences
   def initialize(pair:, place:, kind:, preferences:, practice_policy:)
     @kind        = kind
     @outgoing    = pair[place]
+    @staying     = pair - [ @outgoing ]
     @preferences = preferences
     @practice_policy = practice_policy
   end
@@ -24,7 +25,8 @@ class DailyKindSwap::Consequences
   def fourth_siblings
     return unless @kind.fourth?
 
-    line(:fourth_siblings, siblings: names(ExerciseSection.fourths - [ @kind ]), kind: name(@kind))
+    siblings = ExerciseSection.fourths - [ @kind ] - @staying
+    line(:fourth_siblings, count: siblings.size, siblings: names(siblings), kind: name(@kind))
   end
 
   def stored_weight

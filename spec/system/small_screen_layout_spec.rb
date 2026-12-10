@@ -637,7 +637,7 @@ RSpec.describe "Small screen layout", type: :system do
           resize(width)
           visit_settings_open(user)
 
-          checked = [ "#mix-ladder-preparation", ".mix-last-note" ].select { |selector| page.has_css?(selector, visible: :all, wait: 0) }
+          checked = [ "#mix-ladder-preparation" ].select { |selector| page.has_css?(selector, visible: :all, wait: 0) }
           checked.each do |selector|
             facts = hidden_facts(selector)
             next unless facts["hidden"]

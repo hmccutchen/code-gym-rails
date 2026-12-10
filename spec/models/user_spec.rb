@@ -1912,20 +1912,11 @@ RSpec.describe User, type: :model do
       expect(user).not_to be_valid
     end
 
-    it "refuses an exclusion that would empty a slot" do
+    it "accepts an exclusion that skips every kind in an optional group" do
       user = create_user_with_key
-      user.excluded_section_kinds = ExerciseSection.thirds.map(&:key)
+      user.excluded_section_kinds = (ExerciseSection.thirds + ExerciseSection.fourths).map(&:key)
 
-      expect(user).not_to be_valid
-      expect(user.errors[:excluded_section_kinds].join).to include("third")
-    end
-
-    it "refuses an exclusion that would empty the fourth slot" do
-      user = create_user_with_key
-      user.excluded_section_kinds = ExerciseSection.fourths.map(&:key)
-
-      expect(user).not_to be_valid
-      expect(user.errors[:excluded_section_kinds].join).to include("fourth")
+      expect(user).to be_valid
     end
 
     describe "difficulty targets" do

@@ -19,8 +19,9 @@ can keep a starved kind out. Weights deliberately do not touch
 *slot* wins a scarce spot, and a kind a weight could never actually place
 there would let a slot win on strength it can't back up; only exclusion,
 which really can remove a kind from contention, is allowed to move that max.
-Validation (`SectionKindSettings`) refuses an exclusion that would empty a multi-kind slot, so
-`SectionRotation` never has to render a slot with nothing eligible in it.
+Validation (`SectionKindSettings`) refused an exclusion that would empty a multi-kind slot, so
+the retired `SectionRotation` never had to render a slot with nothing eligible in it. That
+check was retired on 2026-12-10 (`daily-kinds.md`, last section): a group may now be skipped whole.
 Storage is sparse — a kind left at the default multiplier stores no key at
 all — so a user who has never touched either control is byte-identical to
 pre-feature behavior.

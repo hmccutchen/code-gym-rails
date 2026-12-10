@@ -10,7 +10,9 @@ Stored daily counts, historical set size and capacity brakes do not affect
 future recommendation wording.
 
 `sentences` describes the incoming kind's stored weight, exclusion and fourth
-pool restrictions. `warning` describes the outgoing kind. An unavailable
+pool restrictions. The fourth sentence names only the siblings that leave the
+pool, so a fourth that stays regular in the other place is not among them,
+since a pair may hold two fourths (2026-12-10). `warning` describes the outgoing kind. An unavailable
 practice-policy read suppresses prediction. A fourth replacing a fourth keeps
 the existing pool restriction; a stored outgoing exclusion remains effective.
 Otherwise the outgoing kind remains eligible for future recommendations.

@@ -53,14 +53,14 @@ RSpec.describe DailyKindSwap do
       expect(user.reload.daily_section_kinds).to eq(%w[code_review architecture])
     end
 
-    it "ignores an extra section the setting hides, dropping it when the swap brings in its kind or a second fourth" do
+    it "ignores an extra section the setting hides, dropping it when the swap brings in its kind" do
       user.update!(daily_section_kinds: %w[code_review design_comparison pattern plan_review])
 
       expect(swap(place: 0, kind: "pattern").status).to eq(:saved)
       expect(user.reload.daily_section_kinds).to eq(%w[pattern design_comparison plan_review])
 
-      expect(swap(place: 0, kind: "ambiguity_hunt").status).to eq(:saved)
-      expect(user.reload.daily_section_kinds).to eq(%w[ambiguity_hunt design_comparison])
+      expect(swap(place: 0, kind: "plan_review").status).to eq(:saved)
+      expect(user.reload.daily_section_kinds).to eq(%w[plan_review design_comparison])
     end
 
     it "never changes today's set or its response" do
@@ -205,16 +205,16 @@ RSpec.describe DailyKindSwap do
       expect(user.reload.daily_section_kinds).to eq(%w[pattern design_comparison plan_review])
       expect(user.daily_section_count).to eq(4)
 
-      expect(swap(place: 0, kind: "ambiguity_hunt").status).to eq(:saved)
-      expect(user.reload.daily_section_kinds).to eq(%w[ambiguity_hunt design_comparison])
+      expect(swap(place: 0, kind: "plan_review").status).to eq(:saved)
+      expect(user.reload.daily_section_kinds).to eq(%w[plan_review design_comparison])
       expect(user.daily_section_count).to eq(4)
     end
 
-    it "refuses a second fourth kind, naming the three" do
+    it "saves a second fourth kind beside the first" do
       user.update!(daily_section_kinds: %w[code_review plan_review])
 
-      expect(expect_refused(:second_fourth, place: 0, kind: "ambiguity_hunt").message)
-        .to eq("Only one of Plan Review, Ambiguity Hunt and Pseudocode to Code can be a daily section.")
+      expect(swap(place: 0, kind: "ambiguity_hunt").status).to eq(:saved)
+      expect(user.reload.daily_section_kinds).to eq(%w[ambiguity_hunt plan_review])
     end
 
     it "answers a validation failure on a legacy row as a refusal and keeps the stored pair" do
@@ -225,12 +225,11 @@ RSpec.describe DailyKindSwap do
       expect(outcome.daily_kinds).to eq(%w[code_review design_comparison])
     end
 
-    it "refuses a swap that would leave every remaining kind in a group skipped" do
+    it "saves a swap that leaves every remaining kind in a group skipped" do
       user.update!(excluded_section_kinds: %w[challenge security_review parsons_problem])
 
-      outcome = expect_refused(:empties_a_slot, place: 1, kind: "architecture")
-
-      expect(outcome.message).to include("Coding Challenge", "Security Review", "Parsons Problem", "nothing to rotate")
+      expect(swap(place: 1, kind: "architecture").status).to eq(:saved)
+      expect(user.reload.daily_section_kinds).to eq(%w[code_review architecture])
     end
   end
 
@@ -238,7 +237,7 @@ RSpec.describe DailyKindSwap do
     it "answers the same pair rules without a version, for marking options the picker can't offer" do
       user.update!(daily_section_kinds: %w[code_review plan_review])
 
-      expect(described_class.refusal(user, place: 0, kind: "pseudocode_to_code")).to eq(:second_fourth)
+      expect(described_class.refusal(user, place: 0, kind: "pseudocode_to_code")).to be_nil
       expect(described_class.refusal(user, place: 1, kind: "pseudocode_to_code")).to be_nil
       expect(described_class.refusal(user, place: 0, kind: "plan_review")).to eq(:already_daily)
     end

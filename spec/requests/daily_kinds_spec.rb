@@ -42,7 +42,7 @@ RSpec.describe "Swapping a daily section kind", type: :request do
     expect(exercise.reload.problem_set.keys).to eq(%w[code_review design_comparison])
   end
 
-  it "renders each panel as a sheet with the server's badges, refusal lines and primary labels" do
+  it "renders each panel as a sheet with the server's badges, guide lines and primary labels" do
     DailyExercise.create!(user: user, date: Date.current, language: "ruby_rails", generated_at: Time.current,
                           problem_set: { "code_review" => { "question" => "q" }, "design_comparison" => { "question" => "q" } },
                           plan_notes: { "daily_kinds" => %w[code_review design_comparison], "size" => 2 })
@@ -53,13 +53,12 @@ RSpec.describe "Swapping a daily section kind", type: :request do
     expect(sheet.at_css("#daily-kind-0-title").text).to eq(I18n.t("daily_kinds.picker.title"))
     expect(sheet.at_css("label[data-kind='code_review'] .daily-kind-badge.daily-kind-badge-now").text).to eq("Now")
     expect(sheet.at_css("label[data-kind='plan_review'] .daily-kind-badge:not(.daily-kind-badge-now)").text).to eq("Already regular")
-    expect(sheet.at_css("#daily-kind-0-ambiguity_hunt")["disabled"]).not_to be_nil
-    expect(sheet.at_css("#daily-kind-0-ambiguity_hunt-note").text)
-      .to eq("Only one of Plan Review, Ambiguity Hunt and Pseudocode to Code can be a daily section.")
-    expect(sheet.at_css("#daily-kind-0-ambiguity_hunt-short")).to be_nil
+    expect(sheet.at_css("#daily-kind-0-plan_review")["disabled"]).not_to be_nil
+    expect(sheet.at_css("#daily-kind-0-ambiguity_hunt")["disabled"]).to be_nil
     expect(sheet.at_css("#daily-kind-0-challenge-short").text).to eq(SectionKindGuide.for("challenge")[:short])
     expect(sheet.at_css("#daily-kind-0-challenge")["data-confirm-label"]).to eq("Swap to Coding Challenge")
-    expect(sheet.at_css("#daily-kind-0-ambiguity_hunt")["data-confirm-label"]).to be_nil
+    expect(sheet.at_css("#daily-kind-0-ambiguity_hunt")["data-confirm-label"]).to eq("Swap to Ambiguity Hunt")
+    expect(sheet.at_css("#daily-kind-0-plan_review")["data-confirm-label"]).to be_nil
     expect(sheet.at_css(".daily-kind-sheet-footer #daily-kind-0-challenge-consequences")).to be_present
   end
 

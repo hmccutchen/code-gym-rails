@@ -2,7 +2,7 @@
 class DailyKindSwap
   Outcome = Data.define(:status, :reason, :message, :want_it_today, :daily_kinds, :version)
 
-  CONFLICT_REASONS = { repeat: :already_daily, second_fourth: :second_fourth }.freeze
+  CONFLICT_REASONS = { repeat: :already_daily }.freeze
 
   def self.call(user, place:, kind:, version:)
     new(user, place: place, kind: kind, version: version).call
@@ -43,9 +43,7 @@ class DailyKindSwap
     return :unchanged if current[@place] == @kind
 
     conflict = DailyKinds.conflict(@kind, held_places.reject.with_index { |_kind, index| index == @place })
-    return CONFLICT_REASONS.fetch(conflict) if conflict
-
-    :empties_a_slot if @user.section_kind_settings.emptied_slots(daily: proposed_pair).any?
+    CONFLICT_REASONS.fetch(conflict) if conflict
   end
 
   def shape_refusal
@@ -65,8 +63,6 @@ class DailyKindSwap
     kept = held_places.dup.tap { |kinds| kinds[@place] = @kind }
     kept + current.drop(kept.size).reject { |kind| DailyKinds.conflict(kind, kept) }
   end
-
-  def proposed_pair = proposed.first(DailyKinds::COUNT)
 
   def save!
     from = current[@place].key
@@ -101,18 +97,8 @@ class DailyKindSwap
   def message(status, reason)
     return I18n.t(@user.paused_generation_at? ? "daily_kinds.swap.saved_paused" : "daily_kinds.swap.saved") if status == :saved
 
-    I18n.t("daily_kinds.swap.refused.#{reason}", **refusal_details(reason))
+    I18n.t("daily_kinds.swap.refused.#{reason}")
   end
-
-  def refusal_details(reason)
-    case reason
-    when :second_fourth  then { kinds: names(ExerciseSection.fourths) }
-    when :empties_a_slot then { kinds: names(@user.section_kind_settings.emptied_slots(daily: proposed_pair).values.flatten) }
-    else {}
-    end
-  end
-
-  def names(kinds) = kinds.map { |kind| I18n.t("sections.#{kind.key}.name") }.to_sentence(last_word_connector: " and ")
 
   def want_it_today(status)
     return unless status == :saved && exercise&.regeneration_offered?(response) && !response&.submitted?

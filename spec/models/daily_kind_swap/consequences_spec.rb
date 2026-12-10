@@ -13,7 +13,15 @@ RSpec.describe DailyKindSwap::Consequences do
   describe "sentences for the incoming kind" do
     it "names the two siblings a daily fourth keeps out of rotation" do
       expect(consequences("plan_review").sentences)
-        .to include(t(:fourth_siblings, siblings: "Ambiguity Hunt and Pseudocode to Code", kind: "Plan Review"))
+        .to include(t(:fourth_siblings, count: 2, siblings: "Ambiguity Hunt and Pseudocode to Code", kind: "Plan Review"))
+    end
+
+    it "leaves a fourth that stays regular out of the siblings it names" do
+      pair = [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ]
+
+      expect(consequences("ambiguity_hunt", place: 0, pair: pair).sentences)
+        .to include("Pseudocode to Code stays outside the recommendation pool while Ambiguity Hunt is a regular preference. Swap it in to get it back.")
+        .and include(t(:fourth_siblings, count: 1, siblings: "Pseudocode to Code", kind: "Ambiguity Hunt"))
     end
 
     it "never promises that two regular preferences share a concept in one session" do

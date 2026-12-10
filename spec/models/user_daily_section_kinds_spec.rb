@@ -9,7 +9,7 @@ RSpec.describe User, "daily section kinds" do
   end
 
   it "refuses each invalid shape on daily_section_kinds" do
-    [ %w[pattern], %w[pattern pattern], %w[pattern retired_kind], %w[plan_review ambiguity_hunt], "pattern" ].each do |shape|
+    [ %w[pattern], %w[pattern pattern], %w[pattern retired_kind], "pattern" ].each do |shape|
       user.daily_section_kinds = shape
 
       expect(user).not_to be_valid
@@ -17,18 +17,17 @@ RSpec.describe User, "daily section kinds" do
     end
   end
 
-  it "refuses a new pair that leaves an optional slot with every kind excluded" do
-    user.update!(excluded_section_kinds: %w[architecture security_review challenge])
-
-    expect(user.update(daily_section_kinds: %w[parsons_problem code_review])).to be(false)
-    expect(user.errors[:excluded_section_kinds]).to include("must leave at least one third section in rotation")
+  it "saves a pair of two fourth kinds" do
+    expect(user.update(daily_section_kinds: %w[plan_review ambiguity_hunt])).to be(true)
   end
 
-  it "still refuses an exclusion change that empties a slot of the user's layout" do
-    user.update!(daily_section_kinds: %w[parsons_problem code_review])
+  it "saves a pair or an exclusion change that leaves every kind in an optional group skipped" do
+    user.update!(excluded_section_kinds: %w[architecture security_review challenge])
+    expect(user.update(daily_section_kinds: %w[parsons_problem code_review])).to be(true)
 
-    expect(user.update(excluded_section_kinds: %w[architecture security_review challenge])).to be(false)
-    expect(user.errors[:excluded_section_kinds]).to include("must leave at least one third section in rotation")
+    user.update!(daily_section_kinds: [], excluded_section_kinds: [])
+    user.update!(daily_section_kinds: %w[parsons_problem code_review])
+    expect(user.update(excluded_section_kinds: %w[architecture security_review challenge])).to be(true)
   end
 
   it "keeps a daily kind out of the kinds a weight or exclusion may name" do

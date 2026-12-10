@@ -27,17 +27,12 @@ This runs as a model validation because a CHECK constraint cannot run
 subqueries. A lock that slips past it anyway is inert, because
 `KindDifficulty#locked?` ignores a lock on a kind with no target.
 
-## `#emptied_slot_problems` and `#emptied_slots`
+## Skipping a whole group
 
-`#emptied_slots` reads the slot roster from `ExerciseSection.optional_slots`
-for the user's own pair (`#daily`) or the pair a caller passes, so a future
-slot that holds several kinds needs no edit here. It tests each slot with
-`KindPreferences#all_excluded?`, the predicate rotation's whole-slot fallback
-reads, and skips single-kind slots. `#emptied_slot_problems` runs when the
-exclusions or the pair change, and `DailyKindSwap` asks `#emptied_slots`
-with the proposed pair to name the kinds in its refusal. Both the swap and the preference form refuse a change that would leave
-every kind in a multi-kind optional group excluded. A learner can skip
-the sole kind in a single-kind group.
+Exclusions may cover every kind in an optional group, a multi-kind group
+included. The emptied-slot check that refused that was retired on
+2026-12-10 (`docs/decisions/daily-kinds.md`, last section): the regular kinds
+always remain, so an automatic set never runs out of kinds to choose.
 
 ## `#keep_unrendered` and the rotatable-kind rules
 

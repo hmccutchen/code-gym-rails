@@ -14,16 +14,16 @@ RSpec.describe ExerciseAddition, type: :model do
       date: set.date }.merge(overrides)
   end
 
-  it "offers only absent eligible kinds and preserves the single-fourth limit" do
+  it "offers only absent eligible kinds, another fourth beside a fourth included" do
     user.update!(excluded_section_kinds: %w[challenge])
     exercise.update!(section_order: %w[code_review plan_review],
       problem_set: { "code_review" => {}, "plan_review" => {}, "parsons_problem" => {} })
 
     kinds = described_class.available_kinds(user, exercise).map(&:key)
 
-    expect(kinds).to include("pattern", "design_comparison", "challenge")
+    expect(kinds).to include("pattern", "design_comparison", "challenge", "ambiguity_hunt", "pseudocode_to_code")
     expect(KindPreferences.offered_to(user)).not_to include(ExerciseSection::Challenge)
-    expect(kinds).not_to include("code_review", "plan_review", "ambiguity_hunt", "pseudocode_to_code", "parsons_problem")
+    expect(kinds).not_to include("code_review", "plan_review", "parsons_problem")
   end
 
   it "offers PR review only for an available Ruby/Rails Code Review at its effective mid-level rung" do

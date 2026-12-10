@@ -28,13 +28,6 @@ class KindPreferences
     @excluded.include?(kind.key)
   end
 
-  # Only exclusion narrows a pool; one it would empty falls back to every kind, so no slot goes unfilled.
-  def eligible(kinds)
-    all_excluded?(kinds) ? kinds : kinds.reject { |kind| excluded?(kind) }
-  end
-
-  def all_excluded?(kinds) = kinds.all? { |kind| excluded?(kind) }
-
   def offered(daily:, rotates: true)
     rotating = rotates ? ExerciseSection.optional_slots(daily: daily).values.flatten.reject { |kind| excluded?(kind) } : []
 
