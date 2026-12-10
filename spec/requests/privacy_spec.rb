@@ -67,6 +67,20 @@ RSpec.describe "Privacy page", type: :request do
     expect(page.at_css("#deleting").text).to include("recall records")
   end
 
+  it "says a provider writes and checks recall questions only while generated recall is on" do
+    stub_env("DYNAMIC_RECALL" => "1")
+    get privacy_path
+    stored = page.at_css("section[aria-labelledby='privacy-stored']").text
+
+    expect(stored).to include(I18n.t("privacy.show.stored.recall_generated"))
+      .and include("one request sent with your key may write that day's recall question")
+    expect(stored).not_to include(I18n.t("privacy.show.stored.recall"))
+
+    stub_env("DYNAMIC_RECALL" => nil)
+    get privacy_path
+    expect(page.at_css("section[aria-labelledby='privacy-stored']").text).not_to include("may write that day's recall question")
+  end
+
   it "omits learner notes while the switch is unset" do
     stub_env("LEARNER_NOTES" => nil)
     get privacy_path

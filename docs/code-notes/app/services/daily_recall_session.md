@@ -14,6 +14,10 @@ question by exact bank version or a generated question from its saved
 payload. The service stamps a ready question's first exposure under the
 same lock. The generated question must still match the original exercise
 ID, local date, draft scope and manifest revision before delivery or
-feedback. An unexposed reservation cannot be completed. Static questions
+feedback. An unexposed reservation cannot be completed. A ready reinforcement
+question is withdrawn at offer time when no objective from
+`RecallObjectives.for(user)` has its concept and bucket, since a learner's
+objection to the finding behind it removes that objective. A retention
+question is not checked this way. Static questions
 continue to use the bank's existing safety checks.
 See the [daily recall decision](../../../decisions/daily-recall.md).

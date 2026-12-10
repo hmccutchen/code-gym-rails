@@ -31,7 +31,14 @@ paths:
 
 [Daily recall](../../docs/decisions/daily-recall.md) draws from a static,
 versioned bank. Questions and compatible contexts require human review
-before launch. Earlier answered submitted sections within the bounded history establish
+before launch. With `DYNAMIC_RECALL` exactly `"1"`, `PrepareDailyRecallJob`
+writes one generated question after a new set is saved (owner decisions
+A to F in the decision doc). `RecallObjectivePick` keeps answered concepts
+and drops today's concepts and targeted finding. The prompts read today's
+sections only through `SectionContext.render`, never an answer key, learner
+notes, level or track. `RecallQuestionIngest` and `RecallJudgment` are the
+boundaries. A failed question deletes its never-shown row, and the offer
+withdraws a ready reinforcement question whose objective is gone. Earlier answered submitted sections within the bounded history establish
 eligibility. Unknown or spoiler-prone contexts omit the offer. Keep the answer key,
 explanation and exercise conflict metadata on the server. Release the
 explanation only after a valid answer or uncertainty and a current

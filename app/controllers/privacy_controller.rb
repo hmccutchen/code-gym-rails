@@ -6,5 +6,6 @@ class PrivacyController < ApplicationController
   def show
     @facts = PrivacyNotice.facts
     @learner_notes_shown = LearnerNotes.enabled?
+    @dynamic_recall_shown = DynamicRecall.enabled?
   end
 end

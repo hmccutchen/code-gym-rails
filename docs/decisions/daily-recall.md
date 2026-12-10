@@ -27,8 +27,9 @@ uncertainty on at least two distinct dates for the same concept and
 bucket. The selector scans up to 180 earlier recall records. Only future
 recall selection reads these outcomes. Engineering exercises, assignments,
 mastery, retention and difficulty continue to use their existing evidence.
-The compatibility release still selects new offers from the repository
-bank. A later activation release switches new offers to dynamic generation.
+The static bank answers every day that has no generated question.
+Generated questions are written only while `DYNAMIC_RECALL` is on; see
+"Generated questions" below.
 
 ## Safety and persistence
 
@@ -98,6 +99,14 @@ compatible descendant on rollback. Older readers cannot resolve dynamic
 question IDs. The migration refuses rollback while any dynamic row
 remains. Keep the existing account deletion fate for both sources.
 
+The writer release adds `PrepareDailyRecallJob` on the worker and no
+migration. To stop writing, unset `DYNAMIC_RECALL`; a queued job then does
+nothing. A rollback below the writer release can leave queued
+`PrepareDailyRecallJob` rows that the older worker cannot load, so unset the
+switch and let the queue drain first, or discard those jobs. Ready and
+offered dynamic rows need the compatibility reader, which every later
+release keeps.
+
 ## Authoring and reviewing the bank
 
 Open a content PR for changes to `config/recall_questions.yml`. Each
@@ -150,7 +159,82 @@ Reading it changes no practice, grade or retention state. A question UUID
 identifies one generated question. The objective identity uses the purpose, bucket, concept, criterion version
 and criterion. It can recur across questions and source findings.
 
-New offers on this revision still come from the static question bank.
-The generated-question writer can consume this projection when introduced.
-It must still check prior answered exposure and possible overlap with the
-current exercise before exposing any question or explanation.
+With the `DYNAMIC_RECALL` switch off, new offers come from the static
+question bank. With it on, the generated-question writer below consumes this
+projection.
+
+## Generated questions
+
+The owner approved this design on 2026-12-10. Decisions A to F below are
+the owner's.
+
+**The switch (A).** `DynamicRecall.enabled?` is true only when
+`DYNAMIC_RECALL` is exactly `"1"`. It is off by default. With it off,
+nothing queues a generated question and a queued job does nothing.
+
+**When a question is written (D).** At most one recall row exists per local
+date, and a generated question is written only on a day a set is generated.
+After `GenerateDailyExercisesJob` saves a new set, it queues
+`PrepareDailyRecallJob` at `JobPriority::BACKGROUND` on `provider_calls`.
+Regeneration, Add and the offer request queue nothing, and no scheduler is
+added.
+
+**Choosing the objective.** `RecallObjectivePick` is pure. It keeps an
+objective only when the learner answered its concept and bucket on an
+earlier submitted day (`RecallEncounters`, the rule the static bank uses
+too). It drops an objective whose concept a section of today's exercise
+carries, and the reinforcement objective whose finding today's exercise
+targets (`plan_notes["finding_target"]`). It prefers the least recently
+recalled concept, then reinforcement over retention, then a stable order.
+
+**Capture, call, commit.** `DailyRecallPreparation` reserves a `dynamic`
+row in `running` state under the user lock, bound to the exercise id,
+local date, draft scope and manifest revision, with `selected_at` as the
+claim. It calls the provider with no lock held. Under the lock again it
+stores the question `ready` only when the claim, the exercise snapshot
+(`DailyRecall#snapshot_matches?`, which includes the date) and the objective
+are all still current. `docs/code-notes/app/services/daily_recall_preparation.md`
+has the details.
+
+**Routing (B).** The question and its check are separate calls,
+`generate_recall_question` (assistance) and `judge_recall_question`
+(judging), so each follows the learner's saved model preferences. Neither
+has its own route, so with Provider defaults each provider's default route
+answers. For an Anthropic key that is Sonnet.
+
+**What the provider sees.** `RecallQuestionPrompt` gets the objective's
+concept, purpose and, for reinforcement, the missed criterion's description,
+the language's coach, and today's sections through `SectionContext.render`.
+It never sees an answer key, learner notes, a level, a track or another
+recall row. `RecallJudgePrompt` gets only the stem, the choices and today's
+sections, never the correct choice or the explanation.
+
+**The boundary.** `RecallQuestionIngest` sets the concept, bucket and
+purpose from the objective, shuffles the choices on the server, assigns ids
+a to d, refuses a stem that holds the correct answer, and requires the
+result to pass `RecallGeneratedQuestion`. The stored payload format and its
+`schema_version` are unchanged.
+
+**The blind check.** The judge answers the question and flags ambiguity
+or a hint at today's exercise. `RecallJudgment` accepts the question only
+when its pick matches the key and nothing is flagged. A rejection buys one
+more question and check, and a second rejection ends the attempt.
+
+**On failure (C).** A failed or rejected question, a provider or setup
+error, a changed set and a withdrawn objective all delete the never-shown
+reservation under the lock, so the static bank can still offer a question
+that day. A row another caller now holds is left alone.
+
+**An objection after the question is ready (E).** At offer time a `ready`
+reinforcement question is withdrawn, and the card omitted, when no current
+objective has its concept and bucket. The payload stays at
+`schema_version` 1.
+
+**Exercise kinds (F).** A generated question is allowed beside every
+exercise kind. It skips the static bank's context allowlist. Safety comes
+from public fields only, leaving out today's concepts, and the judge.
+
+**Activation.** The owner sets `DYNAMIC_RECALL=1` on web and worker once
+both run the release that contains this writer. The worker reads it to
+write questions, and web reads it to show the privacy page's
+generated-recall paragraph.
