@@ -1,7 +1,8 @@
 # DailyRecallPreparation
 
-`PrepareDailyRecallJob` runs this once a new daily set is saved, and only
-while `DYNAMIC_RECALL` is exactly `"1"`. It follows capture, call and commit.
+`PrepareDailyRecallJob` runs this once a scheduled daily set is saved, and
+only while `DYNAMIC_RECALL` is exactly `"1"`. A set the learner starts by
+hand queues no job. It follows capture, call and commit.
 
 ## Capture
 

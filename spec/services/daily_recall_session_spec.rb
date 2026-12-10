@@ -343,6 +343,15 @@ RSpec.describe "Daily recall sessions", type: :model do
       expect(row.reload).to have_attributes(status: "unavailable", exposed_at: nil)
     end
 
+    it "withdraws it when only a retention objective for the same concept and bucket remains" do
+      retention = RecallObjectives::Objective.new(concept: "n_plus_one", bucket: "ruby_rails", purpose: "retention",
+        criterion: nil, criterion_version: nil, finding_key: nil)
+      allow(RecallObjectives).to receive(:for).with(user).and_return([ retention ])
+      row = ready
+      expect(offer.status).to eq(:omitted)
+      expect(row.reload.status).to eq("unavailable")
+    end
+
     it "keeps a retention question, which no finding objection can remove" do
       row = ready(purpose: "retention")
       expect(offer.status).to eq(:offered)

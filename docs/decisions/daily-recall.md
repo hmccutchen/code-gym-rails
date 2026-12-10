@@ -174,10 +174,15 @@ nothing queues a generated question and a queued job does nothing.
 
 **When a question is written (D).** At most one recall row exists per local
 date, and a generated question is written only on a day a set is generated.
-After `GenerateDailyExercisesJob` saves a new set, it queues
-`PrepareDailyRecallJob` at `JobPriority::BACKGROUND` on `provider_calls`.
-Regeneration, Add and the offer request queue nothing, and no scheduler is
-added.
+After a scheduled `GenerateDailyExercisesJob` (the 8am hand-out, `scheduled:
+true`) saves a new set, it queues `PrepareDailyRecallJob` at
+`JobPriority::BACKGROUND` on `provider_calls`. A set the learner starts from
+the dashboard or the generate button queues none, and keeps the static card.
+That learner is waiting on the page: the job would reserve a `running` row,
+the page would get `omitted`, the learner would start typing, and the offer
+would then withdraw the ready question, so the account pays for two to four
+calls and sees no card. The owner decided this on 2026-12-10. Regeneration,
+Add and the offer request queue nothing, and no scheduler is added.
 
 **Choosing the objective.** `RecallObjectivePick` is pure. It keeps an
 objective only when the learner answered its concept and bucket on an
@@ -229,7 +234,10 @@ delete, so the job still fails. A row another caller now holds is left alone.
 
 **An objection after the question is ready (E).** At offer time a `ready`
 reinforcement question is withdrawn, and the card omitted, when no current
-objective has its concept and bucket. The payload stays at
+reinforcement objective has its concept and bucket. A retention objective
+for the same concept and bucket does not keep it: the question asks about
+the point the learner missed, and an upheld objection removed that point.
+The owner decided this on 2026-12-10. The payload stays at
 `schema_version` 1.
 
 **Exercise kinds (F).** A generated question is allowed beside every

@@ -111,9 +111,23 @@ RSpec.describe GenerateDailyExercisesJob do
       stub_env("DYNAMIC_RECALL" => "1")
       stub_provider(problem_set: { "code_review" => { "question" => "q", "concept" => "n_plus_one" } })
 
-      expect { described_class.new.perform(user_id: user.id) }
-        .to have_enqueued_job(PrepareDailyRecallJob).with(user_id: user.id, exercise_id: anything).at_priority(JobPriority::BACKGROUND)
-      expect { described_class.new.perform(user_id: user.id) }.not_to have_enqueued_job(PrepareDailyRecallJob)
+      travel_to(Time.utc(2026, 7, 13, 8, 5)) do
+        expect { described_class.new.perform(user_id: user.id, scheduled: true) }
+          .to have_enqueued_job(PrepareDailyRecallJob).with(user_id: user.id, exercise_id: anything).at_priority(JobPriority::BACKGROUND)
+        expect { described_class.new.perform(user_id: user.id, scheduled: true) }.not_to have_enqueued_job(PrepareDailyRecallJob)
+      end
+    end
+
+    it "queues none for a click-started set, which still queues its concept write-up" do
+      stub_env("DYNAMIC_RECALL" => "1")
+      stub_provider(problem_set: { "code_review" => { "question" => "q", "concept" => "n_plus_one" } })
+
+      described_class.new.perform(user_id: user.id)
+
+      queued = enqueued_jobs.map { |job| job["job_class"] }
+      expect(queued).to include("GenerateConceptReferenceJob")
+      expect(queued).not_to include("PrepareDailyRecallJob")
+      expect(user.daily_exercises.count).to eq(1)
     end
 
     it "queues none while the switch is off" do

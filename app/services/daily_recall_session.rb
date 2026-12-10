@@ -89,7 +89,7 @@ class DailyRecallSession
 
   def objective_current?(question)
     question.purpose != "reinforcement" ||
-      RecallObjectives.for(@user).any? { |objective| [ objective.concept, objective.bucket ] == [ question.concept, question.bucket ] }
+      RecallObjectives.for(@user).any? { |objective| [ objective.purpose, objective.concept, objective.bucket ] == [ question.purpose, question.concept, question.bucket ] }
   end
 
   def practice_started?(exercise)
