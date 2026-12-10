@@ -216,3 +216,5 @@ read it before changing that area.
   ratings, and shows `developing_toward` between rungs. The page never shows
   tier, `ConceptMastery`, drills, streak or bucket totals; hosts come from
   `ConceptHosts`.
+
+Progress shows a cued comparison only when the immediate attempt’s addressed result and both answer excerpts still match the learner’s uncontested source and frozen work. Label the immediate date as the start of practice. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

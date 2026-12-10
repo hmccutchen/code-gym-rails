@@ -16,6 +16,7 @@ class ProgressController < ApplicationController
       [ practice, (source unless source.contested?(practice.source_response)) ] if source
     end
     @finding_wins = FindingReviewEvidence.recent_for(current_user)
+    @immediate_applications = FindingPracticeAttempt.recent_addressed_for(current_user)
 
     @buckets = learn_buckets.map do |bucket|
       groups = ConceptGroup.grouped(ConceptBucket.vocabulary_for(bucket)).map do |group, concepts|

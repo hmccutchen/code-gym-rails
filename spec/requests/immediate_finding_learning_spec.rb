@@ -43,6 +43,46 @@ RSpec.describe "Learning from an immediate finding attempt", type: :request do
     expect(response.body).to include(attempt.result.fetch("feedback"))
   end
 
+  it "compares the two cited answers on Progress for a verified cued application" do
+    original = record_original_review
+    source = FindingSource.for(original, "code_review")
+    fake_transport(source)
+    login_as(user)
+    post response_finding_practice_attempt_path(original), params: { section_key: source.section_key, finding_key: source.finding_key }
+    attempt = user.finding_practice_attempts.sole
+    patch finding_practice_attempt_path(attempt), params: { answer: answer }
+    attempt.touch(time: 2.days.from_now)
+
+    get progress_path
+    card = Nokogiri::HTML(response.body).at_css(".finding-immediate-result")
+    expect(card).to be_present
+    expect(card.css("q").map(&:text)).to eq([ source.answer_quote, answer ])
+    expect(card.text).to include("cued attempt", source.finding_text, I18n.l(original.date, format: :long),
+      I18n.l(attempt.created_at.in_time_zone(user.effective_time_zone).to_date, format: :long))
+    expect(card.css("a").map { |link| link["href"] }).to contain_exactly(history_path(review: original.id), finding_practice_attempt_path(attempt))
+
+    expect(FindingPracticeAttempt.recent_addressed_for(create_fake_provider_user)).to be_empty
+
+    contest_missed_claim(original)
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".finding-immediate-result")).to be_empty
+    expect(attempt.reload.result.fetch("outcome")).to eq("addressed")
+  end
+
+  it "omits an addressed result whose quote cannot be verified against the frozen answer" do
+    original = record_original_review
+    source = FindingSource.for(original, "code_review")
+    fake_transport(source)
+    login_as(user)
+    post response_finding_practice_attempt_path(original), params: { section_key: source.section_key, finding_key: source.finding_key }
+    attempt = user.finding_practice_attempts.sole
+    patch finding_practice_attempt_path(attempt), params: { answer: answer }
+    attempt.reload.update_column(:result, attempt.result.merge("answer_quote" => "A different answer."))
+
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".finding-immediate-result")).to be_empty
+  end
+
   [
     [ :generate_judged_exercise, ProviderError::AuthenticationError, "Check the key in Setup." ],
     [ :grade_immediate_finding, ProviderError::BillingError, "Add credit or raise the limit with Gemini" ],

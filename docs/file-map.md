@@ -603,7 +603,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination.
 - `app/views/shared/_finding_choice.html.erb` — shows a recommendation or the learner's saved choice, with explicit replacement when the schedule is full.
 - `app/views/shared/_finding_result.html.erb` — shows the earlier finding, later evidence, level of support and links to the reviewed work.
-- `app/views/progress/_finding_practices.html.erb` — combines active and recent saved choices with recent finding-specific results on Progress.
+- `app/views/progress/_finding_practices.html.erb` — combines saved choices, scheduled results and dated comparisons from verified cued attempts on Progress.
 - `app/assets/stylesheets/components/finding_practice.css` — shared layout and touch targets for finding choices and results.
 - `config/locales/finding_practices.en.yml` — learner-facing English copy for finding recommendations, decisions and outcomes.
 
@@ -611,7 +611,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/daily_plan/finding_opportunity.rb` — selects a hostable scheduled finding or one owed maintenance opportunity within the automatic starter plan.
 - `app/services/practice_generation/findings.rb` — captures and rechecks accepted findings and binds a matching judged delivery to the committed exercise.
 
-- `app/models/finding_practice_attempt.rb` — stores the judged artifact, frozen answer and feedback for one immediate follow-up. Its finding determines its owner, and deleting that finding removes the attempt.
+- `app/models/finding_practice_attempt.rb` — stores the judged artifact, frozen answer and feedback for one immediate follow-up. Its finding determines its owner. Progress rechecks the source, artifact and quoted answer before showing a cued application. Deleting the finding removes the attempt.
 - `app/controllers/finding_practice_attempts_controller.rb` — starts, displays, submits and retries the learner's immediate attempt.
 - `app/views/finding_practice_attempts/show.html.erb` — presents the short exercise, recovery controls and evidence from the submitted answer.
 - `app/views/shared/_finding_schedule_options.html.erb` — offers the existing scheduling, dismissal and replacement choices from a review or completed attempt.
