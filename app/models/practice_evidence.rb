@@ -51,7 +51,7 @@ class PracticeEvidence
   def self.informative(response, key)
     rating = response.planned_self_rating_for(key)
     return true if !response.ai_rating_favorable?(key) || rating == "too_hard"
-    false if DailyResponse::SELF_RATING_FAVORABLE.include?(rating) && response.daily_exercise.problem_set.dig(key, "eased") != true
+    false if DailyResponse::SELF_RATING_FAVORABLE.include?(rating) && !SectionDemand.reduced?(response.daily_exercise.problem_set[key])
   end
   private_class_method :informative
 

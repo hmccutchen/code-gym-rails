@@ -12,7 +12,7 @@ class ExerciseAddition < ApplicationRecord
   validates :request_uuid, format: { with: UUID_FORMAT }
   validates :date, presence: true
   validates :draft_scope, format: { with: DailyExercise::DRAFT_SCOPE_FORMAT }
-  validates :kind, inclusion: { in: ->(_addition) { ExerciseSection.keys } }
+  validates :kind, inclusion: { in: ->(_addition) { ExerciseSection.offered_keys } }
   validates :status, inclusion: { in: STATUSES }
 
   def self.available_kinds(user, exercise)

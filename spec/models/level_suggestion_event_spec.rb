@@ -84,7 +84,7 @@ RSpec.describe LevelSuggestionEvent, type: :model do
       kinds = rows(before: { "pattern" => "senior" }, after: { "pattern" => "senior" },
                    before_skill: "junior", after_skill: "mid_level")
 
-      expect(kinds.map { |row| row[:kind] }).to match_array(ExerciseSection.keys - [ "pattern" ])
+      expect(kinds.map { |row| row[:kind] }).to match_array(ExerciseSection.offered_keys - [ "pattern" ])
       expect(kinds.map { |row| row[:source] }.uniq).to eq([ "skill_level_edit" ])
     end
 

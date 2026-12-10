@@ -1,13 +1,15 @@
 # Design notes: docs/code-notes/app/models/daily_plan/code_review_format.md
 class DailyPlan::CodeReviewFormat
   KIND = ExerciseSection::CodeReview
-  UNSET = { pr_review_target: nil, variant_resolved: false }.freeze
+  UNSET = { pr_review_target: nil, variant_resolved: false, support_modes: {} }.freeze
 
   def initialize(context, language, choose:, roll_mode:, automatic:)
     @roll_mode, @automatic = roll_mode, automatic
-    @owner, variant = requested(context) || standing(context, language)
+    owner, variant = requested(context)
+    @other_owner, @other_fields = owner, choose.call(variant) if variant && owner != KIND
+    variant = owner == KIND ? variant : standing(context, language)
     @chosen = UNSET.merge(choose.call(variant), variant_resolved: true) if variant
-    @standing = @chosen && !context&.dig(:requested_variant)
+    @standing = @chosen && owner != KIND
   end
 
   def requested? = @chosen.present? && !@standing
@@ -21,13 +23,18 @@ class DailyPlan::CodeReviewFormat
   end
 
   def for(kinds, finding_kind: nil)
-    return UNSET.merge(KIND.finding_host_fields) if gives_way?(finding_kind) && kinds.include?(KIND)
-    return @chosen if @chosen && kinds.include?(@owner)
-
-    @automatic_fields ||= UNSET.merge(@automatic.call(rolled_mode))
+    fields = code_review_fields(kinds, finding_kind)
+    @other_fields && kinds.include?(@other_owner) ? fields.merge(@other_fields) : fields
   end
 
   private
+
+  def code_review_fields(kinds, finding_kind)
+    return UNSET.merge(KIND.finding_host_fields) if gives_way?(finding_kind) && kinds.include?(KIND)
+    return @chosen if @chosen && kinds.include?(KIND)
+
+    @automatic_fields ||= UNSET.merge(@automatic.call(rolled_mode))
+  end
 
   def rolled_mode = @rolled_mode ||= @roll_mode.call
 
@@ -48,6 +55,6 @@ class DailyPlan::CodeReviewFormat
     return unless variant&.eligible_context?(language: language, rung: context.fetch(:kind_rungs)[KIND.key],
                                              existing_concepts: context.fetch(:existing_concepts, []))
 
-    [ KIND, variant ]
+    variant
   end
 end

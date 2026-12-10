@@ -37,6 +37,7 @@ en:
       normal_retry: "You retried at normal difficulty."
       simplified: "You practiced with a simplified exercise."
       support: "You practiced with extra wording support."
+      guided: "You practiced with a guided exercise."
       unknown: "The exercise did not record its level of support."
     actions:
       scheduled: "Practice scheduled."

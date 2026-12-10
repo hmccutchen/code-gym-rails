@@ -91,7 +91,7 @@ RSpec.describe DailyKindSwap::Picker do
       expect(picker.accent_mark?(option(picker, "design_comparison"))).to be(false)
       expect(option(picker, "challenge").state).to eq(:available)
       expect(option(picker, "challenge").consequences).to be_a(DailyKindSwap::Consequences::Result)
-      expect(picker.options.map { |option| option.kind.key }).to eq(ExerciseSection.keys)
+      expect(picker.options.map { |option| option.kind.key }).to eq(ExerciseSection.offered_keys)
     end
 
     it "offers another fourth while a fourth is the other daily kind" do
@@ -187,7 +187,7 @@ RSpec.describe DailyKindSwap::Picker do
       DailyKinds::COUNT.times do |place|
         expect(DailyKindSwap.refusal(user, place: place, kind: pair[place].key)).to eq(:unchanged)
         picker = described_class.new(user, place: place, exercise: exercise)
-        expect(picker.options.map { |option| option.kind.key }).to eq(ExerciseSection.all.map(&:key))
+        expect(picker.options.map { |option| option.kind.key }).to eq(ExerciseSection.offered_keys)
         expect(picker.options.select(&:now?).map { |option| option.kind.key }).to eq([ pair[place].key ])
       end
     end

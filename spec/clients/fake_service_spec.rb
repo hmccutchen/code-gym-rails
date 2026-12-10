@@ -29,7 +29,7 @@ RSpec.describe FakeService do
       problem_set = described_class.new(user.api_key).generate_judged_exercise(user, language: "ruby_rails").problem_set
 
       # Derived from the registry so "every kind" stays true when a kind is added.
-      expect(described_class::EXERCISE_PROBLEM_SET.keys).to match_array(ExerciseSection.keys)
+      expect(described_class::EXERCISE_PROBLEM_SET.keys).to match_array(ExerciseSection.offered_keys)
       expect(problem_set.keys).to eq([ "code_review" ])
       problem_set.each_value do |section|
         expect(section["concept"]).to be_present

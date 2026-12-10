@@ -52,7 +52,8 @@ RSpec.describe ConceptReferenceCalibration do
     it "covers every bucket a user can hold with a tradeoff concept where the bucket has one" do
       sample = described_class.default_sample
 
-      expect(sample.map(&:first).uniq).to match_array(ConceptVocabulary.languages)
+      held = ConceptVocabulary.languages.reject { |bucket| ExerciseSection.find(bucket)&.offered? == false }
+      expect(sample.map(&:first).uniq).to match_array(held)
       expect(sample.map(&:last) & ConceptVocabulary::TRADEOFF_CONCEPTS).not_to be_empty
       expect(sample).to eq(described_class.default_sample)
     end

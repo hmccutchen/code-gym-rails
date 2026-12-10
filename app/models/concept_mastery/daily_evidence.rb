@@ -28,7 +28,7 @@ class ConceptMastery::DailyEvidence
 
   def evidence(key)
     value = { "rating" => @response.ai_rating_for(key), "self_rating" => @response.self_rating_for(key) }
-    value["eased"] = @response.daily_exercise.problem_set.dig(key, "eased") == true if @policy == 2
+    value["eased"] = SectionDemand.reduced?(@response.daily_exercise.problem_set[key]) if @policy == 2
     value
   end
 

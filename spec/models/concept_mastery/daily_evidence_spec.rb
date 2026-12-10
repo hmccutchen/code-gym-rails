@@ -56,4 +56,23 @@ RSpec.describe ConceptMastery::DailyEvidence do
     expect(evidence.map(&:bucket)).to contain_exactly("ruby_rails", "architecture")
     expect(evidence.map(&:sections).map(&:size)).to eq([ 1, 1 ])
   end
+
+  it "records a guided section as reduced demand under the per-kind policy, as it does an eased one" do
+    exercise.problem_set["code_review"] = { "support_mode" => "guided" }
+    exercise.problem_set["pattern"] = { "eased" => true }
+    evidence = described_class.for(response, accepted_sections: %w[code_review pattern], legacy_sections: [], policy: 2)
+
+    expect(evidence.first.sections.transform_values { |entry| entry["eased"] }).to eq("code_review" => true, "pattern" => true)
+  end
+
+  it "records a stored Debugging section under its own bucket" do
+    concept = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+    exercise.update!(problem_set: { "debugging" => { "pitched_at" => "senior" } }, section_order: %w[debugging])
+    response.answers = { "debugging" => "Answer" }
+    response.concept_tags = { "debugging" => concept }
+    response.ai_review = { "debugging" => { "rating" => "solid" } }
+    evidence = described_class.for(response, accepted_sections: %w[debugging], legacy_sections: [])
+
+    expect(evidence.map { |entry| [ entry.concept, entry.bucket ] }).to eq([ [ concept, "debugging" ] ])
+  end
 end

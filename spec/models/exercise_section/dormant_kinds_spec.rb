@@ -1,0 +1,198 @@
+require "rails_helper"
+
+RSpec.describe "The dormant System Design and Debugging kinds" do
+  let(:dormant) { [ ExerciseSection::SystemDesign, ExerciseSection::Debugging ] }
+  let(:earlier_keys) do
+    %w[code_review design_comparison pattern challenge architecture security_review parsons_problem
+       plan_review ambiguity_hunt pseudocode_to_code]
+  end
+
+  describe "registration" do
+    it "appends both kinds after every earlier kind, so stored layouts keep their order" do
+      expect(ExerciseSection.keys).to eq(earlier_keys + %w[system_design debugging])
+    end
+
+    it "finds each kind by its key" do
+      expect(ExerciseSection.find("system_design")).to eq(ExerciseSection::SystemDesign)
+      expect(ExerciseSection.find("debugging")).to eq(ExerciseSection::Debugging)
+    end
+
+    it "offers every earlier kind and neither new one" do
+      expect(ExerciseSection.offered.map(&:key)).to eq(earlier_keys)
+      dormant.each { |kind| expect(kind.offered?).to be(false) }
+    end
+  end
+
+  describe "concept buckets and vocabularies" do
+    it "records each kind under its own language-independent bucket" do
+      %w[ruby_rails javascript mixed].each do |language|
+        expect(ConceptBucket.for("system_design", language)).to eq("system_design")
+        expect(ConceptBucket.for("debugging", language)).to eq("debugging")
+      end
+    end
+
+    it "gives each bucket its own vocabulary, shared with no other vocabulary" do
+      others = (ConceptVocabulary.languages - %w[system_design debugging]).flat_map { |bucket| ConceptVocabulary.for_language(bucket) }
+
+      [ ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS, ConceptVocabulary::DEBUGGING_CONCEPTS ].each do |vocabulary|
+        expect(vocabulary).to be_present
+        expect(vocabulary & others).to be_empty
+      end
+      expect(ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS & ConceptVocabulary::DEBUGGING_CONCEPTS).to be_empty
+      expect(ConceptBucket.vocabulary_for("system_design")).to eq(ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS)
+      expect(ConceptBucket.vocabulary_for("debugging")).to eq(ConceptVocabulary::DEBUGGING_CONCEPTS)
+      expect(ConceptVocabulary.language_agnostic?("system_design")).to be(true)
+      expect(ConceptVocabulary.language_agnostic?("debugging")).to be(true)
+    end
+
+    it "accepts a stored concept identity in either bucket" do
+      concept = ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS.first
+      expect(ConceptBucket.valid_identity?(concept: concept, bucket: "system_design")).to be(true)
+      expect(ConceptBucket.valid_kind_identity?(kind: "system_design", concept: concept, bucket: "system_design")).to be(true)
+
+      clue = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+      expect(ConceptBucket.valid_kind_identity?(kind: "debugging", concept: clue, bucket: "debugging")).to be(true)
+    end
+
+    it "keeps both buckets out of every learner's slice, so Learn, Progress and recall do not list them" do
+      %w[ruby_rails javascript mixed].each do |language|
+        expect(ConceptBucket.slice_for(language)).not_to include("system_design", "debugging")
+      end
+      expect(ConceptBucket::LANGUAGE_INDEPENDENT).not_to include("system_design", "debugging")
+      expect(RecognitionGuide::GROUP_KEYS).not_to include("system_design", "debugging")
+    end
+  end
+
+  describe "selection" do
+    let(:user) { User.create!(email: "dormant-kinds@example.com") }
+
+    it "is not in any layout slot, so the planner cannot pick either kind" do
+      daily = DailyKinds.for(user)
+      expect(ExerciseSection.layout(daily: daily).values.flatten).not_to include(*dormant)
+      expect(ExerciseSection.pickable(daily: daily)).not_to include(*dormant)
+      expect(KindPreferences.for(user).offered(daily: daily)).not_to include(*dormant)
+    end
+
+    it "cannot be part of the regular pair" do
+      expect(DailyKinds.pair_of(%w[system_design debugging]).map(&:key)).to eq(DailyKinds::DEFAULT.map(&:key))
+      expect(DailyKinds.problems_with(%w[system_design code_review])).to be_present
+    end
+
+    it "cannot be requested in Add" do
+      exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current,
+                                       problem_set: { "code_review" => { "question" => "q", "concept" => "memoization" } })
+      %w[system_design debugging].each do |key|
+        addition = ExerciseAddition.new(daily_exercise: exercise, kind: key, request_uuid: SecureRandom.uuid,
+                                        date: Date.current, draft_scope: exercise.draft_scope)
+        expect(addition).not_to be_valid
+        expect(addition.errors[:kind]).to be_present
+      end
+      expect(ExerciseAddition.available_kinds(user, exercise)).not_to include(*dormant)
+    end
+
+    it "offers no variant in Add or as a standing choice yet" do
+      dormant.each do |kind|
+        expect(kind.addition_variants).to be_empty
+        expect(kind.standing_variants).to be_empty
+        expect(kind.type_control?).to be(false)
+      end
+    end
+
+    it "takes no level, lock or standing type from Setup" do
+      settings = SectionKindSettings.new(section_kind_levels: { "system_design" => "senior" },
+                                         locked_section_kinds: [ "debugging" ],
+                                         section_kind_variants: { "system_design" => "system_design_guided" })
+
+      expect(settings.problems.map(&:first)).to include(:section_kind_levels, :locked_section_kinds, :section_kind_variants)
+    end
+
+    it "is never a finding host, finding artifact or recall context" do
+      dormant.each do |kind|
+        expect(kind.finding_host?(nil, files: :single)).to be(false)
+        expect(kind.finding_artifact?({ "question" => "q" })).to be(false)
+        expect(kind.recall_context?({ "question" => "q" })).to be(false)
+      end
+    end
+
+    it "has no rung in the captured difficulty map, so plan notes and track changes do not name it" do
+      rungs = KindDifficulty.new(levels: {}, locked: []).rungs(skill_level: "senior")
+
+      expect(rungs.keys).to eq(earlier_keys)
+    end
+
+    it "hosts no concept for the planner or the Progress page" do
+      expect(ConceptHosts.for(user).pairs_by_kind.keys).not_to include(*dormant)
+    end
+
+    it "is missing from the Add picker, the swap sheet and the exercise mix ladders" do
+      helper = Object.new.extend(ExerciseAdditionsHelper)
+      def helper.t(key) = key
+      keys = []
+      helper.each_addition_choice { |key, *| keys << key }
+
+      expect(keys).not_to include("system_design", "debugging")
+    end
+  end
+
+  describe "generation-facing hooks" do
+    it "fails loudly when asked to plan, draft, judge or grade either kind" do
+      dormant.each do |kind|
+        expect { kind.generation_guidance(vocabulary: [], label: "x") }.to raise_error(ExerciseSection::DormantKindError)
+        expect { kind.schema_fragment(label: "x") }.to raise_error(ExerciseSection::DormantKindError)
+        expect { kind.judge_task }.to raise_error(ExerciseSection::DormantKindError)
+        expect { kind.review_context(section: {}, answer: "a", rating: nil) }.to raise_error(ExerciseSection::DormantKindError)
+        expect { kind.difficulty_definition(rung: "junior") }.to raise_error(ExerciseSection::DormantKindError)
+        expect { kind.practice_guidance(mode: "normal") }.to raise_error(ExerciseSection::DormantKindError)
+      end
+    end
+  end
+
+  describe "support variants" do
+    it "names a Guided and an Independent variant for each kind" do
+      expect(ExerciseSection::SystemDesign.support_variants.map(&:key)).to eq(%w[system_design_guided system_design_independent])
+      expect(ExerciseSection::Debugging.support_variants.map(&:key)).to eq(%w[debugging_guided debugging_independent])
+    end
+
+    it "keeps every variant key unique across all kinds" do
+      keys = ExerciseSection.all.flat_map { |kind| kind.addition_variants + kind.standing_variants + kind.support_variants }.map(&:key).uniq
+      support = ExerciseSection.all.flat_map(&:support_variants).map(&:key)
+
+      expect(keys.size).to eq(keys.uniq.size)
+      expect(support & (ExerciseSection.all.flat_map { |kind| kind.addition_variants + kind.standing_variants }.map(&:key))).to be_empty
+    end
+
+    it "plans the support mode for its own kind and recognizes a section delivered in it" do
+      guided = ExerciseSection::SystemDesign.support_variants.first
+
+      expect(guided.plan_fields(roll_mode: -> { raise "no roll" }, source_for: ->(_) { raise "no source" }))
+        .to eq(support_modes: { "system_design" => "guided" })
+      expect(guided.delivered?({ "support_mode" => "guided" })).to be(true)
+      expect(guided.delivered?({ "support_mode" => "independent" })).to be(false)
+      expect(guided.delivered?({})).to be(false)
+      expect(guided.eligible_context?(language: "ruby_rails", rung: "junior")).to be(true)
+    end
+  end
+
+  describe "readers" do
+    it "names each kind for the page" do
+      expect(I18n.t("sections.system_design.name")).to eq("Design from requirements")
+      expect(I18n.t("sections.debugging.name")).to eq("Symptom-first debugging")
+    end
+
+    it "keeps answers for each kind as a single string per section" do
+      dormant.each do |kind|
+        expect(kind.answered?("A design in words.")).to be(true)
+        expect(kind.answered?("   ")).to be(false)
+      end
+    end
+
+    it "counts a guided section as an exposure and completion but not as mastery evidence" do
+      dormant.each do |kind|
+        expect(kind.adaptation_evidence?({ "support_mode" => "guided" })).to be(true)
+        expect(kind.mastery_evidence?({ "support_mode" => "guided" })).to be(false)
+        expect(kind.mastery_evidence?({ "support_mode" => "independent" })).to be(true)
+        expect(kind.mastery_evidence?({})).to be(true)
+      end
+    end
+  end
+end

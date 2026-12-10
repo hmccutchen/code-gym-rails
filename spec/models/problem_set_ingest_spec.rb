@@ -1215,3 +1215,44 @@ RSpec.describe ProblemSetIngest, "bug_hunt code reviews" do
     expect(kept["answer_key"].keys).to eq(ExerciseSection::CodeReview::KEY_FIELDS)
   end
 end
+
+RSpec.describe ProblemSetIngest, "support mode stamps" do
+  let(:problem_set) do
+    { "code_review" => { "question" => "q", "snippet" => "s", "concept" => "n_plus_one" },
+      "pattern"     => { "title" => "t", "why" => "w", "question" => "q", "concept" => "memoization" } }
+  end
+  let(:rungs) { { "code_review" => "junior", "pattern" => "junior" } }
+
+  def ingest(set, **options)
+    described_class.call(set, language: "ruby_rails", daily: DailyKinds::DEFAULT, expected_keys: set.keys, pitched_at: rungs, **options).problem_set
+  end
+
+  it "is a server stamp" do
+    expect(described_class::SERVER_STAMPS).to include("support_mode")
+  end
+
+  it "removes a provider-written support mode when the plan names none" do
+    set = problem_set.deep_dup
+    set["pattern"]["support_mode"] = "guided"
+
+    expect(ingest(set)["pattern"]).not_to have_key("support_mode")
+  end
+
+  it "stamps the planned mode on the section of the kind that names it, and only there" do
+    set = problem_set.deep_dup
+    set["code_review"]["support_mode"] = "guided"
+
+    result = ingest(set, support_modes: { "pattern" => "independent" })
+
+    expect(result["pattern"]["support_mode"]).to eq("independent")
+    expect(result["code_review"]).not_to have_key("support_mode")
+  end
+
+  it "refuses a mode it does not know" do
+    expect { ingest(problem_set.deep_dup, support_modes: { "pattern" => "helped" }) }.to raise_error(ArgumentError)
+  end
+
+  it "leaves the set unchanged when no plan names a mode" do
+    expect(ingest(problem_set.deep_dup, support_modes: {})).to eq(ingest(problem_set.deep_dup))
+  end
+end

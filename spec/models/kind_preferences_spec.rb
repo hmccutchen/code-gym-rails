@@ -105,15 +105,15 @@ RSpec.describe KindPreferences do
     it "uses regular preferences regardless of the historical daily count" do
       user = User.new(daily_section_kinds: [], daily_section_count: 1, section_kind_weights: {}, excluded_section_kinds: [])
 
-      expect(described_class.offered_to(user)).to eq(ExerciseSection.all)
+      expect(described_class.offered_to(user)).to eq(ExerciseSection.offered)
       expect(described_class.offered_to(User.new(daily_section_kinds: [], section_kind_weights: {}, excluded_section_kinds: [])))
-        .to eq(ExerciseSection.all)
+        .to eq(ExerciseSection.offered)
     end
 
     it "is every kind but the excluded ones for the default pair" do
       preferences = described_class.new(weights: {}, excluded: %w[challenge])
 
-      expect(preferences.offered(daily: DailyKinds::DEFAULT)).to eq(ExerciseSection.all - [ ExerciseSection::Challenge ])
+      expect(preferences.offered(daily: DailyKinds::DEFAULT)).to eq(ExerciseSection.offered - [ ExerciseSection::Challenge ])
     end
   end
 end

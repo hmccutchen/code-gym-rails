@@ -81,7 +81,7 @@ class SectionKindSettings
     return [ [ :section_kind_levels, "must be an object" ] ] unless levels.is_a?(Hash)
 
     levels.flat_map do |key, value|
-      [ ([ :section_kind_levels, "names an unknown section kind: #{key}" ] if ExerciseSection.keys.exclude?(key)),
+      [ ([ :section_kind_levels, "names an unknown section kind: #{key}" ] if ExerciseSection.offered_keys.exclude?(key)),
         ([ :section_kind_levels, "has an unsupported level for #{key}, which must be one of #{KindDifficulty::LEVELS.join(', ')}" ] if KindDifficulty::LEVELS.exclude?(value)) ].compact
     end
   end
@@ -89,7 +89,7 @@ class SectionKindSettings
   def lock_problems
     return [ [ :locked_section_kinds, "must be a list" ] ] unless locked.is_a?(Array)
 
-    (locked - ExerciseSection.keys).map { |key| [ :locked_section_kinds, "names an unknown section kind: #{key}" ] }
+    (locked - ExerciseSection.offered_keys).map { |key| [ :locked_section_kinds, "names an unknown section kind: #{key}" ] }
   end
 
   def locks_without_levels

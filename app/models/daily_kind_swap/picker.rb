@@ -36,7 +36,7 @@ class DailyKindSwap::Picker
     @pair      = DailyKinds.pair(user)
     @current   = @pair[place]
     @card_kind = exercise.daily_kinds[place]
-    @options   = ExerciseSection.all.map { |kind| option(kind) }
+    @options   = ExerciseSection.offered.map { |kind| option(kind) }
   end
 
   def hint? = @hint

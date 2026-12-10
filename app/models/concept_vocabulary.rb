@@ -94,17 +94,31 @@ module ConceptVocabulary
     undefined_failure_path
   ].freeze
 
+  SYSTEM_DESIGN_CONCEPTS = %w[
+    responsibility_assignment component_interaction interface_design state_ownership
+    persistence_choice failure_recovery consistency_requirements load_growth
+    migration_path operational_constraints
+  ].freeze
+
+  DEBUGGING_CONCEPTS = %w[
+    timing_boundary duplicate_side_effect cache_stampede lock_contention
+    stale_configuration resource_exhaustion unexpected_input_shape dependency_failure
+  ].freeze
+
   LANGUAGES = {
     "ruby_rails"         => { concepts: RAILS_CONCEPTS, security_concepts: RAILS_SECURITY_CONCEPTS },
     "javascript"         => { concepts: JS_CONCEPTS, security_concepts: JS_SECURITY_CONCEPTS },
     "architecture"       => { concepts: ARCHITECTURE_CONCEPTS },
     "plan_review"        => { concepts: PLAN_REVIEW_CONCEPTS },
     "ambiguity_hunt"     => { concepts: AMBIGUITY_HUNT_CONCEPTS },
-    "pseudocode_to_code" => { concepts: PSEUDOCODE_TO_CODE_CONCEPTS }
+    "pseudocode_to_code" => { concepts: PSEUDOCODE_TO_CODE_CONCEPTS },
+    "system_design"      => { concepts: SYSTEM_DESIGN_CONCEPTS },
+    "debugging"          => { concepts: DEBUGGING_CONCEPTS }
   }.freeze
 
   LANGUAGE_AGNOSTIC_VOCABULARIES = [ ARCHITECTURE_CONCEPTS, PLAN_REVIEW_CONCEPTS,
-                                     AMBIGUITY_HUNT_CONCEPTS, PSEUDOCODE_TO_CODE_CONCEPTS ].freeze
+                                     AMBIGUITY_HUNT_CONCEPTS, PSEUDOCODE_TO_CODE_CONCEPTS,
+                                     SYSTEM_DESIGN_CONCEPTS, DEBUGGING_CONCEPTS ].freeze
 
   # Order is the Learn index's display order, and a concept in two groups takes the first.
   GROUPS = {

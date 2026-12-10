@@ -1,5 +1,5 @@
 class ProblemSetIngest
-  SERVER_STAMPS = %w[pitched_at eased source practice_adjustment].freeze
+  SERVER_STAMPS = %w[pitched_at eased source practice_adjustment support_mode].freeze
   REFERENCE_PROSE_FIELDS = %w[tagline explanation senior_lens].freeze
 
   Suggestion = Data.define(:bucket, :name)
@@ -13,10 +13,10 @@ class ProblemSetIngest
   Result = Data.define(:problem_set, :suggested_concepts, :unusable_sections, :key_notes)
 
   def self.call(problem_set, language:, expected_keys:, daily:, code_review_source: nil, code_review_files: 1..1, code_review_mode: nil,
-                pitched_at: nil, eased_for: {}, fixed_concepts: {}, assignments: {}, pr_review_target: nil)
+                pitched_at: nil, eased_for: {}, fixed_concepts: {}, assignments: {}, pr_review_target: nil, support_modes: {})
     new(problem_set, language: language, expected_keys: expected_keys, daily: daily, code_review_source: code_review_source,
         code_review_files: code_review_files, code_review_mode: code_review_mode, pitched_at: pitched_at, eased_for: eased_for,
-        fixed_concepts: fixed_concepts, assignments: assignments, pr_review_target: pr_review_target).call
+        fixed_concepts: fixed_concepts, assignments: assignments, pr_review_target: pr_review_target, support_modes: support_modes).call
   end
 
   def self.prune_to_expected_keys(problem_set, expected_keys:)
@@ -24,7 +24,10 @@ class ProblemSetIngest
   end
 
   def initialize(problem_set, language:, expected_keys:, daily:, code_review_source: nil, code_review_files: 1..1,
-                 code_review_mode: nil, pitched_at: nil, eased_for: {}, fixed_concepts: {}, assignments: {}, pr_review_target: nil)
+                 code_review_mode: nil, pitched_at: nil, eased_for: {}, fixed_concepts: {}, assignments: {}, pr_review_target: nil,
+                 support_modes: {})
+    raise ArgumentError, "Invalid support mode" unless support_modes.values.all? { |mode| ExerciseSection::SupportModes::MODES.include?(mode) }
+
     @problem_set        = problem_set
     @language           = language
     @expected_keys      = expected_keys
@@ -39,6 +42,7 @@ class ProblemSetIngest
     @eased_for          = eased_for
     @fixed_concepts     = fixed_concepts
     @assignments        = assignments
+    @support_modes      = support_modes
     @suggested_concepts = []
     @unusable_sections  = []
     @dropped_keys       = {}
@@ -65,6 +69,7 @@ class ProblemSetIngest
     strip_server_stamps!
     ground_code_review!
     stamp_pitched_rungs!
+    stamp_support_modes!
 
     Result.new(problem_set: @problem_set, suggested_concepts: @suggested_concepts, unusable_sections: @unusable_sections,
                key_notes: key_notes)
@@ -354,6 +359,13 @@ class ProblemSetIngest
       else
         section["eased"] = true if @eased_for.fetch(key, []).include?(section["concept"])
       end
+    end
+  end
+
+  def stamp_support_modes!
+    @support_modes.each do |key, mode|
+      section = @problem_set[key]
+      section["support_mode"] = mode if section.is_a?(Hash)
     end
   end
 

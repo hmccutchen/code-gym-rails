@@ -2,7 +2,11 @@ require "rails_helper"
 
 RSpec.describe DailyResponse, ".rated_in" do
   let(:user) { User.create!(email: "rated-in@example.com", language: "ruby_rails") }
-  let(:answers) { Hash.new("First line\nA worked answer.").merge("parsons_problem" => "#{ExerciseSection::ParsonsProblem::ANSWER_PREFIX}0,1") }
+  let(:structured) { %(#{StructuredAnswer::PREFIX}{"approach":"A worked answer."}) }
+  let(:answers) do
+    Hash.new("First line\nA worked answer.").merge("parsons_problem" => "#{ExerciseSection::ParsonsProblem::ANSWER_PREFIX}0,1",
+      "system_design" => structured, "debugging" => structured)
+  end
   let(:valid) { ConceptMastery::AI_RATING_RANK.keys.to_h { |rating| [ :"rated_#{rating}", { "rating" => rating } ] } }
   let(:malformed) do
     { unknown_grade: { "rating" => "excellent" }, scalar: "developing", array_grade: { "rating" => [ "solid" ] },
@@ -12,7 +16,8 @@ RSpec.describe DailyResponse, ".rated_in" do
 
   def respond(offset, kind, section_review, answered: true)
     exercise = user.daily_exercises.create!(date: Date.current - offset, generated_at: Time.current,
-      problem_set: { kind => { "concept" => "memoization", "blocks" => %w[a b] } })
+      section_order: ExerciseSection.find(kind).offered? ? nil : [ kind ],
+      problem_set: { kind => { "concept" => "memoization", "blocks" => %w[a b], "parts" => [ { "id" => "approach" } ] } })
     user.daily_responses.create!(daily_exercise: exercise, date: exercise.date, submitted_at: Time.current,
       answers: answered ? { kind => answers[kind] } : {}, ai_review: { kind => section_review, "other" => { "rating" => "solid" } })
   end

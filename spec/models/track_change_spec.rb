@@ -11,7 +11,7 @@ RSpec.describe TrackChange do
       result = change(levels, locked: locked.freeze)
 
       expect(result.retained).to match_array(levels.map { |kind, level| { kind: kind, level: level, locked: locked.include?(kind) } })
-      expect(result.changed.map { |move| move[:kind] }).to match_array(ExerciseSection.keys - levels.keys)
+      expect(result.changed.map { |move| move[:kind] }).to match_array(ExerciseSection.offered_keys - levels.keys)
       expect(result.changed).to all(include(from: "junior", to: "mid_level"))
     end
   end
@@ -20,13 +20,13 @@ RSpec.describe TrackChange do
     levels = { "pattern" => "mid_level", "architecture" => "principal_engineer" }
     [ [ "senior", "junior" ], [ "senior", "principal_engineer" ] ].each do |from, to|
       result = change(levels, from: from, to: to)
-      expect(result.changed).to match_array((ExerciseSection.keys - levels.keys).map { |kind| { kind: kind, from: from, to: to } })
+      expect(result.changed).to match_array((ExerciseSection.offered_keys - levels.keys).map { |kind| { kind: kind, from: from, to: to } })
       expect(result.retained.map { |target| target[:level] }).to match_array(levels.values)
     end
   end
 
   it "distinguishes a baseline-only change from a track already saved" do
-    targets = ExerciseSection.keys.index_with { "junior" }
+    targets = ExerciseSection.offered_keys.index_with { "junior" }
     result = change(targets)
 
     expect(result.changed).to be_empty

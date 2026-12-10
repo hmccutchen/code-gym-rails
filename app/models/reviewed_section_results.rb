@@ -38,7 +38,7 @@ class ReviewedSectionResults
 
       bucket, concept = response.mastery_tag(section)
       Result.new(date: response.date, kind: section, level: data["pitched_at"], ai_rating: review["rating"],
-                 self_rating: response.self_rating_for(section), eased: data["eased"].present?, concept: concept, bucket: bucket)
+                 self_rating: response.self_rating_for(section), eased: SectionDemand.reduced?(data), concept: concept, bucket: bucket)
     end
   end
 
@@ -48,8 +48,7 @@ class ReviewedSectionResults
   def self.with_current_rubric(responses) = responses.where(RUBRIC_STAMPED, version: RUBRIC_VERSION)
 
   def self.counts?(data, review, require_rubric, include_eased)
-    KindDifficulty::LEVELS.include?(data["pitched_at"]) &&
-      (include_eased || data["eased"].blank?) &&
+    (include_eased ? KindDifficulty::LEVELS.include?(data["pitched_at"]) : SectionDemand.normal?(data)) &&
       (!require_rubric || current_rubric?(review))
   end
   private_class_method :counts?

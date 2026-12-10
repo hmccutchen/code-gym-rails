@@ -52,7 +52,7 @@ class DailyKinds
   def self.repeat?(kind, others) = others.include?(kind)
 
   def self.fitting(kind, placed)
-    return nil if kind.nil? || repeat?(kind, placed)
+    return nil if kind.nil? || !kind.offered? || repeat?(kind, placed)
 
     kind
   end

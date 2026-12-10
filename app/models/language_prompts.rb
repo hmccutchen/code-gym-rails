@@ -34,6 +34,16 @@ module LanguagePrompts
       label:    "language-agnostic",
       coach:    "algorithm design",
       focus:    "turning an informal plan into something that actually works: base cases, empty input, boundaries, ordering, and the failure paths a plan leaves undefined."
+    },
+    "system_design" => {
+      label:    "language-agnostic",
+      coach:    "system design",
+      focus:    "designing a small system from stated requirements: responsibilities, interfaces, state, failure handling, and the tradeoffs the constraints force."
+    },
+    "debugging" => {
+      label:    "language-agnostic",
+      coach:    "debugging",
+      focus:    "working from a symptom to its cause: plausible hypotheses, observations that tell them apart, and a fix you can verify."
     }
   }.freeze
 

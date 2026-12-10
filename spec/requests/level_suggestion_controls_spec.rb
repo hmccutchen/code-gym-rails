@@ -6,7 +6,7 @@ RSpec.describe "Learning track suggestion controls", type: :request do
 
   def track_user(**attributes)
     create_user_with_key.tap do |user|
-      user.update!(section_kind_levels: ExerciseSection.keys.index_with { "junior" }, **attributes)
+      user.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" }, **attributes)
     end
   end
 

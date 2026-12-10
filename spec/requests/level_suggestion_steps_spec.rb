@@ -95,7 +95,7 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
   end
 
   describe "dismissal" do
-    before { user.update!(section_kind_levels: ExerciseSection.keys.index_with { "junior" }) }
+    before { user.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" }) }
 
     it "stores the move the card showed" do
       dismiss([ "code_review" ], [ step("code_review", "junior", "mid_level") ])
@@ -136,7 +136,7 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
   end
 
   describe "Setup opened from the card's link" do
-    before { user.update!(section_kind_levels: ExerciseSection.keys.index_with { "junior" }) }
+    before { user.update!(section_kind_levels: ExerciseSection.offered_keys.index_with { "junior" }) }
 
     def mix = Nokogiri::HTML(response.body).at_css("#exercise-mix")
 

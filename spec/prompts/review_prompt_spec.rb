@@ -24,7 +24,7 @@ RSpec.describe ReviewPrompt do
   def day_sections(entries) = entries.map { |entry| entry.slice(:key, :section, :answer, :rating).merge(section: entry[:section].merge("rounds" => {})) }
 
   it "shares every kind's composed baseline with generation, in grading and unanswered walkthroughs at every rung" do
-    ExerciseSection.all.product(KindDifficulty::LEVELS).each do |kind, rung|
+    ExerciseSection.offered.product(KindDifficulty::LEVELS).each do |kind, rung|
       section = { "blocks" => %w[a b c] }
       definition = kind.difficulty_definition(rung: rung, section: section)
       generated = GenerationPrompt::DifficultyGuidance.render(rungs: { kind => rung }, difficulty: KindDifficulty.none, ladders: {})
@@ -195,7 +195,7 @@ RSpec.describe ReviewPrompt do
     end
 
     it "puts the kind's line right after its grading note only when why is on and the kind opts in, for every kind" do
-      ExerciseSection.all.each do |kind|
+      ExerciseSection.offered.each do |kind|
         section = fake_section(kind.key)
         note = kind.grading_note(section: section, answer: long)
         on = graded(kind.key, section: section, why: true)
@@ -212,7 +212,7 @@ RSpec.describe ReviewPrompt do
     end
 
     it "never asks a walkthrough for a reason, for any kind" do
-      ExerciseSection.all.each do |kind|
+      ExerciseSection.offered.each do |kind|
         walked = described_class.for_section(key: kind.key, section: fake_section(kind.key), answer: nil, answered: false, rung: "senior", why: true)
 
         expect(walked).not_to include(opening), kind.key
@@ -307,7 +307,7 @@ RSpec.describe ReviewPrompt do
     end
 
     it "carries no grading instruction for any section kind" do
-      ExerciseSection.all.each do |kind|
+      ExerciseSection.offered.each do |kind|
         prompt = described_class.walkthrough_prompt(key: kind.key, section: { "blocks" => %w[a b c] }, rung: "junior")
 
         expect(prompt).not_to include("\"rating\"", "essential_gaps", "rubric", "Grade ", "out of place", "misplaced"), kind.key
@@ -378,7 +378,7 @@ RSpec.describe ReviewPrompt do
   end
 
   it "puts each kind's own improved_code instruction on the field line, whether graded or walked through" do
-    ExerciseSection.all.each do |kind|
+    ExerciseSection.offered.each do |kind|
       section = { "blocks" => %w[a b] }
       graded = described_class.section_prompt(key: kind.key, section: section, answer: "order:0,1", rung: "senior")
       walked = described_class.walkthrough_prompt(key: kind.key, section: section, rung: "senior")

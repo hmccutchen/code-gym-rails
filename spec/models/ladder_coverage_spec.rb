@@ -20,7 +20,7 @@ RSpec.describe LadderCoverage do
   it "has an entry for every section kind, targeted or not" do
     coverage = described_class.for(user)
 
-    ExerciseSection.all.each { |kind| expect(coverage.for_kind(kind)).to be_present }
+    ExerciseSection.offered.each { |kind| expect(coverage.for_kind(kind)).to be_present }
   end
 
   # Coverage asks whether a kind can ever be offered a concept, so it spans every code_review mode.

@@ -75,6 +75,20 @@ module SectionKindGuide
                "so you can see what a missing step would do.",
       example: "The problem is merging overlapping bookings in a meeting room's calendar. " \
                "You write your steps, and “Check my plan” can point out gaps before you submit."
+    },
+    "system_design" => {
+      short: "Design a small system from its requirements.",
+      summary: "Read a short list of requirements and constraints, then describe a design that meets them. " \
+               "You write the design in words: the parts, what each one owns, and how they work together.",
+      example: "A small clinic wants patients to book appointments online, and no slot may be booked twice. " \
+               "You describe the parts you'd build, where bookings live, and what happens when two people pick the same slot."
+    },
+    "debugging" => {
+      short: "Work from a symptom to its cause, one clue at a time.",
+      summary: "Start from something that went wrong, such as a failing test or an error in a log, and work out the cause. " \
+               "New evidence appears in stages, and you answer each stage before you see the next.",
+      example: "Users say a saved profile photo shows on their phone but not on their laptop. " \
+               "You say what could cause it and what you'd check first, then you see the next clue."
     }
   }.freeze
 

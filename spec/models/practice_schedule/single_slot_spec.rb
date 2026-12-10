@@ -72,7 +72,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
   end
 
   it "alternates contested practice and maintenance without losing retention or drills" do
-    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.keys - %w[pattern])
+    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.offered_keys - %w[pattern])
     facts = evidence.merge(pending: [ { kind: "pattern", concept: "memoization", bucket: "ruby_rails", mode: "support" } ])
     previous = {}
     reasons = 8.times.map do
@@ -86,9 +86,9 @@ RSpec.describe PracticeSchedule::SingleSlot do
   end
 
   it "uses delivered history before choosing another recent kind" do
-    history = ExerciseSection.all.map { |kind| ExerciseHistoryEntry.new(section_keys: [ kind.key ], delivered_section_keys: [ kind.key ], dropped: []) }
+    history = ExerciseSection.offered.map { |kind| ExerciseHistoryEntry.new(section_keys: [ kind.key ], delivered_section_keys: [ kind.key ], dropped: []) }
     selected = plan(history: history)
-    expect(selected.kinds).to eq([ ExerciseSection.all.last ])
+    expect(selected.kinds).to eq([ ExerciseSection.offered.last ])
   end
 
   it "preserves continuation and sequence on regeneration" do
@@ -140,14 +140,14 @@ RSpec.describe PracticeSchedule::SingleSlot do
 
   it "does not assign an unhostable retention obligation or change its input" do
     due = [ { concept: "sync_vs_async", bucket: "architecture", overdue_ratio: 10 } ]
-    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.keys - daily.map(&:key))
+    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.offered_keys - daily.map(&:key))
     selected = plan(due: due, prefs: prefs)
     expect(selected.assignments).to eq({})
     expect(due).to eq([ { concept: "sync_vs_async", bucket: "architecture", overdue_ratio: 10 } ])
   end
 
   it "keeps a regular preference eligible despite its hidden historical exclusion" do
-    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.keys)
+    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.offered_keys)
     first = plan(prefs: prefs)
     second = plan(previous: first.notes, prefs: prefs)
     expect(first.kinds + second.kinds).to match_array(daily)
@@ -155,7 +155,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
 
   it "weights optional ties after committed kind recency" do
     optional = [ ExerciseSection::Architecture, ExerciseSection::SecurityReview ]
-    prefs = KindPreferences.new(weights: { optional.first.key => 4.0 }, excluded: ExerciseSection.keys - (daily + optional).map(&:key))
+    prefs = KindPreferences.new(weights: { optional.first.key => 4.0 }, excluded: ExerciseSection.offered_keys - (daily + optional).map(&:key))
     history = [ ExerciseHistoryEntry.new(section_keys: daily.map(&:key), delivered_section_keys: daily.map(&:key), dropped: []) ]
     expect(WeightedRoll).to receive(:pick).with({ optional.first => 4.0, optional.last => 1.0 }).and_return(optional.last)
     expect(plan(prefs: prefs, history: history).kinds).to eq([ optional.last ])
@@ -176,7 +176,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
 
   it "gives a bug hunt no core retention or practice assignment" do
     host = DayHosts.new("ruby_rails", mode: ExerciseSection::CodeReview::BugHunt::MODE)
-    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.keys - %w[code_review])
+    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.offered_keys - %w[code_review])
     facts = evidence.merge(pending: [ { kind: "code_review", concept: "memoization", bucket: "ruby_rails", mode: "support" } ])
     selected = plan(pair: [ ExerciseSection::CodeReview ], prefs: prefs, facts: facts, host: host,
       due: [ { concept: "memoization", bucket: "ruby_rails", overdue_ratio: 3 } ])
@@ -188,7 +188,7 @@ RSpec.describe PracticeSchedule::SingleSlot do
 
   it "assigns only the current language bucket's hostable obligation" do
     host = DayHosts.new("javascript", mode: :application_code)
-    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.keys - %w[code_review])
+    prefs = KindPreferences.new(weights: {}, excluded: ExerciseSection.offered_keys - %w[code_review])
     facts = evidence.merge(pending: [ { kind: "code_review", concept: "closures", bucket: "javascript", mode: "support" } ])
     selected = plan(pair: [ ExerciseSection::CodeReview ], prefs: prefs, facts: facts, host: host,
       due: [ { concept: "memoization", bucket: "ruby_rails", overdue_ratio: 3 } ])

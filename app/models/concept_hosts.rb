@@ -2,7 +2,7 @@
 class ConceptHosts
   def self.for(user, difficulty: nil)
     languages = ConceptBucket.language_buckets_for(user.language)
-    new(ExerciseSection.all.index_with { |kind| offerable_pairs(kind, languages, rungs_for(kind, difficulty)) })
+    new(ExerciseSection.offered.index_with { |kind| offerable_pairs(kind, languages, rungs_for(kind, difficulty)) })
   end
 
   def self.rungs_for(kind, difficulty)
