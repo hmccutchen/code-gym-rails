@@ -1239,17 +1239,28 @@ RSpec.describe ProblemSetIngest, "support mode stamps" do
   end
 
   it "stamps the planned mode on the section of the kind that names it, and only there" do
-    set = problem_set.deep_dup
+    set = problem_set.merge("system_design" => { "question" => "q", "concept" => ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS.first })
     set["code_review"]["support_mode"] = "guided"
 
-    result = ingest(set, support_modes: { "pattern" => "independent" })
+    result = ingest(set, support_modes: { "system_design" => "independent" })
 
-    expect(result["pattern"]["support_mode"]).to eq("independent")
+    expect(result["system_design"]["support_mode"]).to eq("independent")
     expect(result["code_review"]).not_to have_key("support_mode")
   end
 
   it "refuses a mode it does not know" do
-    expect { ingest(problem_set.deep_dup, support_modes: { "pattern" => "helped" }) }.to raise_error(ArgumentError)
+    expect { ingest(problem_set.deep_dup, support_modes: { "system_design" => "helped" }) }.to raise_error(ArgumentError)
+  end
+
+  ExerciseSection.all.product(ExerciseSection::SupportModes::MODES).each do |kind, mode|
+    listed = kind.support_variants.map(&:mode).include?(mode)
+
+    it "#{listed ? 'accepts' : 'refuses'} a #{mode} mode for #{kind.key}" do
+      build = -> { described_class.new({}, language: "ruby_rails", daily: DailyKinds::DEFAULT, expected_keys: [ kind.key ],
+                                         support_modes: { kind.key => mode }) }
+
+      listed ? expect(&build).not_to(raise_error) : expect(&build).to(raise_error(ArgumentError))
+    end
   end
 
   it "leaves the set unchanged when no plan names a mode" do

@@ -57,12 +57,15 @@ RSpec.describe ConceptMastery::DailyEvidence do
     expect(evidence.map(&:sections).map(&:size)).to eq([ 1, 1 ])
   end
 
-  it "records a guided section as reduced demand under the per-kind policy, as it does an eased one" do
-    exercise.problem_set["code_review"] = { "support_mode" => "guided" }
-    exercise.problem_set["pattern"] = { "eased" => true }
-    evidence = described_class.for(response, accepted_sections: %w[code_review pattern], legacy_sections: [], policy: 2)
+  it "keeps a guided section out of the evidence and records an eased one as reduced demand under the per-kind policy" do
+    exercise.update!(problem_set: { "system_design" => { "support_mode" => "guided" }, "pattern" => { "eased" => true } },
+      section_order: %w[system_design pattern])
+    response.answers = { "system_design" => "Answer", "pattern" => "Answer" }
+    response.concept_tags = { "system_design" => ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS.first, "pattern" => "n_plus_one" }
+    response.ai_review = { "system_design" => { "rating" => "solid" }, "pattern" => { "rating" => "developing" } }
+    evidence = described_class.for(response, accepted_sections: %w[system_design pattern], legacy_sections: [], policy: 2)
 
-    expect(evidence.first.sections.transform_values { |entry| entry["eased"] }).to eq("code_review" => true, "pattern" => true)
+    expect(evidence.map(&:sections).reduce(:merge).transform_values { |entry| entry["eased"] }).to eq("pattern" => true)
   end
 
   it "records a stored Debugging section under its own bucket" do

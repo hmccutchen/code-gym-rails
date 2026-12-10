@@ -26,7 +26,7 @@ class ProblemSetIngest
   def initialize(problem_set, language:, expected_keys:, daily:, code_review_source: nil, code_review_files: 1..1,
                  code_review_mode: nil, pitched_at: nil, eased_for: {}, fixed_concepts: {}, assignments: {}, pr_review_target: nil,
                  support_modes: {})
-    raise ArgumentError, "Invalid support mode" unless support_modes.values.all? { |mode| ExerciseSection::SupportModes::MODES.include?(mode) }
+    raise ArgumentError, "Invalid support mode" unless support_modes.all? { |key, mode| supported_mode?(key, mode) }
 
     @problem_set        = problem_set
     @language           = language
@@ -361,6 +361,8 @@ class ProblemSetIngest
       end
     end
   end
+
+  def supported_mode?(key, mode) = ExerciseSection.for(key).support_variants.any? { |variant| variant.mode == mode }
 
   def stamp_support_modes!
     @support_modes.each do |key, mode|
