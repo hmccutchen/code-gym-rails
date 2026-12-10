@@ -136,10 +136,14 @@ kinds on every save), or re-save a stored level or lock for one (Setup
 refuses the save while the stored value names the kind). Before rolling
 back to this release, run these read-only queries against production. Any
 `open_sets`, any queued or running request, or any user counted names
-something that will stop working after the rollback:
+something that will stop working after the rollback. A set is open while
+it is unsubmitted or while any of its active sections has no stored review,
+since `ResponseReview` keeps a partial review and a retry builds its day
+context from every active section, the System Design or Debugging one
+included:
 
 ```sql
-SELECT count(*) AS sets, count(*) FILTER (WHERE r.submitted_at IS NULL OR r.ai_review IS NULL) AS open_sets FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_exercise_id = e.id WHERE e.problem_set ?| array['system_design','debugging'];
+SELECT count(*) AS sets, count(*) FILTER (WHERE r.submitted_at IS NULL OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(e.section_order, to_jsonb(ARRAY(SELECT jsonb_object_keys(e.problem_set))))) AS active(key) WHERE r.ai_review IS NULL OR NOT r.ai_review ? active.key)) AS open_sets FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_exercise_id = e.id WHERE e.problem_set ?| array['system_design','debugging'];
 SELECT status, count(*) FROM exercise_additions WHERE kind IN ('system_design','debugging') GROUP BY status;
 SELECT count(*) FROM users WHERE section_kind_levels ?| array['system_design','debugging'] OR locked_section_kinds ?| array['system_design','debugging'];
 ```
