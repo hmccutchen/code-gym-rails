@@ -5,8 +5,8 @@ than a promise of both kinds in every set: Automatic two-section variety
 replaces one place, then the next two eligible sets show the pair.
 Fixed/large settings and pair acknowledgement pause that cycle. The
 coverage-addition wording below is historical, from before #862. See
-`protected-practice-opportunities.md`; daily-fourth sibling exclusions
-continue even when that daily kind is omitted.
+`protected-practice-opportunities.md`. A daily fourth no longer keeps the
+other fourths out of rotation (retired 2026-12-10, see the last section).
 
 `DailyKinds` (`app/models/daily_kinds.rb`) decides which section kinds a
 user normally gets in a set. Before it, "every day holds code review and design
@@ -170,9 +170,8 @@ It returns the day's slots in order:
 3. a default kind that is not daily, as a single-kind slot like `pattern`.
 
 Empty slots are dropped. While a fourth-slot kind is daily, the `fourth`
-slot is left out entirely, so its siblings never appear unless swapped in.
-A set can still hold two fourths through Add on a pair without one, or a
-pair that holds two (see the last section). For the default pair the layout is
+slot holds the other fourths, so they keep rotating beside it. Until
+2026-12-10 that slot was left out entirely (see the last section). For the default pair the layout is
 exactly the old `slots`, in the old order, which fixes the prompt's and
 the page's section order; the existing prompt, page and request snapshots
 pass unchanged.
@@ -238,7 +237,8 @@ sections. `CallProfiles::JUDGED_GENERATION_BUDGET` reads the larger of the two.
 pair: the pair plus every kind in its optional slots. `KindPreferences#offered`
 removes all skipped optional kinds, including the only kind in a group.
 Regular kinds remain eligible while any stored exclusions on them are
-dormant. A regular fourth kind's siblings stay outside the pool.
+dormant. Since every kind sits in the pair or in an optional slot, it
+is every registered kind for any pair.
 `LadderCoverage` (which concepts guidance
 preparation covers), the Progress page's "not offered" standing and the
 level-suggestion card read this answer. For the default pair it is every kind
@@ -255,9 +255,7 @@ The entry is kept across a swap, so swapping a kind back restores its
 setting:
 
 - The Exercise mix form posts only the controls on screen. A daily kind has
-  no weight row there, and while a fourth kind is daily its two siblings have
-  no row at all, so neither their weights and exclusions nor their difficulty
-  targets and locks are posted. `ProfileUpdate` passes every save through
+  no weight row there, so its weight and exclusion are not posted. `ProfileUpdate` passes every save through
   `SectionKindSettings#keep_unrendered`, which merges back the stored weights and
   exclusions for kinds outside `ExerciseSection.rotatable` and the stored
   targets and locks for kinds outside `ExerciseSection.pickable`, the two sets
@@ -386,22 +384,20 @@ or `Consequences`.
   checked, then "Swap to Architecture Decision". The server renders each
   kind's label onto its radio (`data-confirm-label`), and the controller
   copies the checked one across.
-- Sentences on the incoming kind: a fourth's siblings stop appearing; the
-  daily sections can no longer share a concept (shown when the current pair
+- Sentences on the incoming kind: the daily sections can no longer share a concept (shown when the current pair
   can share one through `DayHosts` and the new pair can't); a stored weight
   or exclusion does nothing while the kind is daily.
 - The warning on the outgoing kind opens the chosen kind's consequence
   block, directly above the buttons, and the primary button points at the
-  block. Suppression comes first, at any size: a fourth swapped for a fourth
-  won't appear at all, and neither will an excluded kind whose group still
-  has a kind not skipped. Then, only on a two-section day: a fixed setting of 2
+  block. Suppression comes first, at any size: an excluded kind whose group
+  still has a kind not skipped won't appear at all. Then, only on a two-section day: a fixed setting of 2
   means the kind won't appear at all; on Automatic, an excluded kind won't
   appear at all, a braked day (the row's `plan_notes["brake"]`) gets "will
   rarely appear until your sets grow" with no figure, since the brake blocks
   coverage, and any other kind appears about once every N weeks as a
   coverage addition (historical wording: since #862 `Consequences#warning`
-  returns the generic outgoing-kind message after its availability, sibling
-  and exclusion checks, and reads no stored wording), followed by "Your sets grow based on your reviewed
+  returns the generic outgoing-kind message after its availability and
+  exclusion checks, and reads no stored wording), followed by "Your sets grow based on your reviewed
   answers and the sections you finish." N counts the new pair's optional kinds the user hasn't
   excluded; `docs/code-notes/app/models/daily_kind_swap/consequences.md` has
   the formula.
@@ -519,8 +515,8 @@ The owner approved retiring two leftover rules on how section kinds combine
   still read. With every kind in a group skipped, automatic sets choose from
   the rest, and Add can still choose a skipped kind.
 
-One rule stays: while a fourth-slot kind is a regular kind, the `fourth`
-slot leaves the layout, so its siblings are not offered (`pickable`,
+One rule stayed, until it was retired later that day (next section): while
+a fourth-slot kind is a regular kind, the `fourth` slot leaves the layout, so its siblings are not offered (`pickable`,
 `KindPreferences#offered`, Setup's rows, the Add chooser). Retiring it
 changes `ExerciseSection.layout`, which also reads historical sets that have
 no `section_order`. Such a set whose recorded pair held a fourth, and whose
@@ -529,3 +525,29 @@ section. That needs the owner's decision, so it is left for a follow-up.
 
 The four-section cap, duplicate protection, frozen submissions, the separate
 fourth track (`FOURTH_SLOT_CAPACITY`) and judge retries are unchanged.
+
+## A daily fourth keeps the other fourths (2026-12-10)
+
+The owner approved retiring the last rule on how fourth-slot kinds combine
+(roadmap CG-01, last PR). `ExerciseSection.optional_slots` used to empty the
+`fourth` slot whenever the pair held a fourth, so Plan Review, Ambiguity
+Hunt and Pseudocode to Code hid each other. Now the `fourth` slot is
+`fourths` minus the pair's kinds, the same way the `third` slot works. While
+the pair holds a fourth, the other fourths stay in rotation, in
+`pickable`, `KindPreferences#offered`, Setup's rows, `LadderCoverage`, the
+Add chooser and `ProblemSetIngest`'s layout.
+
+The rule had stayed because a set with no `section_order` works out its
+active sections from this layout, so retiring it could change how a stored
+set reads. A read-only production check on 2026-12-10 found nothing it
+changes:
+
+- 55 of the 57 sets have no `section_order`, and none of those stores two
+  or more fourth-slot keys in `problem_set`;
+- no user's `daily_section_kinds` holds two fourth-slot kinds.
+
+The swap's consequence lines that served the rule are gone: the sentence
+naming the fourths a daily fourth hid, and the warning that the outgoing
+kind would leave the recommendation pool, which no swap can now trigger.
+The four-section cap, duplicate protection, the separate fourth track
+(`FOURTH_SLOT_CAPACITY`) and the one kind each plan picks are unchanged.

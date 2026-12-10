@@ -66,7 +66,7 @@ class ExerciseSection
   end
 
   def self.optional_slots(daily:)
-    pooled = { pattern: [ Pattern ], third: thirds, fourth: daily.any?(&:fourth?) ? [] : fourths }
+    pooled = { pattern: [ Pattern ], third: thirds, fourth: fourths }
       .merge((default_daily - daily).to_h { |kind| [ kind.key.to_sym, [ kind ] ] })
 
     pooled.transform_values { |kinds| kinds - daily }.reject { |_slot, kinds| kinds.empty? }

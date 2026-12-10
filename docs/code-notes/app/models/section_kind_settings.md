@@ -41,8 +41,7 @@ are depends on the pair. Setup renders a weight and an exclude box for each
 eligible kind in an optional slot, which is `ExerciseSection.rotatable`, and
 difficulty controls for the daily kinds and every optional slot's kinds, which
 is `ExerciseSection.pickable`; `spec/requests/setup_unrendered_preferences_spec.rb`
-pins that the page renders exactly those. A daily kind has no weight row, and
-while a fourth kind is daily its two siblings have no row at all (D1).
+pins that the page renders exactly those. A daily kind has no weight row.
 `ProfileUpdate#profile_attributes` passes every save through
 `#keep_unrendered`, which merges back the stored weights and
 exclusions for kinds outside `rotatable` and the stored difficulty targets and

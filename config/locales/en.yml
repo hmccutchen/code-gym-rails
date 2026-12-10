@@ -594,13 +594,9 @@ en:
       generate_link: "Go to Generate new set"
       set_changed: "Today's set was replaced in another tab, so these cards are out of date. Reload the page to see the new set and swap from its cards."
       consequences:
-        fourth_siblings:
-          one: "%{siblings} stays outside the recommendation pool while %{kind} is a regular preference. Swap it in to get it back."
-          other: "%{siblings} stay outside the recommendation pool while %{kind} is a regular preference. Swap one of them in to get it back."
         weight_more: "You set %{kind} to appear more often in Exercise mix. That setting does nothing while %{kind} is a regular preference, and applies again if you swap it out."
         weight_less: "You set %{kind} to appear less often in Exercise mix. That setting does nothing while %{kind} is a regular preference, and applies again if you swap it out."
         excluded_incoming: "You skip %{kind} in Exercise mix. Skip does not remove it from your regular sections. The setting applies again if you swap it out."
-        outgoing_outside_pool: "After this swap, %{outgoing} stays outside the recommendation pool. Swap it back to make it eligible again."
         outgoing_excluded: "You skip %{outgoing} in Exercise mix, so after this swap it won't appear at all. Swap it back, or turn Skip off for it, to see it."
   daily_sections:
     choose:

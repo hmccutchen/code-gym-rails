@@ -186,7 +186,7 @@ critical and layered reviews and full final-commit CI remain merge gates.
 
 Add no longer refuses a fourth-slot kind because the set already holds
 another one. The chooser offers every absent kind the regular pair makes
-eligible, up to `ExerciseSection::MAX_SECTIONS`. While a fourth kind is a
-regular kind its siblings are still outside the pair's eligible kinds, so
-Add does not offer them; `docs/decisions/daily-kinds.md` (last section) says
-why that rule stays for now.
+eligible, up to `ExerciseSection::MAX_SECTIONS`. Later the same day the
+pair stopped hiding fourths: while a fourth kind is a regular kind, Add
+offers the other fourths too (`docs/decisions/daily-kinds.md`, last
+section).

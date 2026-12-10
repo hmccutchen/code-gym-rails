@@ -85,24 +85,17 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
     end
   end
 
-  it "keeps a daily fourth's siblings' weight, exclusion, target and lock through an unrelated save and a swap back" do
-    siblings = { section_kind_weights: { "ambiguity_hunt" => 2.0 }, excluded_section_kinds: %w[pseudocode_to_code],
-                 section_kind_levels: { "ambiguity_hunt" => "senior", "pseudocode_to_code" => "junior" },
-                 locked_section_kinds: %w[ambiguity_hunt] }
-    user.update!(siblings)
-
+  it "shows the other fourths' rows, with their stored weight and Skip, while the pair holds a fourth" do
+    user.update!(section_kind_weights: { "ambiguity_hunt" => 2.0 }, excluded_section_kinds: %w[pseudocode_to_code])
     swap(1, "plan_review")
     expect(response).to have_http_status(:ok)
-    save_mix({ section_kind_weights: { "architecture" => 0.5 }, excluded_section_kinds: [],
-               section_kind_levels: { "challenge" => "mid_level" }, locked_section_kinds: [] })
-    expect(response).to have_http_status(:ok)
-    swap(1, "design_comparison")
 
-    user.reload
-    expect(user.section_kind_weights).to eq("ambiguity_hunt" => 2.0, "architecture" => 0.5)
-    expect(user.excluded_section_kinds).to eq(%w[pseudocode_to_code])
-    expect(user.section_kind_levels).to eq("ambiguity_hunt" => "senior", "pseudocode_to_code" => "junior", "challenge" => "mid_level")
-    expect(user.locked_section_kinds).to eq(%w[ambiguity_hunt])
+    get setup_path
+    page = Nokogiri::HTML(response.body)
+
+    expect(page.css(".mix-row[data-kind]").map { |row| row["data-kind"] }).to include("ambiguity_hunt", "pseudocode_to_code")
+    expect(page.at_css("#weight-ambiguity_hunt")["value"]).to eq(KindPreferences::MULTIPLIERS.index(2.0).to_s)
+    expect(page.at_css("#exclude-pseudocode_to_code")["checked"]).not_to be_nil
   end
 
   it "refuses a mix save from a page rendered for an old pair even after a track reply gave it the current version" do
