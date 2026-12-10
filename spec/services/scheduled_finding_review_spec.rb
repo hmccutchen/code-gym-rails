@@ -103,6 +103,15 @@ RSpec.describe "Scheduled finding review" do
     expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
   end
 
+  it "records a guided success and keeps the acceptance scheduled for an unguided retry" do
+    section["support_mode"] = "guided"
+    run_review
+    expect(practice.reload.status).to eq("scheduled")
+    expect(FindingReviewEvidence.for(response.reload, kind))
+      .to have_attributes(assistance: "guided", effect: "normal_retry", normal_retry?: true, resolved?: false)
+    expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to eq([ practice.finding_key ])
+  end
+
   it "keeps the dated eased success in History and Progress after deferring and restoring the finding" do
     section.merge!("practice_adjustment" => "simplified", "eased" => true)
     run_review
@@ -156,6 +165,19 @@ RSpec.describe "Scheduled finding review" do
         expect(FindingReviewEvidence.for(response.reload, kind)).to have_attributes(outcome: verdict, resolved?: false)
         expect(FindingReviewEvidence.recent_for(user)).to be_empty
       end
+    end
+  end
+
+  context "with a missed result on a guided attempt" do
+    let(:outcome) { "missed" }
+
+    it "keeps the attempt pending and the finding scheduled" do
+      section["support_mode"] = "guided"
+      run_review
+      expect(practice.reload.status).to eq("scheduled")
+      expect(FindingReviewEvidence.for(response.reload, kind))
+        .to have_attributes(assistance: "guided", effect: "pending", normal_retry?: false, resolved?: false)
+      expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
     end
   end
 end
