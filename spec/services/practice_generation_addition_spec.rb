@@ -52,6 +52,42 @@ RSpec.describe "Practice generation additions" do
     end
   end
 
+  context "with an explicitly requested Code Review type" do
+    let(:exercise) do
+      user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails",
+        section_order: %w[pattern], problem_set: { "pattern" => { "question" => "Find the pattern." } })
+    end
+    let(:operation) do
+      exercise.exercise_additions.create!(request_uuid: SecureRandom.uuid, kind: "code_review", requested_variant: "test_file",
+        draft_scope: exercise.draft_scope, date: exercise.date, status: "running", claimed_at: Time.current)
+    end
+    let(:capture) { PracticeGeneration.capture_addition(user, addition: operation, claim: operation.claimed_at) }
+
+    def append(judged)
+      PracticeGeneration.commit_append(user, addition: operation, claim: operation.claimed_at,
+        context: capture, judged: judged, drafted_by: service)
+    end
+
+    it "appends the review planned as that type" do
+      expect(capture).to include(requested_kind: "code_review", requested_variant: "test_file")
+      judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: capture)
+      expect(judged.plan).to have_attributes(code_review_mode: :test_file, code_review_files: :single)
+
+      expect(append(judged).status).to eq(:saved)
+      expect(exercise.reload.active_section_keys).to eq(%w[pattern code_review])
+      expect(operation.reload.status).to eq("succeeded")
+    end
+
+    it "refuses a review planned as another type, or one whose plan is unknown" do
+      judged = service.generate_judged_exercise(user, language: exercise.language, schedule_context: capture)
+
+      expect(append(judged.with(plan: judged.plan.with(code_review_mode: :application_code))).status).to eq(:superseded)
+      expect(append(judged.with(plan: nil)).status).to eq(:superseded)
+      expect(exercise.reload.active_section_keys).to eq(%w[pattern])
+      expect(operation.reload.status).to eq("running")
+    end
+  end
+
   context "with an explicitly requested Bug Hunt" do
     let(:exercise) do
       user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails",

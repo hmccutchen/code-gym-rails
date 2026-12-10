@@ -1,0 +1,13 @@
+<%# Required locals: kind (an ExerciseSection class with standing_variants). %>
+<% stored = current_user.section_kind_variants[kind.key] %>
+<div class="mix-variant">
+  <label for="variant-<%= kind.key %>"><%= t("exercise_mix.variant_label.#{kind.key}") %></label>
+  <select id="variant-<%= kind.key %>" data-kind="<%= kind.key %>" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-<%= kind.key %>">
+    <%= tag.option t("exercise_mix.variant_automatic"), value: "", selected: kind.standing_variant(stored).nil? %>
+    <% kind.standing_variants.each do |variant| %>
+      <%= tag.option t("sections.#{variant.key}.name"), value: variant.key, selected: stored == variant.key %>
+    <% end %>
+  </select>
+  <p class="card-note" id="variant-note-<%= kind.key %>"><%= t("exercise_mix.variant_note.#{kind.key}") %></p>
+</div>

@@ -4,11 +4,11 @@ import saveStatus from "code_gym/save_status"
 import trackReply from "code_gym/track_reply"
 
 const SAVE_DELAY_MS = 400
-const MIX_FIELDS = ["section_kind_weights", "excluded_section_kinds", "section_kind_levels", "locked_section_kinds"]
+const MIX_FIELDS = ["section_kind_weights", "excluded_section_kinds", "section_kind_levels", "locked_section_kinds", "section_kind_variants"]
 const LIST_FIELDS = ["excluded_section_kinds", "locked_section_kinds"]
 
 export default class extends Controller {
-  static targets = ["row", "difficulty", "preparation", "prepareButton"]
+  static targets = ["row", "difficulty", "variant", "preparation", "prepareButton"]
 
   static values = {
     url: String,
@@ -40,9 +40,10 @@ export default class extends Controller {
 
   editedBeforeConnect() {
     const own = "[data-exercise-mix-target~='row'] input, [data-exercise-mix-target~='difficulty'] input"
-    return Array.from(this.element.querySelectorAll(own)).some((input) =>
+    const edited = Array.from(this.element.querySelectorAll(own)).some((input) =>
       input.type === "range" ? input.value !== input.defaultValue : input.checked !== input.defaultChecked
     )
+    return edited || this.variantTargets.some((select) => select.value !== this.chosenVariant(select, true))
   }
 
   adoptEarlyEdit() {
@@ -86,6 +87,12 @@ export default class extends Controller {
     return (radios.find((radio) => (rendered ? radio.defaultChecked : radio.checked)) || { value: "" }).value
   }
 
+  chosenVariant(select, rendered = false) {
+    if (!rendered) return select.value
+    const option = Array.from(select.options).find((candidate) => candidate.defaultSelected)
+    return option ? option.value : ""
+  }
+
   syncDifficulty(box) {
     const targeted = this.chosenLevel(box) !== ""
     const lock = box.querySelector(".mix-lock-box")
@@ -124,8 +131,14 @@ export default class extends Controller {
       if (checked(box.querySelector(".mix-lock-box"))) locked.push(box.dataset.kind)
     })
 
+    const variants = {}
+    this.variantTargets.forEach((select) => {
+      const variant = this.chosenVariant(select, rendered)
+      if (variant !== "") variants[select.dataset.kind] = variant
+    })
+
     return { section_kind_weights: weights, excluded_section_kinds: excluded,
-             section_kind_levels: levels, locked_section_kinds: locked }
+             section_kind_levels: levels, locked_section_kinds: locked, section_kind_variants: variants }
   }
 
   applyLadderPreparation(data) {
@@ -162,6 +175,8 @@ export default class extends Controller {
 
   editsSince(before, after) {
     const kinds = this.difficultyTargets.map((box) => box.dataset.kind)
+      .concat(this.variantTargets.map((select) => select.dataset.kind))
+      .filter((kind, index, all) => all.indexOf(kind) === index)
     return MIX_FIELDS.flatMap((field) => kinds
       .filter((kind) => JSON.stringify(this.fieldFor(before, field, kind)) !== JSON.stringify(this.fieldFor(after, field, kind)))
       .map((kind) => ({ field, kind })))
@@ -197,9 +212,11 @@ export default class extends Controller {
     const weights = current.section_kind_weights || {}
     const levels = current.section_kind_levels || {}
     const lockedKinds = current.locked_section_kinds || []
+    const variants = current.section_kind_variants || {}
 
     this.rowTargets.forEach((row) => this.applyRowState(row, weights, excluded))
     this.difficultyTargets.forEach((box) => this.applyDifficultyState(box, levels, lockedKinds, excluded))
+    this.variantTargets.forEach((select) => { select.value = variants[select.dataset.kind] || "" })
     this.saved = this.state()
     this.versionValue = current.section_kind_preferences_version
     this.applyLadderPreparation(current.ladder_preparation)
@@ -375,6 +392,11 @@ export default class extends Controller {
     const box = event.target.closest("[data-exercise-mix-target~='difficulty']")
     this.syncDifficulty(box)
     this.touch(box.dataset.kind, "section_kind_levels", "locked_section_kinds")
+    this.save()
+  }
+
+  chooseVariant(event) {
+    this.touch(event.target.dataset.kind, "section_kind_variants")
     this.save()
   }
 

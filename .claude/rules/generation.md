@@ -126,7 +126,9 @@ read it before changing that area.
 - **`code_review` content modes**
   (`docs/decisions/code-review-content-modes.md`): every automatic day's `code_review`, weekends included, rolls
   `application_code`, `test_file` or `schema_review`
-  (`DailyPlan::CODE_REVIEW_MODE_WEIGHTS`), and `bug_hunt` comes only from an explicit Add; only `schema_review` narrows to
+  (`DailyPlan::CODE_REVIEW_MODE_WEIGHTS`) unless the learner chose a type
+  in Add or Setup (`CodeReview::ReviewType`, "Choosing the type" in the
+  same doc), and `bug_hunt` comes only from an explicit Add; only `schema_review` narrows to
   `DATA_MODELING_CONCEPTS` via `ConceptVocabulary.selectable_for_section`. A
   Ruby `application_code` or `schema_review` day may be grounded in a
   `RealSource` excerpt; `test_file` has no pool. Ingest stamps the server's

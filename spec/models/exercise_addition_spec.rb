@@ -64,6 +64,39 @@ RSpec.describe ExerciseAddition, type: :model do
     expect(described_class.available_choices(user, exercise)).not_to include("bug_hunt")
   end
 
+  it "offers each Code Review type at every rung, and multi-file only where a level shows more than one file" do
+    exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
+    %w[ruby_rails javascript].each do |language|
+      exercise.update!(language: language)
+      KindDifficulty::LEVELS.each do |rung|
+        user.update!(section_kind_levels: { "code_review" => rung })
+        multi = ExerciseSection::CodeReview.multi_file_range?(ExerciseSection::CodeReview.file_range(files: :multi, rung: rung))
+        choices = described_class.available_choices(user, exercise)
+        expect(choices).to include("code_review", "application_code", "test_file", "schema_review")
+        expect(choices.include?("multi_file")).to eq(multi)
+      end
+    end
+
+    exercise.update!(problem_set: { "pattern" => {}, "code_review" => {} })
+    expect(described_class.available_choices(user, exercise)).not_to include("application_code", "test_file", "schema_review", "multi_file")
+  end
+
+  it "keeps every addition variant key distinct from each other and from every section kind" do
+    keys = ExerciseSection.all.flat_map { |kind| kind.addition_variants.map(&:key) }
+
+    expect(keys).to include("application_code", "test_file", "schema_review", "multi_file", "pr_review", "bug_hunt")
+    expect(keys.uniq).to eq(keys)
+    expect(keys & ExerciseSection.keys).to be_empty
+  end
+
+  it "stores each Code Review type against its Code Review row" do
+    %w[application_code test_file schema_review multi_file].each do |choice|
+      addition = described_class.create!(attributes_for(choice_key: choice).except(:kind))
+      expect(addition.reload).to have_attributes(kind: "code_review", requested_variant: choice, choice_key: choice)
+      addition.update!(status: "failed")
+    end
+  end
+
   it "withholds Bug Hunt when every trap's concept is already in the set" do
     concepts = BugHuntGotchas.concepts("ruby_rails")
     exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => { "concept" => concepts.first } })
@@ -88,7 +121,7 @@ RSpec.describe ExerciseAddition, type: :model do
   end
 
   it "maps a named choice back to its declaring kind and keeps an ordinary choice unqualified" do
-    variant = ExerciseSection::CodeReview.addition_variants.first
+    variant = ExerciseSection::CodeReview.addition_variant("pr_review")
     expect(variant.key).to eq("pr_review")
     allow(ExerciseSection::CodeReview).to receive(:addition_variants).and_return([])
     allow(ExerciseSection::Pattern).to receive(:addition_variants).and_return([ variant ])

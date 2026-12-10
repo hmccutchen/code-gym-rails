@@ -3,7 +3,7 @@ class PracticeGeneration
   include Shared
 
   Outcome = Data.define(:status, :exercise)
-  SETTINGS = %w[daily_section_kinds section_kind_preferences_version skill_level section_kind_levels locked_section_kinds section_kind_weights excluded_section_kinds].freeze
+  SETTINGS = %w[daily_section_kinds section_kind_preferences_version skill_level section_kind_levels locked_section_kinds section_kind_weights excluded_section_kinds section_kind_variants].freeze
 
   def self.capture(user, date:, replacing: nil, automatic: true)
     User.transaction do

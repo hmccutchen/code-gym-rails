@@ -12,6 +12,14 @@ class DailyPlan::FindingOpportunity
     end
   end
 
+  def self.due?(context)
+    context.fetch(:active) && !context[:requested_kind] && !context[:replacing_id] && context[:scheduled_findings].present?
+  end
+
+  def self.waits_on?(context, kind)
+    due?(context) && context.fetch(:scheduled_findings).any? { |source| source.section_key == kind.key }
+  end
+
   def initialize(plan, context, hosts, pool)
     @plan, @context, @hosts, @pool = plan, context, hosts, pool
     @rungs = context.fetch(:kind_rungs)

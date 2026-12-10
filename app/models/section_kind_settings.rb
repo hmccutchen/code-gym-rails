@@ -1,10 +1,12 @@
 # Design notes: docs/code-notes/app/models/section_kind_settings.md
 class SectionKindSettings
-  FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds].freeze
+  FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds section_kind_variants].freeze
 
+  # A worker that loaded its columns before this release's migration has no section_kind_variants until it restarts.
   def self.for(user)
-    new(**FIELDS.index_with { |field| user.public_send(field) },
-        stored: FIELDS.index_with { |field| user.attribute_in_database(field.to_s) })
+    loaded = FIELDS.select { |field| user.has_attribute?(field) }
+    new(**loaded.index_with { |field| user.public_send(field) },
+        stored: loaded.index_with { |field| user.attribute_in_database(field.to_s) })
   end
 
   def initialize(stored: {}, **values)
@@ -21,7 +23,8 @@ class SectionKindSettings
       *(daily_kind_problems if changed?(:daily_section_kinds)),
       *(level_problems if changed?(:section_kind_levels)),
       *(lock_problems if changed?(:locked_section_kinds)),
-      *(locks_without_levels if changed?(:section_kind_levels, :locked_section_kinds)) ]
+      *(locks_without_levels if changed?(:section_kind_levels, :locked_section_kinds)),
+      *(variant_problems if changed?(:section_kind_variants)) ]
   end
 
   # attrs is a save's posted fields; each stored weight and Skip for a kind the page left without a frequency row is merged back in.
@@ -30,6 +33,7 @@ class SectionKindSettings
     weighted &= rendered_frequency_keys if rendered_frequency_keys
     keep_hidden(attrs, :section_kind_weights, weights.except(*weighted))
     keep_hidden(attrs, :excluded_section_kinds, excluded - weighted)
+    keep_hidden(attrs, :section_kind_variants, variants.except(*ExerciseSection.all.select { |kind| kind.standing_variants.any? }.map(&:key)))
     attrs
   end
 
@@ -46,6 +50,8 @@ class SectionKindSettings
   def levels = @values[:section_kind_levels]
 
   def locked = @values[:locked_section_kinds]
+
+  def variants = @values[:section_kind_variants].is_a?(Hash) ? @values[:section_kind_variants] : {}
 
   def rotatable_keys = ExerciseSection.rotatable(daily: daily).map(&:key)
 
@@ -90,6 +96,18 @@ class SectionKindSettings
     return [] unless locked.is_a?(Array) && levels.is_a?(Hash)
 
     (locked - levels.keys).map { |key| [ :locked_section_kinds, "locks #{key} without a difficulty target" ] }
+  end
+
+  def variant_problems
+    posted = @values[:section_kind_variants]
+    return [ [ :section_kind_variants, "must be an object" ] ] unless posted.is_a?(Hash)
+
+    stored = @stored[:section_kind_variants].is_a?(Hash) ? @stored[:section_kind_variants] : {}
+    posted.reject { |key, value| stored[key] == value }.filter_map do |key, value|
+      next if ExerciseSection.find(key)&.standing_variant(value)
+
+      [ :section_kind_variants, "names a type #{key} does not offer: #{value}" ]
+    end
   end
 
   def keep_hidden(attrs, field, hidden)

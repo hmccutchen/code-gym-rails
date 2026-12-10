@@ -59,3 +59,51 @@ copy of a method or a new migration modelled on a real one, a scenario that
 says so — are the whole guardrail. Entries are appended, never inserted,
 because list order is the never-seen drain order, and a method at exactly
 `MAX_LINES` is left out since the next edit would evict it.
+
+## Choosing the type (2026-12-10)
+
+The owner decided on 2026-12-10 that a learner can choose which type of
+Code Review they get: application code, test file, schema review,
+multi-file or Authentic PR Review. Security Review and Bug Hunt stay their
+own choices. The learner can choose per exercise in Add, or as a standing
+choice in Setup's exercise mix. Automatic stays the default, and an
+Automatic day plans exactly as before: the mode roll above, the files roll,
+the `RealSource` roll and the late PR Review selection.
+
+Each type is a `CodeReview::ReviewType` (or `PrReview`), listed in
+`CodeReview.standing_variants`. Add stores the chosen key in
+`exercise_additions.requested_variant`, as it does for PR Review and Bug
+Hunt. Setup stores the standing choice in `users.section_kind_variants`, a
+map from kind key to type key, empty for Automatic. The map is keyed by
+kind so a later kind with its own formats can share the column.
+
+`DailyPlan.for` decides the day's format in this order:
+
+1. A type requested through Add.
+2. A scheduled Code Review finding. When a finding accepted for Code Review
+   could be planned today, the standing choice steps aside, because the
+   finding needs a single-file application code review and the standing
+   choice would hide it. The automatic roll then decides, as it does
+   without a standing choice.
+3. The standing choice, when the type fits that day. A type that does not
+   fit falls back to Automatic for the day: PR Review outside Ruby on Rails,
+   multi-file at a level that shows one file, or a key no longer offered.
+4. The automatic roll.
+
+A plain Code Review Add, with no type named, follows the standing choice,
+since the learner asked for "my Code Review" rather than a particular type.
+
+A chosen type sets `variant_resolved: true`, so the PR Review selection at
+draft time leaves it alone. Before this change a requested application code
+review could still turn into PR Review at draft time; that was a bug.
+
+`DailyPlan` reads the standing choice from the captured settings
+(`PracticeGeneration::SETTINGS`), never from the user row, and reads the
+level from the captured `kind_rungs`, never from `KindDifficulty`. A changed
+choice therefore supersedes a generation already in flight, as any other
+setting change does.
+
+Commit checks a requested type against the plan that produced the section
+(`AiService::JudgedSet#plan`), because a test-file or schema review section
+carries no marker of its own. The reasoning is in
+`docs/code-notes/app/models/exercise_section/code_review/review_type.md`.

@@ -139,6 +139,10 @@ class ExerciseSection
 
     def addition_variant(key) = addition_variants.find { |variant| variant.key == key }
 
+    def standing_variants = []
+
+    def standing_variant(key) = standing_variants.find { |variant| variant.key == key }
+
     def select_delivery_variant(plan:, language:, rung:) = plan
 
     def planning_host?(mode:) = true

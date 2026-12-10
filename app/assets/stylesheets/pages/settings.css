@@ -37,6 +37,9 @@
 .mix-difficulty .mix-level { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--text); font-size: .9rem; }
 .mix-difficulty .mix-level + .mix-level { margin-top: .25rem; }
 .mix-difficulty .mix-level input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--button-bg); }
+.mix-variant { grid-column: 1 / -1; margin: .5rem 0 0; }
+.mix-variant label { display: block; color: var(--muted); font-size: .85rem; margin-bottom: .4rem; }
+.mix-variant select { width: 100%; min-height: 44px; padding: .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: var(--input-font-size); }
 .mix-difficulty .mix-level span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .mix-difficulty .mix-level:has(:checked) { border: 2px solid var(--accent); padding: calc(.5rem - 1px) calc(.75rem - 1px); font-weight: 600; }
 .mix-difficulty .mix-level:has(:focus-visible) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }

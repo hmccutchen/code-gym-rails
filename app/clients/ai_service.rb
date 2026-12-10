@@ -145,8 +145,9 @@ class AiService
   end
 
   JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity,
-                         :generation_credentials, :generation_targets, :finding_target) do
-    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], generation_targets: nil, finding_target: nil, **) = super
+                         :generation_credentials, :generation_targets, :finding_target, :plan) do
+    def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], generation_targets: nil, finding_target: nil,
+                   plan: nil, **) = super
   end
 
   def model_for(purpose) = explicit_routing? ? @provider_operation.model_for(purpose) : routed_model(purpose)

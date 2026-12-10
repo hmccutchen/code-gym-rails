@@ -58,6 +58,16 @@ RSpec.describe "Scheduled finding generation" do
     expect(PracticeGeneration.capture(user, date: Date.tomorrow).fetch(:scheduled_findings)).to eq([ source ])
   end
 
+  it "plans a scheduled Code Review finding ahead of a standing Code Review type" do
+    user.update!(section_kind_variants: { "code_review" => "test_file" })
+    practice
+    context = capture
+    judged = generate(context)
+
+    expect(calls.last.sensitive?).to be(true)
+    expect(judged.finding_target).to include("finding_key" => source.finding_key)
+  end
+
   it "leaves an already captured ordinary set alone when the learner accepts a finding during generation" do
     context = capture
     practice

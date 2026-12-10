@@ -63,8 +63,10 @@ class DailyPlan
     preferences      = KindPreferences.for(user)
     daily            = DailyKinds.for(user)
     history          = user.recent_exercise_history(limit: [ SectionRotation::LOOKBACK, 2 * preferences.offered(daily: daily).size ].max, language: language)
-    requested_format = requested_variant_format(schedule_context)
-    code_review_mode = requested_format&.fetch(:code_review_mode) || WeightedRoll.pick(CODE_REVIEW_MODE_WEIGHTS)
+    choose_format    = ->(variant) { variant.plan_fields(roll_mode: -> { WeightedRoll.pick(CODE_REVIEW_MODE_WEIGHTS) }, source_for: ->(mode) { code_review_source_for(user, language, mode) }) }
+    requested_format = ChosenFormat.requested(schedule_context, choose_format)
+    chosen_format    = requested_format || ChosenFormat.standing(schedule_context, language, choose_format)
+    code_review_mode = chosen_format&.fetch(:code_review_mode) || WeightedRoll.pick(CODE_REVIEW_MODE_WEIGHTS)
     existing_trap    = BugHuntGotchas.find(schedule_context&.dig(:existing_bug_hunt)) unless requested_format
     trap             = existing_trap || addition_gotcha_for(user, language, code_review_mode, featured_concept, schedule_context)
     hosts_by_condition = {}
@@ -88,10 +90,10 @@ class DailyPlan
     plan = Result.new(daily_kinds: daily, rotation: rotation, **tracks, size: size,
       selected_kinds: selection.kinds, practice_schedule: (selection.notes if context.fetch(:active)),
       assignments: context.fetch(:active) ? selection.assignments : {},
-      **(requested_format || code_review_format(user, language, code_review_mode)),
+      **(chosen_format || code_review_format(user, language, code_review_mode)),
       code_review_gotcha: existing_trap || day_gotcha(trap, selection.kinds), featured_concept: featured_concept,
       scenario_flavor: WeightedRoll.pick(SCENARIO_FLAVOR_WEIGHTS))
-    return plan unless context.fetch(:active) && !context[:requested_kind] && !context[:replacing_id] && context[:scheduled_findings].present?
+    return plan unless FindingOpportunity.due?(context)
 
     FindingOpportunity.new(plan, context, hosts_for.call([]), preferences.offered(daily: daily)).select do |finding|
       selected, selected_hosts = select.call(finding)
@@ -100,17 +102,6 @@ class DailyPlan
         **protected_tracks(selected, daily, due, selected_hosts))
     end
   end
-
-  def self.requested_variant_format(context)
-    key = context&.dig(:requested_variant)
-    return unless key
-
-    variant = ExerciseSection.find(context.fetch(:requested_kind))&.addition_variant(key)
-    raise ArgumentError, "Unknown requested variant for this kind" unless variant
-
-    variant.plan_fields
-  end
-  private_class_method :requested_variant_format
 
   def self.code_review_format(user, language, mode)
     source = code_review_source_for(user, language, mode)

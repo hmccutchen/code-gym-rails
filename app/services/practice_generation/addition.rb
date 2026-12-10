@@ -46,7 +46,7 @@ class PracticeGeneration::Addition
     return true unless operation.requested_variant
 
     variant = ExerciseSection.for(operation.kind).addition_variant(operation.requested_variant)
-    @judged.schedule_context.equal?(@context) && variant&.section?(@judged.problem_set[operation.kind])
+    @judged.schedule_context.equal?(@context) && variant&.delivered?(@judged.problem_set[operation.kind], plan: @judged.plan)
   end
 
   def append_current?(fresh, exercise, response, operation, claim)

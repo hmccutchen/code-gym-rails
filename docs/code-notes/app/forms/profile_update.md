@@ -8,7 +8,7 @@ and `User`'s validators refused the same values again (#434). The form checks th
 catch, and generally leaves which values a field allows to `User`:
 
 - A map field (`section_kind_weights`, `section_kind_levels`,
-  `display_preferences`) must be an object, and a list field
+  `section_kind_variants`, `display_preferences`) must be an object, and a list field
   (`excluded_section_kinds`, `locked_section_kinds`) a list of strings.
   Strong params drop a value of the wrong shape, so without this check the
   request would return 200 having saved nothing for that field. A nested

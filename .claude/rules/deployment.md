@@ -150,3 +150,16 @@ also send it on a protected draft. Before exposing the writer, retire
 older web, worker and one-off generators. Use the coordinated cutover or
 generator-first release in [Training focus](../../docs/decisions/training-focus.md#release-order).
 Retain saved choices and compatible generation behavior on rollback.
+
+Choosing the Code Review type ships its two migrations with the code that
+writes them (`AddSectionKindVariantsToUsers`,
+`AllowCodeReviewTypesOnExerciseAdditions`). Only web writes either: Setup
+saves `users.section_kind_variants` and Add stores a type key, both after
+the web pre-deploy has migrated. A worker that loaded its columns before
+the migration reads no standing type, so it plans Automatic
+(`SectionKindSettings.for` and `PracticeGeneration::SETTINGS` tolerate the
+missing column), and an older worker fails a request that names a new type
+instead of planning it as an ordinary Code Review. Both rollbacks refuse
+once a learner has saved or requested a type; keep the column and the
+widened check after that. See
+[Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).

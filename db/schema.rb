@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -180,7 +180,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
     t.string "requested_variant"
     t.index ["daily_exercise_id", "request_uuid"], name: "index_exercise_additions_on_daily_exercise_id_and_request_uuid", unique: true
     t.index ["daily_exercise_id"], name: "index_exercise_additions_one_active_per_exercise", unique: true, where: "((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying])::text[]))"
-    t.check_constraint "requested_variant IS NULL OR kind::text = 'code_review'::text AND (requested_variant::text = ANY (ARRAY['pr_review'::character varying::text, 'bug_hunt'::character varying::text]))", name: "exercise_additions_requested_variant"
+    t.check_constraint "requested_variant IS NULL OR kind::text = 'code_review'::text AND (requested_variant::text = ANY (ARRAY['pr_review'::character varying, 'bug_hunt'::character varying, 'application_code'::character varying, 'test_file'::character varying, 'schema_review'::character varying, 'multi_file'::character varying]::text[]))", name: "exercise_additions_requested_variant"
     t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'running'::character varying, 'succeeded'::character varying, 'failed'::character varying]::text[])", name: "exercise_additions_status"
   end
 
@@ -615,6 +615,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_160000) do
     t.jsonb "provider_credential_revisions"
     t.jsonb "generation_failure_route"
     t.bigint "training_focus_revision", default: 0, null: false
+    t.jsonb "section_kind_variants", default: {}, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 

@@ -30,11 +30,13 @@ module ExerciseSection::CodeReview::PrReview
 
   def self.key = VALUE
 
-  def self.plan_fields(target: WeightedRoll.pick(CASE_WEIGHTS))
+  def self.plan_fields(target: WeightedRoll.pick(CASE_WEIGHTS), **)
     { code_review_mode: MODE, code_review_source: nil, code_review_files: :multi, pr_review_target: target }
   end
 
   def self.section?(section) = section.is_a?(Hash) && section[FIELD] == VALUE
+
+  def self.delivered?(section, **) = section?(section)
 
   def self.valid_scope?(language:, rung:, file_range:, source:, target:)
     eligible_context?(language: language, rung: rung, source: source) && file_range == FILE_RANGE && CASES.include?(target)

@@ -46,6 +46,7 @@ class ProfileController < ApplicationController
       excluded_section_kinds:           current_user.excluded_section_kinds & rendered_exclusions,
       section_kind_levels:              current_user.section_kind_levels,
       locked_section_kinds:             current_user.locked_section_kinds,
+      section_kind_variants:            current_user.section_kind_variants,
       section_kind_preferences_version: current_user.section_kind_preferences_version,
       ladder_preparation:               ladder_preparation
     }
