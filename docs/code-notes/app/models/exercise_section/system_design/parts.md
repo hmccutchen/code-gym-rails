@@ -11,7 +11,9 @@ with a synthesis the learner writes in their own words.
   `key_text:` for `why`.
 - **Arranged once.** `.arrange!` runs from ingest after the section is
   accepted, as Design Comparison's does. It rolls each choice step's option
-  order, names the options `a`, `b`, `c` by position, and moves the best
+  order, names the options `a`, `b`, `c` by position (`OPTION_IDS`, one letter
+  for the best option and one for each other option `OTHER_OPTION_COUNT`
+  allows), and moves the best
   option's id and `why` into `answer_key.parts` under the step's id
   (`part_1`, `part_2`, ...). The synthesis becomes the last step, id
   `synthesis`, with no options. The page and the judge then see only the

@@ -3,10 +3,12 @@
 The text System Design adds to the generation prompt, kept beside the kind
 as PR Review's generation text is.
 
-- **Shared lines.** A short scenario, 2-5 functional requirements, 2-3
+- **Shared lines.** A short scenario, functional requirements,
   constraints with real numbers or limits, one design objective, and a
   hidden `answer_key` holding one viable reference design and the decisions
-  it turns on.
+  it turns on. The counts it asks for come from the kind's
+  `REQUIREMENT_COUNT`, `CONSTRAINT_COUNT` and `KEY_DECISION_COUNT`, the
+  ranges the boundary holds, so the two cannot disagree.
 - **Mode lines.** `MODE_GUIDANCE` holds one block per support mode. The
   Independent block forbids naming any part of the design the learner can
   see. The Guided block asks for steps that fit this exercise, choice steps
