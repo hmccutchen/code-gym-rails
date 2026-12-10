@@ -3,6 +3,7 @@ paths:
   - "app/models/recall*.rb"
   - "app/models/daily_recall.rb"
   - "app/services/daily_recall_session.rb"
+  - "app/prompts/recall_*_prompt.rb"
   - "app/controllers/daily_recalls_controller.rb"
   - "app/javascript/controllers/daily_recall_controller.js"
   - "app/views/dashboard/_daily_recall.html.erb"

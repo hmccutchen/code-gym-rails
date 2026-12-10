@@ -29,12 +29,22 @@ RSpec.describe CallProfiles do
 
     expect(responsibilities).to eq(
       generation: %w[generate_exercise retry_section],
-      judging: %w[judge_section judge_review],
+      judging: %w[judge_section judge_review judge_recall_question],
       grading: %w[review_response assess_difficulty pseudocode_translate explanation_reply],
       assistance: %w[generate_concept_reference generate_concept_ladder generate_recognition_guide explain_concept_differently
-                     explain_differently review_follow_up duck_thread pseudocode_critique],
+                     explain_differently review_follow_up duck_thread pseudocode_critique generate_recall_question],
       personalization: %w[extract_learner_items]
     )
+  end
+
+  it "caps a recall question at twice its longest stored text, and a recall verdict at its three short fields" do
+    longest = RecallGeneratedQuestion::STEM_LIMIT + (RecallGeneratedQuestion::CHOICE_IDS.size * RecallGeneratedQuestion::CHOICE_LIMIT) +
+              RecallGeneratedQuestion::EXPLANATION_LIMIT
+    verdict = JSON.generate("choice_id" => "a", "ambiguous" => false, "hints_at_exercise" => false)
+
+    expect(described_class.fetch("generate_recall_question")[:max_tokens]).to be >= 2 * longest / described_class::PROSE_CHARS_PER_TOKEN
+    expect(described_class.fetch("judge_recall_question")[:max_tokens]).to be > verdict.length
+    expect(described_class.requires_response_schema_for?("judge_recall_question")).to be(true)
   end
 
   describe "the learner items cap" do

@@ -1,0 +1,40 @@
+{
+  "model": "gemini-3.5-flash",
+  "system_instruction": "SYSTEM TEXT",
+  "input": "PROMPT TEXT",
+  "store": false,
+  "generation_config": {
+    "max_output_tokens": 200,
+    "thinking_level": "minimal"
+  },
+  "response_format": {
+    "type": "text",
+    "mime_type": "application/json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "choice_id": {
+          "type": "string",
+          "enum": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ]
+        },
+        "ambiguous": {
+          "type": "boolean"
+        },
+        "hints_at_exercise": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "choice_id",
+        "ambiguous",
+        "hints_at_exercise"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

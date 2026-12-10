@@ -46,6 +46,15 @@ module CallProfiles
 
   EXPLANATION_REPLY_MAX_TOKENS = 250
 
+  RECALL_QUESTION_JSON_OVERHEAD_TOKENS = 100
+  RECALL_QUESTION_OVERRUN_HEADROOM = 2
+  RECALL_QUESTION_MAX_TOKENS =
+    (((RecallGeneratedQuestion::STEM_LIMIT + (RecallGeneratedQuestion::CHOICE_IDS.size * RecallGeneratedQuestion::CHOICE_LIMIT) +
+       RecallGeneratedQuestion::EXPLANATION_LIMIT) / PROSE_CHARS_PER_TOKEN * RECALL_QUESTION_OVERRUN_HEADROOM) +
+      RECALL_QUESTION_JSON_OVERHEAD_TOKENS).ceil
+
+  RECALL_JUDGE_MAX_TOKENS = 200
+
   JUDGE_MEASURED_MAX_OUTPUT_TOKENS = 654
 
   JUDGE_MAX_TOKENS = 2_000
@@ -71,7 +80,9 @@ module CallProfiles
     "judge_section"               => { responsibility: :judging, response_schema: true, max_tokens: JUDGE_MAX_TOKENS },
     "judge_review"                => { responsibility: :judging, response_schema: true, max_tokens: REVIEW_JUDGE_MAX_TOKENS, read_timeout: REVIEW_JUDGE_READ_TIMEOUT, single_attempt: true },
     "extract_learner_items"       => { responsibility: :personalization, max_tokens: LEARNER_ITEMS_MAX_TOKENS },
-    "explanation_reply"           => { responsibility: :grading, max_tokens: EXPLANATION_REPLY_MAX_TOKENS }
+    "explanation_reply"           => { responsibility: :grading, max_tokens: EXPLANATION_REPLY_MAX_TOKENS },
+    "generate_recall_question"    => { responsibility: :assistance, max_tokens: RECALL_QUESTION_MAX_TOKENS },
+    "judge_recall_question"       => { responsibility: :judging, response_schema: true, max_tokens: RECALL_JUDGE_MAX_TOKENS }
   }.freeze
 
   def self.fetch(purpose) = BY_PURPOSE.fetch(purpose).except(:responsibility, :response_schema)

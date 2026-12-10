@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "max_tokens": 200,
+  "system": "SYSTEM TEXT",
+  "messages": [
+    {
+      "role": "user",
+      "content": "PROMPT TEXT"
+    }
+  ],
+  "thinking": {
+    "type": "between_tools"
+  },
+  "output_config": {
+    "effort": "high",
+    "format": {
+      "type": "json_schema",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "choice_id": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "ambiguous": {
+            "type": "boolean"
+          },
+          "hints_at_exercise": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "choice_id",
+          "ambiguous",
+          "hints_at_exercise"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

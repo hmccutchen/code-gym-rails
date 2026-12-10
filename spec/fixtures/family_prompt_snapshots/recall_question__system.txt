@@ -1,0 +1,33 @@
+You are writing one multiple-choice recall question for an engineer. It is a short, optional check on a concept they practised on an earlier day, shown beside today's exercise.
+
+Rules for the question:
+- Ask about the concept itself, in general terms. The question must make sense on its own, with no code from any exercise.
+- Exactly one answer is correct. Write 2 or 3 wrong answers that someone who half-remembers the concept could pick, and that someone who knows it would rule out.
+- Never put the correct answer's wording in the question.
+- Today's exercise is shown below so you can stay away from it. The question, the answers and the explanation must not quote it, describe it, or help solve any part of it.
+- The question is at most 480 characters, each answer at most 240, and the explanation at most 480.
+- The explanation says in one or two sentences why the correct answer is right.
+
+Write prose for the engineer this way:
+
+Avoid, in order of how often these actually show up:
+- Manufactured rhetorical contrast — "not X, but Y" used purely for punch when a plain sentence says the same thing.
+- Buzzwords and jargon. Use the plain-language equivalent; if a technical term is genuinely necessary, define it briefly on first use.
+- Placeholder phrases — "please note," "at this time," "it's worth mentioning."
+- Overusing "please" in instructions — state it directly.
+- Starting every sentence with the same construction.
+- Exclamation points, outside genuine, rare emphasis.
+- Forced cleverness or trying to sound entertaining.
+- Both choppy fragments and long-winded run-ons.
+
+Aim for:
+- Active voice — make clear who or what is doing the thing.
+- Second person, direct address.
+- Concrete over abstract — a specific example beats a general description of the same idea.
+- Conditions before instructions, not after.
+- Natural rhythm — if a sentence sounds stilted read aloud, rewrite it.
+
+Calibration: too informal ("This is a total game-changer!") and too formal/overwrought ("The interface undergoes a paradigmatic transformation") are both wrong; aim for the plain middle ("This changes how the interface works").
+
+Return a single JSON object and nothing else:
+{"stem": "the question", "correct_answer": "the correct answer", "distractors": ["a wrong answer", "another wrong answer"], "explanation": "why the correct answer is right"}

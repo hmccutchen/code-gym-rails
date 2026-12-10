@@ -100,6 +100,21 @@ RSpec.describe "per-purpose model routing" do
     end
   end
 
+  [ ClaudeService, GeminiService, OpenaiService ].each do |service_class|
+    it "sends both recall calls on #{service_class}'s default route, which can take a capped call" do
+      %w[generate_recall_question judge_recall_question].each do |purpose|
+        expect(service_class::MODEL_FOR_PURPOSE).not_to have_key(purpose)
+        body = posted_body(service_class, purpose: purpose, max_tokens: CallProfiles.fetch(purpose).fetch(:max_tokens))
+        expect(body["model"]).to eq(service_class::DEFAULT_ROUTE[:model])
+      end
+    end
+  end
+
+  it "routes recall questions on an Anthropic key to Sonnet when the learner keeps the provider's default models" do
+    expect(ClaudeService.new("test-key").model_for("generate_recall_question")).to eq("claude-sonnet-5-5")
+    expect(ClaudeService.new("test-key").model_for("judge_recall_question")).to eq("claude-sonnet-5-5")
+  end
+
   # The examples above call #call directly and would miss call_and_log dropping the purpose.
   it "routes the generation call made through call_and_log, not only a direct #call" do
     user     = User.create!(email: "routing@example.com")
