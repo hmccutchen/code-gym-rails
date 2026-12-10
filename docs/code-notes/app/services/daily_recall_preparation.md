@@ -21,7 +21,7 @@ Otherwise it creates a `dynamic` row in `running` state. The row carries
 the exercise id, draft scope and manifest revision, and `selected_at` is
 the claim token. The row goes straight to `running`, since this service
 reserves and claims in the same transaction. The capture also keeps today's
-sections without `ExerciseSection.all_answer_key_fields`, and the prompts
+sections stripped by `ExerciseSection.section_without_answer_keys`, and the prompts
 read them only through `SectionContext.render`.
 
 ## Call

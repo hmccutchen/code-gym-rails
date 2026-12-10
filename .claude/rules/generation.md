@@ -211,8 +211,9 @@ read it before changing that area.
   track holding one concept (`FOURTH_SLOT_CAPACITY`): reinforcement is cut to
   one and gives the slot up to an overdue retention check. The
   `planted_ambiguities` answer key must never reach the page, a pre-submission
-  AI context or logs; strip sites read
-  `ExerciseSection.all_answer_key_fields`. `AmbiguityHunt.reject_unusable!`
+  AI context or logs; strip sites go through
+  `ExerciseSection.without_answer_keys` or, for one section,
+  `.section_without_answer_keys`. `AmbiguityHunt.reject_unusable!`
   refuses only when that kind won the slot, a refusal costs only that section,
   and a wrong planted count is not a failure.
 - **Sections are named by kind, never by position**
@@ -278,5 +279,6 @@ read it before changing that area.
   `scenario` match, or `unresolved`, and only an unresolved span makes
   `quote_missing`. Every keyed kind's hidden-key prompt line comes from
   `PlantedKey.hidden_key_line`, ending in `PlantedKey::GROUNDING`.
-  Strip sites read `ExerciseSection.all_answer_key_fields`, which stays at
-  two entries.
+  Strip sites go through `ExerciseSection.without_answer_keys` or
+  `.section_without_answer_keys`, which read `.all_answer_key_fields`; it
+  stays at two entries.

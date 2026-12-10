@@ -42,7 +42,7 @@ class ReviewPrompt
       kind = ExerciseSection.for(entry[:key])
       variant = kind.grading_variant(entry[:section])
       if variant
-        section = entry[:section].except(*ExerciseSection.all_answer_key_fields)
+        section = ExerciseSection.section_without_answer_keys(entry[:section])
         variant.public_context(section: section, answer: entry[:answer], rating: entry[:rating])
       else
         kind.review_context(section: entry[:section], answer: entry[:answer], rating: entry[:rating])

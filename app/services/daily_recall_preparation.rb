@@ -54,7 +54,7 @@ class DailyRecallPreparation
   end
 
   def public_sections(exercise)
-    exercise.active_section_keys.to_h { |key| [ key, exercise.problem_set.fetch(key, {}).except(*ExerciseSection.all_answer_key_fields) ] }
+    exercise.active_section_keys.to_h { |key| [ key, ExerciseSection.section_without_answer_keys(exercise.problem_set.fetch(key, {})) ] }
   end
 
   def prepared_question(capture)

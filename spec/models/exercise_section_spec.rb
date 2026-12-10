@@ -824,6 +824,22 @@ RSpec.describe ExerciseSection do
     end
   end
 
+  describe ".section_without_answer_keys" do
+    it "drops every kind's answer-key fields from one section and leaves the section itself alone" do
+      section = { "question" => "Which?", "answer_key" => { "better" => "a" }, "planted_ambiguities" => [ "ties" ] }
+
+      expect(described_class.section_without_answer_keys(section)).to eq("question" => "Which?")
+      expect(section).to have_key("answer_key")
+    end
+
+    it "is the one place under app/ that strips answer-key fields" do
+      stripping = Rails.root.glob("app/**/*.rb").reject { |path| path.to_s.end_with?("app/models/exercise_section.rb") }
+                       .select { |path| path.read.match?(/except\(\*ExerciseSection\.all_answer_key_fields/) }
+
+      expect(stripping.map { |path| path.relative_path_from(Rails.root).to_s }).to be_empty
+    end
+  end
+
   describe ".narrow_vocabulary" do
     it "returns the vocabulary unchanged for every kind but design_comparison, at any rung or none" do
       vocabulary = %w[n_plus_one memoization]
