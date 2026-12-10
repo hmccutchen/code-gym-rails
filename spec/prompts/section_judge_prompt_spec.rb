@@ -45,6 +45,20 @@ RSpec.describe SectionJudgePrompt do
     expect(request.values.to_json).not_to include("SENTINEL")
   end
 
+  KindDifficulty::LEVELS.each do |rung|
+    it "renders the PR Review verdict request at #{rung} exactly as recorded" do
+      section = FakeService::PrReview.section("flawed")
+      ExerciseSection::CodeReview.reject_unusable!(section, language: "ruby_rails", file_range: 2..2, mode: :pr_review, variant_target: "flawed")
+      section.merge!("review_variant" => "pr_review", "pitched_at" => rung)
+
+      request = described_class.generate(kind: ExerciseSection::CodeReview, section: section, rung: rung, locked: false)
+
+      expect_prompt_snapshot("judge__code_review_pr_review_#{rung}__system", request[:system])
+      expect_prompt_snapshot("judge__code_review_pr_review__prompt", request[:prompt])
+      expect_prompt_snapshot("judge__code_review_pr_review__schema", JSON.pretty_generate(request[:response_schema]))
+    end
+  end
+
   it "never shows the judge a planted key, for any kind that plants one" do
     ExerciseSection.all.select(&:planted_key?).each do |kind|
       section = FakeService::EXERCISE_PROBLEM_SET.fetch(kind.key).deep_dup

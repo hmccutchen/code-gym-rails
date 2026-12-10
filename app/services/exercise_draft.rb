@@ -129,7 +129,8 @@ class ExerciseDraft
   private_class_method :featured_concept_name
 
   def self.code_review_files(plan, kind_rungs)
-    ExerciseSection::CodeReview.file_range(files: plan.code_review_files, rung: kind_rungs.fetch(ExerciseSection::CodeReview.key))
+    ExerciseSection::CodeReview.file_range(files: plan.code_review_files, rung: kind_rungs.fetch(ExerciseSection::CodeReview.key),
+                                           mode: plan.code_review_mode)
   end
   private_class_method :code_review_files
 

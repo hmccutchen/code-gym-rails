@@ -530,13 +530,18 @@ RSpec.describe DailyPlan do
       expect(choose_variant).to equal(plan)
     end
 
-    it "skips other languages, rungs, existing modes, curated sources and sets without Code Review" do
+    it "draws the hidden case at every Code Review level" do
+      allow(WeightedRoll).to receive(:pick).with({ "ordinary" => 0.60, "acceptable" => 0.20, "flawed" => 0.20 }).and_return("acceptable")
+
+      KindDifficulty::LEVELS.each do |rung|
+        expect(choose_variant(kind_rungs: { "code_review" => rung })).to have_attributes(code_review_mode: :pr_review, pr_review_target: "acceptable")
+      end
+    end
+
+    it "skips other languages, existing modes, curated sources and sets without Code Review" do
       expect(WeightedRoll).not_to receive(:pick)
 
       expect(choose_variant(language: "javascript")).to equal(plan)
-      %w[junior senior principal_engineer].each do |rung|
-        expect(choose_variant(kind_rungs: { "code_review" => rung })).to equal(plan)
-      end
       [
         plan.with(code_review_mode: :schema_review), plan.with(code_review_mode: :test_file), plan.with(code_review_mode: :bug_hunt),
         plan.with(code_review_source: RealSource::APPLICATION_CODE.first), plan.with(selected_kinds: [ ExerciseSection::Pattern ])

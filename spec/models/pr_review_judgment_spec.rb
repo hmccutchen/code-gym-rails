@@ -39,6 +39,16 @@ RSpec.describe "PR Review blind judgment" do
     ])
   end
 
+  it "asks the judge to review as an engineer at the level the section is pitched at" do
+    levels = { "junior" => "a junior", "mid_level" => "a mid-level", "senior" => "a senior", "principal_engineer" => "a principal" }
+    expect(levels.keys).to eq(KindDifficulty::LEVELS)
+
+    levels.each do |rung, reviewer|
+      system = SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: false).fetch(:system)
+      expect(system).to start_with("Independently review the public PR Review artifact as #{reviewer} Ruby/Rails engineer.")
+    end
+  end
+
   it "passes the public request through the existing section judge and parses its case" do
     service = FakeService.new("fake-key")
     allow(service).to receive(:call_and_log).and_return(text: keep.to_json)

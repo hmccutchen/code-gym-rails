@@ -72,7 +72,7 @@ class SectionJudgePrompt
     variant = kind.judge_variant(section)
     if variant
       return variant.request(section: section, attachment: attachment_block(kind, section),
-                             plain_language: PromptStandards::PLAIN_LANGUAGE_STANDARD)
+                             plain_language: PromptStandards::PLAIN_LANGUAGE_STANDARD, rung: rung)
     end
 
     shown = visible(kind, section)

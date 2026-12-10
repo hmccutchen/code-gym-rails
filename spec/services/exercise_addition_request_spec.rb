@@ -37,9 +37,10 @@ RSpec.describe ExerciseAdditionRequest do
   it "persists a named choice under its base kind and preserves the first choice on replay" do
     exercise.update!(section_order: %w[pattern], problem_set: { "pattern" => {} })
     user.update!(skill_level: "junior")
+    exercise.update!(language: "javascript")
     expect(request(kind: "pr_review").status).to eq(:unavailable)
     expect(exercise.exercise_additions).to be_empty
-    user.update!(skill_level: "mid_level")
+    exercise.update!(language: "ruby_rails")
     named = request(kind: "pr_review")
     expect(named.status).to eq(:accepted)
     expect(named.addition.reload).to have_attributes(kind: "code_review", requested_variant: "pr_review", choice_key: "pr_review")

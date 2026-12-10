@@ -178,11 +178,46 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     expect(weekend.code_review_mode).to be_in(DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys)
   end
 
-  it "refuses a selected review outside the mid-level Ruby application scope" do
-    [ { language: "javascript" }, { pitched_at: { "code_review" => "junior" } }, { pitched_at: nil },
-      { code_review_files: 1..1 }, { code_review_source: Object.new } ].each do |options|
+  it "accepts a selected review at every level and stamps the level it was pitched at" do
+    KindDifficulty::LEVELS.each do |rung|
+      expect(ingest_review(pitched_at: { "code_review" => rung })).to include(marker.merge("pitched_at" => rung))
+    end
+  end
+
+  it "refuses a selected review outside the Ruby application scope" do
+    [ { language: "javascript" }, { pitched_at: { "code_review" => "staff" } }, { pitched_at: nil },
+      { code_review_files: 1..1 }, { code_review_files: 2..3 }, { code_review_source: Object.new } ].each do |options|
       expect { ingest_review(**options) }.to raise_error(ProviderError::InvalidResponseError)
     end
+  end
+
+  it "gives PR Review its own two-file range at every level, while other modes keep the level's range" do
+    KindDifficulty::LEVELS.each do |rung|
+      expect(kind.file_range(files: :multi, rung: rung, mode: :pr_review)).to eq(kind::PrReview::FILE_RANGE)
+      expect(kind.file_range(files: :single, rung: rung, mode: :pr_review)).to eq(kind::PrReview::FILE_RANGE)
+      expect(kind.file_range(files: :multi, rung: rung, mode: :application_code)).to eq(kind::MULTI_FILE_RANGES.fetch(rung))
+    end
+  end
+
+  it "draws a PR Review target on an eligible application-code day at every level" do
+    allow(WeightedRoll).to receive(:pick).with(kind::PrReview::SELECTION_WEIGHTS).and_return("flawed")
+    plan = plan_for(code_review_mode: :application_code, code_review_source: nil, code_review_files: :single)
+
+    KindDifficulty::LEVELS.each do |rung|
+      variant = kind.select_delivery_variant(plan: plan, language: "ruby_rails", rung: rung)
+      expect(variant).to have_attributes(code_review_mode: :pr_review, pr_review_target: "flawed")
+      expect(kind.select_delivery_variant(plan: plan, language: "javascript", rung: rung)).to eq(plan)
+    end
+  end
+
+  it "keeps the mid-level difficulty wording and gives each other level its own expectation" do
+    expectations = KindDifficulty::LEVELS.index_with { |rung| kind.difficulty_definition(rung: rung, mode: :pr_review) }
+
+    expect(expectations.fetch("mid_level").expectation)
+      .to eq("Trace the behavior across both files, evaluate it against the requirements, and support a review disposition.")
+    expect(expectations.values.map(&:expectation).uniq.size).to eq(KindDifficulty::LEVELS.size)
+    expect(expectations.transform_values(&:rung)).to eq(KindDifficulty::LEVELS.index_with(&:itself))
+    expect(kind.difficulty_definition(rung: "junior", section: ingest_review)).to eq(expectations.fetch("junior"))
   end
 
   it "refuses malformed artifacts instead of shipping ordinary Code Review" do

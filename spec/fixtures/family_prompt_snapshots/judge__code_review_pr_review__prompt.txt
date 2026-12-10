@@ -1,0 +1,24 @@
+The public PR Review artifact:
+{
+  "scenario": "The booking caller now returns a status based on the availability check.",
+  "question": "Trace the outcome across both files and support your review disposition.",
+  "requirements": [
+    "When there are no open slots, the caller must return :unavailable."
+  ]
+}
+
+The section's files, every line numbered, with "Changed lines" naming the lines the page marks as the change:
+File: app/services/booking_availability.rb
+Changed lines: none
+1 | class BookingAvailability
+2 |   def self.available?(slots)
+3 |     slots.any?
+4 |   end
+5 | end
+File: app/services/booking_status.rb
+Changed lines: 3
+1 | class BookingStatus
+2 |   def self.call(slots)
+3 |     BookingAvailability.available?(slots) ? :unavailable : :available
+4 |   end
+5 | end

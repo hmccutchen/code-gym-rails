@@ -2,18 +2,19 @@ module ExerciseSection::CodeReview::PrReview::Judgment
   PrReview = ExerciseSection::CodeReview::PrReview
   EDIT_LIMITS = { "scenario" => PrReview::MAX_SCENARIO_LENGTH, "question" => PrReview::MAX_QUESTION_LENGTH }.freeze
   TEXT = { "type" => "string" }.freeze
+  REVIEWERS = { "junior" => "a junior", "mid_level" => "a mid-level", "senior" => "a senior", "principal_engineer" => "a principal" }.freeze
 
-  def self.request(section:, attachment:, plain_language:)
+  def self.request(section:, attachment:, plain_language:, rung:)
     public_context = section.slice("scenario", "question", PrReview::REQUIREMENTS)
-    { response_schema: schema, system: system(plain_language), prompt: <<~PROMPT }
+    { response_schema: schema, system: system(plain_language, rung), prompt: <<~PROMPT }
       The public PR Review artifact:
       #{JSON.pretty_generate(public_context)}#{attachment}
     PROMPT
   end
 
-  def self.system(plain_language)
+  def self.system(plain_language, rung)
     <<~PROMPT
-      Independently review the public PR Review artifact as a mid-level Ruby/Rails engineer. Trace the behavior through the two numbered files against the stated requirements. A change may be acceptable or flawed. Classify it from what you can demonstrate in the visible code and requirements.
+      Independently review the public PR Review artifact as #{REVIEWERS.fetch(rung)} Ruby/Rails engineer. Trace the behavior through the two numbered files against the stated requirements. A change may be acceptable or flawed. Classify it from what you can demonstrate in the visible code and requirements.
 
       Return acceptable if the change satisfies the requirements and shows no material blocker. Do not invent concerns to justify a rejection. Return flawed only if you can point to a material blocker and explain its consequence. Style preferences and speculative issues are insufficient.
 

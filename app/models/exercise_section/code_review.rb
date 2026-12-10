@@ -44,7 +44,9 @@ class ExerciseSection::CodeReview < ExerciseSection
 
   ANSWER_KEY_SCHEMA = answer_key_schema.freeze
 
-  def self.file_range(files:, rung:)
+  def self.file_range(files:, rung:, mode: nil)
+    return PrReview::FILE_RANGE if ingest_variant?(mode: mode)
+
     files == :multi ? MULTI_FILE_RANGES.fetch(rung, MULTI_FILE_RANGES.fetch("junior")) : 1..1
   end
 
@@ -303,8 +305,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.difficulty_definition(rung:, mode: nil, section: nil)
     return super unless ingest_variant?(mode: mode) || PrReview.section?(section)
 
-    ExerciseSection::DifficultyDefinition.new(rung: rung,
-      expectation: "Trace the behavior across both files, evaluate it against the requirements, and support a review disposition.")
+    ExerciseSection::DifficultyDefinition.new(rung: rung, expectation: PrReview::RUNG_GUIDANCE.fetch(rung))
   end
 
   # A RealSource excerpt's own instruction replaces the mode's toy line.
