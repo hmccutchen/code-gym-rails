@@ -237,6 +237,15 @@ under the lock, so the static bank can still offer a question that day. An
 exception other than a provider or setup error is raised again after the
 delete, so the job still fails. A row another caller now holds is left alone.
 
+A worker that dies during the call runs no rescue, so its row stays
+`running` and the offer would omit the card for the rest of the day. The
+offer therefore deletes a `running` row older than
+`DailyRecallPreparation::STALE_AFTER`, the worst case of the job's calls
+from `CallProfiles` plus `DailyExercise::WRITE_MARGIN`, and goes on to the
+static bank. It takes the user, exercise and recall row locks the commit
+takes and checks the age on the locked row. A job that somehow outlived its
+worst case finds its row gone at commit and writes nothing (#949).
+
 **An objection after the question is ready (E).** At offer time a `ready`
 reinforcement question is withdrawn, and the card omitted, when no current
 reinforcement objective has its concept and bucket. A retention objective

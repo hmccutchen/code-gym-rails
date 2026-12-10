@@ -51,9 +51,18 @@ objection to the finding removes it from that list.
 Any other outcome deletes the row (owner decision C). The row was never
 shown, so deleting it lets the static bank offer a question that day.
 
+## A worker that dies during the call
+
 A row left in `running` by a worker process that was killed during the call
-stays there, since no rescue runs.
-The offer path omits the card for a `running` row, so that day has no
-recall question. The job is not retried, and no sweep clears the row.
+gets no rescue and no retry. `BUDGET` is the worst case of the job's calls,
+from `CallProfiles`, and the job's queue permit lasts that long too.
+`STALE_AFTER` adds `DailyExercise::WRITE_MARGIN` for the reserve and the
+commit around the calls. The offer path deletes a `running` row whose
+`selected_at` is older than `STALE_AFTER` (`DailyRecall#preparation_abandoned?`)
+and goes on as if there were none, so the static bank can offer a question.
+It reads the row under the same user, exercise and recall row locks the
+commit takes, so the age it checks is the committed one. A live job cannot
+still be calling past its worst case, and if one were, its commit finds the
+row gone and returns `:superseded` without writing.
 
 See the [daily recall decision](../../../decisions/daily-recall.md).

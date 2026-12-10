@@ -2,8 +2,7 @@ class PrepareDailyRecallJob < ApplicationJob
   queue_as :provider_calls
 
   limits_concurrency key: ->(args) { "prepare_daily_recall/#{args[:user_id]}" }, to: 1, on_conflict: :discard,
-                     duration: (DailyRecallPreparation::ATTEMPTS * (CallProfiles.worst_case_seconds_for("generate_recall_question") +
-                                                                     CallProfiles.worst_case_seconds_for("judge_recall_question"))).seconds
+                     duration: DailyRecallPreparation::BUDGET
 
   # The set is already saved, so a failed enqueue must not fail the job that saved it.
   def self.queue_for_new_set(user, exercise)

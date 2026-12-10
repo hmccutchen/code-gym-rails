@@ -19,7 +19,7 @@ class DailyRecallSession
       next outcome(:omitted) unless exercise && !exercise.regenerating?
       next outcome(:stale) unless exercise.draft_scope == draft_scope.to_s
 
-      recall = @user.daily_recalls.lock.find_by(date: Date.current)
+      recall = without_abandoned_preparation(@user.daily_recalls.lock.find_by(date: Date.current))
       next existing_offer(recall, exercise) if recall
       next outcome(:omitted) if practice_started?(exercise)
 
@@ -62,6 +62,14 @@ class DailyRecallSession
 
   def current_exercise
     @user.current_exercise&.tap(&:lock!)
+  end
+
+  def without_abandoned_preparation(recall)
+    return recall unless recall&.preparation_abandoned?(DailyRecallPreparation::STALE_AFTER)
+
+    recall.destroy!
+    Rails.logger.info("Swept an abandoned recall reservation for user #{@user.id}")
+    nil
   end
 
   def existing_offer(recall, exercise)

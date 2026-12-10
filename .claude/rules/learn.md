@@ -38,7 +38,9 @@ A to F in the decision doc). `RecallObjectivePick` keeps answered concepts
 and drops today's concepts and targeted finding. The prompts read today's
 sections only through `SectionContext.render`, never an answer key, learner
 notes, level or track. `RecallQuestionIngest` and `RecallJudgment` are the
-boundaries. A failed question deletes its never-shown row, and the offer
+boundaries. A failed question deletes its never-shown row, the offer deletes a
+`running` row older than `DailyRecallPreparation::STALE_AFTER` under the
+commit's locks, and the offer
 withdraws a ready reinforcement question with no current reinforcement objective on its concept and bucket. Earlier answered submitted sections within the bounded history establish
 eligibility. Unknown or spoiler-prone contexts omit the offer. Keep the answer key,
 explanation and exercise conflict metadata on the server. Release the

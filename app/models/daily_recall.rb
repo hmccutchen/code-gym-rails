@@ -32,6 +32,10 @@ class DailyRecall < ApplicationRecord
   def unavailable? = status == "unavailable"
   def offered? = status == "offered"
 
+  def preparation_abandoned?(stale_after)
+    status == "running" && selected_at.present? && selected_at < stale_after.ago
+  end
+
   def question
     if dynamic?
       RecallGeneratedQuestion.load(id: question_id, version: question_version, payload: question_payload)

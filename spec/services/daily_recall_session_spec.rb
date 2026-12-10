@@ -282,6 +282,31 @@ RSpec.describe "Daily recall sessions", type: :model do
     ]))
   end
 
+  context "with a generated question still being written" do
+    def running(selected_at)
+      user.daily_recalls.create!(daily_exercise: exercise, date: Date.current, source: "dynamic", question_id: SecureRandom.uuid,
+        question_version: 1, draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision,
+        status: "running", selected_at: selected_at)
+    end
+
+    it "sweeps a reservation older than the preparation job's budget so the offer goes on" do
+      encounter
+      running(DailyRecallPreparation::STALE_AFTER.ago - 1.second)
+
+      expect(offer.status).to eq(:offered)
+      expect(user.daily_recalls.sole).to have_attributes(source: "static", status: "offered", question_id: question.id)
+    end
+
+    it "leaves a reservation within the budget to the job that holds it and omits the card" do
+      encounter
+      row = running(DailyRecallPreparation::STALE_AFTER.ago + 1.minute)
+
+      expect(offer.status).to eq(:omitted)
+      expect(user.daily_recalls.sole).to eq(row)
+      expect(row.reload.status).to eq("running")
+    end
+  end
+
   context "with real safety checks" do
     before do
       allow(RecallSafety).to receive(:safe?).and_call_original
