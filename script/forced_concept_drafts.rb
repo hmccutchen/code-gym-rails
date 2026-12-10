@@ -8,7 +8,7 @@ class ForcedConceptDrafts
 
   def self.todays_plan(user, language)
     Time.use_zone(user.effective_time_zone) do
-      DailyPlan.for(user, language: language, weekend: false, featured_concept: stored_featured_concept(user))
+      DailyPlan.for(user, language: language, featured_concept: stored_featured_concept(user))
     end
   end
 

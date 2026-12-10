@@ -28,7 +28,7 @@ Within that date range, suggestion evidence filters basic and strict
 eligibility before retaining each kind's results. The newest date comes
 from retained strict results, so skipped or malformed review-only activity
 and supplementary bug hunts cannot advance a dismissal cutoff or occupy
-the retained window. Non-bug weekend evidence still counts. Rung and cutoff
+the retained window. Non-bug evidence, old weekend rows included, still counts. Rung and cutoff
 policies remain unchanged (`docs/decisions/level-suggestions.md`).
 
 Each entry states what a change must not break. An entry that names a

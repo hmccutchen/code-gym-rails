@@ -43,8 +43,8 @@ outcome independently.
 
 ## `#generate`
 
-Every regeneration is judged, as first generation is; a weekend one makes a
-`bug_hunt`, which never ships unjudged. It runs under the deadline measured from the claim,
+Every regeneration is judged, as first generation is, so a `bug_hunt`
+never ships unjudged. It runs under the deadline measured from the claim,
 so a slow queue pickup comes out of the same budget instead of extending how
 long the claim must stay fresh.
 

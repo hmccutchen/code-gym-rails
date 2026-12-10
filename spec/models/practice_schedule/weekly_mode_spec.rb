@@ -5,7 +5,6 @@ RSpec.describe "Persisted weekly practice opportunities", type: :model do
   let(:excluded) { %w[architecture security_review parsons_problem] }
 
   before do
-    allow(WeightedRoll).to receive(:pick).with(DailyPlan::WEEKEND_CODE_REVIEW_MODE_WEIGHTS).and_call_original
     first_tie = true
     allow(WeightedRoll).to receive(:pick).with(DailyKinds::DEFAULT.index_with { KindPreferences::DEFAULT_MULTIPLIER }).and_wrap_original do |original, weights|
       if first_tie
@@ -18,7 +17,7 @@ RSpec.describe "Persisted weekly practice opportunities", type: :model do
   end
 
   %w[support normal_retry].each do |mode|
-    it "serves #{mode} on a core Code Review despite an initial weekend alignment" do
+    it "serves #{mode} on a core Code Review from the first weekend turn" do
       user = User.create!(email: "weekly-#{mode}@example.com", language: "ruby_rails", excluded_section_kinds: excluded)
       mastery = pending_request(user, mode: mode, language: "ruby_rails", concept: "service_objects", date: start - 8)
       pool = KindPreferences.offered_to(user)
@@ -30,7 +29,8 @@ RSpec.describe "Persisted weekly practice opportunities", type: :model do
 
       turns = committed_turns(user, count: pool.size * 10)
 
-      expect(turns.first(2)).to include(a_hash_including(kind: "code_review", core: false))
+      expect(turns.first).to include(kind: "code_review", core: true, date: start)
+      expect(start).to be_on_weekend
       core = turns.each_index.select { |index| turns[index].values_at(:kind, :core) == [ "code_review", true ] }
       expect(core).not_to be_empty
       expect(core.first).to be < pool.size * 3
@@ -92,7 +92,6 @@ RSpec.describe "Persisted weekly practice opportunities", type: :model do
         kind = plan.kinds.sole
         section = { "question" => "Generated exercise", "snippet" => "def call; work; end" }
         section["concept"] = plan.assignments.fetch(kind.key).fetch(:concept) if plan.assignments.key?(kind.key)
-        section["purpose"] = "Find the defect in this operation" if kind == ExerciseSection::CodeReview && plan.code_review_mode == :bug_hunt
         judged = AiService::JudgedSet.new(problem_set: { kind.key => section }, dropped_sections: [], outcomes: {},
           schedule_context: context, plan_notes: plan.notes)
         committed = PracticeGeneration.commit_new(user, context: context, judged: judged, language: language, drafted_by: nil)

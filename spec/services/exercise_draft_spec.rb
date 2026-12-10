@@ -89,22 +89,22 @@ RSpec.describe ExerciseDraft do
     expect(described_class.call(user, language: "ruby_rails", provider: provider).plan.featured_concept).to be_nil
   end
 
-  it "keeps an unselected weekend trap available to Pattern's practice, vocabulary and retry" do
+  it "plans a weekend Pattern retry with no trap, keeping its concept in practice, vocabulary and retry" do
     travel_to(Time.zone.local(2026, 11, 7, 9)) do
       user.update!(daily_section_kinds: %w[pattern design_comparison], daily_section_count: nil)
-      pin_code_review_mode(:bug_hunt)
-      trap = BugHuntGotchas.find("rb_memo_falsy")
-      expect(BugHuntGotchas).to receive(:pick).once.and_return(trap)
+      pin_code_review_mode(:application_code)
+      concept = "memoization"
+      expect(BugHuntGotchas).not_to receive(:pick)
       expect(PracticeSchedule::SingleSlot).to receive(:plan).once.and_call_original
-      row = user.concept_masteries.create!(concept: trap.concept, language: "ruby_rails",
+      row = user.concept_masteries.create!(concept: concept, language: "ruby_rails",
         practice_requests: { "pattern" => { "mode" => "normal_retry", "source_response_id" => 17,
           "requested_at" => "2026-11-06T12:00:00.123456Z" } })
       pending = row.practice_requests.deep_dup
-      [ trap.concept, "service_objects" ].each do |concept|
-        ConceptReference.create!(user: user, concept: concept, language: "ruby_rails",
-          **ConceptReference::LADDER_FIELDS.index_with { "Reason about #{concept}." })
+      [ concept, "service_objects" ].each do |name|
+        ConceptReference.create!(user: user, concept: name, language: "ruby_rails",
+          **ConceptReference::LADDER_FIELDS.index_with { "Reason about #{name}." })
       end
-      reply["pattern"]["concept"] = trap.concept
+      reply["pattern"]["concept"] = concept
       plans = []
       ladders = []
       real_prompts = provider.with(prompt: ->(person, language, **options) {
@@ -114,26 +114,26 @@ RSpec.describe ExerciseDraft do
       })
       captured = described_class.call(user, language: "ruby_rails", provider: real_prompts,
         schedule_context: PracticeGeneration.capture(user, date: Date.current))
-      retried = described_class.retry_section(captured, ExerciseSection::Pattern, trap.concept, provider: real_prompts)
+      retried = described_class.retry_section(captured, ExerciseSection::Pattern, concept, provider: real_prompts)
 
       expect(captured.plan.kinds).to eq([ ExerciseSection::Pattern ])
       expect(captured.plan.size.count).to eq(1)
       expect(captured.unusable_sections).to be_empty
       expect(captured.plan.code_review_gotcha).to be_nil
-      expect(captured.plan.assignments.fetch("pattern")).to include(concept: trap.concept, reason: "normal_retry")
+      expect(captured.plan.assignments.fetch("pattern")).to include(concept: concept, reason: "normal_retry")
       expect(plans.last).to equal(plans.first)
       expect(generated.map { |request| request[:purpose] }).to eq(%w[generate_exercise retry_section])
-      expect(captured.problem_set.fetch("pattern")["concept"]).to eq(trap.concept)
-      expect(retried["concept"]).to eq(trap.concept)
-      expect(generated.first[:prompt]).to include("- pattern: Use exactly `#{trap.concept}`.")
-      expect(generated.last[:prompt]).to include("Its concept must be exactly `#{trap.concept}`")
+      expect(captured.problem_set.fetch("pattern")["concept"]).to eq(concept)
+      expect(retried["concept"]).to eq(concept)
+      expect(generated.first[:prompt]).to include("- pattern: Use exactly `#{concept}`.")
+      expect(generated.last[:prompt]).to include("Its concept must be exactly `#{concept}`")
       generated.each do |request|
         vocabulary = request[:prompt].lines.find { |line| line.include?("Choose the pattern concept from this vocabulary") }
-        expect(vocabulary).to include("service_objects", trap.concept)
-        expect(request[:prompt]).not_to include("- Plant exactly this trap: #{trap.rule}")
+        expect(vocabulary).to include("service_objects", concept)
+        expect(request[:prompt]).not_to include("- Plant exactly this trap")
       end
       ladders.each do |by_kind|
-        expect(by_kind.fetch(ExerciseSection::Pattern)).to have_key("service_objects").and have_key(trap.concept)
+        expect(by_kind.fetch(ExerciseSection::Pattern)).to have_key("service_objects").and have_key(concept)
         expect(by_kind).not_to have_key(ExerciseSection::CodeReview)
       end
       expect(row.reload.practice_requests).to eq(pending)

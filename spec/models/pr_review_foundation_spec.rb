@@ -167,15 +167,15 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     end
   end
 
-  it "leaves weekday and weekend selection unchanged" do
+  it "leaves weekday and weekend selection on the ordinary mode roll" do
     user = User.create!(email: "normal-plan@example.test")
     allow(WeightedRoll).to receive(:pick).and_call_original
 
-    weekday = DailyPlan.for(user, language: "ruby_rails", weekend: false)
-    weekend = DailyPlan.for(user, language: "ruby_rails", weekend: true)
+    weekday = travel_to(Time.zone.local(2026, 10, 16, 9)) { DailyPlan.for(user, language: "ruby_rails") }
+    weekend = travel_to(Time.zone.local(2026, 10, 17, 9)) { DailyPlan.for(user, language: "ruby_rails") }
 
     expect(weekday.code_review_mode).to be_in(DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys)
-    expect(weekend.code_review_mode).to eq(:bug_hunt)
+    expect(weekend.code_review_mode).to be_in(DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys)
   end
 
   it "refuses a selected review outside the mid-level Ruby application scope" do

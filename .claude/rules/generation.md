@@ -117,9 +117,9 @@ read it before changing that area.
   never dispatch by kind or mode in shared prompts. Preserve format
   counts, hidden keys, actual-problem grading and historical evidence.
 - **`code_review` content modes**
-  (`docs/decisions/code-review-content-modes.md`): a weekday's `code_review` rolls
+  (`docs/decisions/code-review-content-modes.md`): every automatic day's `code_review`, weekends included, rolls
   `application_code`, `test_file` or `schema_review`
-  (`DailyPlan::CODE_REVIEW_MODE_WEIGHTS`), and a weekend's is `bug_hunt`; only `schema_review` narrows to
+  (`DailyPlan::CODE_REVIEW_MODE_WEIGHTS`), and `bug_hunt` comes only from an explicit Add; only `schema_review` narrows to
   `DATA_MODELING_CONCEPTS` via `ConceptVocabulary.selectable_for_section`. A
   Ruby `application_code` or `schema_review` day may be grounded in a
   `RealSource` excerpt; `test_file` has no pool. Ingest stamps the server's
@@ -145,9 +145,9 @@ read it before changing that area.
   at most `BugHunt::MAX_LINES` shown lines of core Ruby or ES-module
   JavaScript with one trap from `BugHuntGotchas`, picked never-seen-first
   into `plan_notes["bug_hunt"]`, never the section, and never the week's
-  featured concept (`BugHuntGotchas.pick(featured_concept:)`). Every weekend
-  day, never a weekday roll (`DailyPlan.for(weekend:)`), though a learner can
-  name it in Add on any day; single-file, never `RealSource`; its
+  featured concept (`BugHuntGotchas.pick(featured_concept:)`). Only when a
+  learner names it in Add, on any day; no roll lands it, since the weekend
+  rule was retired (2026-12-09); single-file, never `RealSource`; its
   vocabulary is the picked entry's concept, and every other kind's
   vocabulary that day leaves that concept out. No output: ingest refuses a
   result comment. The key adds an optional code `witness`

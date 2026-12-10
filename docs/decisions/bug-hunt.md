@@ -19,45 +19,53 @@ setting turns it off or weights it (owner's decision).
 
 ## What the owner decided (2026-11-02)
 
-- **Weekends only (owner's decision, 2026-11-05).** Every weekend set's
-  `code_review` is a `bug_hunt` (`WEEKEND_CODE_REVIEW_MODE_WEIGHTS`), and a
-  weekday never rolls one (`CODE_REVIEW_MODE_WEIGHTS = { application_code:
-  0.30, test_file: 0.29, schema_review: 0.41 }`, the earlier weekday split
-  with `bug_hunt`'s 0.20 spread in proportion). A bug hunt is short and
-  light, which suits a weekend. It replaced a 0.20 share of every judged day
-  (2026-11-02), which was about one weekday set in five.
-  - The automatic schedule still holds this rule. A learner can also ask for
-    one Bug Hunt by name in Add on any day, weekdays included
-    ([Named variants](on-demand-exercise-additions.md#named-variants)). That
-    choice covers the one added exercise and changes no roll.
+- **By request only (owner's decision, 2026-12-09).** No automatic set
+  plans a bug hunt. Every day, weekends included, rolls
+  `DailyPlan::CODE_REVIEW_MODE_WEIGHTS = { application_code: 0.30,
+  test_file: 0.29, schema_review: 0.41 }`, which holds no `bug_hunt`. A
+  learner gets one only by naming Bug Hunt in Add, on any day
+  ([Bug Hunt by name](on-demand-exercise-additions.md#bug-hunt-by-name)),
+  and a plain Code Review Add rolls like any other set.
+  `DailyPlan::CODE_REVIEW_MODES` still lists `bug_hunt` beside the rolled
+  modes, for readers that ask what any section could hold.
+  - **Why it changed.** From 2026-11-05 every weekend `code_review` was a
+    bug hunt, so a fixed day made the mode predictable (below). Once Add
+    could ask for a Bug Hunt by name (#937), that reason was gone, and the
+    weekend rule only cost practice: a bug hunt moves no mastery and hosts
+    nothing, so a weekend Code Review carried no reinforcement, retention
+    check or finding-specific practice. Automatic days now stay on
+    mastery-bearing work.
+  - **Old rows stay as they are.** A stored bug hunt is still identified by
+    its `purpose` marker, never by its date, so mastery, grading and every
+    reader of an old weekend row read it the same way as before.
+  - **No re-measure.** The `bug_hunt` prompt, the judge's text and ingest's
+    checks are unchanged, so the triggers at the end of the measurement
+    section don't apply.
+- **Weekends only (owner's decision, 2026-11-05; retired 2026-12-09).** Every
+  weekend set's `code_review` was a `bug_hunt`, and a weekday never rolled
+  one. It replaced a 0.20 share of every judged day (2026-11-02), which was
+  about one weekday set in five, and spread that share over the weekday
+  modes in proportion.
   - The owner found the old share hard to see: a bug hunt is a mode of
     `code_review`, so nothing in Setup names it or says how often it comes.
-    A fixed day makes it predictable.
-  - Weekdays now hold more `schema_review` (41% of `code_review` sections,
-    up from 33%), so data-modeling retention gains host days. Weekends hold
-    none, and on a `bug_hunt` day `code_review` hosts nothing (below).
+    A fixed day made it predictable.
+  - Weekdays gained `schema_review` share (41% of `code_review` sections,
+    up from 33%), so data-modeling retention gained host days. Since the
+    retirement, weekends roll the same split.
 - **Weekends are judged, so a bug hunt still never ships unjudged.** Weekend
   generation and regeneration used to be single-stage. They now take the
   judged path like a weekday (`docs/decisions/two-stage-generation.md`),
   since an unjudged `bug_hunt` would ship with nothing to reject code that
   is correct as written, a second trap, or code outside the core language.
-  The cost is the judged path's provider calls and longer wait on a weekend
-  set, which is generated only when the user asks for one.
+  Every set is judged, so the plan no longer asks which path called it: the
+  single-stage path is gone (#703).
   - **Button-only (owner's decision, 2026-11-05).** Nothing generates a set
     on a weekend by itself: the morning job runs Monday to Friday, and the
-    weekend dashboard only offers "Generate anyway". So most users will
-    rarely see a bug hunt. Auto-generating weekend sets, or keeping a small
-    weekday share, were offered and not taken.
+    weekend dashboard only offers "Generate anyway". That rule is about
+    scheduled generation and stands after the bug hunt rule's retirement.
   - **The day is read once.** `GenerateDailyExercisesJob#generate_for` takes
     the date before the judged run and stamps the row with it, so a run
-    started late on Sunday writes Sunday's set, not a bug hunt dated Monday.
-  - **How it is wired:** `DailyPlan.for` takes `weekend:`, which defaults to
-    `Date.current.on_weekend?` in the zone the caller runs under; the jobs
-    run under the user's. Every set is judged, so the plan no longer asks
-    which path called it: the single-stage path is gone (#703). The
-    measurement scripts plan in the user's zone with `weekend: false`, so a
-    run on a Saturday measures the same kind of set as a run on a Tuesday
-    (#704).
+    started late on Sunday writes Sunday's set, not Monday's.
 - **Single-file.** A `bug_hunt` day never rolls multi-file and is never
   grounded in a `RealSource` excerpt.
 - **Core Ruby and core JavaScript only.** No Rails, TypeScript, framework,
@@ -173,8 +181,8 @@ schedule.
   delivered-content repetition history remain. A separate kind-owned
   `adaptation_evidence?` facet excludes the puzzle from workload grades,
   effort, overload, completion, recovery, skip explanations, generation
-  performance and level suggestions. Other weekend core work remains
-  eligible. This facet does not alias mastery policy.
+  performance and level suggestions. Other core work on the same day
+  remains eligible. This facet does not alias mastery policy.
 - **Session countdown:** only the first assessed core answer starts a
   paused-concept countdown, under the existing token-checked review lock.
   Bug-first, core-first and combined batches count the same one core
@@ -183,9 +191,9 @@ schedule.
 - **Historical identification:** the stored `purpose` marker, not a weekend
   date, identifies a bug hunt. Missing historical markers cannot be
   reconstructed. Historical read-time workload/proposal results may change.
-- **The cost:** on every weekend set, `code_review` carries no
-  reinforcement or retention check. On a two-section day most code
-  concepts then wait a day.
+- **The cost:** a requested bug hunt carries no reinforcement or retention
+  check. While the weekend rule stood, every weekend `code_review` paid
+  this cost, which is part of why it was retired (2026-12-09).
 
 ## Grading
 

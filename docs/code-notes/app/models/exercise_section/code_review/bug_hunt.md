@@ -15,9 +15,9 @@ adaptation facet delegate to `BugHunt.section?`. The mode itself is never stored
 ## Named Add choice
 
 `BugHunt` is one of Code Review's `.addition_variants`, so a learner can
-choose it by name in Add on any day. Its `plan_fields` pin the `bug_hunt`
-mode, no `RealSource` and a single file, which is the shape a weekend roll
-gives. `.eligible_context?` offers it only in a language with a trap
+choose it by name in Add on any day, and since 2026-12-09 that is the only
+way a `bug_hunt` is planned. Its `plan_fields` pin the `bug_hunt` mode, no
+`RealSource` and a single file. `.eligible_context?` offers it only in a language with a trap
 registry, and only while some registry concept is absent from the set's
 existing sections, since `DailyPlan` excludes those concepts when it picks
 the trap. Every rung is eligible, because `Prompt::RUNG_FOR` pitches

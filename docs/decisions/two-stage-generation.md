@@ -21,8 +21,8 @@ an early riser was rarely judged. The cost of the change is a longer
 spinner on the dashboard, which is why `dashboard/_generating` polls for
 `CallProfiles::JUDGED_GENERATION_BUDGET` rather than the draft's budget alone.
 A weekend "generate anyway" set is judged too (2026-11-05): its
-`code_review` is always a `bug_hunt`, which never ships unjudged
-(`docs/decisions/bug-hunt.md`). Before that, weekends took the single-stage
+`code_review` was then always a `bug_hunt`, which never ships unjudged
+(`docs/decisions/bug-hunt.md`; that weekend rule was retired on 2026-12-09). Before that, weekends took the single-stage
 path and `AiService.judged_on?` named the judged days; with every day judged,
 the predicate went, and then the single-stage path itself (#703).
 

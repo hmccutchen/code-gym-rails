@@ -88,7 +88,7 @@ approved future work, not implemented here.
 substantively answered active work with a valid grade. The exercise owns
 `adaptation_section_keys`, applying the kind's `adaptation_evidence?`
 facet; response delegates and intersects assessment with it. Identifiable
-bug hunts decline this facet. Other weekend core work still counts.
+bug hunts decline this facet. Other core work, old weekend rows included, still counts.
 
 Normal grades, kind effort and broad overload require current
 `ReviewedSectionResults::RUBRIC_VERSION` and a valid `pitched_at`.

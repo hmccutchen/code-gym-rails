@@ -41,9 +41,7 @@ class DailyPlan
     application_code: 0.30, test_file: 0.29, schema_review: 0.41
   }.freeze
 
-  WEEKEND_CODE_REVIEW_MODE_WEIGHTS = { ExerciseSection::CodeReview::BugHunt::MODE => 1.0 }.freeze
-
-  CODE_REVIEW_MODES = (CODE_REVIEW_MODE_WEIGHTS.keys + WEEKEND_CODE_REVIEW_MODE_WEIGHTS.keys).freeze
+  CODE_REVIEW_MODES = (CODE_REVIEW_MODE_WEIGHTS.keys + [ ExerciseSection::CodeReview::BugHunt::MODE ]).freeze
 
   CODE_REVIEW_FILE_WEIGHTS = { single: 0.75, multi: 0.25 }.freeze
 
@@ -60,15 +58,13 @@ class DailyPlan
 
   NO_FOURTH_TRACK = { fourth_reinforcement: [], fourth_due_checks: [], fourth_established: [] }.freeze
 
-  def self.for(user, language:, featured_concept: nil, weekend: Date.current.on_weekend?, schedule_context: nil) # rubocop:disable Metrics/MethodLength
-    weekend = schedule_context.fetch(:date).on_weekend? if schedule_context
+  def self.for(user, language:, featured_concept: nil, schedule_context: nil) # rubocop:disable Metrics/MethodLength
     size             = schedule_context ? size_for(user, before: schedule_context.fetch(:date)) : size_for(user)
     preferences      = KindPreferences.for(user)
     daily            = DailyKinds.for(user)
     history          = user.recent_exercise_history(limit: [ SectionRotation::LOOKBACK, 2 * preferences.offered(daily: daily).size ].max, language: language)
     requested_format = requested_variant_format(schedule_context)
-    code_review_mode = requested_format&.fetch(:code_review_mode) ||
-      WeightedRoll.pick(weekend ? WEEKEND_CODE_REVIEW_MODE_WEIGHTS : CODE_REVIEW_MODE_WEIGHTS)
+    code_review_mode = requested_format&.fetch(:code_review_mode) || WeightedRoll.pick(CODE_REVIEW_MODE_WEIGHTS)
     existing_trap    = BugHuntGotchas.find(schedule_context&.dig(:existing_bug_hunt)) unless requested_format
     trap             = existing_trap || addition_gotcha_for(user, language, code_review_mode, featured_concept, schedule_context)
     hosts_by_condition = {}

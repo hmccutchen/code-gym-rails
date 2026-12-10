@@ -74,10 +74,11 @@ named request reaches a terminal state. Keep the column and its saved choices.
 
 Choosing **Bug Hunt** stores `kind = code_review` with
 `requested_variant = bug_hunt`. It asks for the existing short
-[Bug Hunt](bug-hunt.md) format for that one added exercise, on any day. The
-automatic schedule is unchanged: a weekday still rolls its Code Review mode,
-every weekend Code Review is still a Bug Hunt, and a plain Code Review Add
-(null variant) follows that same schedule.
+[Bug Hunt](bug-hunt.md) format for that one added exercise, on any day.
+Since the owner's decision of 2026-12-09 this is the only way a Bug Hunt is
+planned: every automatic set, weekends included, rolls its Code Review mode
+from the weekday modes, and a plain Code Review Add (null variant) rolls the
+same way.
 
 The picker offers Bug Hunt when Code Review is available, the set's language
 has a trap registry (Ruby/Rails and JavaScript both do), and at least one
