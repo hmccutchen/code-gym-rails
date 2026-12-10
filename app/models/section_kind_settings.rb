@@ -2,7 +2,7 @@
 class SectionKindSettings
   FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds section_kind_variants].freeze
 
-  # A worker that loaded its columns before this release's migration has no section_kind_variants until it restarts.
+  # A worker that booted before a column's migration lacks that attribute until it restarts.
   def self.for(user)
     loaded = FIELDS.select { |field| user.has_attribute?(field) }
     new(**loaded.index_with { |field| user.public_send(field) },
@@ -33,7 +33,7 @@ class SectionKindSettings
     weighted &= rendered_frequency_keys if rendered_frequency_keys
     keep_hidden(attrs, :section_kind_weights, weights.except(*weighted))
     keep_hidden(attrs, :excluded_section_kinds, excluded - weighted)
-    keep_hidden(attrs, :section_kind_variants, variants.except(*ExerciseSection.all.select { |kind| kind.standing_variants.any? }.map(&:key)))
+    keep_hidden(attrs, :section_kind_variants, variants.except(*ExerciseSection.all.select(&:type_control?).map(&:key)))
     attrs
   end
 

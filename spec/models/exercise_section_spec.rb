@@ -1473,6 +1473,11 @@ RSpec.describe ExerciseSection, "judge facets" do
     expect(ExerciseSection.all.select(&:discovery?).map(&:key))
       .to match_array(%w[code_review design_comparison security_review plan_review parsons_problem])
   end
+
+  it "gives a type control to exactly the kinds with standing types" do
+    expect(ExerciseSection.all.select(&:type_control?)).to eq(ExerciseSection.all.select { |kind| kind.standing_variants.any? })
+    expect(ExerciseSection.all.select(&:type_control?)).to eq([ ExerciseSection::CodeReview ])
+  end
 end
 
 RSpec.describe ExerciseSection, ".answered?" do

@@ -73,12 +73,12 @@ such as `{"code_review" => "test_file"}`; an empty map is Automatic.
 `.standing_variants`, so Bug Hunt and an unknown key are refused, and like
 the weight check it looks only at the entries a save adds or changes.
 `#keep_unrendered` merges back stored entries for kinds with no type
-control, so a save never drops a type Setup did not show.
+control (`ExerciseSection.type_control?`, which Setup's view asks too), so a save never drops a type Setup did not show.
 
 `.for` builds the object only from the columns the user row has loaded.
 Railway starts web and worker together, and only web migrates, so a worker
-can boot on this release before `users.section_kind_variants` exists and
-keep that column list until it restarts. `User`'s `before_save` builds this
+that booted before a column's migration lacks that attribute until it
+restarts, as happened with `users.section_kind_variants`. `User`'s `before_save` builds this
 object on every save, so reading the column there would fail every user
 save in that worker. Without the column the field is absent from both
 sides and never counts as changed.

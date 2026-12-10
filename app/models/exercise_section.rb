@@ -147,6 +147,8 @@ class ExerciseSection
 
     def standing_variant(key) = standing_variants.find { |variant| variant.key == key }
 
+    def type_control? = standing_variants.any?
+
     def select_delivery_variant(plan:, language:, rung:) = plan
 
     def planning_host?(mode:) = true

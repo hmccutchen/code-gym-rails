@@ -51,7 +51,9 @@ Each kind lists its named Add variants in `.addition_variants`, and
 its four `ReviewType`s, PR Review and Bug Hunt; every other kind lists none.
 `.standing_variants` (and `.standing_variant(key)`) is the subset Setup
 offers as a standing choice, which for Code Review is every type but Bug
-Hunt. The picker, request handler, Setup and worker read those lists to
+Hunt. `.type_control?` says whether a kind has any, so Setup shows a type
+select for it and `SectionKindSettings#keep_unrendered` keeps the stored
+types of every other kind. The picker, request handler, Setup and worker read those lists to
 associate a learner's choice with its section kind, so a new variant is a
 new entry, with no branch on the kind in shared code. Each variant answers
 `key`, `eligible_context?(language:, rung:, existing_concepts:)`,
