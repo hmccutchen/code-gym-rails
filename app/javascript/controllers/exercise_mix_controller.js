@@ -8,7 +8,7 @@ const MIX_FIELDS = ["section_kind_weights", "excluded_section_kinds", "section_k
 const LIST_FIELDS = ["excluded_section_kinds", "locked_section_kinds"]
 
 export default class extends Controller {
-  static targets = ["row", "difficulty", "group", "preparation", "prepareButton"]
+  static targets = ["row", "difficulty", "preparation", "prepareButton"]
 
   static values = {
     url: String,
@@ -30,7 +30,6 @@ export default class extends Controller {
     this.editRevision = 0
     this.probe = () => this.pending !== null
     saveStatus.watch(this.probe)
-    this.lockLastInGroup()
     this.saved = this.state({ rendered: true })
     const early = this.editedBeforeConnect()
     const missedReply = trackReply.take()
@@ -55,7 +54,6 @@ export default class extends Controller {
       this.setDifficultyDisabled(this.difficultyFor(row.dataset.kind), excluded)
     })
     this.difficultyTargets.forEach((box) => this.syncDifficulty(box))
-    this.lockLastInGroup()
     this.save()
   }
 
@@ -138,17 +136,6 @@ export default class extends Controller {
     })
   }
 
-  lockLastInGroup() {
-    this.groupTargets.forEach((group) => {
-      const boxes = Array.from(group.querySelectorAll(".mix-exclude-box"))
-      const remaining = boxes.filter((box) => !box.checked)
-      const locked = remaining.length === 1
-
-      remaining.forEach((box) => { box.disabled = locked })
-      group.querySelector(".mix-last-note").hidden = !locked
-    })
-  }
-
   adoptTrackChange(event) {
     trackReply.take()
     this.adoptReply(event.detail, this.pending !== null || saveStatus.queued("exercise_mix"))
@@ -213,7 +200,6 @@ export default class extends Controller {
 
     this.rowTargets.forEach((row) => this.applyRowState(row, weights, excluded))
     this.difficultyTargets.forEach((box) => this.applyDifficultyState(box, levels, lockedKinds, excluded))
-    this.lockLastInGroup()
     this.saved = this.state()
     this.versionValue = current.section_kind_preferences_version
     this.applyLadderPreparation(current.ladder_preparation)
@@ -380,7 +366,6 @@ export default class extends Controller {
     const box = event.target
     const row = box.closest("[data-exercise-mix-target~='row']")
     this.sliderFor(row).disabled = box.checked
-    this.lockLastInGroup()
     this.setDifficultyDisabled(this.difficultyFor(row.dataset.kind), box.checked)
     this.touch(row.dataset.kind, "excluded_section_kinds")
     this.save()

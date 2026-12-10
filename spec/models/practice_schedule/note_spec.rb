@@ -40,6 +40,21 @@ RSpec.describe PracticeSchedule::Note do
     end
   end
 
+  it "reads a pair of two fourth kinds and a set holding two of them" do
+    two_fourths = note.merge("regular_kinds" => %w[plan_review ambiguity_hunt], "selected_kinds" => %w[plan_review pseudocode_to_code])
+
+    expect(described_class.decode(two_fourths)).to eq(two_fourths)
+    expect(described_class.decode(two_fourths.merge("version" => 3, "continuation" => {
+      "kind_service" => { "ruby_rails" => { "pattern" => 4 } }, "service" => {} }))).to include("regular_kinds" => %w[plan_review ambiguity_hunt])
+  end
+
+  it "still rejects repeated, unknown, empty or oversized kind lists" do
+    [ %w[plan_review plan_review], %w[plan_review retired_kind], [], %w[code_review pattern plan_review ambiguity_hunt pseudocode_to_code] ].each do |kinds|
+      expect { described_class.decode(note.merge("regular_kinds" => kinds)) }.to raise_error(ArgumentError), kinds.inspect
+      expect { described_class.decode(note.merge("selected_kinds" => kinds)) }.to raise_error(ArgumentError), kinds.inspect
+    end
+  end
+
   it "preserves strict assignment and service identity validation" do
     note["assignments"] = { "pattern" => { "concept" => "sync_vs_async", "bucket" => "architecture",
       "reason" => "retention", "adjustment" => "normal" } }
@@ -101,6 +116,12 @@ RSpec.describe PracticeSchedule::Note, "historical format one" do
 
     expect(described_class.decode(recorded)).to eq(recorded)
     expect(recorded["continuation"]).to include("next_phase" => 1, "next_kind_index" => 1, "last_omitted_kind" => "design_comparison")
+  end
+
+  it "reads a recorded turn that held two fourth kinds" do
+    recorded = format_one_note(selected: %w[plan_review ambiguity_hunt])
+
+    expect(described_class.decode(recorded)).to eq(recorded)
   end
 
   it "rejects malformed or unknown notes instead of inventing a fresh cycle" do

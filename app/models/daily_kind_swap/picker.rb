@@ -2,7 +2,7 @@
 class DailyKindSwap::Picker
   HINT_UNTIL_SUBMITTED_DAYS = 5
 
-  Option = Data.define(:kind, :state, :note, :consequences, :marks) do
+  Option = Data.define(:kind, :state, :consequences, :marks) do
     def now? = state == :now
     def available? = state == :available
   end
@@ -62,13 +62,12 @@ class DailyKindSwap::Picker
   private
 
   def option(kind)
-    swap    = DailyKindSwap.new(@user, place: @place, kind: kind.key, version: nil)
-    refusal = swap.refusal
+    refusal = DailyKindSwap.refusal(@user, place: @place, kind: kind.key)
     marks   = marks_for(kind, refusal)
-    return Option.new(kind: kind, state: :now, note: nil, consequences: nil, marks: marks) if refusal == :unchanged
-    return Option.new(kind: kind, state: :disabled, note: note(swap, refusal), consequences: nil, marks: marks) if refusal
+    return Option.new(kind: kind, state: :now, consequences: nil, marks: marks) if refusal == :unchanged
+    return Option.new(kind: kind, state: :disabled, consequences: nil, marks: marks) if refusal
 
-    Option.new(kind: kind, state: :available, note: nil, consequences: consequences(kind), marks: marks)
+    Option.new(kind: kind, state: :available, consequences: consequences(kind), marks: marks)
   end
 
   def marks_for(kind, refusal)
@@ -76,10 +75,6 @@ class DailyKindSwap::Picker
 
     [ (I18n.t("daily_kinds.picker.today_mark") if kind == @card_kind),
       (I18n.t("daily_kinds.picker.already_daily") if refusal == :already_daily) ].compact
-  end
-
-  def note(swap, refusal)
-    swap.refusal_message(refusal) unless refusal == :already_daily
   end
 
   def consequences(kind)

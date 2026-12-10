@@ -36,7 +36,7 @@ at two, rather than spending the cap on a section carrying something else.
 **Exclusion is final here, unlike in rotation, on purpose.** Coverage
 drops every excluded kind and has no fallback: when every candidate is
 excluded, it adds nothing. `SectionRotation` falls back to the whole slot
-when exclusion would empty it (`KindPreferences#eligible`), because rotation
+when exclusion would empty it (`KindPreferences#eligible`, removed on 2026-12-10), because rotation
 has to produce a day and has no other choice. Coverage only adds an extra
 section to a sparse day, so adding nothing is the right answer, and taking
 rotation's fallback would weaken "never show me this kind" for the sake of

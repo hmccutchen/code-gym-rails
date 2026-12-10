@@ -1,7 +1,7 @@
 # app/models/daily_kind_swap/picker.rb
 
 What one daily card's swap control shows: the current kind, one option per
-kind with its state, note and consequences, the future-preferences line, the
+kind with its state, badges and consequences, the future-preferences line, the
 first-time hint, and the version a save must post.
 
 ## Cards are matched by membership
@@ -40,10 +40,11 @@ the view draws in the accent colour.
 
 An option's state is `DailyKindSwap#refusal` for that kind with no version:
 `unchanged` is "Now", any other reason disables it, and no reason makes it
-available. The note, which the sheet shows in place of the kind's short
-line, is the refusal's own sentence. `already_daily` has no note, because
-its badge already says it. So the picker restates no pair rule; a new
-refusal reason shows up here with its message and no code change.
+available. A disabled option keeps the kind's short line, and
+`already_daily` is shown by its badge. The only refusal an option can meet
+is `already_daily`, since the picker passes a valid place and a registered
+kind, so the option carries no refusal sentence. The picker restates no pair
+rule.
 
 ## The place's own kind is always "Now"
 

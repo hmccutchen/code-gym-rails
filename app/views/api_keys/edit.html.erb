@@ -163,8 +163,7 @@
       </div>
     </fieldset>
     <% ExerciseSection.optional_slots(daily: DailyKinds.for(current_user)).each_value do |kinds| %>
-      <fieldset <%= tag.attributes(class: class_names("mix-group", "mix-group-rotating" => kinds.many?),
-                                   data: { exercise_mix_target: ("group" if kinds.many?) }) %>>
+      <fieldset <%= tag.attributes(class: class_names("mix-group", "mix-group-rotating" => kinds.many?)) %>>
         <% if kinds.one? %>
           <legend><%= t("exercise_mix.single_group", kind: t("sections.#{kinds.first.key}.name")) %></legend>
         <% else %>
@@ -202,10 +201,6 @@
             </div>
           <% end %>
         </div>
-
-        <% if kinds.many? %>
-          <p class="card-note mix-last-note" hidden><%= t("exercise_mix.last_in_slot") %></p>
-        <% end %>
       </fieldset>
     <% end %>
 

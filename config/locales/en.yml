@@ -573,8 +573,6 @@ en:
         stale: "Your daily sections changed in another tab. Reload the page to see them."
         unchanged: "That kind is already in this daily section."
         already_daily: "That kind is already a daily section."
-        second_fourth: "Only one of %{kinds} can be a daily section."
-        empties_a_slot: "You skip %{kinds} in Exercise mix, so this swap would leave that group with nothing to rotate. Turn Skip off for one of them first."
     picker:
       trigger: "Swap %{name} for another kind"
       title: "Swap this daily section"
@@ -596,15 +594,17 @@ en:
       generate_link: "Go to Generate new set"
       set_changed: "Today's set was replaced in another tab, so these cards are out of date. Reload the page to see the new set and swap from its cards."
       consequences:
-        fourth_siblings: "%{siblings} stay outside the recommendation pool while %{kind} is a regular preference. Swap one of them in to get it back."
+        fourth_siblings:
+          one: "%{siblings} stays outside the recommendation pool while %{kind} is a regular preference. Swap it in to get it back."
+          other: "%{siblings} stay outside the recommendation pool while %{kind} is a regular preference. Swap one of them in to get it back."
         weight_more: "You set %{kind} to appear more often in Exercise mix. That setting does nothing while %{kind} is a regular preference, and applies again if you swap it out."
         weight_less: "You set %{kind} to appear less often in Exercise mix. That setting does nothing while %{kind} is a regular preference, and applies again if you swap it out."
         excluded_incoming: "You skip %{kind} in Exercise mix. Skip does not remove it from your regular sections. The setting applies again if you swap it out."
-        outgoing_one_fourth: "%{kind} takes %{outgoing}'s place in the recommendation pool. Swap it back to make it eligible again."
+        outgoing_outside_pool: "After this swap, %{outgoing} stays outside the recommendation pool. Swap it back to make it eligible again."
         outgoing_excluded: "You skip %{outgoing} in Exercise mix, so after this swap it won't appear at all. Swap it back, or turn Skip off for it, to see it."
   daily_sections:
     choose:
-      refused: "Choose a different kind for each section, with at most one of %{fourths}."
+      refused: "Choose a different kind for each section."
       unfilled: "Choose a kind for each extra section before saving %{count} daily sections. If this page was open before an update, reload it first."
   exercise_mix:
     summary: "Exercise mix"
@@ -614,7 +614,6 @@ en:
     frequency_heading: "How often (optional kinds)"
     exclude_body_strong: "Skip removes an optional kind from rotation until you turn Skip off. It does not affect your regular sections."
     exclude_label: "Skip this kind"
-    last_in_slot: "At least one section in this group has to stay in rotation."
     conflict: "Your exercise mix was changed in another tab. This page has been updated to match."
     layout_stranded: "Your daily sections changed in another tab, and another change on this page hasn't saved. Reload once it saves to see the new sections."
     frequency_legend: "How often"

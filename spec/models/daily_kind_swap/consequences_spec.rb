@@ -13,7 +13,15 @@ RSpec.describe DailyKindSwap::Consequences do
   describe "sentences for the incoming kind" do
     it "names the two siblings a daily fourth keeps out of rotation" do
       expect(consequences("plan_review").sentences)
-        .to include(t(:fourth_siblings, siblings: "Ambiguity Hunt and Pseudocode to Code", kind: "Plan Review"))
+        .to include(t(:fourth_siblings, count: 2, siblings: "Ambiguity Hunt and Pseudocode to Code", kind: "Plan Review"))
+    end
+
+    it "leaves a fourth that stays regular out of the siblings it names" do
+      pair = [ ExerciseSection::CodeReview, ExerciseSection::PlanReview ]
+
+      expect(consequences("ambiguity_hunt", place: 0, pair: pair).sentences)
+        .to include("Pseudocode to Code stays outside the recommendation pool while Ambiguity Hunt is a regular preference. Swap it in to get it back.")
+        .and include(t(:fourth_siblings, count: 1, siblings: "Pseudocode to Code", kind: "Ambiguity Hunt"))
     end
 
     it "never promises that two regular preferences share a concept in one session" do
@@ -62,11 +70,23 @@ RSpec.describe DailyKindSwap::Consequences do
         .to eq([ t(:outgoing_excluded, outgoing: "Code Review") ])
     end
 
-    it "puts a fourth replacing a fourth ahead of every size rule" do
-      pair = [ kind("code_review"), kind("plan_review") ]
+    {
+      "a fourth replaced by a fourth beside a fourth" => [ %w[plan_review ambiguity_hunt], 0, "pseudocode_to_code", true ],
+      "a fourth replaced by a fourth beside another kind" => [ %w[code_review plan_review], 1, "ambiguity_hunt", true ],
+      "a fourth replaced by another kind beside a fourth" => [ %w[plan_review ambiguity_hunt], 0, "code_review", true ],
+      "a fourth replaced by another kind beside another kind" => [ %w[code_review plan_review], 1, "challenge", false ],
+      "another kind replaced by a fourth beside a fourth" => [ %w[code_review plan_review], 0, "ambiguity_hunt", false ],
+      "another kind replaced by a fourth beside another kind" => [ %w[code_review design_comparison], 0, "plan_review", false ],
+      "another kind replaced by another kind beside a fourth" => [ %w[code_review plan_review], 0, "challenge", false ],
+      "another kind replaced by another kind beside another kind" => [ %w[code_review design_comparison], 0, "challenge", false ]
+    }.each do |label, (keys, place, incoming, outside)|
+      it "matches the proposed pair's pool for #{label}" do
+        pair     = keys.map { |key| kind(key) }
+        outgoing = I18n.t("sections.#{keys[place]}.name")
+        expected = outside ? t(:outgoing_outside_pool, outgoing: outgoing) : I18n.t("protected_practice.daily_kinds.outgoing", outgoing: outgoing)
 
-      expect(consequences("ambiguity_hunt", place: 1, pair: pair).warning)
-        .to eq([ t(:outgoing_one_fourth, outgoing: "Plan Review", kind: "Ambiguity Hunt") ])
+        expect(consequences(incoming, place: place, pair: pair).warning).to eq([ expected ])
+      end
     end
   end
 end

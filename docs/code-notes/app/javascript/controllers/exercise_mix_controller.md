@@ -43,13 +43,6 @@ The save includes the keys of every rendered frequency row in `frequency_kinds`.
 This lets the server distinguish clearing a setting in a new tab from saving
 an older form that never displayed it.
 
-## Last kind in a rotating group
-
-A slot whose eligible kinds are all excluded has nothing to schedule, so the
-last unexcluded checkbox in each rotating group is disabled and the group's
-note is unhidden. The server validates this too; the client rule exists so
-the user never posts a refused state.
-
 ## An edit made before the modules load
 
 The controls here are server-rendered and the controller binds nothing until
@@ -61,7 +54,7 @@ range, `checked` against `defaultChecked` for a box or radio.
 
 When one does, `adoptEarlyEdit()` runs the work the missing listeners would
 have done — the slider's `aria-valuetext` and output label, the slider's
-disabled state, each difficulty group's enablement and the last-in-group lock —
+disabled state and each difficulty group's enablement —
 and then saves. Without it the change sits unsaved until the user touches a
 control again.
 

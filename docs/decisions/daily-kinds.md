@@ -46,8 +46,9 @@ the default pair, so an untouched account stores nothing. Order is the
 place: index 0 is the first daily section and index 1 the second. Places 2
 and 3 hold the extra sections a fixed Daily sections setting of 3 or 4 puts
 in every set (`daily-sections-setting.md`). A non-empty list must name
-`COUNT` to `MOST` distinct known kinds, holding at most one fourth-slot kind
-(`SectionKindSettings#daily_kind_problems`).
+`COUNT` to `MOST` distinct known kinds
+(`SectionKindSettings#daily_kind_problems`). Since 2026-12-10 it may hold
+more than one fourth-slot kind (see the last section).
 
 ## Normalized on read
 
@@ -55,8 +56,8 @@ in every set (`daily-sections-setting.md`). A non-empty list must name
 without rewriting the row:
 
 - the list is cut to `MOST`, so the first places keep their kinds;
-- in the pair, a missing place, an unknown key, a repeat, or a second fourth
-  kind falls back to the first `DEFAULT` kind not already held;
+- in the pair, a missing place, an unknown key or a repeat falls back to the
+  first `DEFAULT` kind not already held;
 - past the pair, such an entry is dropped rather than filled, and so is an
   extra that repeats a kind the pair was filled with.
 
@@ -66,7 +67,7 @@ without rewriting the row:
 current setting (`.held`): the pair under Automatic or 2, the first place
 alone under 1, and the pair plus the stored extras under 3 or 4. Every reader
 that plans, renders or validates a day's slots takes this list, so a kind it
-holds is never offered a weight or an exclusion. Three things stay on the
+holds is never offered a weight or an exclusion. Two things stay on the
 pair instead:
 
 - The card's swap control. `DailyKinds.pair(user)` reads the first two
@@ -76,16 +77,13 @@ pair instead:
   against the places the setting holds (always both pair places), so a kind
   stored as a hidden extra is not "already daily". A swap writes the whole
   place list back: held extras survive it, and a hidden extra that repeats
-  the swapped-in kind, or would be a second fourth beside it, is dropped, so
+  the swapped-in kind is dropped, so
   the Daily sections chooser asks for that place again when the count goes
   up. The person who asked for the feature chose this over refusing the swap.
 - The shared concept. `DailyKinds.shared_pair` is the pair a day's kinds
   open with, or nothing for a one-section day. `DailyPlan`, the prompt line,
   the dashboard line and the diagnostics read it, so an extra section never
   joins the shared concept and a single section never claims one.
-- The emptied-slot check (`SectionKindSettings#emptied_slots`). Rotation
-  fills no place an extra holds, so exclusions are checked against the
-  pair's pools, which is what Automatic rotates.
 
 ## What is offered under a fixed count
 
@@ -172,8 +170,9 @@ It returns the day's slots in order:
 3. a default kind that is not daily, as a single-kind slot like `pattern`.
 
 Empty slots are dropped. While a fourth-slot kind is daily, the `fourth`
-slot is left out entirely, so its siblings never appear unless swapped in
-and a day never holds two fourths. For the default pair the layout is
+slot is left out entirely, so its siblings never appear unless swapped in.
+A set can still hold two fourths through Add on a pair without one, or a
+pair that holds two (see the last section). For the default pair the layout is
 exactly the old `slots`, in the old order, which fixes the prompt's and
 the page's section order; the existing prompt, page and request snapshots
 pass unchanged.
@@ -271,10 +270,8 @@ setting:
   adds or changes, so a kept entry for a daily kind never refuses a save, and
   a new entry for one still is.
 
-`SectionKindSettings` checks for an emptied slot when the exclusions or the
-pair change. If every kind in a multi-kind optional group would be excluded,
-`DailyKindSwap` refuses the change and names the affected kinds.
-A single-kind optional group can be skipped.
+Any optional group can be skipped whole, a multi-kind group included, since
+2026-12-10 (see the last section).
 
 ## The swap
 
@@ -286,12 +283,9 @@ order:
    (`unknown_kind`);
 2. a posted `section_kind_preferences_version` that is not the stored one
    (`stale`, answered 409 with the current pair and version);
-3. the kind already in that place (`unchanged`), the other daily kind
-   (`already_daily`), a second fourth kind (`second_fourth`), or a pair that
-   leaves every kind in a multi-kind optional group excluded (`empties_a_slot`).
-   The repeat and second-fourth rules are `DailyKinds.conflict`, the same
-   check `normalize` places kinds with. `SectionKindSettings#emptied_slots`
-   uses `KindPreferences#all_excluded?` for the multi-kind check.
+3. the kind already in that place (`unchanged`) or the other daily kind
+   (`already_daily`). The repeat rule is `DailyKinds.repeat?`, the same
+   check `normalize` places kinds with.
 
 A validation failure the checks above did not foresee, such as a legacy row
 whose stored size setting is no longer listed, rolls the save back and is
@@ -505,3 +499,33 @@ renders every reachable pair to hold it.
   `KindPreferences#offered` inline. Before PR 2 adds more branches on the
   pair, resolve the pair once in the controller and have the server state
   the answer, as the "server decides" pattern asks.
+
+## One-fourth and Skip-pool rules retired (2026-12-10)
+
+The owner approved retiring two leftover rules on how section kinds combine
+(roadmap CG-01, second PR):
+
+- **One fourth per pair and per set.** `DailyKinds.repeat?` is the only
+  check left on how kinds combine. Both places of a pair may hold fourth-slot kinds, Setup's chooser
+  and the swap accept them, and Add offers another fourth beside one the set
+  already holds. `PracticeSchedule::Note` no longer counts fourth kinds, so
+  a note that records such a pair or set decodes; every other check on its
+  kind lists (known kinds, no repeats, one to `MAX_SECTIONS` of them) stays,
+  and every note stored before reads as it did.
+- **Skip cannot empty a group.** `SectionKindSettings#emptied_slots`, the
+  swap's `empties_a_slot` refusal, Setup's lock on the last unskipped kind
+  in a group, its note and their copy are gone, with
+  `KindPreferences#eligible` and `#all_excluded?`, which only that rule
+  still read. With every kind in a group skipped, automatic sets choose from
+  the rest, and Add can still choose a skipped kind.
+
+One rule stays: while a fourth-slot kind is a regular kind, the `fourth`
+slot leaves the layout, so its siblings are not offered (`pickable`,
+`KindPreferences#offered`, Setup's rows, the Add chooser). Retiring it
+changes `ExerciseSection.layout`, which also reads historical sets that have
+no `section_order`. Such a set whose recorded pair held a fourth, and whose
+`problem_set` kept an unrequested sibling fourth key, would gain an active
+section. That needs the owner's decision, so it is left for a follow-up.
+
+The four-section cap, duplicate protection, frozen submissions, the separate
+fourth track (`FOURTH_SLOT_CAPACITY`) and judge retries are unchanged.

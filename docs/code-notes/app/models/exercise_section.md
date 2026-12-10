@@ -34,7 +34,7 @@ In a day's plan, every slot except a daily kind's may be empty, meaning the day 
 
 ## `.optional_slots`
 
-A daily fourth-slot kind takes the whole `fourth` slot out, so its siblings never rotate in beside it and a day never holds two fourths.
+A daily fourth-slot kind takes the whole `fourth` slot out, so its siblings never rotate in beside it. Historical sets with no `section_order` read their active sections through this layout, which is why the rule was left in place when the other one-fourth rules were retired on 2026-12-10 (`docs/decisions/daily-kinds.md`, last section).
 
 ## `.default_daily`
 

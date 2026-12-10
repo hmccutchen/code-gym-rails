@@ -22,8 +22,8 @@ catch, and generally leaves which values a field allows to `User`:
   true.
 - `daily_section_kinds` must be a list of strings that
   `DailyKinds.problems_with` accepts. A refusal is worded for the person at
-  Setup's Daily sections chooser, since a repeated kind or a second fourth is
-  a choice they made there. Posting it is a locked save, so a `layout` the
+  Setup's Daily sections chooser, since a repeated kind is a choice they made
+  there. Posting it is a locked save, so a `layout` the
   page posts with it is checked against another tab's swap (as is `places`,
   the whole stored list, which also catches a swap of a place the setting
   hides), and a list equal

@@ -59,9 +59,6 @@ class PracticeSchedule::Note
     kinds!(value["regular_kinds"])
     invalid! unless (1..ExerciseSection::MAX_SECTIONS).cover?(value["regular_kinds"].size)
     kinds!(value["selected_kinds"])
-    [ value["regular_kinds"], value["selected_kinds"] ].each do |keys|
-      invalid! if keys.count { |key| ExerciseSection.for(key).fourth? } > DailyPlan::FOURTH_SLOT_CAPACITY
-    end
     invalid! unless (1..ExerciseSection::MAX_SECTIONS).cover?(value["selected_kinds"].size)
     assignments!(value["assignments"], value["selected_kinds"])
   end

@@ -18,18 +18,10 @@ class SectionKindSettings
   def problems
     [ *(weight_problems if changed?(:section_kind_weights)),
       *(exclusion_problems if changed?(:excluded_section_kinds)),
-      *(emptied_slot_problems if changed?(:excluded_section_kinds, :daily_section_kinds)),
       *(daily_kind_problems if changed?(:daily_section_kinds)),
       *(level_problems if changed?(:section_kind_levels)),
       *(lock_problems if changed?(:locked_section_kinds)),
       *(locks_without_levels if changed?(:section_kind_levels, :locked_section_kinds)) ]
-  end
-
-  def emptied_slots(daily: pair)
-    preferences = KindPreferences.new(weights: {}, excluded: Array(excluded))
-    ExerciseSection.optional_slots(daily: daily).select do |_slot, kinds|
-      kinds.size > 1 && preferences.all_excluded?(kinds)
-    end
   end
 
   # attrs is a save's posted fields; each stored entry for a kind the current daily places leave without a control is merged back in.
@@ -76,12 +68,6 @@ class SectionKindSettings
     (excluded - Array(@stored[:excluded_section_kinds]) - rotatable_keys).map do |key|
       [ :excluded_section_kinds, "names an unknown section kind: #{key}" ]
     end
-  end
-
-  def emptied_slot_problems
-    return [] unless excluded.is_a?(Array)
-
-    emptied_slots.keys.map { |slot| [ :excluded_section_kinds, "must leave at least one #{slot} section in rotation" ] }
   end
 
   def daily_kind_problems

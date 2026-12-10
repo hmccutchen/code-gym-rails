@@ -476,23 +476,16 @@ RSpec.describe "Exercise mix", type: :system do
     expect(find("#weight-pattern").value).to eq("3")
   end
 
-  it "locks the last remaining kind in a group rather than letting a slot empty" do
+  it "lets every kind in a group be skipped, and saves it" do
     visit_as(user)
     visit setup_path
 
     find("#exercise-mix summary").click
 
-    excluded = ExerciseSection.fourths.first(ExerciseSection.fourths.size - 1)
-    excluded.each { |kind| find("#exclude-#{kind.key}").click }
+    ExerciseSection.fourths.each { |kind| find("#exclude-#{kind.key}").click }
 
-    last = ExerciseSection.fourths.last
-
-    expect(find("#exclude-#{last.key}")).to be_disabled
-    row = page.evaluate_script("(() => { const s = getComputedStyle(document.querySelector('#exclude-#{last.key}').closest('.switch-row')); return [s.color, s.opacity]; })()")
-    expect(row).to eq([ computed_color("--muted"), "1" ])
-    expect(page).to have_text("At least one section in this group has to stay in rotation.")
-    # lockLastInGroup runs whether or not the click saved, so without this the example passes with autosave deleted.
-    expect(exclusions_after_save(excluded.map(&:key))).to contain_exactly(*excluded.map(&:key))
+    expect(find("#exclude-#{ExerciseSection.fourths.last.key}")).not_to be_disabled
+    expect(exclusions_after_save(ExerciseSection.fourths.map(&:key))).to contain_exactly(*ExerciseSection.fourths.map(&:key))
   end
 
   def difficulty_after_save(levels, locked)

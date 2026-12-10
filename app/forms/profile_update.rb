@@ -69,10 +69,7 @@ class ProfileUpdate
     DailyKinds.normalize(@user_params[:daily_section_kinds]).size < count
   end
 
-  def daily_section_kinds_refusal
-    fourths = ExerciseSection.fourths.map { |kind| I18n.t("sections.#{kind.key}.name") }
-    I18n.t("daily_sections.choose.refused", fourths: fourths.to_sentence(last_word_connector: " and "))
-  end
+  def daily_section_kinds_refusal = I18n.t("daily_sections.choose.refused")
 
   def full_rule(attribute, rule) = "#{User.human_attribute_name(attribute)} #{rule}"
 

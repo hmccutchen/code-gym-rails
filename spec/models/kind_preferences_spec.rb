@@ -73,25 +73,6 @@ RSpec.describe KindPreferences do
       .to eq([ [ :keyreq, :weights ], [ :keyreq, :excluded ] ])
   end
 
-  describe "#eligible" do
-    it "drops excluded kinds, and falls back to every kind when exclusion would empty the pool" do
-      preferences = described_class.new(weights: {}, excluded: %w[challenge parsons_problem])
-
-      expect(preferences.eligible([ ExerciseSection::Challenge, ExerciseSection::Architecture ])).to eq([ ExerciseSection::Architecture ])
-      expect(preferences.eligible([ ExerciseSection::Challenge, ExerciseSection::ParsonsProblem ]))
-        .to eq([ ExerciseSection::Challenge, ExerciseSection::ParsonsProblem ])
-    end
-  end
-
-  describe "#all_excluded?" do
-    it "is the one test for a pool exclusion would empty, read by the fallback and the emptied-slot refusal" do
-      preferences = described_class.new(weights: {}, excluded: %w[challenge parsons_problem])
-
-      expect(preferences.all_excluded?([ ExerciseSection::Challenge, ExerciseSection::ParsonsProblem ])).to be(true)
-      expect(preferences.all_excluded?([ ExerciseSection::Challenge, ExerciseSection::Architecture ])).to be(false)
-    end
-  end
-
   describe "#offered" do
     it "keeps explicitly excluded optional kinds out even when their old slot would be empty" do
       preferences = described_class.new(weights: {}, excluded: %w[architecture security_review parsons_problem])

@@ -42,21 +42,17 @@ class DailyKinds
     return [] if keys.empty?
     return [] if keys.all?(String) && (COUNT..MOST).cover?(keys.size) && normalize(keys).map(&:key) == keys
 
-    [ "must name #{COUNT} to #{MOST} different section kinds, at most one of them from #{ExerciseSection.fourths.map(&:key).join(", ")}" ]
+    [ "must name #{COUNT} to #{MOST} different section kinds" ]
   end
 
   def self.place?(place) = place.is_a?(Integer) && (0...COUNT).cover?(place)
 
   def self.stored(keys) = keys == DEFAULT.map(&:key) ? [] : keys
 
-  def self.conflict(kind, others)
-    return :repeat if others.include?(kind)
-
-    :second_fourth if kind.fourth? && others.compact.any?(&:fourth?)
-  end
+  def self.repeat?(kind, others) = others.include?(kind)
 
   def self.fitting(kind, placed)
-    return nil if kind.nil? || conflict(kind, placed)
+    return nil if kind.nil? || repeat?(kind, placed)
 
     kind
   end

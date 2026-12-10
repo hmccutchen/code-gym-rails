@@ -3,8 +3,9 @@
 Today offers Add exercise before submission. The learner chooses a registered
 kind for this set. The chooser includes kinds the learner excluded from automatic
 rotation. An explicit choice applies to this set only. Existing keys, including
-unrendered historical keys, cannot be requested again. Existing fourth-kind
-conflicts and the four-active-section limit apply. Add never changes stored
+unrendered historical keys, cannot be requested again. The four-active-section
+limit applies. Since 2026-12-10 a set may hold more than one fourth-slot kind
+(see "Fourth kinds" below). Add never changes stored
 preferences. Submission closes the whole set, and unanswered sections can
 be skipped. Today places Add before the single Submit action in normal flow.
 See [One finish action](one-finish-action.md) for submission readiness.
@@ -180,3 +181,12 @@ advisory lock, partial autosave during provider work, stale capture rejection,
 historical sets, submit/reset/regenerate races, provider call counts, account
 deletion, browser reconciliation and mobile keyboard/focus behavior. Independent
 critical and layered reviews and full final-commit CI remain merge gates.
+
+## Fourth kinds (2026-12-10)
+
+Add no longer refuses a fourth-slot kind because the set already holds
+another one. The chooser offers every absent kind the regular pair makes
+eligible, up to `ExerciseSection::MAX_SECTIONS`. While a fourth kind is a
+regular kind its siblings are still outside the pair's eligible kinds, so
+Add does not offer them; `docs/decisions/daily-kinds.md` (last section) says
+why that rule stays for now.

@@ -99,11 +99,11 @@ RSpec.describe DailyKinds do
         .to eq(kinds("code_review", "design_comparison", "pattern", "challenge"))
     end
 
-    it "drops an extra section that repeats a kind, names a second fourth or names no kind, rather than filling it" do
+    it "drops an extra section that repeats a kind or names no kind, rather than filling it" do
       expect(described_class.normalize(%w[code_review design_comparison code_review challenge]))
         .to eq(kinds("code_review", "design_comparison", "challenge"))
       expect(described_class.normalize(%w[plan_review code_review ambiguity_hunt retired_kind]))
-        .to eq(kinds("plan_review", "code_review"))
+        .to eq(kinds("plan_review", "code_review", "ambiguity_hunt"))
     end
 
     it "fills an unknown pair place from the defaults first, dropping an extra section that then repeats it" do
@@ -119,8 +119,8 @@ RSpec.describe DailyKinds do
       expect(described_class.normalize(%w[pattern pattern])).to eq(kinds("pattern", "code_review"))
     end
 
-    it "fills a second fourth kind's place the same way, so a pair never holds two fourths" do
-      expect(described_class.normalize(%w[plan_review ambiguity_hunt])).to eq(kinds("plan_review", "code_review"))
+    it "keeps a pair of two fourth kinds, since the one-fourth rule is retired" do
+      expect(described_class.normalize(%w[plan_review ambiguity_hunt])).to eq(kinds("plan_review", "ambiguity_hunt"))
     end
 
     it "reads nil or a non-list as the default pair" do
@@ -138,12 +138,12 @@ RSpec.describe DailyKinds do
     end
   end
 
-  describe ".conflict" do
-    it "names the rule a kind would break beside the others, the one statement the swap and normalize share" do
-      expect(described_class.conflict(ExerciseSection::CodeReview, kinds("code_review"))).to eq(:repeat)
-      expect(described_class.conflict(ExerciseSection::AmbiguityHunt, kinds("plan_review"))).to eq(:second_fourth)
-      expect(described_class.conflict(ExerciseSection::AmbiguityHunt, [ nil ])).to be_nil
-      expect(described_class.conflict(ExerciseSection::Pattern, kinds("plan_review"))).to be_nil
+  describe ".repeat?" do
+    it "is true only for a kind already among the others, the one statement the swap and normalize share" do
+      expect(described_class.repeat?(ExerciseSection::CodeReview, kinds("code_review"))).to be(true)
+      expect(described_class.repeat?(ExerciseSection::AmbiguityHunt, kinds("plan_review"))).to be(false)
+      expect(described_class.repeat?(ExerciseSection::AmbiguityHunt, [ nil ])).to be(false)
+      expect(described_class.repeat?(ExerciseSection::Pattern, kinds("plan_review"))).to be(false)
     end
   end
 
@@ -172,23 +172,24 @@ RSpec.describe DailyKinds do
   end
 
   describe ".problems_with" do
-    it "accepts the empty list and any full pair, with up to two extra sections, holding at most one fourth" do
+    it "accepts the empty list and any full pair, with up to two extra sections, fourth kinds included" do
       expect(described_class.problems_with([])).to eq([])
       expect(described_class.problems_with(%w[pattern design_comparison])).to eq([])
       expect(described_class.problems_with(%w[plan_review challenge])).to eq([])
       expect(described_class.problems_with(%w[code_review design_comparison pattern])).to eq([])
       expect(described_class.problems_with(%w[code_review design_comparison pattern plan_review])).to eq([])
+      expect(described_class.problems_with(%w[plan_review ambiguity_hunt])).to eq([])
+      expect(described_class.problems_with(%w[plan_review ambiguity_hunt pseudocode_to_code])).to eq([])
     end
 
     it "refuses each malformed shape" do
       expect(described_class.problems_with("pattern")).to eq([ "must be a list" ])
 
       refused = [ %w[pattern], %w[pattern retired_kind], [ "pattern", :challenge ], %w[pattern pattern],
-                  %w[plan_review ambiguity_hunt], %w[code_review design_comparison code_review],
-                  %w[code_review plan_review ambiguity_hunt], %w[code_review design_comparison pattern challenge architecture] ]
+                  %w[code_review design_comparison code_review], %w[code_review design_comparison pattern challenge architecture] ]
       refused.each do |shape|
         expect(described_class.problems_with(shape))
-          .to eq([ "must name 2 to 4 different section kinds, at most one of them from plan_review, ambiguity_hunt, pseudocode_to_code" ]), shape.inspect
+          .to eq([ "must name 2 to 4 different section kinds" ]), shape.inspect
       end
     end
   end

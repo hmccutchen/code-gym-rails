@@ -93,13 +93,13 @@ RSpec.describe "Profile", type: :request do
       expect(user.reload.section_kind_weights).to eq({})
     end
 
-    it "refuses an exclusion that would empty a slot" do
+    it "saves an exclusion that skips every kind in an optional group" do
       login_as(user)
 
       patch_profile(excluded_section_kinds: ExerciseSection.thirds.map(&:key))
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(user.reload.excluded_section_kinds).to eq([])
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.excluded_section_kinds).to match_array(ExerciseSection.thirds.map(&:key))
     end
 
     it "rejects a present-but-wrong-shaped preference rather than reporting success" do
@@ -469,14 +469,12 @@ RSpec.describe "Profile", type: :request do
       expect(user.reload.daily_section_kinds).to eq([])
     end
 
-    it "refuses a repeated kind or a second fourth in words a person can act on, and changes nothing" do
-      [ %w[code_review design_comparison pattern pattern], %w[code_review design_comparison plan_review ambiguity_hunt],
-        %w[code_review design_comparison retired_kind] ].each do |kinds|
+    it "refuses a repeated or unknown kind in words a person can act on, and changes nothing" do
+      [ %w[code_review design_comparison pattern pattern], %w[code_review design_comparison retired_kind] ].each do |kinds|
         choose(4, kinds)
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body["error"])
-          .to eq("Choose a different kind for each section, with at most one of Plan Review, Ambiguity Hunt and Pseudocode to Code.")
+        expect(response.parsed_body["error"]).to eq("Choose a different kind for each section.")
         expect(user.reload).to have_attributes(daily_section_count: nil, daily_section_kinds: [])
       end
     end

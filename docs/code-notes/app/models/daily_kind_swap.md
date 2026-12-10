@@ -53,11 +53,11 @@ disabled options and a refused post can never disagree.
 
 ## The pair rules are not restated here
 
-Whether a kind repeats one already daily, or is a second fourth, is
-`DailyKinds.conflict`, which `DailyKinds.normalize` also places kinds with;
-the swap only maps its answer to a reason. Whether a slot would be left with
-every kind excluded is `SectionKindSettings#emptied_slots`, built on
-`KindPreferences#all_excluded?`, the same test rotation's fallback reads.
+Whether a kind repeats one already daily is `DailyKinds.repeat?`, which
+`DailyKinds.normalize` also places kinds with; the swap only names a true
+answer `already_daily`. A second fourth kind and a swap that leaves a group fully
+skipped were refused until 2026-12-10 (`docs/decisions/daily-kinds.md`, last
+section).
 
 ## Storing the default as an empty list
 
