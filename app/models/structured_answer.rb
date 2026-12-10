@@ -31,7 +31,7 @@ module StructuredAnswer
 
   def self.encode(parts, section_data)
     order = part_choices(section_data)&.keys || parts.keys
-    PREFIX + order.select { |id| parts.key?(id) }.index_with { |id| parts.fetch(id) }.to_json
+    PREFIX + JSON.generate(order.select { |id| parts.key?(id) }.index_with { |id| parts.fetch(id) })
   end
 
   def self.parse(json)

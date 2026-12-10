@@ -7,7 +7,10 @@ do today. The string is `parts:` followed by a JSON object from part id to
 answer.
 
 - **Canonical.** `.encode` writes the parts in the section's own order, so
-  the same answer always saves as the same text.
+  the same answer always saves as the same text. It uses `JSON.generate`,
+  not Rails' `to_json`, which writes `<`, `>` and `&` as `\u003c` and the
+  like: the page builds the same string with `JSON.stringify`, and the two
+  must agree for a saved answer to read back as the text the page sent.
 - **Checked against the section.** `.decode` returns nil for anything that
   is not an object of strings, a part id the section's `parts` list does not
   have, or a choice that is not one of that part's option ids. A section with
