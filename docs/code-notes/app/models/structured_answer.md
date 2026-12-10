@@ -17,5 +17,10 @@ answer.
 
 `StructuredAnswer::Kind` plugs these into the registry hooks
 (`decode_answer`, `substantive_answer`), so `DailyResponse.answered?` stays
-the one authority and only kinds that extend it read the prefix. A plain
-written answer to such a kind is read as before.
+the one authority and only kinds that extend it read the prefix.
+`.structured?` takes the section: a value is structured only when the
+section has a usable `parts` list and the value starts with `parts:`. On a
+section without parts, every answer is plain written text, including one
+that starts with `parts:`, and the kind's ordinary rules save and count it.
+On a section with parts, a `parts:` value that does not decode is still
+refused: it is not saved and does not count as answered.

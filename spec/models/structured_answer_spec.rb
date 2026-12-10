@@ -33,7 +33,7 @@ RSpec.describe StructuredAnswer do
     end
 
     it "reads a plain answer as not structured" do
-      expect(described_class.structured?("A plain answer")).to be(false)
+      expect(described_class.structured?("A plain answer", section)).to be(false)
       expect(described_class.decode("A plain answer", section)).to be_nil
     end
   end
@@ -66,6 +66,39 @@ RSpec.describe StructuredAnswer do
 
     it "leaves every other kind's answers alone" do
       expect(DailyResponse.answered?("architecture", encoded("owner" => ""), section)).to be(true)
+    end
+  end
+
+  describe ".structured?" do
+    it "needs both a section with parts and the prefix" do
+      expect(described_class.structured?(encoded("owner" => "b"), section)).to be(true)
+      expect(described_class.structured?(encoded("owner" => "b"), { "question" => "q" })).to be(false)
+      expect(described_class.structured?(encoded("owner" => "b"), nil)).to be(false)
+      expect(described_class.structured?("A plain answer", section)).to be(false)
+    end
+  end
+
+  describe "what is saved and whether it counts as answered" do
+    plain_section = { "question" => "q" }
+    rows = [
+      [ :parts, "plain answer", "Split the menu from orders.", "Split the menu from orders.", true ],
+      [ :parts, "plain answer starting parts:", "parts: the menu and the order board", nil, false ],
+      [ :parts, "valid encoding", 'parts:{"failure":"Retry","owner":"a"}', 'parts:{"owner":"a","failure":"Retry"}', true ],
+      [ :parts, "unreadable encoding", 'parts:{"owner":"z"}', nil, false ],
+      [ :plain, "plain answer", "Split the menu from orders.", "Split the menu from orders.", true ],
+      [ :plain, "plain answer starting parts:", "parts: the menu and the order board", "parts: the menu and the order board", true ],
+      [ :plain, "valid encoding", 'parts:{"owner":"a"}', 'parts:{"owner":"a"}', true ],
+      [ :plain, "unreadable encoding", 'parts:{"owner":"z"}', 'parts:{"owner":"z"}', true ]
+    ]
+
+    rows.each do |shape, label, value, saved, answered|
+      it "on a section #{shape == :parts ? 'with' : 'without'} parts, a #{label} saves #{saved.inspect} and is #{answered ? '' : 'not '}answered" do
+        data = shape == :parts ? section : plain_section
+        exercise = DailyExercise.new(problem_set: { "system_design" => data })
+
+        expect(DailyResponse.normalize_answers({ "system_design" => value }, exercise)["system_design"]).to eq(saved)
+        expect(DailyResponse.answered?("system_design", value, data)).to be(answered)
+      end
     end
   end
 

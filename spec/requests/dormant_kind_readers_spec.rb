@@ -12,6 +12,7 @@ RSpec.describe "Pages that meet a stored System Design or Debugging section", ty
       "system_design" => { "title" => "Lunch orders", "scenario" => "About 40 people order lunch.",
                            "question" => "Design the order board.", "concept" => design_concept,
                            "pitched_at" => "junior", "support_mode" => "guided",
+                           "parts" => [ { "id" => "boundaries", "prompt" => "Which parts stay apart?" } ],
                            "answer_key" => { "reference" => "SENTINEL-DESIGN-KEY" } },
       "debugging" => { "title" => "Duplicate charge", "scenario" => "A customer was charged twice.",
                        "question" => "What could cause it, and what would you check first?", "concept" => debugging_concept,

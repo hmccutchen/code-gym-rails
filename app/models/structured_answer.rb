@@ -4,27 +4,27 @@ module StructuredAnswer
 
   module Kind
     def decode_answer(value, section_data: nil, **)
-      return value unless StructuredAnswer.structured?(value)
+      return super unless StructuredAnswer.structured?(value, section_data)
 
       parts = StructuredAnswer.decode(value, section_data)
       StructuredAnswer.encode(parts, section_data) if parts
     end
 
     def substantive_answer(value, section_data = nil)
-      return super unless StructuredAnswer.structured?(value)
+      return super unless StructuredAnswer.structured?(value, section_data)
 
       StructuredAnswer.decode(value, section_data)&.values&.any?(&:present?) ? value.strip : ""
     end
   end
 
-  def self.structured?(value) = value.is_a?(String) && value.start_with?(PREFIX)
+  def self.structured?(value, section_data) = value.is_a?(String) && value.start_with?(PREFIX) && !part_choices(section_data).nil?
 
   def self.decode(value, section_data)
-    return unless structured?(value)
+    return unless structured?(value, section_data)
 
     parts = parse(value.delete_prefix(PREFIX))
     known = part_choices(section_data)
-    return unless parts && known && parts.all? { |id, answer| fits?(known, id, answer) }
+    return unless parts && parts.all? { |id, answer| fits?(known, id, answer) }
 
     known.keys.select { |id| parts.key?(id) }.index_with { |id| parts.fetch(id) }
   end
