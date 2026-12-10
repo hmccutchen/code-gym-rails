@@ -168,6 +168,23 @@ RSpec.describe ExerciseSection::SystemDesign do
       end
     end
 
+    [ [ "REQUIREMENT_COUNT", (3..7), "3-7 functional requirements" ],
+      [ "CONSTRAINT_COUNT", (1..4), "1-4 constraints" ],
+      [ "KEY_DECISION_COUNT", (1..6), "lists 1-6 decisions" ] ].each do |name, range, wording|
+      it "asks for the #{name} the boundary holds" do
+        stub_const("#{described_class}::#{name}", range)
+
+        expect(described_class.generation_guidance(vocabulary: [ "x" ])).to include(wording)
+      end
+    end
+
+    it "keeps as many key decisions as the prompt asks for at most" do
+      stub_const("#{described_class}::KEY_DECISION_COUNT", (1..2))
+      section = delivered(independent.deep_merge("answer_key" => { "key_decisions" => %w[one two three] }), mode: "independent")
+
+      expect(section.dig("answer_key", "key_decisions")).to eq(%w[one two])
+    end
+
     it "asks for steps only in Guided mode" do
       schema = ->(mode) { described_class.schema_fragment(label: "x", support_mode: mode) }
 

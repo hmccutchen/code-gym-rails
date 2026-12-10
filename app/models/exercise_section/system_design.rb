@@ -8,7 +8,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
   CONSTRAINTS_FIELD = "constraints".freeze
   REQUIREMENT_COUNT = (2..5).freeze
   CONSTRAINT_COUNT = (2..3).freeze
-  MAX_KEY_DECISIONS = 4
+  KEY_DECISION_COUNT = (2..4).freeze
 
   RUNG_GUIDANCE = {
     "junior" => "Break the system into a few parts, say what each part is responsible for, and show how they work together to meet the requirements.",
@@ -60,7 +60,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
     def arrange!(section)
       keyed = Parts.arrange!(section, shuffle: ->(texts) { texts.shuffle })
       key = section[ANSWER_KEY_FIELD]
-      decisions = PlantedKey.list(key["key_decisions"], max: MAX_KEY_DECISIONS) { |decision| PlantedKey.text(decision) }
+      decisions = PlantedKey.list(key["key_decisions"], max: KEY_DECISION_COUNT.max) { |decision| PlantedKey.text(decision) }
       section[ANSWER_KEY_FIELD] = { "reference_design" => key["reference_design"].strip, "key_decisions" => decisions }
         .merge(keyed ? { Parts::KEY_FIELD => keyed } : {})
     end
