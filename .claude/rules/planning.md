@@ -272,6 +272,17 @@ captured `kind_rungs`, so `DailyPlan` still reads no `KindDifficulty`. A
 plain Code Review Add follows the standing choice. See
 [Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).
 
+A System Design section is Guided or Independent, and
+`DailyPlan::SupportMode` is the one authority for which: an Add request,
+then Independent for a section the plan targets (an assignment, a finding,
+or a reinforcement or retention entry on its track), then the standing
+choice from the captured settings, then the rung's default from the
+captured `kind_rungs` (Guided at junior). `Result#select_delivery_variant`
+applies it before its early return for a resolved Code Review type, so a
+chosen Code Review type never skips it. `CodeReviewFormat` only carries
+the Add request through. See
+[Which mode a section gets](../../docs/decisions/system-design-and-debugging.md#which-mode-a-section-gets).
+
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly
 captured automatic starter, preserving the source, the learner's language and

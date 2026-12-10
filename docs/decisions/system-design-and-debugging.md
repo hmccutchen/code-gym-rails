@@ -8,6 +8,83 @@ and an Independent support mode. The product decisions are the owner's, from
 the CG-01 roadmap and the implementation specification of 2026-12-10. This
 doc records how the code carries them, one slice at a time.
 
+## System Design (CG-01.12)
+
+CG-01.12 offers System Design. Debugging stays dormant.
+
+### Which mode a section gets
+
+One authority decides whether a section is Guided or Independent:
+`DailyPlan::SupportMode`, applied by `DailyPlan::Result#select_delivery_variant`
+once the plan's kinds, assignments and tracks are known. It takes, in order:
+
+1. **An Add request.** The learner chose Guided or Independent for this one
+   exercise. A deliberate choice wins, as it does for the Code Review type.
+2. **A target on the section.** If the plan put a retention check, a
+   reinforcement entry, a drill or a finding on the section, it is
+   Independent. Guided work cannot move mastery or resolve a finding, so a
+   target on a guided section would be spent on work that cannot count.
+3. **The standing choice** saved in Setup (`users.section_kind_variants`),
+   read from the captured settings as the Code Review standing type is.
+4. **The rung's default:** Guided at junior, Independent at every other
+   level, read from the captured `kind_rungs`.
+
+Before this release a mode could arrive only through
+`DailyPlan::CodeReviewFormat`, which runs before selection and so cannot
+see the section's targets, and `#select_delivery_variant` returned early
+on a resolved Code Review type. The decision now runs first in
+`#select_delivery_variant`, before that early return, so a Code Review type
+chosen on the same plan never skips it. `CodeReviewFormat` only carries
+the Add request through (`requested_support_modes`); it decides nothing
+about support. `DailyPlan` still reads no `KindDifficulty`: the rung comes
+from the `kind_rungs` that `ExerciseDraft` captured. The choice never
+changes the difficulty: a Guided section is pitched at the same rung.
+
+### Generation and the boundary
+
+The planned mode reaches generation as `support_mode:` and ingest as the
+boundary check's `support_mode:`, and ingest stamps it on the section.
+
+- Both modes get a short scenario, 2-5 functional requirements, 2-3
+  constraints and one open design objective. The hidden `answer_key` holds
+  one viable reference design and the decisions it turns on.
+- An Independent section gives no breakdown, and ingest refuses one that
+  arrives with steps.
+- A Guided section adds 3 to 5 steps chosen for the exercise and a closing
+  synthesis. A step is a choice (a best option and one or two plausible
+  weaker ones) or a short written answer. Ingest refuses unusable steps,
+  then rolls each choice's option order and moves the best option into
+  `answer_key`, as Design Comparison does with its pieces.
+- The section judge is the ordinary one, with a task and guidance per mode.
+  It rejects underdetermined requirements, a demand that does not fit the
+  level (a junior task about scale), an implausible option, steps that give
+  the whole design away, and an Independent section that names the design.
+  It never sees the answer key, so it cannot check the reference design;
+  that check is left to grading, which is told the reference is one viable
+  design and never the only answer.
+
+### Grading and the page
+
+One grade per section, no new review field, `RUBRIC_VERSION` unchanged. The
+grader judges against the stated requirements and the rung, accepts any
+defensible design, and never marks down what the task did not ask for. The
+reference design and the keyed options appear only after the section is
+reviewed. `SectionContext` gives the duck and the other pre-submission
+contexts the requirements, constraints and steps, never the answer key or
+the `support_mode` stamp.
+
+The section shows its concept and glossary before submission, as Design
+Comparison does, but its concept reference starts closed
+(`.reference_opens_before_answer?` is false), since a reference on
+`failure_recovery` or `state_ownership` would describe part of the design.
+Now that the kind is offered, `ConceptBucket` lets its bucket reach Learn,
+Progress, guides and drills, as the foundation section planned.
+
+### Not yet
+
+System Design is not a finding artifact, a finding host or a recall
+context. Those wait until a person has read real sections.
+
 ## Foundation (CG-01.11)
 
 The foundation ships before anything writes a System Design or Debugging
@@ -39,7 +116,7 @@ reader that sorts by registry order keeps its order. Each extends
   any other kind. `SectionKindGuide` and the locale have copy for both.
 
 A kind stops being dormant when its class drops the `extend`. System Design
-does so in CG-01.12. Debugging's hooks become defined in CG-01.13, while its
+did so in CG-01.12. Debugging's hooks become defined in CG-01.13, while its
 `.offered?` stays false through that slice; Debugging becomes offered in
 CG-01.14.
 

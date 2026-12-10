@@ -217,15 +217,19 @@ read it before changing that area.
   `.section_without_answer_keys`. `AmbiguityHunt.reject_unusable!`
   refuses only when that kind won the slot, a refusal costs only that section,
   and a wrong planted count is not a failure.
-- **Dormant System Design and Debugging**
+- **System Design, and dormant Debugging**
   (`docs/decisions/system-design-and-debugging.md`): `system_design` and
   `debugging` are appended to `ExerciseSection.all`, each with its own
-  language-independent bucket and vocabulary, and extend
-  `ExerciseSection::Dormant` until their slice offers them. Choosing reads
+  language-independent bucket and vocabulary. `system_design` is offered
+  since CG-01.12, appended to `thirds`; `debugging` extends
+  `ExerciseSection::Dormant` until its slice offers it. A System Design
+  section's mode reaches generation and the boundary as `support_mode:`;
+  ingest refuses steps on an Independent section, and a Guided section's
+  keyed options move into `answer_key` in `.arrange!`. Choosing reads
   `ExerciseSection.offered`; reading reads `.all`, so a stored section of
-  either renders and records. Their plan, draft, judge and grading hooks
-  raise `DormantKindError`. A plan names a Guided or Independent mode in
-  `support_modes`; ingest stamps `support_mode` from it, a server stamp
+  either renders and records. Debugging's plan, draft, judge and grading
+  hooks raise `DormantKindError`. A plan names a Guided or Independent mode
+  in `support_modes` (decided by `DailyPlan::SupportMode`); ingest stamps `support_mode` from it, a server stamp
   stripped from provider output and from the judge. `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with
   `.normal?` a known `pitched_at`); no reader tests `eased` itself.
