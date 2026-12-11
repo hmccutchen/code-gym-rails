@@ -35,7 +35,7 @@ RSpec.describe "Debugging stages", type: :request do
     reveal(stage: 1)
 
     expect(response).to have_http_status(:ok)
-    expect(body).to include("status" => "ok", "stage" => 2, "final" => false)
+    expect(body).to include("status" => "ok", "stage" => 2, "final" => false, "draft" => "")
     expect(body["stage_html"]).to include("Stage 2 of 3", "one enqueue at 10:02:11")
     expect(body["stage_html"]).not_to include("idempotency key")
     expect(stored.frozen_debugging_stages("debugging").map { |stage| stage["answer"] })
@@ -55,19 +55,31 @@ RSpec.describe "Debugging stages", type: :request do
     reveal(stage: 1, answer: "It could be a retry.")
 
     expect(body["frozen_html"]).to include("Stage 1 of 3", stored.frozen_debugging_stages("debugging").sole["answer"])
-    expect(body.keys).to match_array(%w[status stage final frozen_html stage_html])
+    expect(body.keys).to match_array(%w[status stage final frozen_html stage_html draft])
   end
 
-  it "answers a repeat of the stage just frozen with the same reveal and the stored answer, and freezes nothing more" do
+  it "answers a repeat of the stage just frozen with the same reveal, the stored answer and the stored next-stage draft, and changes nothing" do
     reveal(stage: 1)
     first = body
+    autosave("Another tab's stage 2 draft", stage: "2")
     reveal(stage: 1, answer: "something else")
 
     expect(response).to have_http_status(:ok)
-    expect(body).to eq(first)
+    expect(body).to eq(first.merge("draft" => "Another tab's stage 2 draft"))
     expect(body["frozen_html"]).to include(CGI.escapeHTML("I'd check the job log first."))
     expect(body["frozen_html"]).not_to include("something else")
     expect(stored.frozen_debugging_stage_count("debugging")).to eq(1)
+    expect(stored.answers["debugging"]).to eq("Another tab's stage 2 draft")
+  end
+
+  it "keeps another tab's next-stage draft when a repeating tab autosaves the draft the reply gave it" do
+    reveal(stage: 1, answer: "Tab A's stage 1 answer.")
+    autosave("Tab A's stage 2 draft", stage: "2")
+    reveal(stage: 1, answer: "Tab B's stage 1 answer.")
+    autosave(body["draft"], stage: body["stage"].to_s)
+
+    expect(response).to have_http_status(:ok)
+    expect(stored.answers["debugging"]).to eq("Tab A's stage 2 draft")
   end
 
   it "describes the stage this request froze, whatever another tab freezes after the lock is released" do

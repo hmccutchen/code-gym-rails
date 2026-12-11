@@ -84,19 +84,21 @@ RSpec.describe DebuggingStages do
 
       expect(outcome.status).to eq(:revealed)
       expect(outcome.frozen_stage).to include("number" => 1, "answer" => "Check the job log.")
-      expect(outcome).to have_attributes(open_stage: 2, total: 3)
+      expect(outcome).to have_attributes(open_stage: 2, total: 3, open_draft: "")
       expect(frozen_answers).to eq([ "Check the job log." ])
       expect(row.answers["debugging"]).to eq("")
     end
 
-    it "repeats: the stage just frozen, posted again, describes the stored answer and freezes nothing" do
+    it "repeats: the stage just frozen, posted again, describes the stored answer and the open stage's draft and changes nothing" do
       freeze(1)
+      row.reload.update!(answers: { "debugging" => "Another tab's stage 2 draft." })
       outcome = freeze(1, answer: "Something else.")
 
       expect(outcome.status).to eq(:repeated)
       expect(outcome.frozen_stage).to include("number" => 1, "answer" => "Check the job log.")
-      expect(outcome).to have_attributes(open_stage: 2, total: 3)
+      expect(outcome).to have_attributes(open_stage: 2, total: 3, open_draft: "Another tab's stage 2 draft.")
       expect(frozen_answers).to eq([ "Check the job log." ])
+      expect(row.answers["debugging"]).to eq("Another tab's stage 2 draft.")
     end
 
     {

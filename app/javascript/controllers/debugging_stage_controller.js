@@ -18,7 +18,8 @@ export default class extends Controller {
     const data = result.data
     this.answerTarget.readOnly = false
 
-    if (result.ok && data?.status === "ok" && typeof data.frozen_html === "string" && typeof data.stage_html === "string") {
+    if (result.ok && data?.status === "ok" && typeof data.frozen_html === "string" && typeof data.stage_html === "string" &&
+        typeof data.draft === "string") {
       return this.showNextStage(data)
     }
     this.buttonTarget.disabled = false
@@ -35,8 +36,8 @@ export default class extends Controller {
     this.historyTarget.insertAdjacentHTML("beforeend", data.frozen_html)
     this.openTarget.innerHTML = data.stage_html
     this.answerTarget.dataset.stage = String(data.stage)
-    this.answerTarget.value = ""
-    this.answerTarget.defaultValue = ""
+    this.answerTarget.value = data.draft
+    this.answerTarget.defaultValue = data.draft
     this.answerTarget.dispatchEvent(new Event("input", { bubbles: true }))
     if (data.final) this.controlsTarget.remove()
     else this.buttonTarget.disabled = false

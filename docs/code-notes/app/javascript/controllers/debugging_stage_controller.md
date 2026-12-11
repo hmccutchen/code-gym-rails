@@ -13,8 +13,12 @@ starting the review.
 The server renders both the stage just frozen, with the answer it stored,
 and the next stage; the controller builds no markup and only places that
 HTML. After a reveal it sets the field's `data-stage`, which the answer form
-sends with every autosave, and fires `input` so the form saves the empty
-draft and confirms the new draft token.
+sends with every autosave, and fills the field with the reply's `draft`: the
+open stage's draft the server holds. That is empty after this tab's own
+reveal, and another tab's saved draft when that tab locked the stage in
+first. The controller then fires `input`, so the form saves that same text
+and confirms the new draft token. Nothing in the reveal path changes the
+stored draft, so a second tab never empties the first tab's next-stage work.
 
 A 409 means the tab is behind. The controller raises the same stale-page
 event the answer form uses. When the stale-set banner does not take it,

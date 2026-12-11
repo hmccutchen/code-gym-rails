@@ -249,7 +249,9 @@ There is no provider call between stages.
   one, a blank answer and the last stage, and answers a repeat of the stage
   just frozen with the same reveal. A repeat shows the stored answer, so a
   second tab or a retried post shows what was locked in rather than what it
-  posted.
+  posted. Both replies carry the open stage's draft as stored, which the
+  page puts in the answer field, so a second tab keeps the next-stage draft
+  the first tab saved instead of emptying it.
 - The freeze returns one outcome value built under the lock: the status, the
   frozen stage as stored, the open stage and the stage count. The reply is
   built from that value alone, so a freeze another tab commits after the

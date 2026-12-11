@@ -130,8 +130,12 @@ A reveal and a repeat both answer with two pieces of HTML rendered from
 with the answer as stored (`responses/answers/_debugging_frozen_stage`, the
 partial the page renders its frozen stages with), and `stage_html`, the open
 stage. A retried post or a second tab therefore shows the stored answer.
-The reply carries no draft token: the page's empty autosave after a reveal
-confirms the new one. A stage mismatch is answered like a stale page, since
+The reply also carries `draft`, the open stage's draft read under the lock,
+through `answer_starting_value`, the helper the page renders the field's
+starting text with. It is empty after a reveal and the stored draft after a
+repeat, so a second tab shows, and then saves, the draft the first tab
+wrote. The reply carries no draft token: the page's autosave of that draft
+after a reveal confirms the new one. A stage mismatch is answered like a stale page, since
 the tab is behind.
 
 ## `#stale_stage?`

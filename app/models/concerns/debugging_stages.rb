@@ -2,8 +2,8 @@
 module DebuggingStages
   extend ActiveSupport::Concern
 
-  Freeze = Data.define(:status, :frozen_stage, :open_stage, :total) do
-    def self.refused(status) = new(status: status, frozen_stage: nil, open_stage: nil, total: nil)
+  Freeze = Data.define(:status, :frozen_stage, :open_stage, :total, :open_draft) do
+    def self.refused(status) = new(status: status, frozen_stage: nil, open_stage: nil, total: nil, open_draft: nil)
   end
 
   def frozen_debugging_stages(section)
@@ -72,7 +72,8 @@ module DebuggingStages
 
   def frozen_outcome(status, section, stage, total)
     stored = frozen_debugging_stages(section).fetch(stage - 1)
-    Freeze.new(status: status, frozen_stage: stored.merge("number" => stage), open_stage: stage + 1, total: total)
+    Freeze.new(status: status, frozen_stage: stored.merge("number" => stage), open_stage: stage + 1, total: total,
+               open_draft: answers[section].to_s)
   end
 
   def append_frozen_stage(section, text)

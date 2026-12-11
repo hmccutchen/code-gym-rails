@@ -195,8 +195,9 @@ class ResponsesController < ApplicationController
     stage, answer = debugging_stage_params(section)
     return render_section_error(t("errors.responses.debugging_stage.invalid")) unless stage
 
-    outcome = persisted_response_for(exercise).freeze_debugging_stage!(section, stage: stage, answer: answer, shown_scope: params[:draft_scope])
-    render_debugging_stage(outcome, exercise, section)
+    row = persisted_response_for(exercise)
+    outcome = row.freeze_debugging_stage!(section, stage: stage, answer: answer, shown_scope: params[:draft_scope])
+    render_debugging_stage(outcome, exercise, row, section)
   end
 
   private
@@ -213,19 +214,20 @@ class ResponsesController < ApplicationController
     [ stage.to_i, answers[section] ]
   end
 
-  def render_debugging_stage(outcome, exercise, section)
+  def render_debugging_stage(outcome, exercise, row, section)
     case outcome.status
-    when :revealed, :repeated then render json: { status: "ok", **revealed_stage(outcome, exercise, section) }
+    when :revealed, :repeated then render json: { status: "ok", **revealed_stage(outcome, exercise, row, section) }
     when :stale, :stage_mismatch then render_stale_answers(**stale_set_banner(exercise))
     when :blank, :last_stage, :not_staged, :submitted then render_section_error(t("errors.responses.debugging_stage.#{outcome.status}"))
     else raise ArgumentError, "unhandled debugging stage outcome: #{outcome.status.inspect}"
     end
   end
 
-  def revealed_stage(outcome, exercise, section)
+  def revealed_stage(outcome, exercise, row, section)
     shown = ExerciseSection.for(section).visible(exercise.problem_set[section], through: outcome.open_stage)
     frozen = outcome.frozen_stage
     { stage: outcome.open_stage, final: outcome.open_stage == outcome.total,
+      draft: helpers.answer_starting_value(row, section, outcome.open_draft).to_s,
       frozen_html: render_to_string(partial: "responses/answers/debugging_frozen_stage", formats: [ :html ],
                                     locals: { section: shown, stage: frozen["number"], total: outcome.total, answer: frozen["answer"] }),
       stage_html: render_to_string(partial: "responses/answers/debugging_stage", formats: [ :html ],

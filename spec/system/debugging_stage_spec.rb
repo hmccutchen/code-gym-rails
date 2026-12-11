@@ -72,7 +72,7 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
     end
   end
 
-  it "shows the answer the server stored when another tab locked in the stage first" do
+  it "shows the answer and the next-stage draft the server stored when another tab locked in the stage first" do
     travel_to(a_weekday) do
       user = create_fake_provider_user
       exercise = create_debugging_set(user)
@@ -80,6 +80,7 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
       wait_for_js
       row = user.daily_responses.find_or_create_by!(daily_exercise: exercise, date: exercise.date)
       row.freeze_debugging_stage!("debugging", stage: 1, answer: "The other tab's answer.", shown_scope: exercise.draft_scope)
+      row.reload.update!(answers: { "debugging" => "The other tab's stage 2 draft." })
 
       page.execute_script("document.querySelector(\"textarea[data-field='debugging']\").value = \"This tab's different answer.\"")
       lock_in
@@ -87,6 +88,9 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
       expect(page).to have_css(".debugging-stage .answer-display", text: "The other tab's answer.")
       expect(page).to have_no_text("This tab's different answer.")
       expect(answer_field["data-stage"]).to eq("2")
+      wait_for_answers_settled
+      expect(row.reload.answers["debugging"]).to eq("The other tab's stage 2 draft.")
+      expect(answer_field.value).to eq("The other tab's stage 2 draft.")
     end
   end
 
