@@ -52,7 +52,7 @@ group :development do
 
   gem "archspec", "~> 1.3", require: false
 
-  gem "lefthook", "~> 2.2", require: false
+  gem "lefthook", "~> 2.3", require: false
 end
 
 group :test do
