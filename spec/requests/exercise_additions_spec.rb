@@ -58,6 +58,30 @@ RSpec.describe "Additional exercise requests", type: :request do
     end
   end
 
+  it "groups the picker's choices under a visible legend for each family, in menu order" do
+    get root_path
+    picker = Nokogiri::HTML5(response.body)
+    families = picker.css('fieldset.addition-family[data-exercise-addition-target="family"]')
+
+    expect(families.map { |family| family.at_css("> legend").text })
+      .to eq(ExerciseSection::Families::ALL.map { |family| I18n.t("section_families.#{family}") })
+    expect(families.map { |family| family.matches?("[hidden]") }).to all(be(false))
+    debugging = families.find { |family| family.at_css("> legend").text == I18n.t("section_families.debugging") }
+    expect(debugging.css("label[data-kind]").map { |label| label["data-kind"] })
+      .to eq(%w[debugging debugging_guided debugging_independent bug_hunt])
+  end
+
+  it "hides a family whose choices are all unavailable" do
+    allow(ExerciseAddition).to receive(:available_choices).and_return(%w[code_review])
+    get root_path
+    picker = Nokogiri::HTML5(response.body)
+    families = picker.css("fieldset.addition-family")
+    shown = families.reject { |family| family.matches?("[hidden]") }
+
+    expect(shown.map { |family| family.at_css("> legend").text }).to eq([ I18n.t("section_families.code_review") ])
+    expect(families.size).to eq(ExerciseSection::Families::ALL.size)
+  end
+
   it "offers Bug Hunt by name in the picker and status, and keeps the choice on accept and replay" do
     get root_path
     picker = Nokogiri::HTML5(response.body)

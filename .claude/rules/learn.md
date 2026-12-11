@@ -220,11 +220,17 @@ read it before changing that area.
   it can name what a section asks the engineer to find.
 - **The Progress page shows the rung each concept is held at**
   (`docs/decisions/the-progress-page-shows-the-rung-each-concept-is-held-at.md`):
-  `/progress` shows the rung each concept is held at, grouped as Learn groups
-  it. `RungLedger` is the one rule: pure over the responses given, never
+  `/progress` shows the rung each concept is held at, with concepts grouped
+  inside each bucket as Learn groups them. `RungLedger` is the one rule: pure over the responses given, never
   compares to today, uses reviewed normal-demand sections (`SectionDemand.normal?`) and co-favourable
   ratings, and shows `developing_toward` between rungs. The page never shows
   tier, `ConceptMastery`, drills, streak or bucket totals; hosts come from
   `ConceptHosts`.
+- **Progress is grouped by capability family**
+  (`docs/decisions/capability-families.md`): buckets fed by several families
+  come first with a "Comes up in ..." line, then one section per family
+  under an h2. A bucket with several groups is headed at h3; a single-group
+  bucket shows as one disclosure, so today the page has no h3. Code Review owns no bucket and has no heading.
+  Concepts inside a bucket still group as Learn groups them.
 
 Progress shows a cued comparison only when the immediate attempt’s addressed result and both answer excerpts still match the learner’s uncontested source and frozen work. Label the immediate date as the start of practice. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

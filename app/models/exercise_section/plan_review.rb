@@ -21,6 +21,8 @@ class ExerciseSection::PlanReview < ExerciseSection
   # Only the runaway case needs bounding: the generator is asked for 2-3.
   MAX_PLANTED_FLAWS = 4
 
+  def self.family = ExerciseSection::Families::ENGINEERING_JUDGMENT
+
   def self.default_scaffold
     DEFAULT_SCAFFOLD
   end

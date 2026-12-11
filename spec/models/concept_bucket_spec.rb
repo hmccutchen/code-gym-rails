@@ -109,6 +109,22 @@ RSpec.describe ConceptBucket do
     end
   end
 
+  describe ".records_into?" do
+    it "says which buckets each kind's concepts record into" do
+      buckets = %w[ruby_rails javascript architecture plan_review ambiguity_hunt pseudocode_to_code system_design debugging]
+      table = ExerciseSection.keys.to_h { |kind| [ kind, buckets.select { |bucket| described_class.records_into?(kind, bucket) } ] }
+
+      expect(table).to eq(
+        "code_review" => %w[ruby_rails javascript], "design_comparison" => %w[ruby_rails javascript],
+        "pattern" => %w[ruby_rails javascript], "challenge" => %w[ruby_rails javascript],
+        "architecture" => %w[architecture], "security_review" => %w[ruby_rails javascript],
+        "parsons_problem" => %w[ruby_rails javascript], "plan_review" => %w[plan_review],
+        "ambiguity_hunt" => %w[ambiguity_hunt], "pseudocode_to_code" => %w[pseudocode_to_code],
+        "system_design" => %w[system_design], "debugging" => %w[debugging]
+      )
+    end
+  end
+
   describe ".language_buckets_for" do
     it "is the language itself for a single-language user" do
       expect(described_class.language_buckets_for("javascript")).to eq([ "javascript" ])

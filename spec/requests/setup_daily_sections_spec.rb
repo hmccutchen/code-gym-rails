@@ -30,9 +30,11 @@ RSpec.describe "Setup exercise recommendations", type: :request do
     expect(user.reload.daily_section_kinds).to eq(%w[code_review design_comparison challenge])
   end
 
-  def rotating_legends = page_html.css("#exercise-mix .mix-group-rotating > legend").map(&:text)
+  def optional_groups = page_html.css("#exercise-mix .mix-group").drop(1)
 
-  def kinds_named(kinds) = kinds.map { |kind| name(kind.key) }.to_sentence(two_words_connector: " or ", last_word_connector: ", or ")
+  def family_legends = optional_groups.map { |group| group.at_css("> legend").text }
+
+  def grouped_kinds = optional_groups.map { |group| group.css(".mix-row").map { |row| row["data-kind"] } }
 
   it "gives a displaced regular kind its optional controls while keeping regular Pattern's difficulty editable" do
     user.update!(daily_section_kinds: %w[pattern design_comparison])
@@ -45,24 +47,37 @@ RSpec.describe "Setup exercise recommendations", type: :request do
     expect(page_html.at_css(".mix-difficulty[data-kind='pattern'] input[type=radio]:not([disabled])")).to be_present
   end
 
-  it "names each rotating group by the kinds it holds, never by a position in the day" do
+  it "groups the optional kinds by capability family, in family order and registry order within each" do
     login_as(user)
 
     get setup_path
 
-    slots = ExerciseSection.optional_slots(daily: DailyKinds.for(user)).select { |_, kinds| kinds.size > 1 }
-    expect(rotating_legends).to eq(slots.map { |_, kinds| I18n.t("exercise_mix.rotating_group", kinds: kinds_named(kinds)) })
-    expect(rotating_legends.join).not_to match(/third|fourth/i)
+    expect(family_legends.zip(grouped_kinds)).to eq([
+      [ "Code Review", %w[security_review] ],
+      [ "System Design", %w[pattern architecture ambiguity_hunt system_design] ],
+      [ "Engineering Judgment", %w[plan_review] ],
+      [ "Implementation", %w[challenge parsons_problem pseudocode_to_code] ],
+      [ "Debugging", %w[debugging] ]
+    ])
   end
 
-  it "offers a historical extra alongside the other eligible kinds" do
+  it "never names a position in the day in a group legend" do
+    login_as(user)
+
+    get setup_path
+
+    expect(family_legends.join).not_to match(/third|fourth|also eligible|other eligible/i)
+  end
+
+  it "offers a historical extra under its family alongside the other eligible kinds" do
     user.update!(daily_section_count: 3, daily_section_kinds: %w[code_review design_comparison architecture])
     login_as(user)
 
     get setup_path
 
-    expect(rotating_legends.join).to include(name("architecture"))
-    expect(rotating_legends).to include(a_string_including(name("challenge"), name("security_review")))
+    system_design = grouped_kinds[family_legends.index(I18n.t("section_families.system_design"))]
+    expect(system_design).to include("architecture", "pattern")
+    expect(grouped_kinds.flatten).to include("challenge", "security_review")
   end
 
   it "names other eligible kinds without a count warning" do
@@ -70,7 +85,7 @@ RSpec.describe "Setup exercise recommendations", type: :request do
 
     get setup_path
 
-    expect(page_html.css("#exercise-mix .mix-group > legend").map(&:text)).to include(I18n.t("exercise_mix.single_group", kind: name("pattern")))
+    expect(family_legends).to include(I18n.t("section_families.system_design"))
     expect(page_html.css("#exercise-mix .card-note strong").map(&:text)).to include("How often (optional kinds)")
     expect(page_html.at_css("#exercise-mix .mix-unplaced-note")).to be_nil
   end

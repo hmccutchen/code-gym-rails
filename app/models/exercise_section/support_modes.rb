@@ -9,6 +9,8 @@ module ExerciseSection::SupportModes
   Variant = Data.define(:kind_key, :mode) do
     def key = "#{kind_key}_#{mode}"
 
+    def family = ExerciseSection.find(kind_key).family
+
     def eligible_context?(**) = true
 
     def plan_fields(**) = { requested_support_modes: { kind_key => mode } }

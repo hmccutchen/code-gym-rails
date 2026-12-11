@@ -4,6 +4,12 @@ class ProgressController < ApplicationController
 
   RECENT_FINDING_LIMIT = 10
 
+  Bucket = Data.define(:key, :groups, :families) do
+    def shared? = families.many?
+
+    def family = families.sole
+  end
+
   def index
     ledger      = RungLedger.for(current_user)
     hosts       = ConceptHosts.for(current_user)
@@ -23,8 +29,10 @@ class ProgressController < ApplicationController
         standings = concepts.to_h { |concept| [ concept, standing_for(concept, bucket, ledger, hosts, offered) ] }
         { key: group, standings: standings, counts: standings.values.tally }
       end
-      { key: bucket, groups: groups }
+      Bucket.new(key: bucket, groups: groups, families: ExerciseSection::Families.for_bucket(bucket))
     end
+    @shared_buckets, owned = @buckets.partition(&:shared?)
+    @family_buckets = ExerciseSection::Families.group(owned)
   end
 
   private

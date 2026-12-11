@@ -1,9 +1,10 @@
 # The Progress page shows the rung each concept is held at
 
 It reads the stamps in
-`each-section-records-the-rung-it-was-pitched-at.md`: `/progress`, a nav entry between Learn and History, in the buckets and
-groups Learn uses (`ConceptBucket.slice_for`, `ConceptGroup.grouped`),
-nothing regrouped; a single-group bucket shows one disclosure under the
+`each-section-records-the-rung-it-was-pitched-at.md`: `/progress`, a nav entry between Learn and History, in the buckets
+Learn uses (`ConceptBucket.slice_for`), filed by capability family (see
+[Capability families](capability-families.md)), with the groups inside each
+bucket as Learn groups them (`ConceptGroup.grouped`); a single-group bucket shows one disclosure under the
 bucket's name, as Learn shows it flat. `RungLedger` is the one rule:
 for a concept, bucket and rung, the most recent day that answered a
 reviewed, normal-demand section (`SectionDemand.normal?`) pitched at that rung; held when both ratings

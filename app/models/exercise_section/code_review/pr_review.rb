@@ -30,6 +30,8 @@ module ExerciseSection::CodeReview::PrReview
 
   def self.key = VALUE
 
+  def self.family = ExerciseSection::CodeReview.family
+
   def self.plan_fields(target: WeightedRoll.pick(CASE_WEIGHTS), **)
     { code_review_mode: MODE, code_review_source: nil, code_review_files: :multi, pr_review_target: target }
   end

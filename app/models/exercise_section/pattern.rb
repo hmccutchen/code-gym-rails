@@ -14,6 +14,8 @@ class ExerciseSection::Pattern < ExerciseSection
     "What would be easy to get wrong or worth testing:"
   ].freeze
 
+  def self.family = ExerciseSection::Families::SYSTEM_DESIGN
+
   def self.default_scaffold
     DEFAULT_SCAFFOLD
   end

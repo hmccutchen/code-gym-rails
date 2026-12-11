@@ -198,12 +198,13 @@ a minimum height. The rules sit with the markup that needs them:
 slider are secondary controls, so they stay at 44px, shorter than a switch
 row; 44px is still above the WCAG 2.5.8 minimum of 24px.
 
-## Daily and single-kind groups
+## The regular group and the family groups
 
 The regular kinds (`DailyKinds.for`) share one group of recommendation
 preferences. Each new session starts with one exercise, so membership never
-promises that a kind appears every day. The other groups come from
-`ExerciseSection.optional_slots` for that pair. Existing difficulty, frequency
+promises that a kind appears every day. The other groups hold the kinds
+`ExerciseSection.rotatable` gives for that pair, filed by capability family.
+Existing difficulty, frequency
 and exclusion controls keep their registered-kind rules.
 
 Setup no longer renders daily-count controls. Historical count values and
@@ -211,12 +212,19 @@ stored extra kinds remain untouched, while the current regular pair and
 eligible kinds determine the controls shown. No replacement count setting
 is introduced.
 
-## Rotating groups
+## Family groups
 
-The rotating groups are derived from the slot roster, as
-`ExerciseSection.rotatable` and the `User` validations are. Each eligible optional kind has a frequency control because the planner
-compares candidates across slots. Skip may cover every kind in a group, so
-no row locks its Skip box.
+Below the regular group, each capability family that holds an eligible
+optional kind gets one `fieldset.mix-group`, in `ExerciseSection::Families`
+order, with the family's name (`section_families.<family>`) as its legend.
+The kinds are the same ones `ExerciseSection.rotatable` gives for the
+regular pair, as the `User` validations use, kept in registry order within a
+family. A family with no eligible kind gets no group. The grouping is for
+reading only: the planner still compares candidates across the slot roster,
+so each eligible optional kind has a frequency control, and a group says
+nothing about where in a day its kinds appear. Skip may cover every kind in
+a group, so no row locks its Skip box. Each row's markup is the same in every
+group, so `exercise_mix_controller` finds its targets by kind, not by group.
 
 ## How often, and how hard
 
@@ -230,9 +238,9 @@ fieldset's accessible name is the kind's name plus its legend. The How often
 fieldset holds its slider, stop and Skip in a `.mix-frequency-controls`
 wrapper, which carries the grid, for the fieldset reason below.
 
-Every group after the regular preferences is named by the kinds it holds
-("Other eligible kinds: …"). These groups describe the preference controls,
-not a required number or position of exercises in a session.
+Every group after the regular preferences is named by its family, never by
+a place in the day. These groups describe the preference controls, not a
+required number or position of exercises in a session.
 
 ## Where the behavior lives
 
@@ -248,4 +256,4 @@ controllers, each with a note of its own:
 
 The exercise-mix controller's element is the `#exercise-mix` disclosure, so
 `api_keys/_difficulty_controls` carries that controller's targets and actions
-even though it is also rendered for the fixed and single-kind groups.
+even though it is also rendered for the regular and family groups.

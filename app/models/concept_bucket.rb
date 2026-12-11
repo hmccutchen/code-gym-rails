@@ -34,8 +34,11 @@ class ConceptBucket
   end
 
   def self.valid_kind_identity?(kind:, concept:, bucket:)
-    ExerciseSection.keys.include?(kind) && valid_identity?(concept: concept, bucket: bucket) &&
-      DailyExercise::LANGUAGES.any? { |language| self.for(kind, language) == bucket }
+    ExerciseSection.keys.include?(kind) && valid_identity?(concept: concept, bucket: bucket) && records_into?(kind, bucket)
+  end
+
+  def self.records_into?(kind_key, bucket)
+    DailyExercise::LANGUAGES.any? { |language| self.for(kind_key, language) == bucket }
   end
 
   def self.for(sections, language)

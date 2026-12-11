@@ -15,6 +15,8 @@ class ExerciseSection::SecurityReview < ExerciseSection
 
   MAX_SNIPPET_LINES = ExerciseSection::CodeReview::MAX_SNIPPET_LINES
 
+  def self.family = ExerciseSection::Families::CODE_REVIEW
+
   def self.key_context_fields = %w[snippet]
 
   def self.quoted_key_texts(key) = [ key&.dig("vulnerability") ]

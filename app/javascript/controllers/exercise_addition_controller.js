@@ -3,7 +3,7 @@ import request from "code_gym/request"
 import saveStatus from "code_gym/save_status"
 
 export default class extends Controller {
-  static targets = ["trigger", "sheet", "option", "confirm", "status", "error", "settings"]
+  static targets = ["trigger", "sheet", "family", "option", "confirm", "status", "error", "settings"]
   static values = { url: String, pending: Boolean, working: String, failed: String, added: String, unreachable: String }
 
   connect() {
@@ -80,6 +80,9 @@ export default class extends Controller {
     this.optionTargets.forEach((option) => {
       option.hidden = !choices.includes(option.dataset.kind)
       if (option.hidden) option.querySelector("input").checked = false
+    })
+    this.familyTargets.forEach((family) => {
+      family.hidden = !this.optionTargets.some((option) => !option.hidden && family.contains(option))
     })
     this.triggerTarget.hidden = choices.length === 0
     const choice = operation?.requested_variant ?? operation?.kind

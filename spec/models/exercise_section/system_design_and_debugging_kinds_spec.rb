@@ -126,8 +126,7 @@ RSpec.describe "The System Design and Debugging kinds" do
     it "is in the Add picker in both support modes" do
       helper = Object.new.extend(ExerciseAdditionsHelper)
       def helper.t(key) = key
-      keys = []
-      helper.each_addition_choice { |key, *| keys << key }
+      keys = helper.addition_choices_by_family.flat_map(&:last).map(&:key)
 
       expect(keys).to include(*earlier_keys, "system_design_guided", "system_design_independent",
                               "debugging_guided", "debugging_independent")

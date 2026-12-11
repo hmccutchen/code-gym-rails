@@ -26,16 +26,22 @@
       <div class="daily-kind-choosing"><div class="daily-kind-list">
       <fieldset class="daily-kind-picker" data-action="change->exercise-addition#choose">
         <legend class="visually-hidden"><%= t("exercise_additions.title") %></legend>
-        <% each_addition_choice do |key, name, description| %>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="<%= key %>"
-                 data-name="<%= name %>" <%= "hidden" unless available.include?(key) %>>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="<%= key %>" form="exercise-addition-options"
-                     aria-describedby="addition-<%= key %>-description">
-              <span class="daily-kind-name"><%= name %></span>
-            </span>
-            <span class="daily-kind-line" id="addition-<%= key %>-description"><%= description %></span>
-          </label>
+        <% addition_choices_by_family.each do |family, choices| %>
+          <fieldset class="addition-family" data-exercise-addition-target="family"
+                    <%= "hidden" if choices.none? { |choice| available.include?(choice.key) } %>>
+            <legend><%= t("section_families.#{family}") %></legend>
+            <% choices.each do |choice| %>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="<%= choice.key %>"
+                     data-name="<%= choice.name %>" <%= "hidden" unless available.include?(choice.key) %>>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="<%= choice.key %>" form="exercise-addition-options"
+                         aria-describedby="addition-<%= choice.key %>-description">
+                  <span class="daily-kind-name"><%= choice.name %></span>
+                </span>
+                <span class="daily-kind-line" id="addition-<%= choice.key %>-description"><%= choice.description %></span>
+              </label>
+            <% end %>
+          </fieldset>
         <% end %>
       </fieldset>
       </div></div>

@@ -13,6 +13,13 @@ RSpec.describe "Progress for Debugging concepts", type: :request do
     ConceptVocabulary::DEBUGGING_CONCEPTS.each { |name| expect(response.body).to include(name.humanize) }
   end
 
+  it "lists them under the Debugging family heading" do
+    get progress_path
+
+    family = Nokogiri::HTML(response.body).css("section.progress-family").find { |section| section.at_css("> h2").text == I18n.t("section_families.debugging") }
+    expect(family.css("a").map { |link| link["href"] }).to include(learn_concept_path(bucket: "debugging", concept: concept))
+  end
+
   it "shows the rung an Independent Debugging attempt held" do
     exercise = DailyExercise.create!(user: user, date: 2.days.ago.to_date, generated_at: Time.current, language: "ruby_rails",
       section_order: %w[debugging],

@@ -21,6 +21,8 @@ class ExerciseSection::Debugging < ExerciseSection
     "principal_engineer" => "Also weigh the wider blast radius, how to contain the problem while it is diagnosed, and what would stop it recurring across systems."
   }.freeze
 
+  def self.family = ExerciseSection::Families::DEBUGGING
+
   class << self
     def vocabulary_key = :debugging
 

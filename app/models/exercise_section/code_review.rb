@@ -40,6 +40,8 @@ class ExerciseSection::CodeReview < ExerciseSection
     %("fix":            "string — a few sentences: a fix that works as written")
   ].freeze
 
+  def self.family = ExerciseSection::Families::CODE_REVIEW
+
   def self.answer_key_schema(*fields) = %("answer_key": {\n#{(KEY_FIELD_SCHEMA + fields).map { |line| "      #{line}" }.join(",\n")}\n    })
 
   ANSWER_KEY_SCHEMA = answer_key_schema.freeze

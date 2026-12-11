@@ -8,6 +8,16 @@ the available options. Older state replies supply the list of ordinary
 kinds. Posting, active generation and an inert
 answer form disable Add; a submitted reply hides the trigger.
 
+The options sit in one fieldset per capability family, each a `family`
+target with a visible legend. The server renders a family `hidden` when none
+of its choices is available. After a reply re-hides the options, the
+controller hides each family with no option left showing and shows it again
+once one returns. This is display only: the reply's `available_choices`
+still decides which options show, and the controller holds no list of which
+choice belongs to which family beyond the markup. Opening the sheet focuses
+the first option still showing, which is in the first family still showing,
+since the families render in menu order.
+
 One in-memory UUID identifies an acceptance request. Repeated taps cannot
 start another POST. If transport never returns a reply, retry keeps the UUID
 and kind so the server can replay the accepted operation. A received failure

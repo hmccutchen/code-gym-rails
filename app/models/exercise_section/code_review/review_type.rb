@@ -9,6 +9,8 @@ class ExerciseSection::CodeReview::ReviewType
     freeze
   end
 
+  def family = ExerciseSection::CodeReview.family
+
   def plan_fields(roll_mode:, source_for:, **)
     mode = @mode || roll_mode.call
     source = source_for.call(mode) if @files == :single

@@ -15,6 +15,8 @@ class ExerciseSection::AmbiguityHunt < ExerciseSection
     "principal_engineer" => "Find the planted gaps whose answers have system-wide consequences; clarify the choices without inventing requirements."
   }.freeze
 
+  def self.family = ExerciseSection::Families::SYSTEM_DESIGN
+
   def self.vocabulary_key
     :ambiguity_hunt
   end

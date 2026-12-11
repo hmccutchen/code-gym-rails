@@ -26,50 +26,26 @@
 </details>
 <p class="progress-note"><%= t("progress.note") %></p>
 
-<div class="progress-buckets">
-<% @buckets.each do |bucket| %>
-  <% flat = bucket[:groups].size == 1 %>
-  <section class="progress-bucket<%= " progress-bucket-grouped" unless flat %>">
-    <%# Learn renders a single-group bucket flat; here its one disclosure takes the bucket's name. %>
-    <% unless flat %><h2><%= t("learn.buckets.#{bucket[:key]}") %></h2><% end %>
+<% if @shared_buckets.any? %>
+  <div class="progress-buckets progress-shared">
+  <% @shared_buckets.each do |bucket| %>
+    <%= render "progress/bucket", bucket: bucket, heading: :h2 %>
+  <% end %>
+  </div>
+<% end %>
 
-    <div class="progress-groups">
-    <% bucket[:groups].each do |group| %>
-      <details class="progress-group">
-        <summary>
-          <span class="progress-group-name"><%= flat ? t("learn.buckets.#{bucket[:key]}") : t("learn.groups.#{group[:key]}") %></span>
-          <span class="rung-bar" aria-hidden="true">
-            <% total = group[:standings].size %>
-            <% ProgressHelper::STANDINGS.each do |standing| %>
-              <% count = group[:counts].fetch(standing, 0) %>
-              <% if count.positive? %><span class="rung-<%= standing %>" style="width:<%= (count * 100.0 / total).round(1) %>%"></span><% end %>
-            <% end %>
-          </span>
-          <span class="progress-counts"><%= standing_counts(group[:counts]) %></span>
-        </summary>
-
-        <ul class="progress-list">
-          <% group[:standings].each do |concept, standing| %>
-            <% held_count = held_rung_count(standing) %>
-            <li class="progress-entry" data-concept="<%= concept %>" data-standing="<%= standing %>">
-              <span class="progress-rungs rung-<%= standing %>" aria-hidden="true">
-                <% KindDifficulty::LEVELS.each_with_index do |rung, i| %>
-                  <span class="progress-rung<%= " held" if i < held_count %><%= " toward" if rung == developing_rung(standing) %>"></span>
-                <% end %>
-              </span>
-              <%= link_to concept.humanize, learn_concept_path(bucket: bucket[:key], concept: concept) %>
-              <span class="progress-word"><%= standing_label(standing) %></span>
-            </li>
-          <% end %>
-        </ul>
-      </details>
+<% @family_buckets.each do |family, buckets| %>
+  <section class="progress-family">
+    <h2><%= t("section_families.#{family}") %></h2>
+    <div class="progress-buckets">
+    <% buckets.each do |bucket| %>
+      <%= render "progress/bucket", bucket: bucket, heading: :h3 %>
     <% end %>
     </div>
   </section>
 <% end %>
-</div>
 
-<% if @buckets.any? { |b| b[:groups].any? { |g| g[:counts].key?(:not_offered) } } %>
+<% if @buckets.any? { |b| b.groups.any? { |g| g[:counts].key?(:not_offered) } } %>
   <p class="progress-note"><%= t("progress.not_offered_note") %> <%= link_to t("progress.setup_link"), setup_path(anchor: "exercise-mix") %></p>
 <% end %>
 </div>

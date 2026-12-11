@@ -89,9 +89,13 @@ read it before changing that area.
   The stored regular pair supplies a separate tie preference and uses
   the default weight.
 - **Pattern** (`docs/decisions/daily-kinds.md`): When Pattern is optional,
-  Setup offers How often and Skip. The same controls apply to other
-  eligible single-kind optional groups. Regular kinds keep their stored
+  Setup offers How often and Skip. The same controls apply to every other
+  eligible optional kind. Regular kinds keep their stored
   optional preferences while the controls are hidden.
+- **Setup groups optional kinds by capability family**
+  (`docs/decisions/capability-families.md`): "Your regular sections" stays on
+  top and the other kinds sit under their family's legend. The grouping is
+  display only and planning never reads it.
 - **Difficulty targets and locks**
   (`docs/decisions/difficulty-targets-and-locks.md`): Per-kind level targets
   (`KindDifficulty::LEVELS`) and locks; an unset kind follows `skill_level`

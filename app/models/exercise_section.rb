@@ -149,6 +149,10 @@ class ExerciseSection
       vocabulary
     end
 
+    def family
+      raise NotImplementedError, "#{self} must name its family"
+    end
+
     def addition_variants = []
 
     def addition_variant(key) = addition_variants.find { |variant| variant.key == key }
