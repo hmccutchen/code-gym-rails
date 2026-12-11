@@ -72,12 +72,7 @@ class ExerciseSection::Debugging < ExerciseSection
       Guided.labels(section_data, Stages.open_stage(section_data, Stages.frozen_answers(section_data).size))
     end
 
-    def substantive_answer(value, section_data = nil)
-      labels = Guided.all_labels(section_data)
-      return super if labels.empty?
-
-      value.to_s.lines.reject { |line| labels.include?(line.strip) }.join.strip
-    end
+    def label_lines(section_data) = Guided.all_labels(section_data)
 
     def answered?(value, section_data = nil)
       super || Stages.frozen_answers(section_data).any? { |answer| substantive_answer(answer, section_data).present? }
@@ -87,8 +82,7 @@ class ExerciseSection::Debugging < ExerciseSection
       return unless answered?(value, section_data)
 
       [ *Stages.frozen_answers(section_data), value.to_s ].each_with_index.filter_map do |answer, index|
-        written = substantive_answer(answer, section_data)
-        "Stage #{index + 1}: #{written}" if written.present?
+        "Stage #{index + 1}: #{answer.strip}" if substantive_answer(answer, section_data).present?
       end.join("\n\n")
     end
 

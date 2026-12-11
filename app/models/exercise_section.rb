@@ -373,6 +373,8 @@ class ExerciseSection
         .presence || default_scaffold
     end
 
+    def label_lines(section_data) = scaffold_labels(section_data)
+
     def normalize_scaffold(raw)
       PlantedKey.list(raw, max: MAX_SCAFFOLD_LABELS) { |label| PlantedKey.text(label)&.truncate(MAX_SCAFFOLD_LABEL_LENGTH) }
     end
@@ -414,7 +416,7 @@ class ExerciseSection
 
     def substantive_answer(value, section_data = nil)
       text   = value.to_s
-      labels = scaffold_labels(section_data)
+      labels = label_lines(section_data)
       return text.strip if labels.empty?
 
       text.lines.reject { |line| labels.include?(line.strip) }.join.strip

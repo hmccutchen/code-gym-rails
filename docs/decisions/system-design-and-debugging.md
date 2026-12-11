@@ -366,12 +366,16 @@ writes one hint per stage.
   Independent prompt snapshot stays byte-identical.
 - **An untouched scaffold counts as blank.** The open stage's answer starts
   as the stage's sub-prompt labels, so the learner has a place to write.
-  Debugging overrides `scaffold_labels`, `scaffold_template` and
-  `substantive_answer` for the open stage. The freeze's blank check
-  (`DebuggingStages#freeze_open_stage`) and
+  Debugging overrides `scaffold_labels` for the open stage, which the base
+  `scaffold_template` lays out, and `label_lines` with every stage role's
+  labels, which the base `substantive_answer` strips. The freeze's blank
+  check (`DebuggingStages#freeze_open_stage`) and
   `AnswerScaffoldsHelper#answer_starting_value` read through the kind, so
-  labels with nothing under them are blank. `answer_for` drops the labels,
-  while the grader still sees the labeled frozen answers.
+  labels with nothing under them are blank. The labels are stripped only to
+  decide that: `answer_for` and `answer_in_words` give each stage as stored,
+  labels included, as the grader sees the frozen answers. The owner chose
+  on 2026-12-11 to keep the questions, since an answer such as "the gateway"
+  means little without "What's left:" above it.
 - **No `default_scaffold`.** `ExerciseSection.scaffolded?` is read by
   `GenerationPrompt` and `ProblemSetIngest` to ask the provider for an
   `answer_scaffold`. Debugging's labels are server-owned and change by

@@ -127,9 +127,13 @@ The first step of `DailyResponse.normalize_answers`: it cleans an answer and cli
 
 Returning nil drops the section from the payload, rather than storing something unreadable over the draft.
 
+## `.label_lines`
+
+The label lines in an answer that are not the learner's own words. The default is `.scaffold_labels`; Guided Debugging names every stage role's questions, since its open stage's labels change as stages freeze. Only `.substantive_answer` reads it.
+
 ## `.substantive_answer`
 
-Scaffold labels are matched against whole stripped lines, so a label the user edited becomes their own text and counts toward the answer.
+Removes the `.label_lines` only to decide whether an answer holds anything; `.answer_for` and `.answer_in_words` keep the labels, so a prompt reads each answer beside the question it answers. Labels are matched against whole stripped lines, so a label the user edited becomes their own text and counts toward the answer.
 
 ## `.answer_in_words`
 

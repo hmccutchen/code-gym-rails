@@ -50,11 +50,16 @@ explains.
   `default_scaffold`, since `.scaffolded?` reaches every generation prompt
   and ingest's `answer_scaffold` handling. Instead `.scaffold_labels` gives
   the open stage's questions, read from the frozen stages in the section
-  data, and `.substantive_answer` removes every role's questions, so an
-  untouched scaffold counts as blank whichever stage the caller's section
-  data describes (`DailyResponse.normalize_answers` and the freeze read the
-  stored section, which has no frozen stages). `.answer_for` gives each stage
-  without the question lines; the grader reads the frozen answers as stored.
+  data, and the base `.scaffold_template` lays them out. `.label_lines`
+  names every role's questions, so the base `.substantive_answer` removes
+  them and an untouched scaffold counts as blank whichever stage the
+  caller's section data describes (`DailyResponse.normalize_answers` and the
+  freeze read the stored section, which has no frozen stages). The questions
+  are removed only to decide whether a stage holds an answer: `.answer_for`
+  gives each answered stage as stored, questions included, because the
+  learner's words often only make sense beside the question they answer
+  (owner's decision, 2026-12-11). The grader reads the frozen answers as
+  stored too.
 - **Judging.** `.judge_variant` is `Judgment`, whose text is
   `DebuggingPrompt`. It sees the key and only keeps or rejects. A judge
   failure drops the section (`.ships_unjudged?` is false), and there is no

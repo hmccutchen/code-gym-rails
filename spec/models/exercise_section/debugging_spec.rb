@@ -502,13 +502,22 @@ RSpec.describe ExerciseSection::Debugging do
         end
       end
 
-      it "gives each stage's answer without the sub-prompt labels" do
-        written = described_class.scaffold_template(section).sub("Likely causes:\n", "Likely causes:\nA retry.")
+      it "gives each stage's answer as stored, keeping the questions it answers" do
+        written = "Likely causes:\nA retry.\nWhat to check first, and why:\nThe gateway log."
         with_one = described_class.with_frozen_stages(section, [ { "answer" => written, "frozen_at" => "2026-12-11T10:00:00Z" } ])
         open = "What the new evidence rules in or out:\nThe log rules out a double click.\n\nWhat's left:\n"
 
         expect(described_class.answered?(written, section)).to be(true)
-        expect(described_class.answer_for(open, with_one)).to eq("Stage 1: A retry.\n\nStage 2: The log rules out a double click.")
+        expect(described_class.answer_for(open, with_one))
+          .to eq("Stage 1: #{written}\n\nStage 2: What the new evidence rules in or out:\nThe log rules out a double click.\n\nWhat's left:")
+        expect(described_class.answer_in_words(open, with_one)).to eq(described_class.answer_for(open, with_one))
+      end
+
+      it "leaves out a stage that holds only its questions" do
+        untouched = described_class.scaffold_template(section)
+        with_one = described_class.with_frozen_stages(section, [ { "answer" => untouched, "frozen_at" => "2026-12-11T10:00:00Z" } ])
+
+        expect(described_class.answer_for("What's left:\nThe gateway.", with_one)).to eq("Stage 2: What's left:\nThe gateway.")
       end
 
       it "counts a frozen stage that kept only its labels as unanswered" do

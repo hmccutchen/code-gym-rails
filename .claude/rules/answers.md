@@ -55,10 +55,11 @@ read it before changing that area.
   Other draft text remains intact; grading and read-only displays use
   `answer_for` (`docs/decisions/one-answered-authority.md`). A Guided
   Debugging stage is the exception to `DEFAULT_SCAFFOLD`: the kind owns the
-  open stage's labels (`scaffold_labels`, `scaffold_template`,
-  `substantive_answer`), and an untouched scaffold counts as blank, in the
-  stage freeze and in `answer_starting_value`, so a stage of labels alone
-  cannot be frozen.
+  open stage's labels (`scaffold_labels`) and every stage's labels
+  (`label_lines`, the one hook the base `substantive_answer` strips), and
+  an untouched scaffold counts as blank, in the stage freeze and in
+  `answer_starting_value`, so a stage of labels alone cannot be frozen.
+  Labels are stripped only to decide presence; `answer_for` keeps them.
 - **One finish action** (`docs/decisions/one-finish-action.md`): Today has one
   Submit button in normal flow. `DailyResponse#submit_blocker` owns validity.
   Answer or rating edits disable Submit immediately. It enables only when

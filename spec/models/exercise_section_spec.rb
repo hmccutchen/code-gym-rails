@@ -699,6 +699,36 @@ RSpec.describe ExerciseSection do
         expect(ExerciseSection::Pattern.substantive_answer(nil, nil)).to eq("")
       end
     end
+
+    describe "labels in what the AI reads" do
+      guided_debugging = FakeService::Debugging::GUIDED.merge("support_mode" => "guided")
+      [
+        [ ExerciseSection::Pattern, {}, "" ],
+        [ ExerciseSection::Architecture, {}, "" ],
+        [ ExerciseSection::PlanReview, {}, "" ],
+        [ ExerciseSection::Debugging, guided_debugging, "Stage 1: " ]
+      ].each do |kind, data, stage_prefix|
+        context "for #{kind.key}#{' (Guided)' if data.key?('support_mode')}" do
+          let(:labels) { kind.scaffold_labels(data) }
+
+          it "keeps the stored text, labels included" do
+            written = "#{labels.first}\nMy own words\n#{labels.second}"
+
+            expect(labels).to be_present
+            expect(kind.answer_for(written, data)).to eq("#{stage_prefix}#{written}")
+            expect(kind.answer_in_words(written, data)).to eq("#{stage_prefix}#{written}")
+          end
+
+          it "counts an answer of labels alone as blank" do
+            untouched = kind.scaffold_template(data)
+
+            expect(kind.answered?(untouched, data)).to be(false)
+            expect(kind.answer_for(untouched, data)).to be_nil
+            expect(kind.substantive_answer(untouched, data)).to eq("")
+          end
+        end
+      end
+    end
   end
 
   describe ".layout" do
