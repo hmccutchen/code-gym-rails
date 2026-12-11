@@ -567,7 +567,7 @@ en:
       not_offered: "not offered"
     not_offered_note: "Not offered: every section that could show this concept is excluded in your exercise mix, so it is your choice rather than a gap."
     setup_link: "Change the mix"
-    shared_families: "Comes up in %{families}"
+    shared_families: "Comes up in %{families}."
   switches:
     saved: "Saved"
   save_status:

@@ -100,6 +100,6 @@ RSpec.describe ExerciseSection::Families do
     families.each do |family|
       expect(I18n.t("section_families.#{family}", raise: true)).to be_present
     end
-    expect(I18n.t("progress.shared_families", families: "Code Review", raise: true)).to eq("Comes up in Code Review")
+    expect(I18n.t("progress.shared_families", families: "Code Review", raise: true)).to eq("Comes up in Code Review.")
   end
 end
