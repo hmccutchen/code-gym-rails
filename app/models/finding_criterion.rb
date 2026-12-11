@@ -42,7 +42,31 @@ class FindingCriterion
       "Your design explains what happens when the stated failure occurs and how it recovers."),
     Entry.new("operating_limit_ignored", "system_design", "operational_constraints", "constraints",
       "Keep the design within a stated operating limit, such as a budget, the size of the team running it, or a rule about when it can be changed.",
-      "Your design stays within the stated operating limit.")
+      "Your design stays within the stated operating limit."),
+    Entry.new("boundary_not_tested", "debugging", "timing_boundary", "symptom",
+      "Name the time, date or ordering boundary the symptom sits on, and the observation that would show whether the failure follows that boundary.",
+      "Your investigation names the boundary the symptom sits on and how to check whether the failure follows it."),
+    Entry.new("repeat_not_ruled_out", "debugging", "duplicate_side_effect", "symptom",
+      "Check whether one action ran twice, and name the observation that tells a repeated run apart from two separate requests.",
+      "Your investigation checks whether one action ran twice and says how to tell a repeat from two separate requests."),
+    Entry.new("simultaneous_miss_ignored", "debugging", "cache_stampede", "symptom",
+      "Connect the timing in the symptom to many requests missing the same cached value at once, and name the observation that would show it.",
+      "Your investigation connects the timing to many requests missing the same cached value and says what would show it."),
+    Entry.new("waiting_not_traced", "debugging", "lock_contention", "symptom",
+      "Trace which work waits on which lock or shared resource, and name the observation that would show the wait.",
+      "Your investigation traces which work waits on which lock or shared resource and says what would show the wait."),
+    Entry.new("config_source_unchecked", "debugging", "stale_configuration", "symptom",
+      "Check which configuration value the failing process actually read, and when it read it, before blaming the code.",
+      "Your investigation checks which configuration value the failing process read, and when, before blaming the code."),
+    Entry.new("limit_not_measured", "debugging", "resource_exhaustion", "symptom",
+      "Name the limited resource the symptom could be using up, such as memory, connections or disk, and how to measure it at the time of the failure.",
+      "Your investigation names the limited resource that could be running out and how to measure it when the failure happens."),
+    Entry.new("input_not_inspected", "debugging", "unexpected_input_shape", "symptom",
+      "Inspect the actual input that reached the failing step and compare it with the shape the code expects.",
+      "Your investigation inspects the input that reached the failing step and compares it with what the code expects."),
+    Entry.new("dependency_not_isolated", "debugging", "dependency_failure", "symptom",
+      "Separate a failure in a service this code calls from a failure in this code, using an observation taken where the two meet.",
+      "Your investigation separates a failure in the called service from one in this code, using an observation where they meet.")
   ].freeze
 
   def self.find(id, version:)

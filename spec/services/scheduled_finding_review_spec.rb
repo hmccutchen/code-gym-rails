@@ -211,4 +211,33 @@ RSpec.describe "Scheduled finding review" do
       expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
     end
   end
+  context "with a Debugging finding" do
+    let(:kind) { "debugging" }
+    let(:earlier) { finding_source_response(user, date: Date.yesterday, kind: kind) }
+    let(:section) do
+      { "concept" => "duplicate_side_effect", "pitched_at" => "mid_level", "practice_adjustment" => "normal_retry", "support_mode" => "independent",
+        "question" => "What could cause this, and what would you check first?",
+        "symptom" => "Ticket 88 sent the welcome email twice, four seconds apart, to the same address.",
+        "answer_key" => { "stages" => [ { "evidence" => "The mailer job log shows one enqueue and one retry.", "prompt" => "What now?" } ] } }
+    end
+    let(:quote) { "sent the welcome email twice, four seconds apart" }
+    let(:response) do
+      user.daily_responses.create!(daily_exercise: exercise, date: Date.current, submitted_at: Time.current, answers: { kind => answer },
+        concept_tags: { kind => "duplicate_side_effect" }, section_ratings: { kind => "right_level" })
+    end
+
+    it "resolves the finding on an Independent section" do
+      expect(run_review.status).to eq(:ready)
+      expect(practice.reload.status).to eq("resolved")
+      expect(FindingReviewEvidence.for(response.reload, kind)).to have_attributes(resolved?: true, assistance: "normal_retry")
+    end
+
+    it "neither resolves nor records evidence from a Guided success, and asks for no new finding" do
+      section["support_mode"] = "guided"
+      review_options.delete(:finding_source)
+      expect(run_review.status).to eq(:ready)
+      expect(practice.reload.status).to eq("scheduled")
+      expect(FindingReviewEvidence.for(response.reload, kind)).to be_nil
+    end
+  end
 end

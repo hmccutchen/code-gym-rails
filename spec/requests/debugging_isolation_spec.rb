@@ -141,4 +141,17 @@ RSpec.describe "What a Debugging section shows before each stage", type: :reques
       shown.each { |text| expect(text).not_to include(stage_two_hint, stage_three_hint) }
     end
   end
+  describe "the finding judge" do
+    it "sees the symptom and the first question, and no later stage or key" do
+      captured = nil
+      allow_any_instance_of(FakeService).to receive(:call_and_read) { |_service, _user, request| captured = request }
+      AiService.for(user).judge_section(user, ExerciseSection::Debugging, case_data.merge("support_mode" => "independent"),
+                                        rung: "mid_level", locked: false, prior_finding_artifact: "Order 12 shows two refunds.")
+      sent = "#{captured.system}\n#{captured.prompt}"
+
+      expect(sent).to include(case_data["symptom"].to_json[1..-2], case_data["question"])
+      expect(sent).not_to include("answer_key", stage_two.to_json[1..-2], stage_three.to_json[1..-2])
+      private_text.each { |text| expect(sent).not_to include(text.to_json[1..-2]) }
+    end
+  end
 end

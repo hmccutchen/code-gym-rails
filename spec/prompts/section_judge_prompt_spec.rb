@@ -165,7 +165,9 @@ RSpec.describe SectionJudgePrompt do
         "concept" => "failure_recovery", "answer_key" => { "reference_design" => "SENTINEL-KEY" } }, "The courier repeats events.", false ],
       "challenge_immediate" => [ ExerciseSection::Challenge, { "question" => "Sort a copy without changing the original array.",
         "starter_code" => "def sorted(values)\nend", "concept" => "array_mutation_pitfalls", "teaching_note" => "SENTINEL-HINT" },
-        "Sort the numbers. Do not modify the input array.", true ]
+        "Sort the numbers. Do not modify the input array.", true ],
+      "debugging" => [ ExerciseSection::Debugging, FakeService::Debugging::DUPLICATE_CHARGE.merge("support_mode" => "independent",
+        "answer_key" => { "causes" => [ "SENTINEL-KEY" ] }), "Order 12 shows two refunds for one return.", false ]
     }.freeze
 
     finding_cases.each do |name, (kind, section, prior, immediate)|

@@ -152,6 +152,20 @@ RSpec.describe "Immediate finding generation" do
     end
   end
 
+  context "with an Independent Debugging finding" do
+    let(:kind) { "debugging" }
+
+    it "offers no immediate attempt and drafts nothing, though the source is otherwise eligible" do
+      expect(source).to be_present
+      expect(ImmediateFindingPlan.eligible?(user: owner, source: source, language: "ruby_rails")).to be(false)
+      expect { generate }.to raise_error(ImmediateFindingPlan::Ineligible)
+      expect(requests).to be_empty
+
+      allow(ExerciseSection::Debugging).to receive(:immediate_finding?).and_return(true)
+      expect(ImmediateFindingPlan.eligible?(user: owner, source: source, language: "ruby_rails")).to be(true)
+    end
+  end
+
   context "with an Independent System Design finding" do
     let(:kind) { "system_design" }
     let(:question) { "Design how the alert service handles each sensor reading from arrival to page." }

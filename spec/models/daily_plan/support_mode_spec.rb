@@ -93,6 +93,13 @@ RSpec.describe DailyPlan::SupportMode do
       end
     end
 
+    it "makes a Debugging section that hosts a finding Independent, over a junior's Guided default and standing choice" do
+      plan = plan_for([ ExerciseSection::Debugging ], standing_support_modes: { "debugging" => "guided" },
+        finding_source: Struct.new(:section_key).new("debugging"))
+
+      expect(resolved(plan, rung: "junior")).to eq("debugging" => "independent")
+    end
+
     it "matches a track entry that names its kind to that kind alone" do
       entry = { concept: "n_plus_one", bucket: "ruby_rails", tier: "standard", kind: "code_review" }
       plan = plan_for([ system_design, code_review ], reinforcement: [ entry ])

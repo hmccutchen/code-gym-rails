@@ -173,6 +173,10 @@ class ExerciseSection
 
     def finding_fields = finding_shape.keys - answer_key_fields
 
+    def immediate_finding? = true
+
+    def finding_judge_note = nil
+
     def historical_finding_citation(**) = nil
 
     def concept_shown_before_submission?(_section) = true

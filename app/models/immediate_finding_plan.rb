@@ -19,7 +19,7 @@ class ImmediateFindingPlan
     kind = ExerciseSection.find(source.section_key)
     criterion = FindingCriterion.find(source.criterion, version: source.criterion_version)
     return false unless criterion && criterion.kind == source.section_key && criterion.concept == source.concept
-    return false unless ExerciseSection.pickable(daily: DailyKinds.for(user)).include?(kind)
+    return false unless ExerciseSection.pickable(daily: DailyKinds.for(user)).include?(kind) && kind.immediate_finding?
 
     rung = KindDifficulty.for(user).rung_for(kind, skill_level: user.skill_level)
     hosts = DayHosts.new(language, mode: :application_code, rungs: { kind => rung })

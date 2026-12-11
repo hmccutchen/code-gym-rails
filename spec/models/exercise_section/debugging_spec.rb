@@ -251,6 +251,41 @@ RSpec.describe ExerciseSection::Debugging do
     end
   end
 
+  describe "findings" do
+    let(:plan) do
+      DailyPlan::Result.new(daily_kinds: [], rotation: nil, reinforcement: [], due_checks: [], established: [], **DailyPlan::NO_FOURTH_TRACK,
+        code_review_gotcha: nil, featured_concept: nil, scenario_flavor: nil, shared_concept: nil, waiting_checks: [], size: nil,
+        code_review_mode: nil, code_review_source: nil, code_review_files: nil, selected_kinds: [ described_class ])
+    end
+
+    it "hosts finding practice without reading the support mode, which a target later makes Independent" do
+      [ {}, { "debugging" => "guided" }, { "debugging" => "independent" } ].each do |modes|
+        expect(described_class.finding_host?(plan.with(support_modes: modes), files: 1..1)).to be(true)
+      end
+    end
+
+    it "is a finding artifact in either mode once it holds its symptom" do
+      expect(described_class.finding_artifact?(delivered(mode: "independent"))).to be(true)
+      expect(described_class.finding_artifact?(delivered(FakeService::Debugging::GUIDED, mode: "guided"))).to be(true)
+      expect(described_class.finding_artifact?(case_file.except("symptom"))).to be(false)
+    end
+
+    it "counts only an Independent section as a finding source" do
+      expect(described_class.mastery_evidence?(delivered(FakeService::Debugging::GUIDED, mode: "guided"))).to be(false)
+      expect(described_class.mastery_evidence?(delivered(mode: "independent"))).to be(true)
+    end
+
+    it "offers no immediate finding attempt, which every other kind with findings offers" do
+      expect(described_class.immediate_finding?).to be(false)
+      expect(ExerciseSection.all.excluding(described_class).map(&:immediate_finding?)).to all(be(true))
+    end
+
+    it "tells the finding judge its first stage is meant to leave the cause open, and no other kind adds a note" do
+      expect(described_class.finding_judge_note).to include("underdetermined")
+      expect(ExerciseSection.all.excluding(described_class).map(&:finding_judge_note)).to all(be_nil)
+    end
+  end
+
   describe "grading" do
     let(:section) { delivered }
     let(:frozen) do
