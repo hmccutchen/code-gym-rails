@@ -1,7 +1,7 @@
 ---
 paths:
   - "app/models/concept_mastery/**"
-  - "app/models/{essential_review_entry,finding_source,finding_target_grade,finding_review_evidence,immediate_finding_grade}.rb"
+  - "app/models/{essential_review_entry,finding_source,finding_target_grade,finding_review_evidence,immediate_finding_grade,finding_resource}.rb"
   - "app/prompts/{finding_source_prompt,finding_target_prompt}.rb"
   - "spec/**/*{finding_source,finding_target_grade}*"
   - "app/services/{response_review,review_grading}.rb"
@@ -158,6 +158,8 @@ read it before changing that area.
   miss from a submitted, current-rubric section when its original gap
   position and displayed prose agree. The takeaway and follow-up stay
   visible while Full review is folded. The switch affects rendering only.
+
+A finding links at most one teaching resource, `FindingResource`'s pick, skipping the concept the review's short version shows; only a formal objection, never a follow-up, holds a finding back. See [Targeted teaching](../../docs/decisions/targeted-teaching.md).
 
 Show the original graded wording and position when accepting objections on
 Today or History. Preserve each explanation and the original assessment.
