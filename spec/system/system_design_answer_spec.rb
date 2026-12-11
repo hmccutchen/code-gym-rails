@@ -40,4 +40,24 @@ RSpec.describe "Answering a Guided System Design section", type: :system do
       expect(find_field("Step 4: #{section["parts"].last["prompt"]}").value).to eq(synthesis)
     end
   end
+
+  it "composes the same stored answer the server encodes, whatever characters the learner types" do
+    travel_to(a_weekday) do
+      user = create_fake_provider_user
+      section = create_guided_set(user).problem_set.fetch("system_design")
+      visit_as(user)
+      wait_for_js
+      written = find_field("Step 4: #{section["parts"].last["prompt"]}")
+
+      aggregate_failures do
+        [ 'a "quoted" word', 'a \\ backslash', "two\nlines", "a\ttab", "café naïve", "an emoji 🚀", "line separator",
+          "</script><b>x</b>", "a \u0001 control" ].each do |typed|
+          page.execute_script("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', { bubbles: true }))",
+            written, typed)
+
+          expect(hidden_answer.value).to eq(StructuredAnswer.encode({ "synthesis" => typed }, section)), "for #{typed.inspect}"
+        end
+      end
+    end
+  end
 end
