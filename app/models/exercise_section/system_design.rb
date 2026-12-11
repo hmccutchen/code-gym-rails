@@ -25,6 +25,8 @@ class ExerciseSection::SystemDesign < ExerciseSection
   INDEPENDENT_JUDGE_LINE = "The learner gets no breakdown of the design. Reject as reasoning_failure if anything they can see " \
     "names the parts to build, a data store, a queue, a pattern or an architecture.".freeze
 
+  def self.family = ExerciseSection::Families::SYSTEM_DESIGN
+
   class << self
     def vocabulary_key = :system_design
 

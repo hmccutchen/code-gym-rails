@@ -567,6 +567,7 @@ en:
       not_offered: "not offered"
     not_offered_note: "Not offered: every section that could show this concept is excluded in your exercise mix, so it is your choice rather than a gap."
     setup_link: "Change the mix"
+    shared_families: "Comes up in %{families}"
   switches:
     saved: "Saved"
   save_status:
@@ -612,6 +613,12 @@ en:
     choose:
       refused: "Choose a different kind for each section."
       unfilled: "Choose a kind for each extra section before saving %{count} daily sections. If this page was open before an update, reload it first."
+  section_families:
+    code_review: "Code Review"
+    system_design: "System Design"
+    engineering_judgment: "Engineering Judgment"
+    implementation: "Implementation"
+    debugging: "Debugging"
   exercise_mix:
     summary: "Exercise mix"
     fixed_group: "Your regular sections"

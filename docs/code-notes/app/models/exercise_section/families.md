@@ -1,0 +1,23 @@
+# app/models/exercise_section/families.rb
+
+The five capability families (CG-01.15): Code Review, System Design,
+Engineering Judgment, Implementation and Debugging. Add, Setup and Progress
+group their choices under them so a learner can find a kind by the skill it
+practices.
+
+- **Display only.** A family is a heading on a page. Nothing stores one,
+  posts one or reads one when planning, generating or grading a day, so
+  regrouping a kind changes no history and no prompt. Each kind and variant
+  answers `family` itself, as it answers every other per-kind question, and
+  `ExerciseSection.family` raises for a kind that names none.
+- **Why Bug Hunt is Debugging.** Bug Hunt is a Code Review mode in the
+  generation pipeline, but the learner's task is to find why working-looking
+  code misbehaves, which is the Debugging skill. It is the one variant whose
+  family differs from its kind's, and it sits last under Debugging (owner
+  decision D4, 2026-12-11).
+- **Its own file.** `exercise_section.rb` is at its comment limit and close
+  to its class length limit, and the family list and `.group` are about the
+  menus rather than any one kind, so they live in this module.
+- **Order.** `ALL` is the menu order, and `.group` keeps it, keeps input
+  order inside a family and drops a family with no members. An item whose
+  family is not in `ALL` raises, since it would otherwise vanish from a page.

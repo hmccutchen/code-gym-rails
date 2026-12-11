@@ -21,6 +21,8 @@ module ExerciseSection::CodeReview::BugHunt
 
   def self.key = MODE.to_s
 
+  def self.family = ExerciseSection::Debugging.family
+
   def self.mode?(mode) = mode == MODE
 
   def self.plan_fields(**) = { code_review_mode: MODE, code_review_source: nil, code_review_files: :single }

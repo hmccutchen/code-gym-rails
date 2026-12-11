@@ -21,6 +21,8 @@ class ExerciseSection::PseudocodeToCode < ExerciseSection
     "principal_engineer" => "The engineer devises a bounded plan weighing system-wide costs under stated constraints; assess reasoning, not translated syntax."
   }.freeze
 
+  def self.family = ExerciseSection::Families::IMPLEMENTATION
+
   def self.vocabulary_key
     :pseudocode_to_code
   end

@@ -14,6 +14,8 @@ class ExerciseSection::ParsonsProblem < ExerciseSection
   NO_BLOCKS_WALKTHROUGH =
     "This section's blocks are missing from the stored exercise, so say only that the exercise data is unavailable.".freeze
 
+  def self.family = ExerciseSection::Families::IMPLEMENTATION
+
   class << self
     def practice_guidance(mode:)
       "#{super} Keep the block-order task and deterministic order grading; do not reveal the correct order or add a written explanation."

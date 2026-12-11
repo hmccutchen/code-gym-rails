@@ -114,6 +114,8 @@ class ExerciseSection
     find(key) || self
   end
 
+  def self.families = Families::ALL
+
   class << self
     def practice_guidance(mode:)
       "Keep this kind's format, counts, hidden answers and required reasoning task; do not reveal its solution."
@@ -147,6 +149,10 @@ class ExerciseSection
 
     def narrow_vocabulary(vocabulary, rung: nil)
       vocabulary
+    end
+
+    def family
+      raise NotImplementedError, "#{self} must name its family"
     end
 
     def addition_variants = []

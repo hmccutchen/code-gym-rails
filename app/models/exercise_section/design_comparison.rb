@@ -34,6 +34,8 @@ class ExerciseSection::DesignComparison < ExerciseSection
                             "and the stated facts still settle which cost this system should pay."
   }.freeze
 
+  def self.family = ExerciseSection::Families::ENGINEERING_JUDGMENT
+
   class << self
     def default_daily?
       true
