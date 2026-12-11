@@ -33,6 +33,9 @@
   <% if !submitted && presentation.nil? && kind_about_on_form?(key) %>
     <%= render "responses/kind_about", key: key %>
   <% end %>
+  <% if (lesson = LearnLessons.for_kind(key)) %>
+    <p class="hint"><%= link_to t("responses.learn_lesson.link", name: lesson.humanize), learn_lesson_path(lesson: lesson) %></p>
+  <% end %>
   <% if data["scenario"].present? %><div class="section-scenario"><%= section_glossary_wrap(data["scenario"], kind: kind, submitted: submitted) %></div><% end %>
   <div class="question"><%= section_glossary_wrap(data["question"], kind: kind, submitted: submitted) %></div>
 

@@ -87,7 +87,7 @@ RSpec.describe "Learn tab filter", type: :system do
     filter_to "code smell", ConceptVocabulary::CODE_SMELL_CONCEPTS
     filter_to "code", ConceptVocabulary::CODE_SMELL_CONCEPTS + ConceptVocabulary::PSEUDOCODE_TO_CODE_CONCEPTS + %w[reading_unfamiliar_code]
     filter_to "in", entries_with_a_word_starting("in")
-    filter_to "ruby", ConceptVocabulary::RAILS_CONCEPTS + %w[reading_unfamiliar_code]
+    filter_to "ruby", ConceptVocabulary::RAILS_CONCEPTS + LearnLessons::LESSONS.keys
   end
 
   it "allows one edit from five letters and two from eight, counting a swap as one even beside another edit" do

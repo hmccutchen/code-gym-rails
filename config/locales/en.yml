@@ -793,6 +793,8 @@ en:
     kind_about:
       summary: "About %{name}"
       example_label: "Example:"
+    learn_lesson:
+      link: "Optional guide: %{name}"
     answered:
       skipped: "(skipped)"
     section_status:

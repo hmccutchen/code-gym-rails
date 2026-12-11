@@ -7,14 +7,15 @@ RSpec.describe "Learn lessons", type: :request do
   before { login_as(user) }
 
   describe "GET /learn" do
-    it "lists the lesson in the meta-skill group beside its siblings, linked to its page" do
+    it "lists each lesson in the meta-skill group beside its siblings, linked to its page" do
       get learn_path
 
       page = Nokogiri::HTML(response.body)
       group = page.at_css("##{ApplicationController.helpers.learn_group_anchor('ruby_rails', 'meta_skill')}")
       links = group.css("li.learn-entry a").map { |link| link["href"] }
 
-      expect(links).to include(learn_lesson_path(lesson: lesson))
+      LearnLessons.in_group("meta_skill").each { |key| expect(links).to include(learn_lesson_path(lesson: key)) }
+      expect(LearnLessons.in_group("meta_skill")).to include(lesson, "designing_from_requirements")
       ConceptVocabulary::META_SKILL_CONCEPTS.each do |sibling|
         expect(links).to include(learn_concept_path(bucket: "ruby_rails", concept: sibling))
       end
@@ -36,20 +37,24 @@ RSpec.describe "Learn lessons", type: :request do
   end
 
   describe "GET /learn/lessons/:lesson" do
-    it "renders every section, step and code block of the lesson" do
-      get learn_lesson_path(lesson: lesson)
+    LearnLessons::LESSONS.each_key do |key|
+      it "renders every section, step and code block of #{key}" do
+        get learn_lesson_path(lesson: key)
 
-      expect(response).to have_http_status(:ok)
-      body = CGI.unescapeHTML(response.body)
-      code_blocks = Nokogiri::HTML(response.body).css("code.highlight").map { |code| code_block_text(code) }
-      LearnLessons.find(lesson)[:sections].each do |section|
-        expect(body).to include(section[:heading])
-        section[:blocks].each do |type, content|
-          next expect(code_blocks).to include(content) if type == :code
+        expect(response).to have_http_status(:ok)
+        page = Nokogiri::HTML(response.body)
+        body = page.css("main, body").first.text.squish
+        code_blocks = page.css("code.highlight").map { |code| code_block_text(code) }
+        LearnLessons.find(key)[:sections].each do |section|
+          expect(body).to include(section[:heading])
+          section[:blocks].each do |type, content|
+            next expect(code_blocks).to include(content) if type == :code
 
-          texts = type == :steps ? content.flatten : [ content ]
-          texts.each { |text| expect(body).to include(text) }
+            texts = type == :steps ? content.flatten : [ content ]
+            texts.each { |text| expect(body).to include(text.squish) }
+          end
         end
+        expect(body).not_to include("?.")
       end
     end
 
@@ -101,10 +106,60 @@ RSpec.describe "Learn lessons", type: :request do
     end
   end
 
+  describe "the link from an exercise" do
+    let(:guide) { "designing_from_requirements" }
+
+    def stored_set(sections, submitted: false)
+      exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current,
+                                       problem_set: sections, section_order: sections.keys)
+      DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current,
+                            submitted_at: (Time.current if submitted), answers: {}, section_ratings: {})
+    end
+
+    def system_design_section
+      { "system_design" => { "title" => "Ticket queue", "scenario" => "A help desk takes tickets.",
+                             "question" => "Design the queue.", "concept" => ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS.first,
+                             "pitched_at" => "junior", "support_mode" => "independent" } }
+    end
+
+    def guide_links
+      Nokogiri::HTML(response.body).css("a[href='#{learn_lesson_path(lesson: guide)}']")
+    end
+
+    it "offers the guide on an unsubmitted System Design section, as an optional plain link" do
+      stored_set(system_design_section)
+      get root_path
+
+      expect(guide_links.size).to eq(1)
+      link = guide_links.first
+      expect(link.text).to eq(I18n.t("responses.learn_lesson.link", name: guide.humanize))
+      expect(link["data-action"]).to be_nil
+      expect(link.ancestors("details.section")).not_to be_empty
+    end
+
+    it "keeps the guide on the submitted section" do
+      stored_set(system_design_section, submitted: true)
+      get root_path
+
+      expect(guide_links.size).to eq(1)
+    end
+
+    it "offers no guide on a kind without one" do
+      stored_set({ "code_review" => { "question" => "Find the bug", "snippet" => "def a; end" } })
+      get root_path
+
+      expect(response.body).not_to include(learn_lessons_prefix)
+    end
+
+    def learn_lessons_prefix
+      learn_lesson_path(lesson: "x").delete_suffix("x")
+    end
+  end
+
   describe "staying out of generation, mastery and drills" do
     it "is in no vocabulary, so no section, mastery row or retention check can carry it" do
       ConceptVocabulary.languages.each do |language|
-        expect(ConceptVocabulary.for_language(language)).not_to include(lesson)
+        expect(ConceptVocabulary.for_language(language)).not_to include(*LearnLessons::LESSONS.keys)
       end
     end
 

@@ -13,7 +13,7 @@
     <% when :steps %>
       <ol class="learn-lesson-steps">
         <% content.each do |label, text| %>
-          <li><strong><%= label %>.</strong> <%= glossary_wrap(text) %></li>
+          <li><strong><%= label %><%= "." unless label.end_with?("?") %></strong> <%= glossary_wrap(text) %></li>
         <% end %>
       </ol>
     <% when :code %>
