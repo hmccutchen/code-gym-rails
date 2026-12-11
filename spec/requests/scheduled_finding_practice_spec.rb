@@ -39,6 +39,7 @@ RSpec.describe "Scheduled finding practice", type: :request do
       expect(exercise.problem_set.dig("code_review", "snippet")).to include(quote)
       get root_path
       expect(Nokogiri::HTML(response.body).at_css('[data-section-fold="code_review"]').text).to include(I18n.t("finding_practices.scheduled_reason"))
+      expect(response.body).not_to include(I18n.t("finding_practices.resource.lead"), learn_lesson_path(lesson: "reading_unfamiliar_code"), "#read-in-passes")
       post responses_path, params: { response: { answers: { code_review: answer }, section_ratings: { code_review: "right_level" },
         draft_scope: exercise.draft_scope, manifest_revision: exercise.manifest_revision, submit: "1" } }, as: :json
       saved = exercise.daily_response

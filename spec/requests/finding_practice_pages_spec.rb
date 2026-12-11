@@ -13,6 +13,43 @@ RSpec.describe "Finding practice on learner pages", type: :request do
       scheduled_at: (Time.current if status == "scheduled"))
   end
 
+  describe "the teaching link under a finding" do
+    def resource_links(path)
+      get path
+      Nokogiri::HTML(response.body).css(".finding-choice .finding-resource a").map { |link| link["href"] }
+    end
+
+    it "links the finding to one concept page on Today and History" do
+      finding_source_response(user)
+      [ root_path, history_path ].each do |path|
+        expect(resource_links(path)).to eq([ learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one") ])
+      end
+      expect(response.body).to include(I18n.t("finding_practices.resource.lead"))
+    end
+
+    it "links the lesson section instead when the review's short version already shows the concept" do
+      finding_source_response(user)
+      ConceptReference.create!(user: user, concept: "n_plus_one", language: "ruby_rails", tagline: "One query per row.",
+        explanation: "Loading each parent's association separately.", code_example: "orders.each { |o| o.customer }")
+      get history_path
+      expect(Nokogiri::HTML(response.body).css(".review-short-version")).to be_present
+      expect(resource_links(history_path)).to eq([ learn_lesson_path(lesson: "reading_unfamiliar_code", anchor: "read-in-passes") ])
+    end
+
+    it "keeps the same single link on Progress, where no short version is shown" do
+      stored_finding(Date.yesterday)
+      expect(resource_links(progress_path)).to eq([ learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one") ])
+    end
+
+    it "shows no line when nothing qualifies" do
+      finding_source_response(user)
+      allow(FindingResource).to receive(:for).and_return(nil)
+      get history_path
+      expect(Nokogiri::HTML(response.body).css(".finding-resource")).to be_empty
+      expect(response.body).not_to include(I18n.t("finding_practices.resource.lead"))
+    end
+  end
+
   describe "why Today includes a scheduled exercise" do
     let(:practice) { stored_finding(Date.yesterday) }
     let(:section) do
@@ -34,6 +71,7 @@ RSpec.describe "Finding practice on learner pages", type: :request do
       expect(page.css("[data-section-fold]").select { |card| card.text.include?(reason) }.map { |card| card["data-section-fold"] }).to eq([ "code_review" ])
       expect(response.body).not_to include(practice.criterion, practice.finding_text, practice.answer_quote, practice.artifact_quote, practice.finding_key)
       expect(response.body).not_to include(history_path(review: practice.source_response_id))
+      expect(response.body).not_to include(I18n.t("finding_practices.resource.lead"), learn_lesson_path(lesson: "reading_unfamiliar_code"), "#read-in-passes")
 
       practice.update!(status: "deferred")
       practice.accept_for_practice!

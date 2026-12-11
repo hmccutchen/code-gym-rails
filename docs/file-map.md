@@ -624,7 +624,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `config/locales/review_objections.en.yml` — English copy for claim selection, saved explanations and recovery.
 - `app/controllers/finding_practices_controller.rb` — accepts a finding decision from Today, History or Progress and returns the learner to that surface.
 
-- `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination.
+- `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination; `#finding_resource_line` turns the `FindingResource` pick into the one "Learn the approach" link under a finding and on a ready immediate attempt.
 - `app/views/shared/_finding_choice.html.erb` — shows a recommendation or the learner's saved choice, with explicit replacement when the schedule is full.
 - `app/views/shared/_finding_result.html.erb` — shows the earlier finding, later evidence, level of support and links to the reviewed work.
 - `app/views/progress/_finding_practices.html.erb` — combines saved choices, scheduled results and dated comparisons from verified cued attempts on Progress.

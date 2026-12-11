@@ -2,6 +2,10 @@ en:
   finding_practices:
     scheduled_reason: "This exercise follows up on a finding you scheduled for practice."
     progress_title: "Finding-specific practice"
+    resource:
+      lead: "Learn the approach:"
+      lesson: "%{section}, in %{lesson}"
+      recognition: "how to look for %{group} problems"
     recommendation: "Practice this finding in the next suitable new exercise. You can change this choice on Progress."
     schedule: "Practice next session"
     not_now: "Not now"
