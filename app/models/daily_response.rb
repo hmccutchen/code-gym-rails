@@ -6,7 +6,6 @@ class DailyResponse < ApplicationRecord
   has_many :latest_section_rating_revisions, -> { latest_per_section }, class_name: "SectionRatingRevision", inverse_of: :daily_response
   has_many :review_objections
   has_many :review_follow_ups, dependent: :destroy
-  has_many :review_follow_up_sections, -> { select(:daily_response_id, :section).distinct.readonly }, class_name: "ReviewFollowUp"
 
   SELF_RATINGS = %w[too_easy right_level too_hard].freeze
   SELF_RATING_FAVORABLE = SELF_RATINGS[0, 2].freeze

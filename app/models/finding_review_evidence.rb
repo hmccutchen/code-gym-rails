@@ -118,7 +118,7 @@ class FindingReviewEvidence
   end
 
   def self.practice_scope(user)
-    user.finding_practices.preload(source_response: %i[daily_exercise review_follow_up_sections])
+    user.finding_practices.preload(source_response: :daily_exercise)
   end
 
   def self.delivered_practice(response, lock:)

@@ -8,4 +8,4 @@ An addressed finding at normal demand resolves the matching scheduled acceptance
 
 Progress reads up to three recent reviewed attempts with a recorded positive effect. The presentation verifies the committed review effect and target result against the original finding, artifact and submitted answer. A later deferral or acceptance preserves the earlier dated result. Only the current acceptance can owe another normal retry. No read writes a finding, changes mastery or adds a new grade. Absence of an easing stamp alone does not establish that the learner worked independently.
 
-Progress and each submitted History page share one owner-scoped lookup of the practices referenced by the displayed responses. Their source responses, exercises and follow-up sections preload together. Recording a review still obtains the current practice under its row lock.
+Progress and each submitted History page share one owner-scoped lookup of the practices referenced by the displayed responses. Their source responses and exercises preload together. Recording a review still obtains the current practice under its row lock.

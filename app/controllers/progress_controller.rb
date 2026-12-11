@@ -15,7 +15,7 @@ class ProgressController < ApplicationController
     hosts       = ConceptHosts.for(current_user)
     offered     = KindPreferences.offered_to(current_user)
 
-    practices = current_user.finding_practices.preload(source_response: %i[daily_exercise review_follow_up_sections review_objections])
+    practices = current_user.finding_practices.preload(source_response: %i[daily_exercise review_objections])
     @scheduled_findings = practices.scheduled.order(:scheduled_at, :id).to_a
     @saved_findings = practices.where(status: %w[deferred cancelled dismissed]).order(updated_at: :desc, id: :desc).limit(RECENT_FINDING_LIMIT).filter_map do |practice|
       source = practice.graded_source

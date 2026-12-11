@@ -6,7 +6,7 @@ class ImmediateFindingGrade
     return unless claim && attempt.persisted? && attempt.status == "grading" && attempt.claimed_at == claim
 
     saved = FindingPracticeAttempt.joins(finding_practice: :source_response)
-      .preload(finding_practice: { source_response: %i[daily_exercise review_follow_up_sections] })
+      .preload(finding_practice: { source_response: :daily_exercise })
       .where(daily_responses: { user_id: user.id }).find_by(id: attempt.id, status: "grading", claimed_at: claim)
     return unless saved && !saved.retryable? && saved.attributes.values_at(*INPUTS).eql?(attempt.attributes.values_at(*INPUTS))
 

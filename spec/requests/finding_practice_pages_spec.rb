@@ -187,6 +187,18 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     queries.tally
   end
 
+  it "runs no follow-up section query for History or Progress, where nothing reads one" do
+    stored_finding(Date.yesterday)
+    reads = [ history_path, progress_path ].to_h do |path|
+      sections = []
+      collect = ->(*, payload) { sections << payload[:sql] if payload[:sql].match?(/SELECT DISTINCT .*FROM "review_follow_ups"/) }
+      ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { get path }
+      expect(response).to have_http_status(:ok)
+      [ path, sections.size ]
+    end
+    expect(reads).to eq(history_path => 0, progress_path => 0)
+  end
+
   it "loads the recent Progress results and their different sources in a fixed number of reads" do
     first = completed_target(1)
     baseline = projection_reads { expect(FindingReviewEvidence.recent_for(user).map(&:response_id)).to eq([ first.id ]) }
