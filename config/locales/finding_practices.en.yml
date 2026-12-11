@@ -19,6 +19,7 @@ en:
     original_link: "Original review from %{date}"
     later_link: "Later review from %{date}"
     artifact: "In the later exercise:"
+    earlier_answer: "Your earlier answer:"
     later_answer: "Your later answer:"
     resolved: "This attempt completed the practice you scheduled for that finding."
     normal_retry: "This attempt supported another try at normal difficulty."
@@ -48,6 +49,7 @@ en:
       stale: "Your practice choices changed. Review the current choices."
       invalid: "That finding is no longer available for this action."
   finding_attempts:
+    started: "Practice started on %{date}"
     start: "Practice now"
     resume: "Resume practice"
     view_result: "View practice result"

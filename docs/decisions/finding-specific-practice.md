@@ -52,4 +52,8 @@ The source finding owns one attempt. Reopening it returns the stored task or its
 
 A verified success describes what the learner demonstrated just after seeing the review. Its evidence belongs to this attempt. The learner can separately schedule a later exercise through the existing finding controls. Immediate work does not service a retention check, resolve a scheduled finding, or count toward daily difficulty progression or streaks.
 
+Progress can compare the original answer excerpt with the one that addressed the same point in a cued attempt. It considers the learner’s three most recently started attempts with a completed, addressed result. It rechecks the source claim, criterion, artifact and cited answer before displaying either excerpt. A contested or unverifiable source contributes no comparison. The original review and completed attempt remain accessible through their existing links.
+
+The comparison dates the original exercise and the start of the immediate practice. A learner can resume or retry grading on another day, and the immediate record has no separate submission timestamp. Neither date establishes delayed recall or independence.
+
 The web pre-deploy migration creates the attempt table before the web process handles its routes. Account deletion removes attempts through the database foreign key when the parent findings are deleted, including from compatible earlier application code. Workers continue to schedule and grade daily work without reading attempts. Preserve the table on application rollback once it contains learner work.

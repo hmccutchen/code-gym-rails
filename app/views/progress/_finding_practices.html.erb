@@ -26,4 +26,15 @@
   <% @finding_wins.each do |evidence| %>
     <%= render "shared/finding_result", evidence: evidence %>
   <% end %>
+  <% @immediate_applications.each do |attempt| %>
+    <% practice = attempt.finding_practice %>
+    <div class="finding-result finding-immediate-result">
+      <h3><%= t("finding_attempts.outcomes.addressed") %></h3>
+      <p><%= t("finding_practices.original") %> <%= practice.finding_text %></p>
+      <p><%= link_to t("finding_practices.original_link", date: l(practice.source_response.date, format: :long)), history_path(review: practice.source_response_id) %></p>
+      <p><%= t("finding_practices.earlier_answer") %> <q><%= practice.answer_quote %></q></p>
+      <p><%= link_to t("finding_attempts.started", date: l(attempt.created_at.to_date, format: :long)), finding_practice_attempt_path(attempt) %></p>
+      <p><%= t("finding_practices.later_answer") %> <q><%= attempt.result.fetch("answer_quote") %></q></p>
+    </div>
+  <% end %>
 </section>

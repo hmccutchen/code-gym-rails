@@ -14,6 +14,23 @@ class FindingPracticeAttempt < ApplicationRecord
   validate :matches_phase
   validate :preserves_evidence, on: :update
 
+  def self.recent_addressed_for(user)
+    attempts = user.finding_practice_attempts.where(status: "completed").where("result ->> 'outcome' = ?", "addressed")
+      .preload(finding_practice: { source_response: %i[daily_exercise review_follow_up_sections review_objections] })
+      .order(created_at: :desc, id: :desc).limit(FindingReviewEvidence::RECENT_COUNT)
+    attempts.select(&:verified_application?)
+  end
+
+  def verified_application?
+    source = finding_practice.current_source
+    return false unless source && source.bucket == ConceptBucket.for(source.section_key, language)
+
+    binding = FindingTargetGrade.for_artifact(source: source, target: target, data: artifact, answer: answer)
+    return false unless binding && result.is_a?(Hash) && result["outcome"] == "addressed"
+
+    binding.verdict(target.slice(*FindingTargetGrade::IDENTITY).merge(result.except("feedback"))).present?
+  end
+
   def claim_expires_at
     budget = case status
     when "generating" then ImmediateFindingPlan.generation_budget
