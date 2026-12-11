@@ -51,6 +51,15 @@ RSpec.describe RecallObjectives, type: :model do
     expect(contested.reload.status).to eq("scheduled")
   end
 
+  it "offers a due Debugging retention check as a recall objective, since Debugging's bucket is in the user's slice" do
+    concept = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+    due_for(user, concept, bucket: ConceptBucket::DEBUGGING)
+
+    expect(described_class.for(user).map(&:to_h)).to eq([
+      { concept: concept, bucket: ConceptBucket::DEBUGGING, purpose: "retention", criterion: nil, criterion_version: nil, finding_key: nil }
+    ])
+  end
+
   it "does not treat deferred or dismissed findings as accepted practice" do
     finding_practice(user, status: "deferred")
     finding_practice(user, date: 2.days.ago.to_date, status: "dismissed")

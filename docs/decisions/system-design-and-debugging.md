@@ -336,6 +336,13 @@ The accepted cost: a drill or a finding the learner started names the cause
 category of the case (for example "cache stampede"), since the practice
 request carries the concept.
 
+Debugging's bucket is in `ConceptBucket.slice_for` once the kind is offered,
+so a due Debugging retention check or a scheduled Debugging finding becomes
+a daily recall objective (`RecallObjectives`), like any other bucket's. The
+owner confirmed on 2026-12-11 that this is intended. A Debugging section is
+still not a recall context (`recall_context?` stays false), so no recall is
+offered beside one.
+
 ### Guided format
 
 A Guided case is the same case as an Independent one. Each stage gets
