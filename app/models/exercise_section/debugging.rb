@@ -86,7 +86,9 @@ class ExerciseSection::Debugging < ExerciseSection
     def reject_unusable!(section, **)
       refuse!("symptom_unusable", "Debugging needs a usable symptom") unless bounded?(section[Stages::SYMPTOM_FIELD], MAX_EVIDENCE_LENGTH)
       key = section[ANSWER_KEY_FIELD]
-      refuse!("stages_unusable", "Debugging needs #{Stages::HIDDEN_COUNT.min}-#{Stages::HIDDEN_COUNT.max} usable later stages") unless usable_stages?(key)
+      unless usable_stages?(key) && Stages::COUNT.cover?(Stages.count(section))
+        refuse!("stages_unusable", "Debugging needs a stage 1 question and #{Stages::HIDDEN_COUNT.min}-#{Stages::HIDDEN_COUNT.max} usable later stages")
+      end
       return if key_lists_usable?(key)
 
       refuse!("answer_key_incomplete", "Debugging answer key lacks usable causes, chain, alternatives or observations")
@@ -96,6 +98,8 @@ class ExerciseSection::Debugging < ExerciseSection
       key = section[ANSWER_KEY_FIELD]
       stages = key[Stages::KEY_FIELD].map { |stage| { "evidence" => stage["evidence"].strip, "prompt" => stage["prompt"].strip } }
       section[Stages::SYMPTOM_FIELD] = section[Stages::SYMPTOM_FIELD].strip
+      section.delete(Stages::FROZEN_FIELD)
+      section.delete(Stages::REVEALED_FIELD)
       section[ANSWER_KEY_FIELD] = { Stages::KEY_FIELD => stages }.merge(KEY_LISTS.index_with { |field| key[field].map(&:strip) })
     end
 

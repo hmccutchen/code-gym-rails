@@ -37,7 +37,7 @@ module GenerationPrompt::RetryReasons
     "system_design.answer_key_incomplete" => "its answer_key had no usable reference design.",
     "debugging.symptom_unusable" => "it had no usable symptom, or its symptom ran past " \
                                     "#{ExerciseSection::Debugging::MAX_EVIDENCE_LENGTH} characters.",
-    "debugging.stages_unusable" => "it did not have #{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.min} to " \
+    "debugging.stages_unusable" => "it had no usable stage 1 question, or it did not have #{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.min} to " \
                                    "#{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.max} usable later stages, each with evidence and a prompt.",
     "debugging.answer_key_incomplete" => "its answer_key lacked usable causes, a causal chain, alternatives or discriminating observations."
   }.freeze

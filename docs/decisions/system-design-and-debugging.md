@@ -217,7 +217,11 @@ private key (causes, causal chain, alternatives, discriminating
 observations) sit under `answer_key`. Stripping `answer_key` therefore
 removes everything hidden, and `ExerciseSection.all_answer_key_fields`
 stays at two entries. `.reject_unusable!` bounds every field at the
-boundary.
+boundary. The stage 1 question decides how many stages a case has, so a
+case without a usable one is refused as `stages_unusable`, the same code as
+unusable later stages, and its retry line names both. `.arrange!` deletes
+any `frozen_stages` or `revealed_stages` a provider wrote, since the server
+alone writes those.
 
 ### The judge
 

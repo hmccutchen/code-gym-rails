@@ -65,6 +65,8 @@ RSpec.describe ExerciseSection::Debugging do
       "evidence past its bound" => [ "stages_unusable",
                                      ->(s) { s["answer_key"]["stages"][1]["evidence"] = "x" * (described_class::MAX_EVIDENCE_LENGTH + 1) } ],
       "no answer key" => [ "stages_unusable", ->(s) { s.delete("answer_key") } ],
+      "no stage 1 question" => [ "stages_unusable", ->(s) { s.delete("question") } ],
+      "a blank stage 1 question" => [ "stages_unusable", ->(s) { s["question"] = "   " } ],
       "no causes" => [ "answer_key_incomplete", ->(s) { s["answer_key"]["causes"] = [] } ],
       "a one-step chain" => [ "answer_key_incomplete", ->(s) { s["answer_key"]["causal_chain"] = [ "one" ] } ],
       "no alternative" => [ "answer_key_incomplete", ->(s) { s["answer_key"].delete("alternatives") } ],
@@ -77,6 +79,35 @@ RSpec.describe ExerciseSection::Debugging do
 
         expect(refusal(broken)).to eq("debugging.#{code}")
       end
+    end
+
+    describe "stages the provider wrote as if frozen or revealed" do
+      include AuthHelpers
+
+      let(:planted) do
+        case_file.merge("frozen_stages" => [ { "answer" => "written by the provider", "frozen_at" => "2026-12-10T10:00:00Z" } ],
+                        "revealed_stages" => [ { "number" => 2, "prompt" => "planted", "evidence" => "planted" } ])
+      end
+
+      it "drops them, so neither reaches the page or reads as the engineer's answer" do
+        section = delivered(planted)
+
+        expect(section.keys).not_to include(stages::FROZEN_FIELD, stages::REVEALED_FIELD)
+        expect(DailyResponse.answered?("debugging", "", section)).to be(false)
+      end
+
+      it "leaves an untouched response unanswered" do
+        user = create_fake_provider_user
+        exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current, language: "ruby_rails",
+                                         section_order: %w[debugging], problem_set: { "debugging" => delivered(planted) })
+        row = user.daily_responses.create!(daily_exercise: exercise, date: exercise.date)
+
+        expect(row.answered?("debugging")).to be(false)
+      end
+    end
+
+    it "names the stage 1 question in the retry line for unusable stages" do
+      expect(GenerationPrompt::RetryReasons.line("debugging.stages_unusable")).to include("stage 1 question")
     end
 
     it "has a retry line for every refusal code" do

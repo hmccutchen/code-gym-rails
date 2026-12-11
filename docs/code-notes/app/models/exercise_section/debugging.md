@@ -17,7 +17,12 @@ explains.
   entries.
 - **The boundary.** `.reject_unusable!` bounds the symptom, each hidden
   stage and each key list (`symptom_unusable`, `stages_unusable`,
-  `answer_key_incomplete`); `.arrange!` keeps only the key fields it knows.
+  `answer_key_incomplete`). The stage count comes from `Stages.count`, which
+  needs the stage 1 question, so a case whose count falls outside
+  `Stages::COUNT` is refused as `stages_unusable`. `.arrange!` keeps only the
+  key fields it knows and deletes provider-written `frozen_stages` and
+  `revealed_stages`, which would otherwise read as frozen answers or reach
+  the page.
 - **Only Independent.** `.generation_guidance` and `.schema_fragment` raise
   `ArgumentError` for Guided, which CG-01.14 builds.
 - **Judging.** `.judge_variant` is `Judgment`, whose text is
