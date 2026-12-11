@@ -102,7 +102,8 @@ paths:
   or writes it. Deploy it, and verify the web pre-deploy migration ran,
   before CG-03.2, which records help used on a section, ships to web or
   worker. Its `down` refuses once any row holds a recorded aid, so after
-  CG-03.2 writes one the rollback floor is CG-03.2's code
+  CG-03.2 writes one the migration can no longer be reverted. Code can
+  still roll back to a release that ignores the column
   (`docs/decisions/targeted-teaching.md`).
 - Never rename a migration that has been pushed: the PR app has already run
   it under its old version (see "The preview migration version is

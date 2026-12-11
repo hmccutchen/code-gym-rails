@@ -159,7 +159,7 @@ read it before changing that area.
   position and displayed prose agree. The takeaway and follow-up stay
   visible while Full review is folded. The switch affects rendering only.
 
-A finding links at most one teaching resource, `FindingResource`'s pick, skipping the concept the review's short version shows; only a formal objection, never a follow-up, holds a finding back. See [Targeted teaching](../../docs/decisions/targeted-teaching.md).
+A finding links at most one teaching resource, `FindingResource`'s pick: a concept page counts only once the learner has written it, and never when any short version on that review shows it. Only a formal objection, never a follow-up, holds a finding back, in pages, planning and recall. See [Targeted teaching](../../docs/decisions/targeted-teaching.md).
 
 Show the original graded wording and position when accepting objections on
 Today or History. Preserve each explanation and the original assessment.
