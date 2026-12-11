@@ -72,6 +72,15 @@ RSpec.describe SectionJudgePrompt do
     end
   end
 
+  it "leaves out of the Debugging case's first view the concept the page hides before submission, and every answer-key field" do
+    section = FakeService::Debugging::DUPLICATE_CHARGE.deep_dup
+    prompt = described_class.generate(kind: ExerciseSection::Debugging, section: section, rung: "mid_level", locked: false)[:prompt]
+    sees_first = JSON.parse(prompt.split("Hidden until each stage is reached").first.delete_prefix("What the engineer sees first:"))
+
+    expect(ExerciseSection::Debugging.concept_shown_before_submission?(section)).to be(false)
+    expect(sees_first.keys).not_to include("concept", *ExerciseSection.all_answer_key_fields)
+  end
+
   it "describes each Debugging defect the parser accepts, and no other" do
     expect(DebuggingPrompt::DEFECT_GUIDANCE.keys).to match_array(ExerciseSection::Debugging::Judgment::DEFECTS.keys)
   end

@@ -4,8 +4,7 @@ What the engineer sees first:
   "scenario": "A shop charges a card in a background job after checkout. The job retries when the payment provider times out. Support reports a few customers charged twice this week.",
   "symptom": "Order 4471 shows two successful charges of $38.00, 31 seconds apart, with the same card and different charge ids.",
   "question": "What could cause two charges for one order, and what would you check first?",
-  "teaching_note": "List the ways one order could reach the charge step twice before deciding which one happened.",
-  "concept": "duplicate_side_effect"
+  "teaching_note": "List the ways one order could reach the charge step twice before deciding which one happened."
 }
 
 Hidden until each stage is reached, and the private key:

@@ -13,7 +13,7 @@ class DebuggingPrompt
   }.freeze
 
   def self.judge(section:, attachment:, rung:)
-    public_part = section.slice("title", "scenario", Debugging::Stages::SYMPTOM_FIELD, "question", "teaching_note", "concept")
+    public_part = section.slice("title", "scenario", Debugging::Stages::SYMPTOM_FIELD, "question", "teaching_note")
     { response_schema: Judgment.schema, system: judge_system(rung), prompt: <<~PROMPT }
       What the engineer sees first:
       #{JSON.pretty_generate(public_part)}
