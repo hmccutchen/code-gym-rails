@@ -12,7 +12,10 @@ siblings, and `/learn/lessons/:lesson` renders it read-only.
 
 **A reasoning guide is a lesson an exercise kind links to.** CG-01 adds a
 hand-written guide for each new reasoning kind: `designing_from_requirements`
-for System Design, and later `debugging_from_symptoms` for Debugging. Each
+for System Design, and `debugging_from_symptoms` for Debugging (symptom to
+hypotheses, the observation that separates them, a qualified diagnosis, a
+verified fix; its worked example is an export that loses rows between its
+batches). Each
 has a mental model, a worked example unrelated to the exercises' own
 scenarios, questions to ask yourself, common mistakes and a takeaway. It is
 an ordinary `LearnLessons` entry with a `kinds:` list, so it is listed,

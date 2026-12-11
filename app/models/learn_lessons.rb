@@ -202,9 +202,124 @@ module LearnLessons
     ]
   }.freeze
 
+  DEBUGGING_FROM_SYMPTOMS = {
+    group: "meta_skill",
+    kinds: %w[debugging],
+    summary: "How to work from what you can see go wrong back to a cause you can show, one observation at a time. " \
+             "Reading it is optional, and no exercise checks whether you did.",
+    sections: [
+      {
+        heading: "The mental model",
+        blocks: [
+          [ :paragraph, "A symptom is what someone saw go wrong. A cause is the reason it happened. They are not the " \
+                        "same thing, and the work of debugging is the trip from one to the other. Several causes " \
+                        "can produce the same symptom, so the symptom alone never tells you which one you have." ],
+          [ :paragraph, "Treat each possible cause as a hypothesis, a guess you can test. Then run a loop: list the " \
+                        "guesses, pick the observation that separates them, look, and drop the ones the evidence " \
+                        "rules out." ],
+          [ :steps, [
+            [ "Read the symptom closely", "Write down exactly what happened, when it happened, and when it did not. " \
+                                          "The cases where things work are evidence too." ],
+            [ "List several hypotheses", "Name at least three causes that could produce this symptom, including " \
+                                         "one you think is unlikely. Your first idea is only one entry on the list." ],
+            [ "Pick the observation that tells them apart", "Choose the log line, query or small experiment that " \
+                                                            "would come out differently under different causes. " \
+                                                            "A check that every hypothesis would pass teaches you nothing." ],
+            [ "Narrow as evidence arrives", "After each observation, cross out what it ruled out and keep what is " \
+                                            "left. Stop when one hypothesis explains every fact you have." ],
+            [ "Qualify what you are unsure of", "If the evidence still leaves two causes open, say so and name the " \
+                                                "check that would settle it. A diagnosis with its limits stated is " \
+                                                "more useful than a confident guess." ],
+            [ "Fix it, then verify", "Change one thing, run the case that failed, and confirm the symptom is gone. " \
+                                     "Then check the cases that already worked still work." ]
+          ] ]
+        ]
+      },
+      {
+        heading: "Worked example",
+        blocks: [
+          [ :paragraph, "A support teammate tells you that the weekly sales report, exported as a spreadsheet, is " \
+                        "sometimes missing rows. Last week it had 4,980 rows when the dashboard showed 5,000. The " \
+                        "week before, it was complete." ],
+          [ :paragraph, "Start by reading the symptom closely. The export is sometimes wrong, never empty, and short " \
+                        "by a small number. Now list hypotheses." ],
+          [ :steps, [
+            [ "A filter drops some rows", "The export may skip rows with a missing region or an unusual status." ],
+            [ "The export reads before every sale is saved", "Sales that arrive while it runs could be left out." ],
+            [ "The export loses rows between its pages", "It reads the sales in batches of 1,000, and a batch " \
+                                                         "boundary could skip some." ]
+          ] ],
+          [ :paragraph, "The next step is to pick an observation that separates them. Comparing the missing rows with " \
+                        "the dashboard costs little, and each hypothesis predicts something different. A filter " \
+                        "would drop rows that share a trait. Late-saved sales would all be recent. A page problem " \
+                        "would drop rows near a multiple of 1,000." ],
+          [ :steps, [
+            [ "First observation", "You list the 20 missing sales. They have different regions and statuses, so the " \
+                                   "filter hypothesis no longer fits." ],
+            [ "Second observation", "Their saved times are spread across the whole week, so late-saved sales do " \
+                                    "not explain them either." ],
+            [ "Third observation", "Their positions in the export fall right at the end of each batch, and each one " \
+                                   "shares its exact saved time with a sale that was exported. The page hypothesis " \
+                                   "fits." ]
+          ] ],
+          [ :paragraph, "Here is a cause that explains all of it. The export sorts by saved time, and many sales share " \
+                        "the same second. When a sort has ties, the database may return tied rows in a different order " \
+                        "on each batch request. A tied row can then fall into the gap between two batches and appear " \
+                        "in neither." ],
+          [ :paragraph, "Say how sure you are. You have shown that the missing rows sit at batch edges and share a " \
+                        "time with exported rows. You have not yet shown that the database reorders them. Write it " \
+                        "that way: the likely cause is an unstable sort, and a query that runs the same batch twice " \
+                        "and compares the order would confirm it." ],
+          [ :paragraph, "For the fix, change one thing: add the sale's unique id as a second sort key, so no two rows " \
+                        "tie. Then export the same week again and check the count reads 5,000. Also check that last " \
+                        "week's complete export still comes out the same." ]
+        ]
+      },
+      {
+        heading: "Questions to ask yourself",
+        blocks: [
+          [ :steps, [
+            [ "What exactly did I see?", "Write the symptom as a fact, with no cause folded into it." ],
+            [ "What else could produce this?", "If you have only one idea, keep listing until you have three." ],
+            [ "Which observation would come out differently under different causes?", "Prefer the check that splits " \
+                                                                                       "the list in half over the one that confirms your favorite." ],
+            [ "What does the evidence rule out?", "Cross those causes off in writing so you don't return to them." ],
+            [ "What do I still not know?", "Name the gap, and say what would close it." ],
+            [ "How will I know it is fixed?", "Decide which case to run again before you change anything." ]
+          ] ]
+        ]
+      },
+      {
+        heading: "Common mistakes",
+        blocks: [
+          [ :paragraph, "Jumping to the first cause. The first idea often feels right because it is the one you " \
+                        "already had. If you test only that one, you learn whether it is true and nothing about the " \
+                        "causes you never listed." ],
+          [ :paragraph, "Changing several things at once. If you fix three suspects together and the symptom goes " \
+                        "away, you cannot say which one mattered, and the other two may add new problems." ],
+          [ :paragraph, "Declaring a fix without verifying it. A change that looks right is not proof. Run the case " \
+                        "that failed, and the cases that worked, before you say it is done." ],
+          [ :paragraph, "Choosing a check every hypothesis would pass. Reading a log that looks the same under every " \
+                        "cause feels like progress and tells you nothing new." ],
+          [ :paragraph, "Stating a cause with more certainty than the evidence gives. When two causes are still open, " \
+                        "say so. A confident wrong answer sends the next person down the wrong path." ]
+        ]
+      },
+      {
+        heading: "The takeaway",
+        blocks: [
+          [ :paragraph, "Start from the symptom, list more than one cause, and pick the observation that tells them " \
+                        "apart. Narrow as the evidence comes in, state what you are still unsure of, and prove the " \
+                        "fix by running the case that failed." ]
+        ]
+      }
+    ]
+  }.freeze
+
   LESSONS = {
     "reading_unfamiliar_code" => READING_UNFAMILIAR_CODE,
-    "designing_from_requirements" => DESIGNING_FROM_REQUIREMENTS
+    "designing_from_requirements" => DESIGNING_FROM_REQUIREMENTS,
+    "debugging_from_symptoms" => DEBUGGING_FROM_SYMPTOMS
   }.freeze
 
   def self.find(key)

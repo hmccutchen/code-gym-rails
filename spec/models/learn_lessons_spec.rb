@@ -7,6 +7,10 @@ RSpec.describe LearnLessons do
       expect(described_class.for_kind(:system_design)).to eq("designing_from_requirements")
     end
 
+    it "names the reasoning guide a Debugging exercise links to" do
+      expect(described_class.for_kind("debugging")).to eq("debugging_from_symptoms")
+    end
+
     it "names no lesson for a kind without one" do
       expect(described_class.for_kind("code_review")).to be_nil
     end
@@ -41,6 +45,37 @@ RSpec.describe LearnLessons do
 
     it "states that reading it is optional" do
       expect(lesson[:summary]).to match(/optional/i)
+    end
+  end
+
+  describe "debugging_from_symptoms" do
+    let(:lesson) { described_class.find("debugging_from_symptoms") }
+
+    it "sits in the reading and reasoning group and links the debugging kind" do
+      expect(lesson[:group]).to eq("meta_skill")
+      expect(lesson[:kinds]).to eq(%w[debugging])
+    end
+
+    it "has a mental model, a worked example, reasoning questions, common mistakes and a takeaway, in that order" do
+      expect(lesson[:sections].map { |section| section[:heading] }).to eq(
+        [ "The mental model", "Worked example", "Questions to ask yourself", "Common mistakes", "The takeaway" ]
+      )
+    end
+
+    it "uses a worked example unrelated to the exercises' fixtures and concept cases" do
+      example = lesson[:sections].find { |section| section[:heading] == "Worked example" }
+      text = example[:blocks].flatten.join(" ").downcase
+
+      expect(text).not_to include("time zone", "timezone", "duplicate charge", "stampede", "migration", "retry", "retried")
+    end
+
+    it "states that reading it is optional" do
+      expect(lesson[:summary]).to match(/optional/i)
+    end
+
+    it "carries no exclamation point" do
+      expect(described_class.learn_text.select { |key, _| key.start_with?("debugging_from_symptoms") }.values.join)
+        .not_to include("!")
     end
   end
 end
