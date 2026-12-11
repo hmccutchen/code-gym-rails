@@ -3,22 +3,43 @@
 `ExerciseSection::Debugging` is the "Symptom-first debugging" kind from
 CG-01. It is a new kind, separate from Code Review's Bug Hunt mode, with its
 own bucket (`debugging`, vocabulary `ConceptVocabulary::DEBUGGING_CONCEPTS`)
-and its own history. CG-01.11 registers it dormant, as
+and its own history. CG-01.11 registered it; CG-01.13 builds the artifact,
+judge, stage lifecycle and grading, and still leaves it unoffered, as
 [System Design and Debugging](../../../../decisions/system-design-and-debugging.md)
 explains.
 
-- **Answers.** The open stage's draft is the one answer string for the
-  section, as for every kind. A Guided answer is `parts:` JSON, read through
-  `StructuredAnswer::Kind`.
-- **Frozen stages.** Stage answers frozen before the next stage's evidence
-  appears live in `daily_responses.debugging_stages`, read by
-  `DebuggingStages`. CG-01.13 adds the writer.
-- **Hidden evidence.** Later stages and the causes go under `answer_key`, so
-  `ExerciseSection.all_answer_key_fields` already strips them and stays at
-  two entries.
-- **Variants and evidence** are as for System Design: Guided and Independent
-  variants that nothing offers yet, and a guided section is not mastery
-  evidence.
-
-CG-01.13 removes `extend ExerciseSection::Dormant` once the artifact, judge and
-grading exist; CG-01.14 makes it selectable.
+- **The case.** One generation call writes the whole case. The engineer sees
+  the title, scenario, symptom and the stage 1 question. Everything else sits
+  under `answer_key`: one or two later stages (evidence and prompt), the
+  causes, the causal chain, the alternatives and the discriminating
+  observations. `ExerciseSection.all_answer_key_fields` already strips
+  `answer_key`, so the hidden stages leave with it and the list stays at two
+  entries.
+- **The boundary.** `.reject_unusable!` bounds the symptom, each hidden
+  stage and each key list (`symptom_unusable`, `stages_unusable`,
+  `answer_key_incomplete`); `.arrange!` keeps only the key fields it knows.
+- **Only Independent.** `.generation_guidance` and `.schema_fragment` raise
+  `ArgumentError` for Guided, which CG-01.14 builds.
+- **Judging.** `.judge_variant` is `Judgment`, whose text is
+  `DebuggingPrompt`. It sees the key and only keeps or rejects. A judge
+  failure drops the section (`.ships_unjudged?` is false), and there is no
+  fallback to the ordinary judge.
+- **What each stage may show.** `.visible(section, through:)` is the one
+  projection for the page, the duck and the duck's explanation request:
+  the section without its key, plus the stages up to `through`.
+  `DailyExercise#visible_section` supplies `through` from the response's open
+  stage. `.context` renders the symptom and revealed stages for
+  `SectionContext`.
+- **Answers.** The open stage's draft is the section's answer string, as for
+  every kind. Frozen stages live in `daily_responses.debugging_stages`
+  (`DebuggingStages`), and `.with_frozen_stages` merges them into the section
+  data that `.answered?`, `.answer_for` and grading read. A section counts as
+  answered when the draft or any frozen stage has text, and `.answer_for`
+  joins the stages as "Stage N: ...".
+- **Grading.** `.review_context` gives the grader the private key and, for
+  each stage, the evidence visible when it was answered and the frozen
+  answer. A stage never reached is marked ungraded. `.grading_note` credits
+  discriminating observations and qualified diagnoses and never rewards a
+  guessed cause. There is one grade per section.
+- **Hidden before submission.** The concept, glossary and reference stay
+  closed until submission, since the concept names the cause.

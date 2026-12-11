@@ -189,15 +189,18 @@ RSpec.describe "The System Design and Debugging kinds" do
   end
 
   describe "generation-facing hooks" do
-    it "fails loudly when asked to plan, draft, judge or grade either kind" do
-      dormant.each do |kind|
-        expect { kind.generation_guidance(vocabulary: [], label: "x") }.to raise_error(ExerciseSection::DormantKindError)
-        expect { kind.schema_fragment(label: "x") }.to raise_error(ExerciseSection::DormantKindError)
-        expect { kind.judge_task }.to raise_error(ExerciseSection::DormantKindError)
-        expect { kind.review_context(section: {}, answer: "a", rating: nil) }.to raise_error(ExerciseSection::DormantKindError)
-        expect { kind.difficulty_definition(rung: "junior") }.to raise_error(ExerciseSection::DormantKindError)
-        expect { kind.practice_guidance(mode: "normal") }.to raise_error(ExerciseSection::DormantKindError)
-      end
+    it "defines every hook a Debugging section needs, while the kind stays unoffered" do
+      kind = ExerciseSection::Debugging
+      expect(kind.generation_guidance(vocabulary: [], label: "x")).to include("SYMPTOM-FIRST DEBUGGING")
+      expect(kind.schema_fragment(label: "x")).to include('"debugging"')
+      expect(kind.judge_variant({})).to eq(ExerciseSection::Debugging::Judgment)
+      expect(kind.ships_unjudged?({})).to be(false)
+      expect(kind.offered?).to be(false)
+    end
+
+    it "refuses to draft the Guided format, which is not built yet" do
+      expect { ExerciseSection::Debugging.generation_guidance(vocabulary: [], label: "x", support_mode: "guided") }
+        .to raise_error(ArgumentError)
     end
   end
 

@@ -112,6 +112,23 @@ not stored: the newer call's result is the one the round keeps, so a reload
 can show a different critique from the one first shown. If the newer call
 fails instead, its release leaves the round open and a new check is allowed.
 
+## `#debugging_stage`
+
+Freezes a Debugging section's open stage with no provider call. The scope is
+checked before the response is created and again under the locks, as for the
+pseudocode critique. `DailyResponse#freeze_debugging_stage!` returns a named
+outcome and `#render_debugging_stage` only maps it, raising on one it does
+not know. A reveal and a repeat both answer with the open stage rendered from
+`ExerciseSection::Debugging.visible`, so a retried post shows the same stage.
+A stage mismatch is answered like a stale page, since the tab is behind.
+
+## `#stale_stage?`
+
+An autosave names the Debugging stage its page shows. Under the lock, a
+posted answer whose stage is not the open one makes the whole post a 409, so
+a tab still on an earlier stage cannot write over the new stage's draft. A
+missing stage reads as 1, which is right for every other kind.
+
 ## `#stale_answer_sections`
 
 Parsons tokens that can't be read mean the set was replaced. The whole post is

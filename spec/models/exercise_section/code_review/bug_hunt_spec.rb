@@ -47,7 +47,7 @@ RSpec.describe ExerciseSection::CodeReview do
     it "hides the concept of a bug_hunt section, and keeps it on code_review's other modes" do
       expect(described_class.concept_shown_before_submission?({ "purpose" => "Sum the prices." })).to be(false)
       expect(described_class.concept_shown_before_submission?({ "snippet" => "x" })).to be(true)
-      (ExerciseSection.all - [ described_class, ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt ]).each do |kind|
+      (ExerciseSection.all - [ described_class, ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::Debugging ]).each do |kind|
         expect(kind.concept_shown_before_submission?({ "purpose" => "Sum the prices." })).to be(true)
       end
     end
@@ -63,10 +63,11 @@ RSpec.describe ExerciseSection::CodeReview do
   end
 
   describe ".ships_unjudged?" do
-    it "refuses to ship a bug_hunt section without a verdict, and lets every other section ship" do
+    it "refuses to ship a bug_hunt section without a verdict, and lets every other section but a debugging case ship" do
       expect(described_class.ships_unjudged?({ "purpose" => "Sum the prices." })).to be(false)
       expect(described_class.ships_unjudged?({ "snippet" => "x" })).to be(true)
-      (ExerciseSection.all - [ described_class ]).each do |kind|
+      expect(ExerciseSection::Debugging.ships_unjudged?({ "purpose" => "Sum the prices." })).to be(false)
+      (ExerciseSection.all - [ described_class, ExerciseSection::Debugging ]).each do |kind|
         expect(kind.ships_unjudged?({ "purpose" => "Sum the prices." })).to be(true)
       end
     end

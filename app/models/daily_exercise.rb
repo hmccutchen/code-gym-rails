@@ -108,6 +108,10 @@ class DailyExercise < ApplicationRecord
 
   def manifest_revision = active_section_keys.size
 
+  def visible_section(key)
+    ExerciseSection.for(key).visible(problem_set[key.to_s], through: daily_response&.open_debugging_stage(key) || 1)
+  end
+
   def addition_pending? = exercise_additions.active.exists?
 
   def adaptation_section_keys
@@ -157,6 +161,7 @@ class DailyExercise < ApplicationRecord
         next :not_current unless user.current_exercise(held: false)&.id == id
         next :reviewing if blocker == :reviewing
         next :addition_busy if addition_pending?
+        next :stages_frozen if response.debugging_stage_frozen?
 
         validate_reset_notes!
         DuckThread.start_over!(self)

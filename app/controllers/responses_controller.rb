@@ -78,6 +78,7 @@ class ResponsesController < ApplicationController
     when :not_current then redirect_to root_path, alert: t("flash.responses.start_over_not_current")
     when :reviewing then redirect_to root_path, alert: t("flash.responses.start_over_while_reviewing")
     when :addition_busy then redirect_to root_path, alert: t("flash.responses.start_over_while_adding")
+    when :stages_frozen then redirect_to root_path, alert: t("flash.responses.start_over_after_stage")
     when :stale then render_stale_answers(t("flash.responses.start_over_stale"))
     when :cleared then redirect_to root_path, notice: t("flash.responses.answers_cleared")
     else raise ArgumentError, "Unhandled start-over outcome: #{outcome.inspect}"
@@ -182,10 +183,43 @@ class ResponsesController < ApplicationController
     render_provider_failure(e, :critique)
   end
 
+  # POST /responses/debugging_stage
+  def debugging_stage
+    exercise = current_set
+    return not_current_refusal unless exercise
+    return stale_page_refusal(exercise) if stale_page_scope?(exercise)
+
+    section = params[:section].to_s
+    return render_section_error(t("errors.section_not_in_exercise")) unless exercise.active_section_keys.include?(section)
+
+    row = persisted_response_for(exercise)
+    outcome = row.freeze_debugging_stage!(section, stage: params[:stage], answer: params.dig(:answers, section), shown_scope: params[:draft_scope])
+    render_debugging_stage(outcome, row.reload, section)
+  end
+
   private
 
   def redirect_to_review_failure(text)
     redirect_to root_path, flash: { alert: text.full, **model_settings_repair(text) }
+  end
+
+  def render_debugging_stage(outcome, row, section)
+    case outcome
+    when :revealed, :repeated then render json: { status: "ok", **revealed_stage(row, section), draft_token: row.draft_token }
+    when :stale, :stage_mismatch then render_stale_answers(**stale_set_banner(row.daily_exercise))
+    when :blank, :last_stage, :not_staged, :submitted then render_section_error(t("errors.responses.debugging_stage.#{outcome}"))
+    else raise ArgumentError, "unhandled debugging stage outcome: #{outcome.inspect}"
+    end
+  end
+
+  def revealed_stage(row, section)
+    data = row.daily_exercise.problem_set[section]
+    kind = ExerciseSection.for(section)
+    stage = row.open_debugging_stage(section)
+    total = kind.stage_count(data)
+    html = render_to_string(partial: "responses/answers/debugging_stage", formats: [ :html ],
+                            locals: { section: kind.visible(data, through: stage), stage: stage, total: total })
+    { stage: stage, final: stage == total, stage_html: html }
   end
 
   def stale_answer_sections(exercise)
@@ -193,6 +227,13 @@ class ResponsesController < ApplicationController
     return [] if submitted.blank?
 
     submitted.keys.map(&:to_s) - DailyResponse.normalize_answers(submitted, exercise).keys.map(&:to_s)
+  end
+
+  def stale_stage?(locked)
+    return false unless locked
+
+    stages = response_params[:stages].to_h
+    (response_params[:answers]&.keys || []).any? { |key| !locked.stage_shown?(key.to_s, stages[key]) }
   end
 
   def stale_draft_scope?(exercise)
@@ -222,7 +263,7 @@ class ResponsesController < ApplicationController
 
   def save_answers_under_lock(exercise)
     exercise.with_response_locked do |locked|
-      next :stale if stale_draft_scope?(exercise) || stale_answer_sections(exercise).any?
+      next :stale if stale_draft_scope?(exercise) || stale_answer_sections(exercise).any? || stale_stage?(locked)
       refusal = submission_refusal(exercise, locked)
       next refusal if refusal
 
@@ -296,6 +337,7 @@ class ResponsesController < ApplicationController
     )
     @response.assign_draft_ratings(response_params[:section_ratings]&.to_h)
     if response_params[:submit] == "1"
+      @response.freeze_open_stages_on_submit
       @response.section_ratings = @response.section_ratings.slice(*@response.answered_sections)
     end
   end
@@ -487,7 +529,8 @@ class ResponsesController < ApplicationController
       :draft_scope,
       :manifest_revision,
       answers: ExerciseSection.keys,
-      section_ratings: ExerciseSection.keys
+      section_ratings: ExerciseSection.keys,
+      stages: ExerciseSection.keys
     )
   end
 

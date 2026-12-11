@@ -1,14 +1,41 @@
 # app/models/concerns/debugging_stages.rb
 
-`DebuggingStages` reads `daily_responses.debugging_stages`, where a Debugging
-section's stage answers are frozen before the next stage's evidence is
-shown. It copies `PseudocodeRounds`: per-section state in its own jsonb
-column, keyed by section.
+`DebuggingStages` reads and writes `daily_responses.debugging_stages`, where
+a Debugging section's stage answers are frozen before the next stage's
+evidence is shown. It copies `PseudocodeRounds`: per-section state in its own
+jsonb column, keyed by section.
 
 Each section holds a list of `{ "answer", "frozen_at" }` entries in stage
 order. The reader stops at the first entry it cannot read, so a later stage
 never counts while an earlier one is missing. A malformed value reads as no
 stages, and so does a process whose loaded schema has no column yet.
 
-CG-01.11 ships only the reader. CG-01.13 adds the writer under
-`DailyExercise#with_response_locked`.
+**Freezing a stage.** `#freeze_debugging_stage!` runs under
+`DailyExercise#with_response_locked`, so it takes the user, exercise and
+response locks in the usual order. It returns a named outcome for
+`ResponsesController#debugging_stage` to map:
+
+- `:stale`: the response moved, or the page shows another set.
+- `:submitted`: stages are open only before submitting.
+- `:repeated`: the stage just frozen was posted again; the reply is the same
+  reveal, so a retried request is harmless.
+- `:stage_mismatch`: the posted stage is not the open one.
+- `:last_stage`: the last stage is frozen only by submitting.
+- `:blank`: nothing to freeze after normalizing.
+- `:not_staged`: the section is not active or has one stage.
+- `:revealed`: the answer was frozen and the draft cleared.
+
+It freezes the text the page posted rather than the saved draft, so typing
+that has not been autosaved yet is kept.
+
+**Stale tabs.** An autosave names the stage the page shows
+(`response[stages][key]`, read as 1 when missing). `#stage_shown?` compares
+it with the open stage under the lock, so a tab that still shows an earlier
+stage gets autosave's 409 and cannot write over the new stage's draft.
+`DailyResponse#draft_token` also covers the frozen counts, so an offline
+copy from before a freeze is not restored over it. The draft scope is
+unchanged, since changing it would empty the duck threads.
+
+**Submitting.** `#freeze_open_stages_on_submit` appends the open draft, even
+an empty one, to each staged section and clears the draft. After submit the
+frozen count is the number of stages reached, which grading reads.

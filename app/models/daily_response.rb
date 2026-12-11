@@ -75,7 +75,7 @@ class DailyResponse < ApplicationRecord
   end
 
   def submitted? = submitted_at.present?
-  def practice_started? = submitted? || answers.values.any?(&:present?) || section_ratings.present?
+  def practice_started? = submitted? || answers.values.any?(&:present?) || section_ratings.present? || debugging_stage_frozen?
   def reviewed?  = ai_review.present?
 
   def review_provider_key = review_provider.presence || user.provider
@@ -206,7 +206,7 @@ class DailyResponse < ApplicationRecord
   end
 
   def section_data(section)
-    daily_exercise&.problem_set&.dig(section.to_s)
+    with_frozen_stages(section, daily_exercise&.problem_set&.dig(section.to_s))
   end
 
   def answered?(section)
@@ -241,7 +241,8 @@ class DailyResponse < ApplicationRecord
   end
 
   def draft_token
-    saved_draft = Digest::SHA256.hexdigest([ answers.sort, section_ratings.sort ].to_json).first(16)
+    frozen = section_keys.index_with { |key| frozen_debugging_stage_count(key) }.select { |_, count| count.positive? }
+    saved_draft = Digest::SHA256.hexdigest([ answers.sort, section_ratings.sort, *([ frozen.sort ] if frozen.any?) ].to_json).first(16)
     [ daily_exercise.draft_scope, id || "new", saved_draft ].join(":")
   end
 

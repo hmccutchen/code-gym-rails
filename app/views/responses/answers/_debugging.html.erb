@@ -1,0 +1,67 @@
+<%# Locals: kind, key, data, exercise, response, submitted. The page reads stages only through kind.visible, so hidden stages and the key stay off it. %>
+<% frozen = response.frozen_debugging_stages(key) %>
+<% total = kind.stage_count(data) %>
+<% if submitted %>
+  <% reached = frozen.size %>
+  <% shown = kind.visible(data, through: reached) %>
+  <div class="debugging-stages">
+    <% if reached.zero? %>
+      <div class="answer-display"><%= response.answer_for(key) || t("responses.answered.skipped") %></div>
+    <% end %>
+    <% frozen.each_with_index do |entry, index| %>
+      <div class="debugging-stage">
+        <%= render "responses/answers/debugging_stage", section: shown, stage: index + 1, total: total %>
+        <div class="answer-display"><%= entry["answer"].presence || t("sections.debugging.no_answer") %></div>
+      </div>
+    <% end %>
+    <% ((reached + 1)..total).each do |number| %>
+      <div class="debugging-stage">
+        <h3 class="debugging-heading"><%= t("sections.debugging.stage_heading", number: number, total: total) %></h3>
+        <p class="hint"><%= t("sections.debugging.not_reached") %></p>
+      </div>
+    <% end %>
+  </div>
+  <% answer_key = data[ExerciseSection::Debugging::ANSWER_KEY_FIELD] %>
+  <% if response.section_reviewed?(key) && answer_key.is_a?(Hash) %>
+    <div class="design-reference">
+      <h3><%= t("sections.debugging.key_heading") %></h3>
+      <% ExerciseSection::Debugging::KEY_LISTS.each do |field| %>
+        <% items = Array(answer_key[field]).grep(String) %>
+        <% next if items.empty? %>
+        <h4><%= t("sections.debugging.key_lists.#{field}") %></h4>
+        <ul><% items.each do |item| %><li><%= item %></li><% end %></ul>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+  <% open = response.open_debugging_stage(key) %>
+  <% shown = kind.visible(data, through: open) %>
+  <div class="debugging-stages" data-controller="debugging-stage"
+       data-debugging-stage-url-value="<%= debugging_stage_responses_path %>"
+       data-debugging-stage-section-value="<%= key %>"
+       data-debugging-stage-failed-text-value="<%= t("sections.debugging.reveal_failed") %>">
+    <div data-debugging-stage-target="history">
+      <% frozen.each_with_index do |entry, index| %>
+        <div class="debugging-stage">
+          <%= render "responses/answers/debugging_stage", section: shown, stage: index + 1, total: total %>
+          <div class="answer-display"><%= entry["answer"] %></div>
+        </div>
+      <% end %>
+    </div>
+    <div class="debugging-stage" data-debugging-stage-target="open">
+      <%= render "responses/answers/debugging_stage", section: shown, stage: open, total: total %>
+    </div>
+    <textarea name="response[answers][<%= key %>]" class="<%= kind.answer_class %>" data-field="<%= key %>" data-stage="<%= open %>"
+              aria-label="<%= t("sections.debugging.your_answer") %>" data-debugging-stage-target="answer"
+              placeholder="<%= t(open > 1 ? "sections.debugging.stage_placeholder" : "sections.debugging.placeholder") %>"
+              maxlength="<%= UserText::MAX_ANSWER_LENGTH %>"><%= answer_starting_value(response, key) %></textarea>
+    <% if open < total %>
+      <div class="debugging-controls" data-debugging-stage-target="controls">
+        <button type="button" class="btn btn-ghost btn-sm" data-debugging-stage-target="button"
+                data-action="debugging-stage#reveal"><%= t("sections.debugging.next_stage") %></button>
+        <p class="hint"><%= t("sections.debugging.next_stage_note") %></p>
+      </div>
+    <% end %>
+    <span class="debugging-status" aria-live="polite" data-debugging-stage-target="status"></span>
+  </div>
+<% end %>

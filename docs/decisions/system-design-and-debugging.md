@@ -183,6 +183,112 @@ Design rows: a `support_mode` stamp, a Guided section's steps, and a
 SELECT count(*) FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_exercise_id = e.id WHERE e.problem_set -> 'system_design' ->> 'support_mode' = 'guided' AND r.submitted_at IS NULL;
 ```
 
+## Debugging (CG-01.13)
+
+CG-01.13 builds the Debugging artifact, its judge, the stage lifecycle and
+grading, and a minimal Today view. The kind stays unoffered: `offered?` is
+false, so it reaches no Add, Setup, planning, scheduling or Learn surface,
+and `GuidedPasses` and the dormancy specs are unchanged. Guided format,
+the Learn guide, finding criteria, scheduling and progression are CG-01.14.
+
+### How a section exists without being offered
+
+Nothing plans a Debugging section, so no learner meets one. A section
+exists only where a caller names the kind:
+
+- `GenerationPrompt` given a `kind_rungs` entry for `debugging`, and
+  `ProblemSetIngest` given `daily: [ExerciseSection::Debugging]`, so its
+  layout resolves the key. `JudgedGeneration` runs the Debugging judge on
+  it like any other kind.
+- `FakeService` adds a Debugging case to a draft only when the prompt's
+  schema asks for one, so every existing fake set is unchanged.
+- A stored set whose `section_order` manifest lists `debugging`. The page,
+  the stage endpoint, the duck and review read it through the active
+  section keys like any other kind. Specs build such sets directly.
+
+`ExerciseSection::DormantKindError` is removed with the hooks it guarded.
+
+### The case and the boundary
+
+One generation call writes the whole case, so the evidence of every stage
+is fixed before the engineer answers anything. The engineer sees the title,
+scenario, symptom and the stage 1 question; one or two later stages and the
+private key (causes, causal chain, alternatives, discriminating
+observations) sit under `answer_key`. Stripping `answer_key` therefore
+removes everything hidden, and `ExerciseSection.all_answer_key_fields`
+stays at two entries. `.reject_unusable!` bounds every field at the
+boundary.
+
+### The judge
+
+The Debugging judge (`Debugging::Judgment`, text in `DebuggingPrompt`) sees
+the key and keeps or rejects the case. It rejects an incoherent causal
+chain, a case with no plausible alternative, an unsolvable case, evidence
+out of order, a stage 1 that leaks the cause, and an underdetermined case.
+It never edits, since rewriting one stage could break the order of the
+evidence. A judge failure drops the section; there is no fallback to the
+ordinary judge. Each defect maps to an existing `JudgeVerdict` principle,
+so a retry names one of the fixed `RetryReasons` lines.
+
+The key reaches only this judge and grading.
+
+### Stages
+
+There is no provider call between stages.
+
+- The open stage's draft is the section's answer, `answers["debugging"]`.
+- `POST /responses/debugging_stage` freezes the posted answer into
+  `debugging_stages` under `DailyExercise#with_response_locked`, clears the
+  draft and returns the next stage, rendered by the server from
+  `Debugging.visible`. It refuses a stage number that is not the open one,
+  a blank answer and the last stage, and answers a repeat of the stage just
+  frozen with the same reveal.
+- It freezes the text the page posted, not the saved draft, so typing that
+  autosave has not sent yet is kept. The post sends it under `answers`, so
+  the log filter covers it.
+- An autosave names the stage its page shows. A tab still showing an
+  earlier stage gets autosave's 409, and `DailyResponse#draft_token`
+  covers the frozen counts, so an offline copy from before a freeze is not
+  restored over it. The draft scope is unchanged, since a new scope would
+  empty the duck threads.
+- Submitting freezes the last open stage, so the frozen stages are every
+  stage reached.
+- Start over is refused once any stage is frozen: the engineer has seen
+  evidence that a fresh start would hide again. Regenerate is still allowed,
+  since it replaces the case.
+
+### What each stage may show
+
+`Debugging.visible(section, through:)` is the one projection for the page,
+the duck and the duck's explanation request: the section without its key,
+plus the stages up to the open one. `DailyExercise#visible_section` reads
+the open stage from the response. The concept, glossary and reference stay
+hidden until submission, since the concept names the cause.
+
+### Grading
+
+One grade per section. The grader gets the key and, for each stage, the
+evidence visible when it was answered and the frozen answer, and judges each
+stage only on that evidence. It credits discriminating observations and
+qualified diagnoses and never rewards a guessed cause. A stage never reached
+is marked ungraded.
+
+### Deployment (CG-01.13)
+
+CG-01.13 adds no migration. It is the first release that writes
+`debugging_stages`, but only for a Debugging section, which nothing plans,
+so production gains no such rows from this release alone.
+
+- **Rollback floor.** Once a response holds a frozen stage, CG-01.13 is the
+  rollback floor: CG-01.12 cannot grade a Debugging section and would show
+  a frozen stage's draft as empty.
+- **Checking for frozen stages.** This read-only query counts responses
+  holding a frozen stage. Zero means a rollback below CG-01.13 is safe:
+
+```sql
+SELECT count(*) FROM daily_responses WHERE debugging_stages <> '{}'::jsonb;
+```
+
 ## Foundation (CG-01.11)
 
 The foundation ships before anything writes a System Design or Debugging
@@ -207,7 +313,8 @@ reader that sorts by registry order keeps its order. Each extends
   layout slot. `.recall_context?`, `.finding_host?` and `.finding_artifact?`
   keep their false defaults.
 - **Fails loudly when reached.** The hooks that plan, draft, judge or grade
-  the kind raise `ExerciseSection::DormantKindError`.
+  the kind raised `ExerciseSection::DormantKindError` until CG-01.13
+  defined them (see [How a section exists without being offered](#how-a-section-exists-without-being-offered)).
 - **Readers tolerate it.** The page renders the section with the shared
   scenario and question and a textarea answer, History and the review
   render it, and mastery, the rung ledger and account deletion read it like
@@ -276,7 +383,7 @@ the prefix.
 
 `daily_responses.debugging_stages` (jsonb, non-null, `{}`) will hold the
 Debugging stage answers frozen before later evidence is shown. This release
-ships only the reader (`DebuggingStages`). Account deletion already removes
+ships only the reader (`DebuggingStages`); CG-01.13 adds the writer. Account deletion already removes
 the whole response row, so the deletion map needs no new entry.
 
 ### Shared-code fixes

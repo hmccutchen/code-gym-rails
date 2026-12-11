@@ -272,6 +272,7 @@ en:
       start_over_while_reviewing: "A review is being generated for this — try again in a moment."
       start_over_while_adding: "Wait for the exercise to finish being added before starting over."
       start_over_stale: "This page is out of date. Refresh it before starting over."
+      start_over_after_stage: "You've already locked in a debugging stage, so this set can't start over. Regenerate it for a new one."
       start_over_failed: "Couldn't start over. Nothing was cleared."
       answers_cleared: "Today's answers have been cleared — start fresh whenever you're ready."
       no_review_to_email: "No review to email yet."
@@ -348,6 +349,11 @@ en:
         after_submit: "The rounds are only available before you submit."
         already_checked: "You've already had this plan checked."
         check_running: "A check of this plan is already running."
+      debugging_stage:
+        blank: "Write your answer to this stage first."
+        last_stage: "This is the last stage. Submit when you're ready."
+        not_staged: "This section has no later stage to show."
+        submitted: "The stages are only open before you submit."
     concept_references:
       framings_used:
         one: "You've already asked for another framing of this concept."
@@ -776,6 +782,22 @@ en:
     debugging:
       name: "Symptom-first debugging"
       placeholder: "What could cause this, and what would you check first?"
+      stage_placeholder: "What does this evidence tell you, and what would you do next?"
+      stage_heading: "Stage %{number} of %{total}"
+      symptom_heading: "Symptom"
+      evidence_heading: "New evidence"
+      your_answer: "Your answer"
+      next_stage: "Lock in this answer and see the next stage"
+      next_stage_note: "Once you see the next stage, this answer can't be changed."
+      not_reached: "Not reached before submitting."
+      no_answer: "No answer."
+      reveal_failed: "Couldn't show the next stage. Your answer is still here; try again in a moment."
+      key_heading: "What was really going on"
+      key_lists:
+        causes: "The cause"
+        causal_chain: "How it led to the symptom"
+        alternatives: "Other causes it could have been, and what rules them out"
+        discriminating_observations: "Observations that tell them apart"
   pseudocode:
     critique_button: "Check my plan"
     critique_heading: "Worth reconsidering before you submit:"
