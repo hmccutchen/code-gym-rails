@@ -391,6 +391,10 @@ class ExerciseSection
 
     def answer_in_words(value, section_data = nil) = answer_for(value, section_data)
 
+    def clean_answer(value, section_data: nil)
+      UserText.clean(value, limit: UserText::MAX_ANSWER_LENGTH)
+    end
+
     def decode_answer(value, exercise: nil, key: nil, section_data: nil)
       value
     end

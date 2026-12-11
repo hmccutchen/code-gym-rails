@@ -1,14 +1,26 @@
 # Design notes: docs/code-notes/app/models/structured_answer.md
 module StructuredAnswer
   PREFIX = "parts:".freeze
+  ENCODING_ROOM = 1_000
+  MAX_ENCODED_LENGTH = UserText::MAX_ANSWER_LENGTH * 3
 
   module Kind
+    def clean_answer(value, section_data: nil)
+      StructuredAnswer.structured?(value, section_data) ? value : super
+    end
+
     def decode_answer(value, section_data: nil, **)
       return super unless StructuredAnswer.structured?(value, section_data)
 
       parts = StructuredAnswer.decode(value, section_data)
-      StructuredAnswer.encode(parts, section_data) if parts
+      return unless parts
+
+      limit = written_part_limit(section_data)
+      encoded = StructuredAnswer.encode(parts.transform_values { |answer| answer[0, limit] }, section_data)
+      encoded if encoded.length <= UserText::MAX_ANSWER_LENGTH
     end
+
+    def written_part_limit(section_data) = StructuredAnswer.written_share(StructuredAnswer.steps(section_data).size)
 
     def substantive_answer(value, section_data = nil)
       return super unless StructuredAnswer.structured?(value, section_data)
@@ -19,8 +31,10 @@ module StructuredAnswer
 
   def self.structured?(value, section_data) = value.is_a?(String) && value.start_with?(PREFIX) && !part_choices(section_data).nil?
 
+  def self.written_share(step_count) = (UserText::MAX_ANSWER_LENGTH - ENCODING_ROOM) / (2 * step_count)
+
   def self.decode(value, section_data)
-    return unless structured?(value, section_data)
+    return unless structured?(value, section_data) && value.length <= MAX_ENCODED_LENGTH
 
     parts = parse(value.delete_prefix(PREFIX))
     known = part_choices(section_data)

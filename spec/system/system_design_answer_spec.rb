@@ -41,7 +41,7 @@ RSpec.describe "Answering a Guided System Design section", type: :system do
     end
   end
 
-  it "composes the same stored answer the server encodes, whatever characters the learner types" do
+  it "composes the same answer string the server would encode from what the learner types" do
     travel_to(a_weekday) do
       user = create_fake_provider_user
       section = create_guided_set(user).problem_set.fetch("system_design")

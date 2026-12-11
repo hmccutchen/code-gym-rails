@@ -8,8 +8,7 @@ module ExerciseSection::SystemDesign::Parts
   OPTION_IDS = ("a"..).first(OTHER_OPTION_COUNT.max + 1).freeze
   KEY_FIELD = "parts".freeze
 
-  # Each written part's share of the one answer string, halved for JSON escaping and less room for the encoding.
-  MAX_WRITTEN_LENGTH = (UserText::MAX_ANSWER_LENGTH - 1_000) / (2 * (PART_COUNT.max + 1))
+  MAX_WRITTEN_LENGTH = StructuredAnswer.written_share(PART_COUNT.max + 1)
 
   def self.provided?(section) = section.key?(FIELD) || section.key?(SYNTHESIS_FIELD)
 

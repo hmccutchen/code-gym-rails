@@ -40,6 +40,23 @@ RSpec.describe "A Guided System Design section on the page", type: :request do
     expect(response.body).to include("You chose #{CGI.escapeHTML(best_text)}", "The server owns the cutoff.")
     expect(response.body.scan("The sample design chose:").size).to eq(1)
   end
+
+  it "autosaves a full written answer whose escapes outgrow the stored limit, without calling the page out of date" do
+    section["parts"].each { |part| part.delete("options") }
+    exercise = user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails",
+      problem_set: { "system_design" => section }, section_order: [ "system_design" ],
+      plan_notes: { "daily_kinds" => DailyKinds::DEFAULT.map(&:key), "size" => 1 })
+    limit = ExerciseSection::SystemDesign::Parts::MAX_WRITTEN_LENGTH
+    full = section["parts"].to_h { |part| [ part["id"], "\u0001" * (limit - 1) + "x" ] }
+    answer = StructuredAnswer.encode(full, section)
+
+    post responses_path, params: { response: { answers: { system_design: answer }, draft_scope: exercise.draft_scope } }, as: :json
+
+    expect(answer.length).to be > UserText::MAX_ANSWER_LENGTH
+    expect(response).to have_http_status(:ok)
+    saved = StructuredAnswer.decode(exercise.reload.daily_response.answers["system_design"], section)
+    expect(saved).to eq(full.transform_values { |given| given.delete("\u0001") })
+  end
 end
 
 RSpec.describe "Setup's note on System Design support", type: :request do

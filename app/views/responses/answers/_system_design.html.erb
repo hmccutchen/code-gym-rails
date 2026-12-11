@@ -52,7 +52,7 @@
           <label for="system-design-<%= key %>-<%= step.id %>"><%= t("sections.system_design.step", number: step.number) %>: <%= step.prompt %></label>
           <textarea id="system-design-<%= key %>-<%= step.id %>" class="<%= kind.answer_class %>" data-part="<%= step.id %>"
                     data-system-design-answer-target="written" data-action="input->system-design-answer#compose"
-                    maxlength="<%= ExerciseSection::SystemDesign::Parts::MAX_WRITTEN_LENGTH %>"
+                    maxlength="<%= kind.written_part_limit(data) %>"
                     placeholder="<%= t("sections.system_design.step_placeholder") %>"><%= step.given %></textarea>
         </div>
       <% end %>

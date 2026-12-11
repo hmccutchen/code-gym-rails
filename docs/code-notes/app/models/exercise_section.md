@@ -119,6 +119,10 @@ A nil default marks a kind that is never pre-filled and never has labels strippe
 
 The labels are joined with blank lines between them so the scaffold reads as a form to fill in.
 
+## `.clean_answer`
+
+The first step of `DailyResponse.normalize_answers`: it cleans an answer and clips it to `UserText::MAX_ANSWER_LENGTH` before `.decode_answer` sees it. A kind whose answer is an encoding overrides it to clean the decoded parts instead, since clipping or normalizing the encoded text can break it (`StructuredAnswer::Kind`).
+
 ## `.decode_answer`
 
 Returning nil drops the section from the payload, rather than storing something unreadable over the draft.

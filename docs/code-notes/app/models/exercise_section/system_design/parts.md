@@ -23,11 +23,13 @@ with a synthesis the learner writes in their own words.
   and `StructuredAnswer.options` the one for a step's options. `.read` and
   `StructuredAnswer`'s own answer check both use them, so the two never
   disagree about which stored list is valid.
-- **Written length.** `MAX_WRITTEN_LENGTH` is each written step's share of
-  `UserText::MAX_ANSWER_LENGTH`, halved because JSON escaping can double a
-  character, with room left for the encoding. It derives from the step
-  count, so adding steps lowers it rather than letting a long answer fail to
-  save.
+- **Written length.** `MAX_WRITTEN_LENGTH` is
+  `StructuredAnswer.written_share` for the most steps a section can have
+  (`PART_COUNT.max` choices or written steps, plus the synthesis), so every
+  section gets the same limit and adding steps lowers it.
+  `SystemDesign.written_part_limit` returns it: the page's `maxlength` reads
+  it there, and the server clips each written step to it after decoding, so
+  a full Guided answer always fits `UserText::MAX_ANSWER_LENGTH`.
 - **One reader.** `.read(section, answer)` returns a `Step` per stored
   step: its number, prompt and options, what the learner gave (decoded from
   the answer), and its entry in `answer_key.parts`. The page, grading

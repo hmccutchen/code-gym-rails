@@ -28,6 +28,8 @@ class ExerciseSection::SystemDesign < ExerciseSection
   class << self
     def vocabulary_key = :system_design
 
+    def written_part_limit(_section_data = nil) = Parts::MAX_WRITTEN_LENGTH
+
     def narrow_vocabulary(vocabulary, rung: nil)
       [ nil, "junior" ].include?(rung) ? vocabulary - JUNIOR_EXCLUDED_CONCEPTS : vocabulary
     end

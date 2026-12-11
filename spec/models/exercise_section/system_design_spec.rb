@@ -141,6 +141,77 @@ RSpec.describe ExerciseSection::SystemDesign do
     end
   end
 
+  describe "saving a full Guided answer" do
+    def parts = ExerciseSection::SystemDesign::Parts
+
+    let(:written_steps) do
+      ids = Array.new(parts::PART_COUNT.max) { |index| "part_#{index + 1}" } + [ parts::SYNTHESIS_ID ]
+      { "support_mode" => "guided", "parts" => ids.map { |id| { "id" => id, "prompt" => "Say how #{id} works." } } }
+    end
+    let(:exercise) { instance_double(DailyExercise, problem_set: { "system_design" => written_steps }) }
+
+    def full_answer(unit)
+      text = (unit * parts::MAX_WRITTEN_LENGTH)[0, parts::MAX_WRITTEN_LENGTH]
+      StructuredAnswer.encode(written_steps["parts"].to_h { |part| [ part["id"], text ] }, written_steps)
+    end
+
+    { "a letter" => "a", "a quote" => '"', "a control character" => "\u0001", "a character NFC triples" => "\u{FB2C}",
+      "a newline before a combining mark" => "\ñ" }.each do |name, unit|
+      it "keeps every step at its limit and the whole answer within the stored limit for #{name}" do
+        saved = DailyResponse.normalize_answers({ "system_design" => full_answer(unit) }, exercise)
+
+        expect(saved).to have_key("system_design")
+        stored = saved.fetch("system_design")
+        expect(stored.length).to be <= UserText::MAX_ANSWER_LENGTH
+        next if stored.empty?
+
+        decoded = StructuredAnswer.decode(stored, written_steps)
+        expect(decoded.keys).to eq(written_steps["parts"].map { |part| part["id"] })
+        expect(decoded.values).to all(satisfy { |answer| answer.length <= parts::MAX_WRITTEN_LENGTH && !answer.match?(UserText::STRIPPED) })
+      end
+    end
+
+    it "clips each written step to the kind's limit after decoding" do
+      long = StructuredAnswer.encode({ "part_1" => "a" * (parts::MAX_WRITTEN_LENGTH + 50) }, written_steps)
+
+      stored = DailyResponse.normalize_answers({ "system_design" => long }, exercise).fetch("system_design")
+
+      expect(StructuredAnswer.decode(stored, written_steps)).to eq("part_1" => "a" * parts::MAX_WRITTEN_LENGTH)
+      expect(described_class.written_part_limit(written_steps)).to eq(parts::MAX_WRITTEN_LENGTH)
+    end
+
+    it "decodes the largest answer the page can send, each written character escaped as six" do
+      page_worst = parts::MAX_WRITTEN_LENGTH * 6 * (parts::PART_COUNT.max + 1) + 1_000
+
+      expect(page_worst).to be <= StructuredAnswer::MAX_ENCODED_LENGTH
+    end
+
+    it "refuses a structured answer longer than any page could send, before parsing it" do
+      oversized = StructuredAnswer.encode({ "part_1" => "\u0001" * StructuredAnswer::MAX_ENCODED_LENGTH }, written_steps)
+
+      expect(DailyResponse.normalize_answers({ "system_design" => oversized }, exercise)).not_to have_key("system_design")
+      expect(StructuredAnswer.decode(oversized, written_steps)).to be_nil
+    end
+
+    it "clips a plain answer to the stored limit, as before" do
+      plain = { "code_review" => "a" * (UserText::MAX_ANSWER_LENGTH + 10), "system_design" => "parts:#{'b' * UserText::MAX_ANSWER_LENGTH}" }
+      without_steps = instance_double(DailyExercise, problem_set: { "system_design" => { "support_mode" => "independent" } })
+
+      saved = DailyResponse.normalize_answers(plain, without_steps)
+
+      expect(saved.values.map(&:length)).to eq([ UserText::MAX_ANSWER_LENGTH ] * 2)
+    end
+
+    it "clips dormant Debugging's written steps through the same hook" do
+      long = StructuredAnswer.encode({ "part_1" => "a" * UserText::MAX_ANSWER_LENGTH }, written_steps)
+
+      decoded = StructuredAnswer.decode(ExerciseSection::Debugging.decode_answer(long, section_data: written_steps), written_steps)
+
+      expect(decoded.fetch("part_1").length).to eq(ExerciseSection::Debugging.written_part_limit(written_steps))
+      expect(ExerciseSection::Debugging.written_part_limit(written_steps)).to be < UserText::MAX_ANSWER_LENGTH / written_steps["parts"].size
+    end
+  end
+
   describe "what reaches a provider before review" do
     let(:section) { delivered(guided, mode: "guided") }
 
