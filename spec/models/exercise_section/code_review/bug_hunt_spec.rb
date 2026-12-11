@@ -35,9 +35,9 @@ RSpec.describe ExerciseSection::CodeReview do
       expect(described_class.mastery_evidence?(section_for(:bug_hunt))).to be(false)
     end
 
-    it "leave every other kind a planning host and mastery evidence" do
+    it "leave every other kind mastery evidence, and every offered one a planning host" do
       (ExerciseSection.all - [ described_class ]).each do |kind|
-        expect(kind.planning_host?(mode: :bug_hunt)).to be(true)
+        expect(kind.planning_host?(mode: :bug_hunt)).to be(kind.offered?), kind.name
         expect(kind.mastery_evidence?({ "snippet" => "x" })).to be(true)
       end
     end
