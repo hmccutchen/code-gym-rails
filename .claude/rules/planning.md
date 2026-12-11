@@ -285,6 +285,11 @@ applies it before its early return for a resolved Code Review type, so a
 chosen Code Review type never skips it. `CodeReviewFormat` only carries
 the Add request through. See
 [Which mode a section gets](../../docs/decisions/system-design-and-debugging.md#which-mode-a-section-gets).
+An Independent System Design section can start, host and resolve a
+finding; a Guided one can do none of these, since it is not mastery
+evidence. `.finding_host?` never reads the support mode: the planted
+finding reaches `Result#targets?`, which makes the section Independent. See
+[Findings](../../docs/decisions/system-design-and-debugging.md#findings).
 
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly

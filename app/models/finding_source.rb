@@ -52,7 +52,7 @@ class FindingSource < Data.define(:user_id, :response_id, :section_key, :finding
     return false unless response.answers.is_a?(Hash) && response.section_keys.include?(key) && response.answered?(key)
 
     section = response.section_data(key)
-    section.is_a?(Hash) && response.mastery_tag(key)&.last == section["concept"] &&
+    section.is_a?(Hash) && response.mastery_tag(key)&.last == section["concept"] && ExerciseSection.for(key).mastery_evidence?(section) &&
       FindingCriterion.for_kind(key).any? { |criterion| criterion.concept == section["concept"] } &&
       ExerciseSection.for(key).finding_artifact?(section)
   end

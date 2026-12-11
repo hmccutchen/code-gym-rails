@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Generating a System Design section through the fake provider" do
   include AuthHelpers
+  include FindingSourceFixtures
 
   let(:user) { create_fake_provider_user }
 
@@ -66,5 +67,40 @@ RSpec.describe "Generating a System Design section through the fake provider" do
 
     judged = generate
     expect(judged.problem_set.fetch("system_design")).to include("support_mode" => "independent")
+  end
+
+  context "with a scheduled System Design finding" do
+    let(:source) { FindingSource.for(finding_source_response(user, date: Date.yesterday, kind: "system_design"), "system_design") }
+    let(:quote) { "may send the same event again" }
+    let(:service) { AiService.for(user) }
+    let(:judged) { [] }
+
+    before do
+      user.update!(skill_level: "junior", section_kind_variants: { "system_design" => "system_design_guided" })
+      FindingPractice.create!(source.to_h.slice(*FindingPractice::SOURCE_FIELDS).merge(
+        source_response_id: source.response_id, status: "scheduled", scheduled_at: 1.minute.ago))
+      allow(AiService).to receive(:for).and_return(service)
+      allow(service).to receive(:fresh_service).and_return(service)
+      allow(service).to receive(:call).and_wrap_original do |original, request|
+        next original.call(request) unless request.purpose == "judge_section" && request.sensitive?
+
+        judged << request
+        verdict = { "status" => "keep", "criterion" => source.criterion, "artifact_quote" => quote }
+        { text: verdict.to_json, input_tokens: 0, output_tokens: 0, model: "fake", cache_read_tokens: 0, cache_write_tokens: 0 }
+      end
+    end
+
+    it "plants it on an Independent section, over a junior's standing Guided choice" do
+      context = PracticeGeneration.capture(user, date: Date.current)
+      result = AiService.for(user).generate_judged_exercise(user, language: "ruby_rails", schedule_context: context)
+      section = result.problem_set.fetch("system_design")
+
+      expect(section).to include("support_mode" => "independent", "concept" => source.concept)
+      expect(result.finding_target).to include("criterion" => source.criterion, "artifact_quote" => quote,
+        "artifact_digest" => FindingCriterion.digest(section))
+      shown = JSON.parse(judged.sole.prompt).fetch("proposed_exercise")
+      expect(shown).to include("functional_requirements", "constraints")
+      expect(shown).not_to include("answer_key")
+    end
   end
 end

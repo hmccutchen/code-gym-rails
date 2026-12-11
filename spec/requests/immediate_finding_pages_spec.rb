@@ -28,6 +28,25 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(Nokogiri::HTML(response.body).text).not_to include(source.finding_text)
   end
 
+  context "with a System Design finding" do
+    let(:original) { finding_source_response(user, kind: "system_design") }
+    let(:source) { FindingSource.for(original, "system_design") }
+    let(:artifact) do
+      { "scenario" => "Freezers report temperatures each minute.", "question" => "Design how each reading becomes a page.",
+        "functional_requirements" => [ "Page once per incident." ], "constraints" => [ "The gateway resends unacknowledged readings." ],
+        "answer_key" => { "reference_design" => "Private solution" } }
+    end
+
+    it "lists the task's requirements and constraints and never the reference design" do
+      attempt = practice.create_finding_practice_attempt!(status: "ready", language: "ruby_rails", artifact: artifact, target: target)
+      get finding_practice_attempt_path(attempt)
+      doc = Nokogiri::HTML(response.body)
+      expect(doc.css(".design-list li").map(&:text)).to eq([ "Page once per incident.", "The gateway resends unacknowledged readings." ])
+      expect(doc.css(".design-list-heading").map(&:text)).to eq(%w[Requirements Constraints])
+      expect(response.body).not_to include("Private solution")
+    end
+  end
+
   it "offers to resume an already delivered attempt after its source claim is contested" do
     attempt = practice.create_finding_practice_attempt!(status: "ready", language: "ruby_rails", artifact: artifact, target: target)
     contest_missed_claim(original)

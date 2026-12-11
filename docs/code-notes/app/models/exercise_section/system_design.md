@@ -62,6 +62,10 @@ reasoning is in
   default.
 - **Evidence.** A guided section counts toward completion and workload but
   is not mastery evidence (`.mastery_evidence?` from `SupportModes`).
-- **Not yet.** `.finding_artifact?`, `.finding_host?` and
-  `.recall_context?` keep their false defaults, so no System Design section
-  becomes a finding or a recall question yet.
+- **Findings.** `.finding_host?` is true without reading the mode, and
+  `.finding_artifact?` checks only that both lists are lists; Guided work is
+  kept out through `.mastery_evidence?`. `.finding_shape` names the fields a
+  short finding task needs. See
+  [Findings](../../../../decisions/system-design-and-debugging.md#findings).
+- **Not yet.** `.recall_context?` keeps its false default, so no System
+  Design section becomes a recall question yet.

@@ -41,6 +41,11 @@ assigned learning objective and use the existing planner and judge. See
 
 An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. The committed target and its acceptance belong in private exercise plan notes. Keep them out of the learner-visible artifact and the versioned practice-schedule envelope. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
+A System Design finding criterion quotes one item of the learner-visible
+`functional_requirements` or `constraints` list, never the reference
+design, and a short finding task asks for both lists through the kind's
+`.finding_shape`. See [Findings](../../docs/decisions/system-design-and-debugging.md#findings).
+
 An immediate application uses the source language, the chosen kind's difficulty and a short public task. Use the same independent judge on the final public fields. Store the accepted artifact and its private target on the immediate attempt, outside daily generation and planning.
 
 The initial draft and its schema request only the kind chosen by `DailyPlan`.

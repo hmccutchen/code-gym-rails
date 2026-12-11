@@ -2,7 +2,8 @@ class ImmediateFindingPlan
   class Ineligible < StandardError; end
 
   JUDGE_RETRIES = 1
-  PUBLIC_FIELDS = (%w[title scenario question starter_code] + FindingCriterion::ALL.map(&:artifact_field)).uniq.freeze
+  PUBLIC_FIELDS = (%w[title scenario question starter_code] + FindingCriterion::ALL.map(&:artifact_field) +
+    ExerciseSection.all.flat_map(&:finding_fields)).uniq.freeze
   attr_reader :finding, :kind, :daily_kinds, :difficulty, :rung
 
   def self.generation_budget
@@ -46,7 +47,9 @@ class ImmediateFindingPlan
     @rung = difficulty.rung_for(kind, skill_level: user.skill_level)
   end
 
-  def fields = (%w[title scenario question] + [ finding.criterion.artifact_field ] + (kind.code_fields & PUBLIC_FIELDS)).uniq
+  def fields = (%w[title scenario question] + [ finding.criterion.artifact_field ] + kind.finding_fields + (kind.code_fields & PUBLIC_FIELDS)).uniq
+
+  def shape = (fields + [ "concept" ]).index_with("string").merge(kind.finding_shape)
   def code_review_mode = :application_code
   def judge_retries(_kind) = JUDGE_RETRIES
   def notes(**) = {}
@@ -54,8 +57,9 @@ class ImmediateFindingPlan
   def section_for(ingested)
     section = ingested.fetch(kind.key)
     visible = section.slice(*fields)
-    valid = visible.values.all? { |value| value.is_a?(String) } && visible["question"].present? &&
-      visible[finding.criterion.artifact_field].present? && visible.values.sum(&:length) <= FindingCriterion::MAX_ARTIFACT
+    texts = visible.values.flat_map { |value| value.is_a?(Array) ? value : [ value ] }
+    valid = texts.all?(String) && visible["question"].present? && visible[finding.criterion.artifact_field].present? &&
+      texts.sum(&:length) <= FindingCriterion::MAX_ARTIFACT
     raise ProviderError::InvalidResponseError, "Invalid short application" unless valid && kind.finding_artifact?(section)
 
     visible.merge(section.slice("concept", "pitched_at"))

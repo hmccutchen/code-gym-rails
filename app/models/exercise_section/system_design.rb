@@ -38,6 +38,12 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def improved_code? = false
 
+    def finding_host?(_plan, files:) = true
+
+    def finding_artifact?(section) = [ REQUIREMENTS_FIELD, CONSTRAINTS_FIELD ].all? { |field| section[field].is_a?(Array) }
+
+    def finding_shape = { REQUIREMENTS_FIELD => [ "string" ], CONSTRAINTS_FIELD => [ "string" ], ANSWER_KEY_FIELD => { "reference_design" => "string" } }
+
     def answer_key_fields = [ ANSWER_KEY_FIELD ]
 
     def answer_partial = "responses/answers/system_design"

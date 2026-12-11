@@ -56,6 +56,9 @@ en:
     answer: "Your answer"
     submitted_answer: "Your submitted answer"
     submit: "Submit practice answer"
+    lists:
+      functional_requirements: "Requirements"
+      constraints: "Constraints"
     refresh: "Check status"
     retry_review: "Retry review"
     contested: "You contested the original review claim. Practice based on this claim is on hold."

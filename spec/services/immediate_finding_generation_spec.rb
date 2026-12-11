@@ -124,6 +124,32 @@ RSpec.describe "Immediate finding generation" do
     end
   end
 
+  context "with an Independent System Design finding" do
+    let(:kind) { "system_design" }
+    let(:question) { "Design how the alert service handles each sensor reading from arrival to page." }
+    let(:requirements) { [ "Page the on-call engineer when a freezer warms past its limit.", "Page once per incident." ] }
+    let(:constraints) { [ "The sensor gateway resends a reading it has not seen acknowledged.", "A page must go out within two minutes." ] }
+    let(:proposed) do
+      { "scenario" => "Freezers in a lab report temperatures every minute.", "functional_requirements" => requirements,
+        "constraints" => constraints, "answer_key" => { "reference_design" => "Secret solution" } }
+    end
+    let(:quote) { "resends a reading it has not seen acknowledged" }
+
+    it "asks for and keeps the requirement and constraint lists beside the anchor, with no answer key" do
+      result = generate
+      section = result.problem_set.fetch(kind)
+      expect(section).to include("functional_requirements" => requirements, "constraints" => constraints, "question" => question)
+      expect(section).not_to include("answer_key")
+      expect(result.finding_target).to include("criterion" => source.criterion, "artifact_quote" => quote)
+      shape = JSON.parse(requests.first.prompt[/Return JSON using this shape: (.+)\.$/, 1]).fetch(kind)
+      expect(shape).to include("functional_requirements" => [ "string" ], "constraints" => [ "string" ], "question" => "string",
+        "answer_key" => { "reference_design" => "string" })
+      expect(JSON.parse(requests.last.prompt).fetch("proposed_exercise")).to include("functional_requirements" => requirements,
+        "constraints" => constraints)
+      expect(requests.last.prompt).not_to include("Secret solution")
+    end
+  end
+
   context "when the judge's provider rejects billing on the default route" do
     it "returns the billing failure for the attempt page" do
       allow(service).to receive(:judge_section).and_raise(ProviderError::BillingError)

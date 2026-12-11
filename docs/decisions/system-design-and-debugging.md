@@ -113,10 +113,49 @@ Comparison does, but its concept reference starts closed
 Now that the kind is offered, `ConceptBucket` lets its bucket reach Learn,
 Progress, guides and drills, as the foundation section planned.
 
-### Not yet
+### Findings
 
-System Design is not a finding artifact, a finding host or a recall
-context. Those wait until a person has read real sections.
+An Independent System Design section can start a CG-02 finding, host
+scheduled finding practice and resolve a finding. A Guided section can do
+none of these, as plan §6 states.
+
+- **Criteria.** `FindingCriterion::ALL` has one draft criterion for each
+  concept the plan can target on the kind, seven in all. The owner reviews
+  them before merge. `load_growth`, `migration_path` and
+  `consistency_requirements` have none: the plan reads the junior
+  vocabulary at every level, so it never puts them on a System Design
+  section, and a learner could accept practice on one that never arrives.
+  `finding_criterion_spec` pins this, so a criterion for one of them waits
+  for the plan to read the rung.
+- **The anchor.** Each criterion quotes the stated requirement or
+  constraint the design missed: `functional_requirements` for
+  responsibilities, interactions, interfaces and state ownership, and
+  `constraints` for persistence, failure recovery and operating limits.
+  Both are learner-visible lists. `FindingCriterion.anchored?` accepts a
+  list artifact when the quote sits inside exactly one item, once, and
+  `.artifact_text` joins the items one per line for the freshness check
+  and the judge's prior artifact. The scenario and question do not hold
+  the facts a design is graded on, and the reference design is answer-key
+  data that must not reach the judge or the page before review.
+- **Guided work.** A Guided section is not mastery evidence
+  (`SupportModes#mastery_evidence?`). `FindingSource.eligible_section?` now
+  asks that hook, so Guided work starts no finding, and `mastery_tag` is
+  nil for it, so `FindingTargetGrade` binds nothing and no finding effect is
+  recorded. The finding stays scheduled and comes back on an Independent
+  section. `.finding_artifact?` checks only the two lists, in either mode.
+- **Hosting.** `.finding_host?` is true and reads no support mode.
+  `DailyPlan::FindingOpportunity#eligible?` resolves the variant before the
+  plan carries a `finding_source`, so a junior's section still looks Guided
+  there. Once the finding is on the plan, `Result#targets?` makes
+  `DailyPlan::SupportMode` choose Independent.
+- **Short tasks.** The kind's `.finding_shape` asks a scheduled judge and an
+  immediate task for both lists (`.finding_fields`), and an immediate task
+  also for a reference design, which System Design's boundary requires.
+  `ImmediateFindingPlan#section_for` keeps only the public fields, so the
+  reference design is never stored on the attempt or shown.
+
+System Design is still not a recall context. That waits until a person
+has read real sections.
 
 ### Deployment (CG-01.12)
 
@@ -221,8 +260,9 @@ Readers that never required a rung stamp read `.reduced?`, so their answer
 for older sections without `pitched_at` does not change. A guided section is
 also not mastery evidence for either kind (`SupportModes#mastery_evidence?`),
 and a guided section that addresses a finding records the adjustment
-`guided` with the effect `normal_retry`. Behavior is identical today, since
-no section is guided.
+`guided` with the effect `normal_retry`. No System Design section reaches
+that path, since a Guided one carries no mastery tag to bind a target to
+(see [Findings](#findings)).
 
 ### Answers and stages
 

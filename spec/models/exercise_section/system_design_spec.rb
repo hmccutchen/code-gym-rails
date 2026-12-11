@@ -209,6 +209,38 @@ RSpec.describe ExerciseSection::SystemDesign do
     end
   end
 
+  describe "findings" do
+    let(:plan) do
+      DailyPlan::Result.new(daily_kinds: [], rotation: nil, reinforcement: [], due_checks: [], established: [], **DailyPlan::NO_FOURTH_TRACK,
+        code_review_gotcha: nil, featured_concept: nil, scenario_flavor: nil, shared_concept: nil, waiting_checks: [], size: nil,
+        code_review_mode: nil, code_review_source: nil, code_review_files: nil, selected_kinds: [ described_class ])
+    end
+
+    it "hosts finding practice without reading the support mode, which a target later makes Independent" do
+      [ {}, { "system_design" => "guided" }, { "system_design" => "independent" } ].each do |modes|
+        expect(described_class.finding_host?(plan.with(support_modes: modes), files: 1..1)).to be(true)
+      end
+    end
+
+    it "is a finding artifact in either mode once it holds its requirements and constraints" do
+      expect(described_class.finding_artifact?(delivered(independent, mode: "independent"))).to be(true)
+      expect(described_class.finding_artifact?(delivered(guided, mode: "guided"))).to be(true)
+      expect(described_class.finding_artifact?(independent.except("constraints"))).to be(false)
+      expect(described_class.finding_artifact?(independent.merge("functional_requirements" => "Mark the invoice paid."))).to be(false)
+    end
+
+    it "asks a short finding task for its requirements, constraints and the reference design its boundary needs" do
+      expect(described_class.finding_shape).to eq("functional_requirements" => [ "string" ], "constraints" => [ "string" ],
+        "answer_key" => { "reference_design" => "string" })
+      expect(ExerciseSection.all.excluding(described_class).map(&:finding_shape)).to all(eq({}))
+    end
+
+    it "counts only an Independent section as a finding source, since Guided work is not normal-demand evidence" do
+      expect(described_class.mastery_evidence?(delivered(guided, mode: "guided"))).to be(false)
+      expect(described_class.mastery_evidence?(delivered(independent, mode: "independent"))).to be(true)
+    end
+  end
+
   describe "the generation prompt" do
     let(:user) { User.new(email: "system-design-snapshot@example.com", skill_level: "junior", focus_areas: []) }
 

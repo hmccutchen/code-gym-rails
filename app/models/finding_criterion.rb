@@ -21,7 +21,28 @@ class FindingCriterion
       "Your answer identifies the change in behavior and explains its consequence for callers."),
     Entry.new("mutating_caller_input", "challenge", "array_mutation_pitfalls", "question",
       "Implement the requested transformation while leaving the caller's array unchanged. The requirement must explicitly preserve the input.",
-      "Your transformation preserves the caller’s original array.")
+      "Your transformation preserves the caller’s original array."),
+    Entry.new("requirement_without_owner", "system_design", "responsibility_assignment", "functional_requirements",
+      "Name the part of the design that carries out each stated requirement, so that no requirement is left without a part responsible for it.",
+      "Your design gives each stated requirement a part that is responsible for it."),
+    Entry.new("unconnected_parts", "system_design", "component_interaction", "functional_requirements",
+      "Trace how the parts pass work or data to each other to complete a stated requirement that no single part completes alone.",
+      "Your design shows how the parts work together to complete the requirement."),
+    Entry.new("undefined_boundary", "system_design", "interface_design", "functional_requirements",
+      "Define what one part asks of another and what it gets back, including the information a stated requirement needs to cross that boundary.",
+      "Your design defines what crosses between the parts, including what the requirement needs."),
+    Entry.new("shared_state_without_owner", "system_design", "state_ownership", "functional_requirements",
+      "Give one part ownership of data that more than one part changes to meet a stated requirement, and say how the other parts change it through that owner.",
+      "Your design gives the shared data one owner and says how the other parts change it."),
+    Entry.new("storage_misses_stated_need", "system_design", "persistence_choice", "constraints",
+      "Choose where the data is kept so that it meets a stated constraint on how long it must last, how it is read, or what must survive a restart.",
+      "Your choice of where to keep the data meets the stated constraint."),
+    Entry.new("unhandled_stated_failure", "system_design", "failure_recovery", "constraints",
+      "Trace what happens to work in progress when a stated failure occurs, such as a repeated delivery, a timeout or a service that is down, and say how the design recovers.",
+      "Your design explains what happens when the stated failure occurs and how it recovers."),
+    Entry.new("operating_limit_ignored", "system_design", "operational_constraints", "constraints",
+      "Keep the design within a stated operating limit, such as a budget, the size of the team running it, or a rule about when it can be changed.",
+      "Your design stays within the stated operating limit.")
   ].freeze
 
   def self.find(id, version:)
@@ -34,10 +55,21 @@ class FindingCriterion
     return false unless section.is_a?(Hash) && criterion && quote.is_a?(String) && quote == quote.strip && quote.size.between?(8, MAX_QUOTE)
     return false unless ExerciseSection.for(criterion.kind).finding_artifact?(section)
 
-    artifact = section[criterion.artifact_field]
-    artifact.is_a?(String) && artifact.size <= MAX_ARTIFACT && quote.match?(/[[:alnum:]]/) &&
-      artifact.include?(quote) && artifact.index(quote) == artifact.rindex(quote)
+    items = artifact_items(section, criterion)
+    return false unless items && items.join("\n").size <= MAX_ARTIFACT && quote.match?(/[[:alnum:]]/)
+
+    holding = items.select { |item| item.include?(quote) }
+    holding.one? && holding.first.index(quote) == holding.first.rindex(quote)
   end
+
+  def self.artifact_text(section, criterion) = artifact_items(section, criterion)&.join("\n")
+
+  def self.artifact_items(section, criterion)
+    artifact = section[criterion.artifact_field]
+    items = artifact.is_a?(Array) ? artifact : [ artifact ]
+    items if items.any? && items.all?(String)
+  end
+  private_class_method :artifact_items
 
   def self.digest(section)
     Digest::SHA256.hexdigest(JSON.generate(canonical(section)))

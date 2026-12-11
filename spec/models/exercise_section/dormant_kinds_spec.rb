@@ -114,11 +114,11 @@ RSpec.describe "The System Design and Debugging kinds" do
       expect(offered.problems).to be_empty
     end
 
-    it "is never a finding host, finding artifact or recall context" do
-      registered.each do |kind|
+    it "is never a recall context, and only an offered kind is a finding host or finding artifact" do
+      registered.each { |kind| expect(kind.recall_context?({ "question" => "q" })).to be(false) }
+      dormant.each do |kind|
         expect(kind.finding_host?(nil, files: :single)).to be(false)
         expect(kind.finding_artifact?({ "question" => "q" })).to be(false)
-        expect(kind.recall_context?({ "question" => "q" })).to be(false)
       end
     end
 

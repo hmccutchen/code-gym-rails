@@ -23,7 +23,7 @@ class FindingJudgment
     raise ArgumentError, "Unsupported finding criterion" unless @criterion && @criterion.kind == source.section_key && @criterion.concept == source.concept
     raise ArgumentError, "Invalid finding source anchor" unless self.class.anchored?(prior_section, @criterion, source.artifact_quote)
 
-    @prior_artifact = prior_section.fetch(@criterion.artifact_field).dup.freeze
+    @prior_artifact = FindingCriterion.artifact_text(prior_section, @criterion).dup.freeze
   end
 
   def validate_plan!(plan, language:, files:)
@@ -68,7 +68,7 @@ class FindingJudgment
   private
 
   def fresh?(section, quote)
-    artifact = section.fetch(criterion.artifact_field)
+    artifact = FindingCriterion.artifact_text(section, criterion)
     return artifact.squish != prior_artifact.squish unless criterion.artifact_field == "snippet"
 
     associations = grounded_associations(source.artifact_quote, quote)

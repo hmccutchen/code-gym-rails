@@ -170,6 +170,10 @@ class ExerciseSection
 
     def finding_artifact?(_section) = false
 
+    def finding_shape = {}
+
+    def finding_fields = finding_shape.keys - answer_key_fields
+
     def historical_finding_citation(**) = nil
 
     def concept_shown_before_submission?(_section) = true
