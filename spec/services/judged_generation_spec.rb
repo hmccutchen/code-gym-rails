@@ -77,6 +77,13 @@ RSpec.describe JudgedGeneration do
 
     before { drafted["code_review"]["snippet"] = artifact }
 
+    it "asks the finding judge alone for a kind with no judge of its own" do
+      asked = 0
+      counted = -> { JudgedGeneration::Provider.new(judge_section: ->(*, **) { asked += 1; observed }, retry_section: ->(*) { nil }, judge_identity: {}) }
+      described_class.call(user: user, draft: draft, providers: counted, finish: finish, finding: finding)
+      expect(asked).to eq(1)
+    end
+
     it "returns its verified observation separately from the fresh public section" do
       result = run(finding: finding)
       expect(result.finding_target).to include("finding_key" => source.finding_key, "artifact_quote" => quote,
@@ -107,6 +114,62 @@ RSpec.describe JudgedGeneration do
 
       it "withholds the unverified exercise" do
         expect { run(finding: finding) }.to raise_error(ProviderError::AllSectionsRejectedError)
+      end
+    end
+  end
+
+  describe "a Debugging draft with a finding target" do
+    let(:kinds) { [ ExerciseSection::Debugging ] }
+    let(:daily_kinds) { kinds }
+    let(:symptom) { "Ticket 88 sent the welcome email twice, four seconds apart, to the same address." }
+    let(:quote) { "sent the welcome email twice, four seconds apart" }
+    let(:drafted) { { "debugging" => { "concept" => "duplicate_side_effect", "question" => "What would you check first?", "symptom" => symptom } } }
+    let(:source) do
+      Struct.new(:user_id, :response_id, :section_key, :criterion, :criterion_version, :finding_key, :artifact_quote, :concept).new(
+        user.id, 18, "debugging", "repeat_not_ruled_out", 1, "recorded-source", "two successful charges", "duplicate_side_effect")
+    end
+    let(:finding) { FindingJudgment.new(source, prior_section: { "symptom" => "Order 4471 shows two successful charges of $38.00." }) }
+    let(:own_verdicts) { [ { "status" => "keep", "reason" => "The case holds together." } ] }
+    let(:finding_verdict) { JudgeVerdict.new(status: :keep, finding_criterion: source.criterion, finding_quote: quote) }
+    let(:asked) { [] }
+    let(:providers) do
+      lambda do
+        JudgedGeneration::Provider.new(
+          judge_section: lambda { |_user, kind, section, prior_finding_artifact: nil, **|
+            asked << (prior_finding_artifact ? :finding : :debugging)
+            next finding_verdict if prior_finding_artifact
+
+            JudgeVerdict.parse(own_verdicts.length > 1 ? own_verdicts.shift : own_verdicts.first, kind: kind, section: section)
+          },
+          retry_section: ->(_draft, _kind, _concept, cause) { retry_causes << cause; nil },
+          judge_identity: { judge_provider: "fake", judge_model: "fake" })
+      end
+    end
+
+    before { allow(Rails.logger).to receive(:warn) }
+
+    it "delivers the target only once both the Debugging judge and the finding judge keep the case" do
+      result = run(finding: finding)
+
+      expect(asked).to eq(%i[debugging finding])
+      expect(result.finding_target).to include("criterion" => source.criterion, "artifact_quote" => quote)
+      expect(result.problem_set.fetch("debugging")).to include("symptom" => symptom)
+    end
+
+    it "rejects the case when the Debugging judge finds a defect, though the finding judge would keep it" do
+      own_verdicts.replace([ { "status" => "reject", "defect" => "stage_one_leaks_cause", "evidence" => "the symptom", "reason" => "It names the cause." } ])
+
+      expect { run(finding: finding) }.to raise_error(ProviderError::AllSectionsRejectedError)
+      expect(asked).to eq(%i[debugging])
+      expect(retry_causes).to eq([ "debugging.stage_one_leaks_cause" ])
+    end
+
+    context "when the finding judge rejects a case the Debugging judge kept" do
+      let(:finding_verdict) { JudgeVerdict.new(status: :reject, principle: "scope_mismatch") }
+
+      it "rejects the case" do
+        expect { run(finding: finding) }.to raise_error(ProviderError::AllSectionsRejectedError)
+        expect(asked).to eq(%i[debugging finding])
       end
     end
   end

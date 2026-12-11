@@ -35,6 +35,8 @@ When the judge could not answer, the method still appends an empty entry to each
 Returns `[verdict, ms, identity]`, or `[fallback_reason, ms, identity]` when the judge could not answer, where the fallback's identity also carries `unsolved_detail`.
 A failed route check or definitive model denial reaches the caller. An explicit judge that rejects the credential, reports a billing failure or cannot use the selected route also stops generation. Transient failures still use each kind’s existing fallback rules.
 
+With a finding target, `#own_judgment` first runs the kind's own judge when the kind has a `.judge_variant` (Debugging's keep-or-reject judge, which reads the case key), and the finding judge runs only when that judge did not reject (CG-01.14). The finding judge sees only public fields, so for Debugging it cannot see the later stages a broken case gets wrong. A rejection from the kind's judge carries its own `retry_cause`, so the retry names the defect. A kind with no `.judge_variant` makes the one finding call it always made. Both calls share the one start time, so `ms` covers both, and the identity is that of the last call.
+
 ## `Provider#judge_identity`
 
 The identity callable reads the provider key and served model from the

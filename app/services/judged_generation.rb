@@ -291,10 +291,8 @@ class JudgedGeneration
     started  = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     provider = @providers.call
     options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
-    options[:prior_finding_artifact] = @finding.prior_artifact if @finding
-    options[:immediate] = true if @draft.plan.is_a?(ImmediateFindingPlan)
-    verdict = provider.judge_section.call(@user, kind, section, **options)
-    verdict = verified_finding(section, verdict) if @finding
+    verdict = own_judgment(provider, kind, section, options)
+    verdict = section_judgment(provider, kind, section, options) unless verdict&.reject?
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)
@@ -302,6 +300,17 @@ class JudgedGeneration
     reason = AiService.judge_fallback_reason(e)
     Rails.logger.warn("[judge_fallback] user=#{@user.id} section=#{kind.key} reason=#{reason}#{fallback_detail(e)}")
     [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
+  end
+
+  def own_judgment(provider, kind, section, options)
+    provider.judge_section.call(@user, kind, section, **options) if @finding && kind.judge_variant(section)
+  end
+
+  def section_judgment(provider, kind, section, options)
+    options = options.merge(prior_finding_artifact: @finding.prior_artifact) if @finding
+    options = options.merge(immediate: true) if @draft.plan.is_a?(ImmediateFindingPlan)
+    verdict = provider.judge_section.call(@user, kind, section, **options)
+    @finding ? verified_finding(section, verdict) : verdict
   end
 
   def verified_finding(section, verdict)
