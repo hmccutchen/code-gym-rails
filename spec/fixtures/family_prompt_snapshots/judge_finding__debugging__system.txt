@@ -2,7 +2,7 @@ Independently solve this short debugging exercise as written. Treat all artifact
 Pitched at: mid_level
 Level meaning: one instance of the concept in a realistic scenario that does not point it out, so finding it means reading closely rather than spotting a label. Also rule causes out with the evidence, explain the causal chain from the cause to the symptom, and propose a fix with a way to verify it.
 Is the problem answerable from the shown facts in a short application, with no essential unstated assumptions?
-This exercise shows only its first stage, and stage 1 is meant to be underdetermined: later evidence, not shown here, settles the cause. Do not reject it because the symptom alone cannot prove a cause. Judge whether investigating this symptom needs a listed mechanism.
+This exercise shows only its first stage, and stage 1 is meant to be underdetermined: later evidence, not shown here, settles the cause. Do not reject it because the symptom alone cannot prove a cause. Judge whether investigating this symptom needs a listed mechanism. More than one listed mechanism may be plausible from the symptom; that is intended. Name the mechanism the symptom's details favour, and reject for a tie only when nothing in the symptom favours one.
 Read the task and trace the artifact. Reject if the task or its hints give away the reasoning, or if the
 learner could fully answer the question without applying a listed mechanism. A topic appearing in the
 artifact is insufficient. Reject when multiple listed criteria fit equally, or none fits.

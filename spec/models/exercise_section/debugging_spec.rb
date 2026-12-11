@@ -282,6 +282,7 @@ RSpec.describe ExerciseSection::Debugging do
 
     it "tells the finding judge its first stage is meant to leave the cause open, and no other kind adds a note" do
       expect(described_class.finding_judge_note).to include("underdetermined")
+      expect(described_class.finding_judge_note).to include("reject for a tie only when nothing in the symptom favours one")
       expect(ExerciseSection.all.excluding(described_class).map(&:finding_judge_note)).to all(be_nil)
     end
   end

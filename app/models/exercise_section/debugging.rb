@@ -51,7 +51,8 @@ class ExerciseSection::Debugging < ExerciseSection
     def finding_judge_note
       "This exercise shows only its first stage, and stage 1 is meant to be underdetermined: later evidence, not shown here, " \
         "settles the cause. Do not reject it because the symptom alone cannot prove a cause. Judge whether investigating " \
-        "this symptom needs a listed mechanism."
+        "this symptom needs a listed mechanism. More than one listed mechanism may be plausible from the symptom; that is " \
+        "intended. Name the mechanism the symptom's details favour, and reject for a tie only when nothing in the symptom favours one."
     end
 
     def judge_task = "Work from the symptom to its cause, one stage of evidence at a time."

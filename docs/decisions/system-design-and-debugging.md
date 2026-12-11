@@ -417,7 +417,13 @@ differences below. See [Findings](#findings) for the shared design.
   makes one extra paid judge call. The finding judge sees only public fields
   and the kind's `finding_judge_note`: "stage 1 is meant to be
   underdetermined", so it does not reject a case because the symptom alone
-  cannot prove a cause. It also sees the `teaching_note`.
+  cannot prove a cause. It also sees the `teaching_note`. The shared
+  finding judge rejects when several listed criteria fit equally, and a
+  stage 1 symptom often fits more than one mechanism, so the note adds that
+  several plausible mechanisms are intended: the judge names the one the
+  symptom's details favour, and rejects for a tie only when nothing favours
+  one (owner, 2026-12-11). How often a real provider still rejects for a tie
+  is unmeasured; no paid run was made.
 - **No immediate attempt.** `immediate_finding?` is a new base hook on
   `ExerciseSection`, true by default, and `ImmediateFindingPlan.eligible?`
   reads it. Debugging returns false, so a finding on Debugging is scheduled,
