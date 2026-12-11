@@ -4,6 +4,7 @@ module ExerciseSection::SupportModes
   INDEPENDENT = "independent".freeze
   MODES       = [ GUIDED, INDEPENDENT ].freeze
   GUIDED_RUNGS = %w[junior].freeze
+  GUIDED_PASSES_TO_INDEPENDENT = 3
 
   Variant = Data.define(:kind_key, :mode) do
     def key = "#{kind_key}_#{mode}"
@@ -19,7 +20,9 @@ module ExerciseSection::SupportModes
 
   def support_variants = MODES.map { |mode| Variant.new(kind_key: key, mode: mode) }
 
-  def default_support_mode(rung) = GUIDED_RUNGS.include?(rung) ? GUIDED : INDEPENDENT
+  def default_support_mode(rung, guided_passes: 0)
+    GUIDED_RUNGS.include?(rung) && guided_passes < GUIDED_PASSES_TO_INDEPENDENT ? GUIDED : INDEPENDENT
+  end
 
   def mastery_evidence?(section) = !ExerciseSection::SupportModes.guided?(section)
 end

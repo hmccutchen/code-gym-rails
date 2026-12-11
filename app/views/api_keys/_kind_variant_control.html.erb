@@ -9,5 +9,5 @@
       <%= tag.option t("sections.#{variant.key}.name"), value: variant.key, selected: stored == variant.key %>
     <% end %>
   </select>
-  <p class="card-note" id="variant-note-<%= kind.key %>"><%= t("exercise_mix.variant_note.#{kind.key}") %></p>
+  <p class="card-note" id="variant-note-<%= kind.key %>"><%= t("exercise_mix.variant_note.#{kind.key}", passes: ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT) %></p>
 </div>

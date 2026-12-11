@@ -278,7 +278,9 @@ then Independent for a section the plan targets (`Result#targets?`: an
 assignment, a finding, or a reinforcement or retention entry on its track,
 matched by kind when the entry names one), then the standing
 choice from the captured settings, then the rung's default from the
-captured `kind_rungs` (Guided at junior). `Result#select_delivery_variant`
+captured `kind_rungs` (Guided at junior, until the captured
+`guided_passes` shows `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
+sections in a row; `GuidedPasses`). `Result#select_delivery_variant`
 applies it before its early return for a resolved Code Review type, so a
 chosen Code Review type never skips it. `CodeReviewFormat` only carries
 the Add request through. See

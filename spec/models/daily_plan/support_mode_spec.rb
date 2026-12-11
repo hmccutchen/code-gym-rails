@@ -26,6 +26,26 @@ RSpec.describe DailyPlan::SupportMode do
       %w[mid_level senior principal_engineer].each { |rung| expect(choose.call(rung: rung)).to eq("independent") }
       expect(choose.call(rung: nil)).to eq("independent")
     end
+
+    it "switches the junior default to Independent once the last Guided sections in a row all passed" do
+      passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
+      choose = ->(**inputs) { described_class.choose(system_design, **{ requested: nil, targeted: false, standing: nil, rung: "junior" }.merge(inputs)) }
+
+      expect(choose.call(guided_passes: passes - 1)).to eq("guided")
+      expect(choose.call(guided_passes: passes)).to eq("independent")
+      expect(choose.call(guided_passes: passes, standing: "guided")).to eq("guided")
+      expect(choose.call(guided_passes: passes, requested: "guided")).to eq("guided")
+    end
+  end
+
+  describe "the captured Guided passes" do
+    it "reach the rung default through the plan" do
+      passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
+      plan = plan_for([ system_design ], guided_passes: { "system_design" => passes })
+
+      expect(resolved(plan, rung: "junior")).to eq("system_design" => "independent")
+      expect(resolved(plan_for([ system_design ], guided_passes: { "system_design" => passes - 1 }), rung: "junior")).to eq("system_design" => "guided")
+    end
   end
 
   describe ".standing" do

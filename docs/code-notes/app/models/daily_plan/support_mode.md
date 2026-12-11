@@ -22,7 +22,12 @@ The full reasoning is in
    (`.standing`, into `Result#standing_support_modes`), as the Code Review
    standing type is.
 4. **The rung's default** from the captured `kind_rungs`: Guided at junior,
-   Independent otherwise (`SupportModes#default_support_mode`).
+   Independent otherwise (`SupportModes#default_support_mode`). A junior
+   whose last `GUIDED_PASSES_TO_INDEPENDENT` reviewed Guided sections in a
+   row each passed gets Independent. The count comes from the captured
+   `guided_passes` (`GuidedPasses`, through `Result#guided_passes`), so this
+   module reads nothing. Only this step changes: an Add request, a target
+   and a standing choice still win.
 
 `Result#targets?(kind)` is the one list of what the plan aims at a kind,
 and `Result#assigned_objective?` is true when it aims at any of its kinds.

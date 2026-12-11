@@ -37,6 +37,28 @@ RSpec.describe "Generating a System Design section through the fake provider" do
     expect(section).to include("support_mode" => "guided")
   end
 
+  def reviewed_guided(rating, on:)
+    exercise = user.daily_exercises.create!(date: on, generated_at: on.to_time, language: "ruby_rails",
+      problem_set: { "system_design" => { "title" => "Lunch", "support_mode" => "guided", "pitched_at" => "junior" } },
+      section_order: [ "system_design" ])
+    DailyResponse.create!(user: user, daily_exercise: exercise, date: on, submitted_at: on.to_time,
+      answers: { "system_design" => "x" }, ai_review: { "system_design" => { "rating" => rating } })
+  end
+
+  it "switches a junior from Guided to Independent after three passing Guided sections in a row" do
+    user.update!(skill_level: "junior")
+    [ "beginner", "solid", "strong", "solid" ].each_with_index { |rating, days| reviewed_guided(rating, on: Date.current - 10 + days) }
+
+    expect(section).to include("support_mode" => "independent", "pitched_at" => "junior")
+  end
+
+  it "keeps a junior Guided while any of the last three Guided sections fell short" do
+    user.update!(skill_level: "junior")
+    [ "solid", "developing", "strong", "solid" ].each_with_index { |rating, days| reviewed_guided(rating, on: Date.current - 10 + days) }
+
+    expect(section).to include("support_mode" => "guided")
+  end
+
   it "makes a section the plan targets Independent, even at junior with a standing Guided choice" do
     user.update!(skill_level: "junior", section_kind_variants: { "system_design" => "system_design_guided" })
     user.concept_masteries.create!(concept: "failure_recovery", language: "system_design", tier: :standard,

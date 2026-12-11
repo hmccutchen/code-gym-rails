@@ -29,7 +29,17 @@ once the plan's kinds, assignments and tracks are known. It takes, in order:
 3. **The standing choice** saved in Setup (`users.section_kind_variants`),
    read from the captured settings as the Code Review standing type is.
 4. **The rung's default:** Guided at junior, Independent at every other
-   level, read from the captured `kind_rungs`.
+   level, read from the captured `kind_rungs`. A junior moves to
+   Independent once their last three reviewed Guided sections of the kind
+   (`GUIDED_PASSES_TO_INDEPENDENT`) each got a passing AI rating
+   (`DailyResponse::AI_RATING_FAVORABLE`). The owner chose this on
+   2026-12-11 over keeping juniors Guided for good, because Guided work is
+   never level evidence: a junior on Automatic would otherwise never earn a
+   level suggestion for the kind. `PracticeGeneration.capture` counts the
+   run (`GuidedPasses`) under the user lock, as it captures `kind_rungs`,
+   so `DailyPlan::SupportMode` stays pure. A failed Guided section, from a
+   Guided Add for example, puts the default back to Guided until a new run
+   of passes. Setup's note says this.
 
 Before this release a mode could arrive only through
 `DailyPlan::CodeReviewFormat`, which runs before selection and so cannot

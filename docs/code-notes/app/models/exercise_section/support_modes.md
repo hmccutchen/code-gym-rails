@@ -12,7 +12,9 @@ parts) and Independent (the learner decides how to approach it).
   `requested_support_modes: { kind_key => mode }`, the Add request.
   `DailyPlan::SupportMode` turns the request, the plan's targets, the
   standing choice and `#default_support_mode` (Guided at the rungs in
-  `GUIDED_RUNGS`) into the plan's `support_modes`.
+  `GUIDED_RUNGS`, until `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
+  sections in a row, counted by `GuidedPasses`) into the plan's
+  `support_modes`.
 - **The plan names the mode, the section records it.** `ProblemSetIngest` stamps
   `support_mode` on that kind's section and strips any provider copy, since
   it is one of `SERVER_STAMPS`. It refuses a plan that names a mode for a

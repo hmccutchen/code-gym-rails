@@ -41,3 +41,15 @@ RSpec.describe "A Guided System Design section on the page", type: :request do
     expect(response.body.scan("The sample design chose:").size).to eq(1)
   end
 end
+
+RSpec.describe "Setup's note on System Design support", type: :request do
+  it "says Guided work does not count toward the level and when Automatic moves a junior on" do
+    login_as(create_user_with_key)
+
+    get setup_path
+
+    note = Nokogiri::HTML(response.body).at_css("#variant-note-system_design").text
+    expect(note).to include("doesn't count toward your level",
+                            "#{ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT} passing designs in steps in a row")
+  end
+end

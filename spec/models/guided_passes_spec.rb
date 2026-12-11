@@ -1,0 +1,36 @@
+require "rails_helper"
+
+RSpec.describe GuidedPasses do
+  let(:user) { User.create!(email: "guided-passes@example.com", language: "ruby_rails") }
+
+  def reviewed(rating, on:, mode: "guided", submitted: true, review: { "rating" => rating })
+    exercise = user.daily_exercises.create!(date: on, generated_at: on.to_time, language: "ruby_rails",
+      problem_set: { "system_design" => { "title" => "Lunch", "support_mode" => mode } }, section_order: [ "system_design" ])
+    DailyResponse.create!(user: user, daily_exercise: exercise, date: on, submitted_at: (on.to_time if submitted),
+      answers: { "system_design" => "x" }, ai_review: { "system_design" => review })
+  end
+
+  it "counts the newest reviewed Guided sections in a row that got a passing grade, up to the run" do
+    [ "solid", "developing", "strong", "solid" ].each_with_index { |rating, days| reviewed(rating, on: Date.new(2026, 12, 1) + days) }
+
+    expect(described_class.for(user)).to include("system_design" => 2)
+  end
+
+  it "reads a passing grade as the one DailyResponse favours and stops at the run's length" do
+    DailyResponse::AI_RATING_FAVORABLE.cycle.first(5).each_with_index { |rating, days| reviewed(rating, on: Date.new(2026, 12, 1) + days) }
+
+    expect(described_class.for(user)).to include("system_design" => ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT)
+  end
+
+  it "skips Independent, unsubmitted and unreviewed sections, and counts an unrated review as not passing" do
+    reviewed("beginner", on: Date.new(2026, 12, 1))
+    reviewed("solid", on: Date.new(2026, 12, 2))
+    reviewed("beginner", on: Date.new(2026, 12, 3), mode: "independent")
+    reviewed("beginner", on: Date.new(2026, 12, 4), submitted: false)
+    reviewed(nil, on: Date.new(2026, 12, 5), review: nil)
+    expect(described_class.for(user)).to include("system_design" => 1)
+
+    reviewed(nil, on: Date.new(2026, 12, 6), review: { "walkthrough" => "Steps" })
+    expect(described_class.for(user)).to include("system_design" => 0)
+  end
+end

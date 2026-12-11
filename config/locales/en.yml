@@ -630,7 +630,7 @@ en:
     variant_automatic: "Automatic"
     variant_note:
       code_review: "Automatic mixes the types. When the type you pick can't be used on a day, such as PR Review outside Ruby on Rails or Multi-file review at the junior level, that day uses Automatic. It also uses Automatic when practice you accepted on a Code Review finding is due."
-      system_design: "Automatic breaks the design into steps for you at the junior level, and leaves the design to you at every other level. Either way the difficulty stays at your level. A design that practices a concept you're due to review leaves the design to you."
+      system_design: "On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn't count toward your level. After %{passes} passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you're due to review leaves the design to you."
     difficulty_heading: "How hard (every section)"
     lock_body: "Pick a level for a section, or leave it on your track. Lock means this section is always pitched at the level you chose. Easing for concepts you're finding hard, and adjustments from your difficulty ratings, stop applying to it — including the first time you meet a concept. Your progress is still tracked, and unlocking uses it again straight away."
     coverage: "%{grounded} of %{total} concepts have AI difficulty guidance."
