@@ -38,6 +38,11 @@ class ConceptBucket
       DailyExercise::LANGUAGES.any? { |language| self.for(kind, language) == bucket }
   end
 
+  def self.families(bucket)
+    recording = ExerciseSection.offered.select { |kind| DailyExercise::LANGUAGES.any? { |language| self.for(kind.key, language) == bucket } }
+    ExerciseSection.families & recording.map(&:family)
+  end
+
   def self.for(sections, language)
     Array(sections).each do |section|
       special = SPECIAL_BUCKETS[section.to_s]

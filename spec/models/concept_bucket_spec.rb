@@ -109,6 +109,27 @@ RSpec.describe ConceptBucket do
     end
   end
 
+  describe ".families" do
+    it "names every family whose offered kinds record into a language bucket, in menu order" do
+      families = ExerciseSection::Families
+      expected = [ families::CODE_REVIEW, families::SYSTEM_DESIGN, families::ENGINEERING_JUDGMENT, families::IMPLEMENTATION ]
+
+      expect(described_class.families("ruby_rails")).to eq(expected)
+      expect(described_class.families("javascript")).to eq(expected)
+    end
+
+    it "names the one family of a language-independent bucket's kind" do
+      expect(described_class.families("architecture")).to eq([ ExerciseSection::Architecture.family ])
+      expect(described_class.families("debugging")).to eq([ ExerciseSection::Families::DEBUGGING ])
+    end
+
+    it "names no family for a bucket whose kind is not offered" do
+      allow(ExerciseSection::Debugging).to receive(:offered?).and_return(false)
+
+      expect(described_class.families("debugging")).to eq([])
+    end
+  end
+
   describe ".language_buckets_for" do
     it "is the language itself for a single-language user" do
       expect(described_class.language_buckets_for("javascript")).to eq([ "javascript" ])

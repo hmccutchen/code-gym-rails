@@ -122,10 +122,50 @@ RSpec.describe "Progress", type: :request do
       expect(buckets.size).to eq(ConceptBucket.slice_for("ruby_rails").size)
       buckets.each do |bucket|
         groups = bucket.css("details.progress-group")
-        expect(bucket.at_css("> h2").present?).to eq(bucket["class"].split.include?("progress-bucket-grouped"))
-        expect(bucket.at_css("> h2").present?).to eq(groups.size > 1)
+        heading = bucket.ancestors("section.progress-family").any? ? "> h3" : "> h2"
+        expect(bucket.at_css(heading).present?).to eq(bucket["class"].split.include?("progress-bucket-grouped"))
+        expect(bucket.at_css(heading).present?).to eq(groups.size > 1)
         expect(bucket.css("> .progress-groups > details.progress-group").size).to eq(groups.size)
       end
+    end
+
+    it "shows the shared language bucket first, naming every family whose kinds bring up its concepts" do
+      shared = page.css(".progress-shared > section.progress-bucket")
+      families = ConceptBucket.families("ruby_rails").map { |family| I18n.t("section_families.#{family}") }
+
+      expect(shared.map { |bucket| bucket.at_css("> h2").text }).to eq([ I18n.t("learn.buckets.ruby_rails") ])
+      expect(shared.first.at_css(".progress-families").text).to eq(I18n.t("progress.shared_families", families: families.to_sentence))
+      expect(families).to include(I18n.t("section_families.code_review"), I18n.t("section_families.implementation"))
+      expect(page.at_css(".progress-shared").ancestors("section.progress-family")).to be_empty
+    end
+
+    it "heads each family that owns a bucket once, in menu order, after the shared bucket" do
+      headings = page.css("section.progress-family > h2").map(&:text)
+      owned = ExerciseSection.families.select do |family|
+        ConceptBucket.slice_for("ruby_rails").any? { |bucket| ConceptBucket.families(bucket) == [ family ] }
+      end
+
+      expect(headings).to eq(owned.map { |family| I18n.t("section_families.#{family}") })
+      expect(headings).not_to include(I18n.t("section_families.code_review"))
+      expect(page.css("section.progress-family .progress-families")).to be_empty
+      page.css("section.progress-family").each { |family| expect(family.css(".progress-buckets > section.progress-bucket")).to be_present }
+    end
+
+    it "never skips a heading level" do
+      levels = page.css("#main-content").first.css("h1, h2, h3, h4, h5, h6").map { |heading| heading.name[1].to_i }
+
+      expect(levels.first).to eq(1)
+      levels.each_cons(2) { |above, below| expect(below).to be <= above + 1 }
+    end
+
+    it "drops a grouped bucket's heading to h3 under the family that owns it" do
+      allow(ConceptBucket).to receive(:families).and_call_original
+      allow(ConceptBucket).to receive(:families).with("ruby_rails").and_return([ ExerciseSection::Families::IMPLEMENTATION ])
+      implementation = page.css("section.progress-family").find { |family| family.at_css("> h2").text == I18n.t("section_families.implementation") }
+
+      expect(page.at_css(".progress-shared")).to be_nil
+      expect(implementation.at_css(".progress-bucket-grouped > h3").text).to eq(I18n.t("learn.buckets.ruby_rails"))
+      expect(implementation.css("h2").size).to eq(1)
     end
 
     it "renders every group closed, and no longer borrows Learn's bucket class" do
