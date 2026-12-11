@@ -180,9 +180,16 @@ a Guided section exists, CG-01.12 is the rollback floor; the read-only
 query that counts open Guided sets is in
 [Deployment (CG-01.12)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0112).
 
+CG-01.13 builds Debugging without offering it and adds no migration. It is
+the first release that writes `debugging_stages`. Once a Debugging set
+exists, frozen stage or not, CG-01.13 is the rollback floor; the read-only
+check that must find no frozen stage and no Debugging set before a rollback
+is in
+[Deployment (CG-01.13)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0113).
+
 This release renders stored System Design and Debugging rows on Today,
 the submitted dashboard and History. It does not review a day that holds
-one (the grading hooks raise `DormantKindError`), expire a queued Add
+one (its grading hooks raised `DormantKindError` before CG-01.13), expire a queued Add
 request for one (`ExerciseAddition` checks its kind against the offered
 kinds on every save), or re-save a stored level or lock for one (Setup
 refuses the save while the stored value names the kind). Before rolling

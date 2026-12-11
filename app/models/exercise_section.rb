@@ -1,7 +1,6 @@
 # Design notes: docs/code-notes/app/models/exercise_section.md
 class ExerciseSection
   InvalidGrade = Class.new(StandardError)
-  DormantKindError = Class.new(StandardError)
 
   MAX_SCAFFOLD_LABELS       = 4
   MAX_SCAFFOLD_LABEL_LENGTH = 80
@@ -390,6 +389,16 @@ class ExerciseSection
     end
 
     def answer_in_words(value, section_data = nil) = answer_for(value, section_data)
+
+    def stage_count(_section) = 1
+
+    def staged?(section) = stage_count(section) > 1
+
+    def open_stage(_section, _frozen_count) = 1
+
+    def visible(section, through: nil) = section.is_a?(Hash) ? ExerciseSection.section_without_answer_keys(section) : section
+
+    def with_frozen_stages(section_data, _stages) = section_data
 
     def clean_answer(value, section_data: nil)
       UserText.clean(value, limit: UserText::MAX_ANSWER_LENGTH)

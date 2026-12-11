@@ -1,0 +1,6 @@
+<%# Locals: kind, data, exercise, response, submitted. %>
+<% symptom = data[ExerciseSection::Debugging::Stages::SYMPTOM_FIELD] %>
+<% if symptom.is_a?(String) && symptom.present? %>
+  <h3 class="debugging-heading"><%= t("sections.debugging.symptom_heading") %></h3>
+  <div class="debugging-evidence"><%= symptom %></div>
+<% end %>

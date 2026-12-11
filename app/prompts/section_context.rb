@@ -8,6 +8,7 @@ class SectionContext
       ("Why it exists: #{data["why"]}" if data["why"].present?),
       ("Question: #{data["question"]}" if data["question"].present?),
       ExerciseSection::SystemDesign.context(data),
+      ExerciseSection::Debugging.context(data),
       ("Options: #{Array(data["options"]).join(" / ")}" if data["options"].present?),
       ExerciseSection::CodeReview.snippet_context(data) || ("Code snippet:\n#{data["snippet"]}" if data["snippet"].present?),
       ExerciseSection::CodeReview.requirements_context(data),

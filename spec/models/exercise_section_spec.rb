@@ -94,6 +94,36 @@ RSpec.describe ExerciseSection do
     end
   end
 
+  describe "the stage hooks, per kind" do
+    def sample(kind)
+      section = FakeService::EXERCISE_PROBLEM_SET.fetch(kind.key) { FakeService::Debugging::DUPLICATE_CHARGE }.deep_dup
+      ExerciseSection.all_answer_key_fields.each { |field| section[field] ||= "SENTINEL-KEY" }
+      section
+    end
+
+    described_class.all.each do |kind|
+      it "#{kind.key}: shows no answer-key field through .visible, before or after a stage opens" do
+        [ 1, 2 ].each do |through|
+          expect(kind.visible(sample(kind), through: through).keys & described_class.all_answer_key_fields).to eq([])
+        end
+      end
+
+      next if kind == ExerciseSection::Debugging
+
+      it "#{kind.key}: has one stage, opens stage 1 and is not staged, whatever is frozen" do
+        expect(kind.stage_count(sample(kind))).to eq(1)
+        expect(kind.staged?(sample(kind))).to be(false)
+        [ 0, 1, 3 ].each { |frozen| expect(kind.open_stage(sample(kind), frozen)).to eq(1) }
+      end
+    end
+
+    it "debugging: opens the stage after the frozen ones and is staged" do
+      kind = ExerciseSection::Debugging
+      expect(kind.staged?(sample(kind))).to be(true)
+      expect(kind.open_stage(sample(kind), 1)).to eq(2)
+    end
+  end
+
   describe ".duck_concept_examples?" do
     it "defaults to false for the base kind and new subclasses" do
       expect(described_class.duck_concept_examples?).to be(false)
@@ -188,13 +218,14 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".glossary_shown_before_submission?" do
-    it "is false for plan_review and ambiguity_hunt, whose hidden answers are the kind of gap a definition names" do
+    it "is false for plan_review, ambiguity_hunt and debugging, whose hidden answers are the kind of gap a definition names" do
       expect(ExerciseSection::PlanReview.glossary_shown_before_submission?).to be(false)
       expect(ExerciseSection::AmbiguityHunt.glossary_shown_before_submission?).to be(false)
+      expect(ExerciseSection::Debugging.glossary_shown_before_submission?).to be(false)
     end
 
     it "is true for every other kind" do
-      (ExerciseSection.all - [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt ]).each do |kind|
+      (ExerciseSection.all - [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::Debugging ]).each do |kind|
         expect(kind.glossary_shown_before_submission?).to be(true), "#{kind} withheld its glossary unexpectedly"
       end
     end
@@ -207,7 +238,8 @@ RSpec.describe ExerciseSection do
         ExerciseSection::CodeReview => { glossary: true, concept: true },
         ExerciseSection::SecurityReview => { glossary: true, concept: true },
         ExerciseSection::DesignComparison => { glossary: true, concept: true },
-        ExerciseSection::SystemDesign => { glossary: true, concept: true }
+        ExerciseSection::SystemDesign => { glossary: true, concept: true },
+        ExerciseSection::Debugging => { glossary: false, concept: false }
       }
 
       expect(ExerciseSection.all.select { |kind| kind.answer_key_fields.any? }).to match_array(decided.keys)
@@ -219,22 +251,24 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".concept_shown_before_submission?" do
-    it "is false for plan_review and ambiguity_hunt, whose concept is the category of the hidden gap" do
+    it "is false for plan_review, ambiguity_hunt and debugging, whose concept is the category of the hidden gap or the cause" do
       expect(ExerciseSection::PlanReview.concept_shown_before_submission?({})).to be(false)
       expect(ExerciseSection::AmbiguityHunt.concept_shown_before_submission?({})).to be(false)
+      expect(ExerciseSection::Debugging.concept_shown_before_submission?({})).to be(false)
     end
   end
 
   describe ".concept_hidden_in_plan?" do
-    it "is true for plan_review and ambiguity_hunt in any mode, whose concept names the hidden gap" do
-      [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt ].each do |kind|
+    it "is true for plan_review, ambiguity_hunt and debugging in any mode, whose concept names the hidden gap or the cause" do
+      [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::Debugging ].each do |kind|
         expect(kind.concept_hidden_in_plan?(mode: nil)).to be(true), kind.name
         expect(kind.concept_hidden_in_plan?(mode: :bug_hunt)).to be(true), kind.name
       end
     end
 
     it "is false for every other kind except code_review on a bug_hunt day" do
-      (ExerciseSection.all - [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::CodeReview ]).each do |kind|
+      hiding = [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::CodeReview, ExerciseSection::Debugging ]
+      (ExerciseSection.all - hiding).each do |kind|
         expect(kind.concept_hidden_in_plan?(mode: :bug_hunt)).to be(false), kind.name
       end
     end
@@ -865,7 +899,8 @@ RSpec.describe ExerciseSection do
       section = { "question" => "" }
 
       (described_class.all - [ ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode, ExerciseSection::CodeReview,
-                               ExerciseSection::SecurityReview, ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ]).each do |kind|
+                               ExerciseSection::SecurityReview, ExerciseSection::DesignComparison, ExerciseSection::SystemDesign,
+                               ExerciseSection::Debugging ]).each do |kind|
         expect { kind.reject_unusable!(section) }.not_to change { section }
       end
     end
@@ -896,8 +931,9 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".reference_opens_before_answer?" do
-    it "is false only for design_comparison and system_design, whose reference would give the reason or the design away" do
-      expect(described_class.all.reject(&:reference_opens_before_answer?)).to eq([ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ])
+    it "is false only for design_comparison, system_design and debugging, whose reference would give the reason, the design or the cause away" do
+      expect(described_class.all.reject(&:reference_opens_before_answer?))
+        .to eq([ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign, ExerciseSection::Debugging ])
     end
   end
 

@@ -68,7 +68,7 @@ class DuckAnswer
     return "narrowing=cut" if @reply.cut
     return "narrowing=skipped" unless @reply.question?
 
-    within = SectionContext.render(@exercise.problem_set[@section])
+    within = SectionContext.render(@exercise.visible_section(@section))
     "quote=#{DuckReply.quote_outcome(@reply.text, within: within, language: @exercise.language)}"
   end
 end

@@ -17,7 +17,7 @@
     <% end %>
   </div>
 
-  <% if response.persisted? && !response.reviewed? %>
+  <% if response.persisted? && !response.reviewed? && !response.debugging_stage_frozen? %>
     <%= button_to t("dashboard.exercise.start_over"), start_over_response_path(response), method: :delete,
           class: "btn btn-ghost btn-sm", disabled: true, data: { answer_form_target: "replaceButton" },
           form: { data: loading_form_data(label: t("dashboard.exercise.starting_over"),

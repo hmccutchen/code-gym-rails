@@ -9,7 +9,7 @@ paths:
   - "app/services/practice_generation/**"
   - "spec/prompts/practice_guidance_spec.rb"
   - "app/clients/{ai_service,fake_service,caller_zone_thread}.rb"
-  - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt,pr_review_prompt,variant_prompts}.rb"
+  - "app/prompts/{generation_prompt,section_judge_prompt,section_context,pseudocode_prompt,duck_prompt,pr_review_prompt,variant_prompts,debugging_prompt}.rb"
   - "app/models/{problem_set_ingest,planted_key}.rb"
   - "app/models/planted_key/**"
   - "app/services/{judged_generation,exercise_draft}.rb"
@@ -234,8 +234,13 @@ read it before changing that area.
   rung-less, as the plan is) vocabulary leaves out
   `SystemDesign::JUNIOR_EXCLUDED_CONCEPTS` through `.narrow_vocabulary`. Choosing reads
   `ExerciseSection.offered`; reading reads `.all`, so a stored section of
-  either renders and records. Debugging's plan, draft, judge and grading
-  hooks raise `DormantKindError`. A plan names a Guided or Independent mode
+  either renders and records. Debugging (CG-01.13) defines every hook but
+  stays unoffered: a section exists only where a caller names the kind
+  (explicit `kind_rungs`, ingest with `daily: [Debugging]`, a stored
+  manifest). Its whole case is generated at once, with later stages and
+  the key under `answer_key`; its own judge (`Debugging::Judgment`,
+  `DebuggingPrompt`) keeps or rejects, never edits, and a judge failure
+  drops it. Guided Debugging raises `ArgumentError` until CG-01.14. A plan names a Guided or Independent mode
   in `support_modes` (decided by `DailyPlan::SupportMode`); ingest stamps `support_mode` from it, a server stamp
   stripped from provider output and from the judge. `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with

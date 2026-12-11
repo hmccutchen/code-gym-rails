@@ -34,7 +34,12 @@ module GenerationPrompt::RetryReasons
                                             "#{ExerciseSection::SystemDesign::CONSTRAINT_COUNT.max} usable constraints.",
     "system_design.parts_unusable" => "its steps or synthesis were missing or unusable, or it had the wrong number of steps.",
     "system_design.parts_unexpected" => "it broke the design into steps, and this section asks the engineer to do that.",
-    "system_design.answer_key_incomplete" => "its answer_key had no usable reference design."
+    "system_design.answer_key_incomplete" => "its answer_key had no usable reference design.",
+    "debugging.symptom_unusable" => "it had no usable symptom, or its symptom ran past " \
+                                    "#{ExerciseSection::Debugging::MAX_EVIDENCE_LENGTH} characters.",
+    "debugging.stages_unusable" => "it had no usable stage 1 question, or it did not have #{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.min} to " \
+                                   "#{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.max} usable later stages, each with evidence and a prompt.",
+    "debugging.answer_key_incomplete" => "its answer_key lacked usable causes, a causal chain, alternatives or discriminating observations."
   }.freeze
 
   def self.line(cause) = LINES[cause]

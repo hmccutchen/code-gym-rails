@@ -139,6 +139,16 @@ The answer as a prompt that discusses it after review reads it: the explanation,
 
 A kind's `.reject_unusable!` refuses through `.refuse!(code, message)`, which raises `ProviderError::UnusableSectionError` with the code `<kind>.<code>`. `.refuse!` raises `ArgumentError` for a code the kind's `.refusal_codes` doesn't list, so the list is every way the kind can refuse. Ingest keeps the code on its `Unusable` entry, and a retry's prompt maps it to a fixed line (`GenerationPrompt::RetryReasons`, #610). A new check needs a code in the list and a line in that table. `refusal_codes_spec` reads each kind's source and fails on a `refuse!` code the list doesn't hold, a listed code no `refuse!` uses, or a plain `InvalidResponseError` raise, which would reach a retry with no code; `generation_prompt_retry_reasons_spec` then fails until the table has the line.
 
+## Stage hooks
+
+`.stage_count`, `.staged?`, `.open_stage`, `.visible` and
+`.with_frozen_stages` let shared code treat every kind as staged, so it never
+branches on Debugging. Every other kind has one stage, opens stage 1 and is
+not staged; `.staged?` is the one test for "has a later stage". The base
+`.visible` strips every answer-key field, so `DailyExercise#visible_section`
+is safe for the page and a pre-submission prompt whatever the kind; a
+per-kind table in `exercise_section_spec` holds both.
+
 ## `.recall_context?`
 
 The registry default denies a recall context. A kind that opts in checks

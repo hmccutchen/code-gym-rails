@@ -180,9 +180,12 @@ export default class extends Controller {
 
   payload(extra) {
     const answers = {}
+    const stages = {}
     this.textareas.forEach((area) => answers[area.dataset.field] = area.value)
+    this.textareas.filter((area) => area.dataset.stage).forEach((area) => stages[area.dataset.field] = area.dataset.stage)
+    const staged = Object.keys(stages).length > 0 ? { stages: stages } : {}
     return { response: Object.assign({ answers: answers, section_ratings: { ...this.ratings }, draft_scope: this.draftScopeValue,
-      manifest_revision: this.manifestRevisionValue }, extra || {}) }
+      manifest_revision: this.manifestRevisionValue, ...staged }, extra || {}) }
   }
 
   reconcileStructure(data) {

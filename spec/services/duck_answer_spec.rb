@@ -2,7 +2,10 @@ require "rails_helper"
 
 RSpec.describe DuckAnswer do
   let(:user) { instance_double(User, id: 7) }
-  let(:exercise) { instance_double(DailyExercise, problem_set: { "code_review" => { "snippet" => "invoices.sum(:total)" } }, language: "ruby_rails") }
+  let(:exercise) do
+    instance_double(DailyExercise, problem_set: { "code_review" => { "snippet" => "invoices.sum(:total)" } }, language: "ruby_rails",
+                                   visible_section: { "snippet" => "invoices.sum(:total)" })
+  end
   let(:service) { instance_double(AiService) }
   let(:store) do
     instance_double(DuckThread, turns_for: [ { role: "assistant", content: "Plain?" } ],

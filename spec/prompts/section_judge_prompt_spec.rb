@@ -59,6 +59,32 @@ RSpec.describe SectionJudgePrompt do
     end
   end
 
+  KindDifficulty::LEVELS.each do |rung|
+    it "renders the Debugging verdict request at #{rung} exactly as recorded" do
+      section = ProblemSetIngest.call({ "debugging" => FakeService::Debugging::DUPLICATE_CHARGE.deep_dup }, language: "ruby_rails",
+        expected_keys: [ "debugging" ], daily: [ ExerciseSection::Debugging ], pitched_at: { "debugging" => rung }).problem_set.fetch("debugging")
+
+      request = described_class.generate(kind: ExerciseSection::Debugging, section: section, rung: rung, locked: false)
+
+      expect_prompt_snapshot("judge__debugging_#{rung}__system", request[:system])
+      expect_prompt_snapshot("judge__debugging__prompt", request[:prompt])
+      expect_prompt_snapshot("judge__debugging__schema", JSON.pretty_generate(request[:response_schema]))
+    end
+  end
+
+  it "leaves out of the Debugging case's first view the concept the page hides before submission, and every answer-key field" do
+    section = FakeService::Debugging::DUPLICATE_CHARGE.deep_dup
+    prompt = described_class.generate(kind: ExerciseSection::Debugging, section: section, rung: "mid_level", locked: false)[:prompt]
+    sees_first = JSON.parse(prompt.split("Hidden until each stage is reached").first.delete_prefix("What the engineer sees first:"))
+
+    expect(ExerciseSection::Debugging.concept_shown_before_submission?(section)).to be(false)
+    expect(sees_first.keys).not_to include("concept", *ExerciseSection.all_answer_key_fields)
+  end
+
+  it "describes each Debugging defect the parser accepts, and no other" do
+    expect(DebuggingPrompt::DEFECT_GUIDANCE.keys).to match_array(ExerciseSection::Debugging::Judgment::DEFECTS.keys)
+  end
+
   it "never shows the judge a planted key, for any kind that plants one" do
     ExerciseSection.all.select(&:planted_key?).each do |kind|
       section = FakeService::EXERCISE_PROBLEM_SET.fetch(kind.key).deep_dup

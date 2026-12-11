@@ -1,0 +1,8 @@
+<%# Locals: section (from ExerciseSection::Debugging.visible), stage (its number), total. %>
+<% revealed = ExerciseSection::Debugging::Stages.revealed(section).find { |entry| entry["number"] == stage } %>
+<h3 class="debugging-heading"><%= t("sections.debugging.stage_heading", number: stage, total: total) %></h3>
+<% if revealed %>
+  <h4 class="debugging-subheading"><%= t("sections.debugging.evidence_heading") %></h4>
+  <div class="debugging-evidence"><%= revealed["evidence"] %></div>
+  <p class="debugging-prompt"><%= revealed["prompt"] %></p>
+<% end %>

@@ -186,3 +186,12 @@ require both; old-tab partial autosaves remain valid. Active additions block
 submit/reset/regeneration, with advisory-locked recovery before row locks.
 Missing cards are inserted without replacing existing inputs. See
 [On-demand additions](../../docs/decisions/on-demand-exercise-additions.md).
+
+A Debugging section's open stage draft is its answer;
+`POST /responses/debugging_stage` freezes the posted text into `debugging_stages`
+under `DailyExercise#with_response_locked` and returns a named outcome. An
+autosave names its page's stage (`response[stages]`), and a mismatch gets
+autosave's 409; `draft_token` covers the frozen counts, and the draft scope
+does not. Submit freezes the last open stage; Start over is refused once a
+stage is frozen, and Regenerate is not. See
+[System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#stages).

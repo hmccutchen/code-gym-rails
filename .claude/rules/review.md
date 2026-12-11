@@ -163,3 +163,10 @@ Show the original graded wording and position when accepting objections on
 Today or History. Preserve each explanation and the original assessment.
 Keep the disputed claim out of new targeted practice. A later exercise
 can establish its own evidence. See [Review objections](../../docs/decisions/review-objections.md).
+
+Debugging gets one grade per section. Its review context gives each frozen
+stage the evidence visible when it was answered and marks a stage never
+reached ungraded; the grading note credits discriminating observations and
+qualified diagnoses and never a guessed cause. Only grading and the
+Debugging judge see the case key. See
+[System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#grading).

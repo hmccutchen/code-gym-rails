@@ -112,6 +112,39 @@ not stored: the newer call's result is the one the round keeps, so a reload
 can show a different critique from the one first shown. If the newer call
 fails instead, its release leaves the round open and a new check is allowed.
 
+## `#debugging_stage`
+
+Freezes a Debugging section's open stage with no provider call. The scope is
+checked before the response is created and again under the locks, as for the
+pseudocode critique. `#debugging_stage_params` reads the stage and the
+answer; a stage that is not a whole number, or answers that are not a map of
+text, get a 422 before anything is written. `DailyResponse#freeze_debugging_stage!`
+returns a `DebuggingStages::Freeze` value built under the lock, and
+`#render_debugging_stage` only maps it, raising on a status it does not know.
+It reads nothing again, so a response deleted after the scope check gets the
+409 its `:stale` status maps to, and a freeze another tab commits later never
+changes the reply.
+
+A reveal and a repeat both answer with two pieces of HTML rendered from
+`ExerciseSection::Debugging.visible`: `frozen_html`, the stage just frozen
+with the answer as stored (`responses/answers/_debugging_frozen_stage`, the
+partial the page renders its frozen stages with), and `stage_html`, the open
+stage. A retried post or a second tab therefore shows the stored answer.
+The reply also carries `draft`, the open stage's draft read under the lock,
+through `answer_starting_value`, the helper the page renders the field's
+starting text with. It is empty after a reveal and the stored draft after a
+repeat, so a second tab shows, and then saves, the draft the first tab
+wrote. The reply carries no draft token: the page's autosave of that draft
+after a reveal confirms the new one. A stage mismatch is answered like a stale page, since
+the tab is behind.
+
+## `#stale_stage?`
+
+An autosave names the Debugging stage its page shows. Under the lock, a
+posted answer whose stage is not the open one makes the whole post a 409, so
+a tab still on an earlier stage cannot write over the new stage's draft. A
+missing stage reads as 1, which is right for every other kind.
+
 ## `#stale_answer_sections`
 
 Parsons tokens that can't be read mean the set was replaced. The whole post is

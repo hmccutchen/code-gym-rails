@@ -373,10 +373,10 @@ class FakeService < AiService
   def self.judge_verdict(prompt, system)
     return ImmediateFinding.judgment(prompt) if system&.include?("The learner should finish in two to five minutes.")
     return PrReview.judgment(prompt) if prompt.start_with?("The public PR Review artifact:\n")
+    return Debugging.judgment(prompt) if prompt.start_with?("What the engineer sees first:\n")
 
     kind = ExerciseSection.find(prompt[/^Section kind: (\w+)$/, 1])
-    solve = kind&.judge_solve_options&.last
-    { "status" => "keep", "better" => solve }.compact
+    { "status" => "keep", "better" => kind&.judge_solve_options&.last }.compact
   end
 
   def self.difficulty_assessment(prompt)
@@ -393,7 +393,7 @@ class FakeService < AiService
   def self.exercise_problem_set(prompt)
     return ImmediateFinding.problem_set(prompt) if prompt.match?(/\AWrite a fresh [^\n]+ application taking two to five minutes\.\n/)
 
-    sections = EXERCISE_PROBLEM_SET.merge("system_design" => SystemDesign.section(prompt))
+    sections = Debugging.with_case(EXERCISE_PROBLEM_SET.merge("system_design" => SystemDesign.section(prompt)), prompt)
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
     return sections.merge("code_review" => PrReview.section(target)) if target
 
