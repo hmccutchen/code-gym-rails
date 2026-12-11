@@ -94,6 +94,36 @@ RSpec.describe ExerciseSection do
     end
   end
 
+  describe "the stage hooks, per kind" do
+    def sample(kind)
+      section = FakeService::EXERCISE_PROBLEM_SET.fetch(kind.key) { FakeService::Debugging::DUPLICATE_CHARGE }.deep_dup
+      ExerciseSection.all_answer_key_fields.each { |field| section[field] ||= "SENTINEL-KEY" }
+      section
+    end
+
+    described_class.all.each do |kind|
+      it "#{kind.key}: shows no answer-key field through .visible, before or after a stage opens" do
+        [ 1, 2 ].each do |through|
+          expect(kind.visible(sample(kind), through: through).keys & described_class.all_answer_key_fields).to eq([])
+        end
+      end
+
+      next if kind == ExerciseSection::Debugging
+
+      it "#{kind.key}: has one stage, opens stage 1 and is not staged, whatever is frozen" do
+        expect(kind.stage_count(sample(kind))).to eq(1)
+        expect(kind.staged?(sample(kind))).to be(false)
+        [ 0, 1, 3 ].each { |frozen| expect(kind.open_stage(sample(kind), frozen)).to eq(1) }
+      end
+    end
+
+    it "debugging: opens the stage after the frozen ones and is staged" do
+      kind = ExerciseSection::Debugging
+      expect(kind.staged?(sample(kind))).to be(true)
+      expect(kind.open_stage(sample(kind), 1)).to eq(2)
+    end
+  end
+
   describe ".duck_concept_examples?" do
     it "defaults to false for the base kind and new subclasses" do
       expect(described_class.duck_concept_examples?).to be(false)

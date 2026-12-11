@@ -40,6 +40,14 @@ stage gets autosave's 409 and cannot write over the new stage's draft.
 copy from before a freeze is not restored over it. The draft scope is
 unchanged, since changing it would empty the duck threads.
 
+**Reading the section.** `#section_with_stages` is the stored section with
+the frozen stages added by the kind's `.with_frozen_stages`. It is the one
+reader for `DailyResponse#answered?`, `#answer_for`, `#answer_in_words` and
+the review's day and section prompts, which pass the exercise's own section.
+`DailyResponse#section_data` is left as stored. `#open_debugging_stage` asks
+the kind's `.open_stage`, which is 1 for every kind with one stage, and both
+the freeze and submit ask `.staged?`.
+
 **Submitting.** `#freeze_open_stages_on_submit` appends the open draft, even
 an empty one, to each staged section and clears the draft. After submit the
 frozen count is the number of stages reached, which grading reads.

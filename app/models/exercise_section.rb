@@ -390,9 +390,13 @@ class ExerciseSection
 
     def answer_in_words(value, section_data = nil) = answer_for(value, section_data)
 
-    def stage_count(_section) = 0
+    def stage_count(_section) = 1
 
-    def visible(section, through: nil) = section
+    def staged?(section) = stage_count(section) > 1
+
+    def open_stage(_section, _frozen_count) = 1
+
+    def visible(section, through: nil) = section.is_a?(Hash) ? ExerciseSection.section_without_answer_keys(section) : section
 
     def with_frozen_stages(section_data, _stages) = section_data
 

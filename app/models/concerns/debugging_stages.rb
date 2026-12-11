@@ -21,17 +21,19 @@ module DebuggingStages
     has_attribute?(:debugging_stages) && debugging_stages.is_a?(Hash) && debugging_stages.keys.any? { |section| frozen_debugging_stage_count(section).positive? }
   end
 
-  def with_frozen_stages(section, data) = ExerciseSection.for(section).with_frozen_stages(data, frozen_debugging_stages(section))
+  def section_with_stages(section, stored = section_data(section))
+    (ExerciseSection.find(section) || ExerciseSection).with_frozen_stages(stored, frozen_debugging_stages(section))
+  end
 
   def open_debugging_stage(section)
-    ExerciseSection::Debugging::Stages.open_stage(daily_exercise&.problem_set&.dig(section.to_s), frozen_debugging_stage_count(section))
+    (ExerciseSection.find(section) || ExerciseSection).open_stage(section_data(section), frozen_debugging_stage_count(section))
   end
 
   def stage_shown?(section, posted_stage) = submitted? || (posted_stage.presence || 1).to_i == open_debugging_stage(section)
 
   def freeze_open_stages_on_submit
     section_keys.each do |section|
-      next unless ExerciseSection.for(section).stage_count(daily_exercise.problem_set[section]) > 1
+      next unless ExerciseSection.for(section).staged?(daily_exercise.problem_set[section])
 
       append_frozen_stage(section, answers[section].to_s)
     end
@@ -50,9 +52,10 @@ module DebuggingStages
   protected
 
   def freeze_open_stage(section, stage, answer)
-    total = ExerciseSection.for(section).stage_count(daily_exercise.problem_set[section])
+    kind = ExerciseSection.for(section)
+    total = kind.stage_count(daily_exercise.problem_set[section])
     frozen = frozen_debugging_stage_count(section)
-    return Freeze.refused(:not_staged) unless section_keys.include?(section) && total > 1
+    return Freeze.refused(:not_staged) unless section_keys.include?(section) && kind.staged?(daily_exercise.problem_set[section])
     return frozen_outcome(:repeated, section, stage, total) if stage == frozen && stage.positive?
     return Freeze.refused(:stage_mismatch) unless stage == frozen + 1
     return Freeze.refused(:last_stage) if stage >= total

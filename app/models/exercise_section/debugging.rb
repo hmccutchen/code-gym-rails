@@ -43,6 +43,8 @@ class ExerciseSection::Debugging < ExerciseSection
 
     def stage_count(section) = Stages.count(section)
 
+    def open_stage(section, frozen_count) = Stages.open_stage(section, frozen_count)
+
     def visible(section, through:) = Stages.visible(section, through: through)
 
     def with_frozen_stages(section_data, stages)

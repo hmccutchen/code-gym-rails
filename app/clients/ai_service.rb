@@ -610,7 +610,7 @@ class AiService
   def build_review_day_context(coach, exercise, daily_response)
     ratings  = daily_response.section_ratings
     sections = exercise.active_section_keys.map do |key|
-      { key: key, section: (daily_response.with_frozen_stages(key, exercise.problem_set[key]) || {}).merge("rounds" => daily_response.pseudocode_round(key)),
+      { key: key, section: (daily_response.section_with_stages(key, exercise.problem_set[key]) || {}).merge("rounds" => daily_response.pseudocode_round(key)),
         answer: daily_response.answer_for(key), rating: ratings[key] }
     end
 
@@ -623,7 +623,7 @@ class AiService
   end
 
   def build_review_section_prompt(exercise, daily_response, section)
-    ReviewPrompt.for_section(key: section, section: daily_response.with_frozen_stages(section, exercise.problem_set[section]) || {},
+    ReviewPrompt.for_section(key: section, section: daily_response.section_with_stages(section, exercise.problem_set[section]) || {},
                              answer: daily_response.answer_for(section),
                              answered: daily_response.answered?(section), rung: review_rung(exercise, daily_response, section),
                              approach: ReviewApproachParagraph.enabled?, why: ReviewMissReason.enabled?)

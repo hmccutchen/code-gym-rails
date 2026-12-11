@@ -38,7 +38,10 @@ explains.
 - **Answers.** The open stage's draft is the section's answer string, as for
   every kind. Frozen stages live in `daily_responses.debugging_stages`
   (`DebuggingStages`), and `.with_frozen_stages` merges them into the section
-  data that `.answered?`, `.answer_for` and grading read. A section counts as
+  data that `.answered?`, `.answer_for` and grading read, through the one
+  reader `DailyResponse#section_with_stages`. `DailyResponse#section_data`
+  stays the stored section, so a comparison with the set's own section
+  (`FindingTargetGrade.for`) still matches once a stage is frozen. A section counts as
   answered when the draft or any frozen stage has text, and `.answer_for`
   joins the stages as "Stage N: ...".
 - **Grading.** `.review_context` gives the grader the private key and, for

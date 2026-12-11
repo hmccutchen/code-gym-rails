@@ -206,19 +206,19 @@ class DailyResponse < ApplicationRecord
   end
 
   def section_data(section)
-    with_frozen_stages(section, daily_exercise&.problem_set&.dig(section.to_s))
+    daily_exercise&.problem_set&.dig(section.to_s)
   end
 
   def answered?(section)
-    self.class.answered?(section, answers[section.to_s], section_data(section))
+    self.class.answered?(section, answers[section.to_s], section_with_stages(section))
   end
 
   def answer_for(section)
-    (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_data(section))
+    (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_with_stages(section))
   end
 
   def answer_in_words(section)
-    (ExerciseSection.find(section) || ExerciseSection).answer_in_words(answers[section.to_s], section_data(section))
+    (ExerciseSection.find(section) || ExerciseSection).answer_in_words(answers[section.to_s], section_with_stages(section))
   end
 
   def self.draft_rating_value?(value) = value.nil? || SELF_RATINGS.include?(value)
