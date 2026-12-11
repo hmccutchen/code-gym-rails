@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -152,6 +152,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
     t.string "review_provider"
     t.jsonb "mastery_application", default: {}, null: false
     t.jsonb "debugging_stages", default: {}, null: false
+    t.jsonb "section_aids", default: {}, null: false
     t.index ["daily_exercise_id"], name: "index_daily_responses_on_daily_exercise_id", unique: true
     t.index ["user_id", "date"], name: "index_daily_responses_on_user_id_and_date", unique: true
     t.index ["user_id"], name: "index_daily_responses_on_user_id"
