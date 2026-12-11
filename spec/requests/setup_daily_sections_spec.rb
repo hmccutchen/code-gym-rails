@@ -52,11 +52,13 @@ RSpec.describe "Setup exercise recommendations", type: :request do
 
     get setup_path
 
-    optional = ExerciseSection.all & ExerciseSection.rotatable(daily: DailyKinds.for(user))
-    families = ExerciseSection::Families.group(optional)
-    expect(family_legends).to eq(families.map { |family, _| I18n.t("section_families.#{family}") })
-    expect(grouped_kinds).to eq(families.map { |_, kinds| kinds.map(&:key) })
-    expect(grouped_kinds.flatten).to match_array(optional.map(&:key))
+    expect(family_legends.zip(grouped_kinds)).to eq([
+      [ "Code Review", %w[security_review] ],
+      [ "System Design", %w[pattern architecture ambiguity_hunt system_design] ],
+      [ "Engineering Judgment", %w[plan_review] ],
+      [ "Implementation", %w[challenge parsons_problem pseudocode_to_code] ],
+      [ "Debugging", %w[debugging] ]
+    ])
   end
 
   it "never names a position in the day in a group legend" do
