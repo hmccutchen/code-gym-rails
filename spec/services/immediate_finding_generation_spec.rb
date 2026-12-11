@@ -73,6 +73,34 @@ RSpec.describe "Immediate finding generation" do
     end
   end
 
+  describe "a public field that is not the type the shape declares" do
+    bases = {
+      "code_review" => { "snippet" => "line_items.sum { |item| item.vendor.charges.count }" },
+      "plan_review" => { "plan_excerpt" => "Keep accepting blank transfers under the old endpoint. Proposed: reject all blank transfers." },
+      "challenge" => { "starter_code" => "def pair(numbers)\nend" },
+      "system_design" => { "scenario" => "Freezers in a lab report temperatures every minute.",
+                           "functional_requirements" => [ "Page the on-call engineer.", "Page once per incident." ],
+                           "constraints" => [ "The gateway resends readings.", "A page must go out within two minutes." ],
+                           "answer_key" => { "reference_design" => "Secret solution" } }
+    }
+    [ [ "code_review", "question", [ "What breaks?" ] ], [ "code_review", "title", [ "A title" ] ],
+      [ "code_review", "scenario", [ "A scenario" ] ], [ "plan_review", "question", [ "What breaks?" ] ],
+      [ "challenge", "starter_code", [ "def pair(numbers)\nend" ] ], [ "system_design", "scenario", [ "Freezers report." ] ],
+      [ "system_design", "functional_requirements", "Page the on-call engineer." ],
+      [ "system_design", "constraints", [ [ "The gateway resends readings." ] ] ] ].each do |section_kind, field, value|
+      context "with #{field} as #{value.inspect} on #{section_kind}" do
+        let(:kind) { section_kind }
+        let(:proposed) { bases.fetch(section_kind).merge(field => value) }
+        let(:question) { field == "question" ? value : "What changes as the input grows?" }
+
+        it "refuses the draft before judging or exposing it" do
+          expect { generate }.to raise_error(ProviderError::InvalidResponseError, /short application|usable/)
+          expect(requests.map(&:purpose)).to eq(%w[generate_exercise])
+        end
+      end
+    end
+  end
+
   it "returns a recoverable provider failure if the expected section was omitted" do
     allow(service).to receive(:call).and_return(text: { "pattern" => { "question" => "Another exercise" } }.to_json,
       model: "fake", input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0)

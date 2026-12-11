@@ -57,11 +57,18 @@ class ImmediateFindingPlan
   def section_for(ingested)
     section = ingested.fetch(kind.key)
     visible = section.slice(*fields)
-    texts = visible.values.flat_map { |value| value.is_a?(Array) ? value : [ value ] }
-    valid = texts.all?(String) && visible["question"].present? && visible[finding.criterion.artifact_field].present? &&
-      texts.sum(&:length) <= FindingCriterion::MAX_ARTIFACT
+    texts = visible.map { |field, value| declared_texts(field, value) }
+    valid = texts.none?(nil) && visible["question"].present? && visible[finding.criterion.artifact_field].present? &&
+      texts.flatten.sum(&:length) <= FindingCriterion::MAX_ARTIFACT
     raise ProviderError::InvalidResponseError, "Invalid short application" unless valid && kind.finding_artifact?(section)
 
     visible.merge(section.slice("concept", "pitched_at"))
+  end
+
+  private
+
+  def declared_texts(field, value)
+    texts = shape.fetch(field).is_a?(Array) ? value : [ value ]
+    texts if texts.is_a?(Array) && texts.all?(String)
   end
 end

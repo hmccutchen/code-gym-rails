@@ -152,7 +152,9 @@ none of these, as plan §6 states.
   immediate task for both lists (`.finding_fields`), and an immediate task
   also for a reference design, which System Design's boundary requires.
   `ImmediateFindingPlan#section_for` keeps only the public fields, so the
-  reference design is never stored on the attempt or shown.
+  reference design is never stored on the attempt or shown. It checks each
+  field against the type `#shape` declares: a list of strings for the two
+  lists, a string for every other field.
 
 System Design is still not a recall context. That waits until a person
 has read real sections.
