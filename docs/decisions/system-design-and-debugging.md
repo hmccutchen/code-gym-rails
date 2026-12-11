@@ -85,6 +85,30 @@ Progress, guides and drills, as the foundation section planned.
 System Design is not a finding artifact, a finding host or a recall
 context. Those wait until a person has read real sections.
 
+### Deployment (CG-01.12)
+
+CG-01.12 adds no migration, but it is the first release that writes System
+Design rows: a `support_mode` stamp, a Guided section's steps, and a
+`parts:` answer.
+
+- **When to deploy.** Deploy while no set is open, and let both services,
+  web and worker, finish deploying before anything generates. A worker still
+  on CG-01.11 cannot plan a System Design section, and a web service still
+  on CG-01.11 cannot show a Guided section's steps or read its `parts:`
+  answer.
+- **Rollback floor.** Once a Guided section exists, CG-01.12 is the rollback
+  floor: CG-01.11 renders a stored System Design section but has no form for
+  its steps, so an open Guided set could not be answered. Before rolling
+  back to CG-01.11 at all, run its read-only queries under
+  [Deployment](#deployment) in the foundation section below.
+- **Checking for open Guided sets.** This read-only query counts Guided
+  sets not yet submitted. Any count above zero means a rollback below
+  CG-01.12 would strand them:
+
+```sql
+SELECT count(*) FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_exercise_id = e.id WHERE e.problem_set -> 'system_design' ->> 'support_mode' = 'guided' AND r.submitted_at IS NULL;
+```
+
 ## Foundation (CG-01.11)
 
 The foundation ships before anything writes a System Design or Debugging

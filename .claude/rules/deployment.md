@@ -174,6 +174,12 @@ stage. Once a later release writes System Design or Debugging rows, this
 release is the rollback floor: older code cannot read those sets. See
 [System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#deployment).
 
+CG-01.12 offers System Design and adds no migration. Deploy it while no set
+is open, and let web and worker both finish before anything generates. Once
+a Guided section exists, CG-01.12 is the rollback floor; the read-only
+query that counts open Guided sets is in
+[Deployment (CG-01.12)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0112).
+
 This release renders stored System Design and Debugging rows on Today,
 the submitted dashboard and History. It does not review a day that holds
 one (the grading hooks raise `DormantKindError`), expire a queued Add
