@@ -663,6 +663,40 @@ RSpec.describe JudgedGeneration do
   end
 
   # The diagnostics log serializes these hashes, so key order is part of the log line.
+  describe "the cause a Debugging rejection hands its retry" do
+    let(:kinds) { [ ExerciseSection::Pattern, ExerciseSection::Debugging ] }
+    let(:daily_kinds) { kinds }
+    let(:drafted) { super().merge("debugging" => { "concept" => ConceptVocabulary::DEBUGGING_CONCEPTS.first, "title" => "Charged twice" }) }
+
+    def defect(name) = { "status" => "reject", "defect" => name, "evidence" => "the symptom", "reason" => "It shows the defect." }
+
+    before do
+      allow(Rails.logger).to receive(:warn)
+      draft.kind_rungs = draft.kind_rungs.merge("debugging" => "senior")
+    end
+
+    it "hands each retry its defect's own line, while the other kinds still pass their principle" do
+      verdicts["debugging"] = [ defect("stage_one_leaks_cause"), defect("unsolvable"), { "status" => "keep", "reason" => "Fine." } ]
+      verdicts["pattern"] = [ reject("scope_mismatch"), { "status" => "keep" } ]
+
+      run
+
+      expect(retry_causes).to contain_exactly("debugging.stage_one_leaks_cause", "debugging.unsolvable", "scope_mismatch")
+      expect(retry_causes.select { |cause| cause.start_with?("debugging.") }).to eq(%w[debugging.stage_one_leaks_cause debugging.unsolvable])
+    end
+
+    it "records the principle in the outcome the log writes, never the defect" do
+      verdicts["debugging"] = [ defect("stage_one_leaks_cause"), defect("unsolvable"), defect("underdetermined") ]
+
+      judged = run
+
+      expect(judged.dropped_sections).to eq([ "debugging" ])
+      expect(judged.outcomes["debugging"]).to include(principle: "reasoning_failure", retry_principle: %w[underdetermined underdetermined])
+      expect(judged.outcomes["debugging"].to_s).not_to include("debugging.")
+      expect(finished.last.last[:judge]["debugging"]).to eq(judged.outcomes["debugging"])
+    end
+  end
+
   describe "the outcome a rejection leaves" do
     def outcome_for(*pattern_verdicts)
       verdicts["pattern"] = pattern_verdicts

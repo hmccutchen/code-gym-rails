@@ -10,7 +10,7 @@ The `finish` callable is called exactly once, as `finish.(set, dropped_concepts:
 
 ## `#judge_all`
 
-No thread writes to the set. Each thread returns `[key, outcome, section]` from `#judge_outcome`, and `#judge_all` assembles the results after joining them.
+No thread writes to the set. Each thread returns `[key, outcome, section, retry_cause]` from `#judge_outcome`, and `#judge_all` assembles the results after joining them.
 
 ## `#resolve_rejections`
 
@@ -18,11 +18,11 @@ Returns one `[key, section_or_nil, outcome]` per rejected key. `#resolve_rejecti
 
 A retry whose section failed its kind's `.reject_unusable!` (`ProviderError::UnusableSectionError`, which `#retry_section` turns into a `RefusedRetry` carrying its refusal code and logs as `[judge_retry_unusable]`) spends one retry and the loop goes on, since the provider answered and the next try may not repeat the problem (#605). Credential verification errors and definitive model denials abort the run. For explicit routes, rejected credentials, billing failures and unsupported routes also abort. The original error reaches the caller with the provider and purpose that failed. Other failures drop the section at once. That covers a rate limit, a bad key, the deadline and invalid JSON, which would most likely stop a second call too, and also a reply that left the section out or carried another concept, which ingest raises as a plain `InvalidResponseError`. The owner chose to keep those two with the drops.
 
-Each retry is handed a cause (#610): `#draft_cause` gives the first one the draft's `principle`, or the code of the draft's `Unusable` entry, and the loop then passes the principle of a rejected retry or the code of a refused one. A cause is never the judge's free-text `reason`. `GenerationPrompt::RetryReasons` turns it into the prompt's line, and nil means the prompt gives no reason.
+Each retry is handed a cause (#610): `#draft_cause` gives the first one the draft verdict's `retry_cause`, or the code of the draft's `Unusable` entry, and the loop then passes the `retry_cause` of a rejected retry or the code of a refused one. A verdict's `retry_cause` is its principle unless the kind's judge names a finer one, as the Debugging judge does with `debugging.<defect>` (CG-01.14). Outcomes, logs and `dropped_sections` keep the principle; `#judge_all` holds each draft's `retry_cause` apart from the outcomes so the logged hash never changes shape. A cause is never the judge's free-text `reason`. `GenerationPrompt::RetryReasons` turns it into the prompt's line, and nil means the prompt gives no reason.
 
 ## `#rejudge`
 
-Returns `[section, outcome, settled]`. `settled` is false only when the judge rejected the retry.
+Returns `[section, outcome, settled, retry_cause]`. `settled` is false only when the judge rejected the retry, and only then is `retry_cause` the rejecting verdict's cause for the next retry.
 
 A re-judge fallback keeps the retry, except one with reason `deadline` (`ProviderError::DeadlineError.judge_fallback_reason`), which drops the section through `#unjudged_retry`. The retry replaces a section the judge already rejected, so only a judge that answered may ship it, and a deadline stop leaves no time for another retry. A first-pass judge stopped by the deadline still keeps the draft, since that section was never rejected.
 
