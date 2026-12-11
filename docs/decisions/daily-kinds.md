@@ -209,7 +209,8 @@ adaptive rotation justifies no special priority, dedicated minimum cadence
 or preferred slot ranking.
 
 Setup offers **How often** and **Skip** for eligible non-regular kinds,
-including Pattern and a former regular kind in a single-kind group.
+including Pattern and a former regular kind, under their capability
+family's legend (see [Capability families](capability-families.md)).
 A weight breaks ties between otherwise equally ranked optional kinds.
 Skip removes the kind from automatic selection. The learner can still
 choose it through Add exercise when the set has room and the kind is eligible.
@@ -217,7 +218,7 @@ choose it through Add exercise when the set has room and the kind is eligible.
 Choosing a kind as regular hides its optional frequency controls. Stored
 optional preferences apply again when the kind returns to the optional
 pool. The last-choice guard applies to groups with multiple optional kinds.
-A learner can skip a single-kind group.
+A learner can skip every kind in a family group.
 
 See [Single initial exercise](single-initial-exercise.md#choosing-the-kind-and-concept)
 for the current scheduler and [the owner decision on Pattern](https://github.com/hmccutchen/code-gym-rails/issues/710)

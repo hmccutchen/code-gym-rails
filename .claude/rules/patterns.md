@@ -87,7 +87,9 @@ says what a deviation from one requires.
   key in the profiles that use it.
 - **Registry for section kinds** — `ExerciseSection` and its subclasses answer
   every per-kind question (which are thirds, which scaffold, what the prompt
-  says). Adding a kind is adding a class. `DailyKinds` provides per-user kind
+  says). Adding a kind is adding a class. Every kind and variant also answers
+  `family`, its display-only capability family; a new kind must pick one,
+  because the base raises (`docs/decisions/capability-families.md`). `DailyKinds` provides per-user kind
   preferences and recorded kinds for historical layouts. Layout queries use
   `ExerciseSection.layout(daily:)`.
 - **Pure decision objects** — `DailyPlan` reads history and decides the day's

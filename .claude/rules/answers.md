@@ -192,6 +192,8 @@ require both; old-tab partial autosaves remain valid. Active additions block
 submit/reset/regeneration, with advisory-locked recovery before row locks.
 Missing cards are inserted without replacing existing inputs. See
 [On-demand additions](../../docs/decisions/on-demand-exercise-additions.md).
+The Add sheet groups its choices by capability family, a choice whose family
+differs from its kind's last in its family (`docs/decisions/capability-families.md`).
 
 A Debugging section's open stage draft is its answer;
 `POST /responses/debugging_stage` freezes the posted text into `debugging_stages`

@@ -476,7 +476,7 @@ RSpec.describe "Exercise mix", type: :system do
     expect(find("#weight-pattern").value).to eq("3")
   end
 
-  it "lets every kind in a group be skipped, and saves it" do
+  it "lets every fourth-slot kind be skipped, and saves it" do
     visit_as(user)
     visit setup_path
 

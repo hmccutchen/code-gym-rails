@@ -14,10 +14,16 @@ practices.
   generation pipeline, but the learner's task is to find why working-looking
   code misbehaves, which is the Debugging skill. It is the one variant whose
   family differs from its kind's, and it sits last under Debugging (owner
-  decision D4, 2026-12-11).
+  decision D4, 2026-12-11). The Add sheet's helper
+  (`ExerciseAdditionsHelper#addition_choices_by_family`) puts any choice whose
+  family differs from its kind's last in its family, so "borrowed goes last"
+  is decided there, not here.
 - **Its own file.** `exercise_section.rb` is at its comment limit and close
   to its class length limit, and the family list and `.group` are about the
   menus rather than any one kind, so they live in this module.
 - **Order.** `ALL` is the menu order, and `.group` keeps it, keeps input
   order inside a family and drops a family with no members. An item whose
   family is not in `ALL` raises, since it would otherwise vanish from a page.
+
+The full decision and the three page layouts are in
+[Capability families](../../../../decisions/capability-families.md).

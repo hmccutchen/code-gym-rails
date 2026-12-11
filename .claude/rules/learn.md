@@ -226,5 +226,10 @@ read it before changing that area.
   ratings, and shows `developing_toward` between rungs. The page never shows
   tier, `ConceptMastery`, drills, streak or bucket totals; hosts come from
   `ConceptHosts`.
+- **Progress is grouped by capability family**
+  (`docs/decisions/capability-families.md`): buckets fed by several families
+  come first with a "Comes up in ..." line, then one section per family
+  (h2 family, h3 bucket). Code Review owns no bucket and has no heading.
+  Concepts inside a bucket still group as Learn groups them.
 
 Progress shows a cued comparison only when the immediate attempt’s addressed result and both answer excerpts still match the learner’s uncontested source and frozen work. Label the immediate date as the start of practice. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
