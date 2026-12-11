@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Mixed-language single-slot liveness", type: :model do
   it "eventually serves a valid kind-specific request in the other language" do
-    user = User.create!(email: "mixed-liveness@example.com", language: "javascript", excluded_section_kinds: %w[system_design])
+    user = User.create!(email: "mixed-liveness@example.com", language: "javascript", excluded_section_kinds: %w[system_design debugging])
     start = Date.new(2026, 11, 2)
     source = user.daily_exercises.create!(date: start - 2, language: "javascript", generated_at: Time.current,
       section_order: [ "code_review" ], problem_set: { "code_review" => { "concept" => "closures" } })

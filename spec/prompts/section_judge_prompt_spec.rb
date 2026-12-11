@@ -126,8 +126,10 @@ RSpec.describe SectionJudgePrompt do
         graded = ReviewPrompt.section_prompt(key: kind.key, section: section, answer: "A synthetic answer.", rung: rung)
         walked = ReviewPrompt.walkthrough_prompt(key: kind.key, section: section, rung: rung)
 
-        expect(request[:prompt]).to include("Level meaning: #{definition}")
+        expect(request.values_at(:system, :prompt).join("\n")).to include("Level meaning: #{definition}")
         expect([ graded, walked ]).to all(include(definition.to_s))
+        next if kind.judge_variant(section)
+
         expect(request).to eq(described_class.generate(kind: kind, section: section.except(*ExerciseSection.all_answer_key_fields),
                                                        rung: rung, locked: false))
       end

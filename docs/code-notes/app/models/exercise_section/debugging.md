@@ -4,9 +4,23 @@
 CG-01. It is a new kind, separate from Code Review's Bug Hunt mode, with its
 own bucket (`debugging`, vocabulary `ConceptVocabulary::DEBUGGING_CONCEPTS`)
 and its own history. CG-01.11 registered it; CG-01.13 builds the artifact,
-judge, stage lifecycle and grading, and still leaves it unoffered, as
+judge, stage lifecycle and grading; CG-01.14 offers it, as
 [System Design and Debugging](../../../../decisions/system-design-and-debugging.md)
 explains.
+
+- **Offered as a fourth kind** (CG-01.14). It is the last entry in
+  `ExerciseSection.fourths`, so it rotates in the `fourth` slot and the
+  planner gives it its own track: retention checks, reinforcement and
+  drills on the `debugging` bucket, one concept at a time
+  (`DailyPlan::FOURTH_SLOT_CAPACITY`). It hides its concept before
+  submission, so `DayHosts` leaves the week's featured concept out of its
+  vocabulary and a featured Debugging concept waits for the week to turn
+  over. `.planning_host?` keeps the base `true`; `day_hosts_spec`'s rule
+  (a kind that hides its concept hosts no main-track bucket unless it is a
+  fourth) holds because it is a fourth. `.addition_variants` and
+  `.standing_variants` are both its support variants, so Add and Setup
+  offer Guided and Independent, and `DailyPlan::SupportMode` picks the mode
+  as it does for System Design, with no code of its own.
 
 - **The case.** One generation call writes the whole case. The engineer sees
   the title, scenario, symptom and the stage 1 question. Everything else sits

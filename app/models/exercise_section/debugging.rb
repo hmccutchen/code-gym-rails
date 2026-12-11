@@ -1,6 +1,5 @@
 # Design notes: docs/code-notes/app/models/exercise_section/debugging.md
 class ExerciseSection::Debugging < ExerciseSection
-  extend ExerciseSection::Dormant
   extend ExerciseSection::SupportModes
   extend StructuredAnswer::Kind
 
@@ -24,6 +23,10 @@ class ExerciseSection::Debugging < ExerciseSection
 
   class << self
     def vocabulary_key = :debugging
+
+    def addition_variants = support_variants
+
+    def standing_variants = support_variants
 
     def answer_key_fields = [ ANSWER_KEY_FIELD ]
 

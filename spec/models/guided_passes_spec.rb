@@ -3,11 +3,11 @@ require "rails_helper"
 RSpec.describe GuidedPasses do
   let(:user) { User.create!(email: "guided-passes@example.com", language: "ruby_rails") }
 
-  def reviewed(rating, on:, mode: "guided", submitted: true, review: { "rating" => rating })
+  def reviewed(rating, on:, mode: "guided", submitted: true, review: { "rating" => rating }, kind: "system_design")
     exercise = user.daily_exercises.create!(date: on, generated_at: on.to_time, language: "ruby_rails",
-      problem_set: { "system_design" => { "title" => "Lunch", "support_mode" => mode } }, section_order: [ "system_design" ])
+      problem_set: { kind => { "title" => "Lunch", "support_mode" => mode } }, section_order: [ kind ])
     DailyResponse.create!(user: user, daily_exercise: exercise, date: on, submitted_at: (on.to_time if submitted),
-      answers: { "system_design" => "x" }, ai_review: { "system_design" => review })
+      answers: { kind => "x" }, ai_review: { kind => review })
   end
 
   it "counts the newest reviewed Guided sections in a row that got a passing grade, up to the run" do
@@ -34,15 +34,20 @@ RSpec.describe GuidedPasses do
     expect(described_class.for(user)).to include("system_design" => 0)
   end
 
-  it "counts only offered kinds, with one history query for each" do
+  it "counts each kind's own Guided sections, so a Debugging run never moves System Design's" do
+    [ "solid", "strong", "solid" ].each_with_index { |rating, days| reviewed(rating, on: Date.new(2026, 12, 1) + days, kind: "debugging") }
+    reviewed("developing", on: Date.new(2026, 12, 5))
+
+    expect(described_class.for(user)).to include("debugging" => 3, "system_design" => 0)
+  end
+
+  it "counts every offered kind with support variants, with one history query for each" do
     reviewed("solid", on: Date.new(2026, 12, 1))
     reads = []
     record = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?('FROM "daily_responses"') }
     passes = ActiveSupport::Notifications.subscribed(record, "sql.active_record") { described_class.for(user) }
 
-    dormant = (ExerciseSection.all - ExerciseSection.offered).map(&:key)
-    expect(passes.keys).to include("system_design")
-    expect(passes.keys & dormant).to be_empty
+    expect(passes.keys).to eq(%w[system_design debugging])
     expect(reads.size).to eq(passes.size)
   end
 end

@@ -48,7 +48,7 @@ RSpec.describe SectionDemand do
   end
 
   describe "readers" do
-    let(:user) { User.create!(email: "dormant-kinds@example.com") }
+    let(:user) { User.create!(email: "section-demand-readers@example.com") }
 
     def reviewed(section_overrides, days_ago:)
       exercise = DailyExercise.create!(user: user, date: days_ago.days.ago.to_date, generated_at: Time.current,

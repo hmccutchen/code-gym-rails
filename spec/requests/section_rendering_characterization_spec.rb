@@ -61,6 +61,13 @@ RSpec.describe "section rendering", type: :request do
       "functional_requirements" => [ "SD-REQUIREMENT-ONE", "SD-REQUIREMENT-TWO" ], "constraints" => [ "SD-CONSTRAINT-ONE", "SD-CONSTRAINT-TWO" ],
       "teaching_note" => "SD-HINT", "concept" => "state_ownership",
       "answer_key" => { "reference_design" => "SD-REVIEWED-REFERENCE", "key_decisions" => [ "SD-REVIEWED-DECISION" ] }
+    },
+    "debugging" => {
+      "title" => "DBG-TITLE", "question" => "DBG-QUESTION", "scenario" => "DBG-SCENARIO", "symptom" => "DBG-SYMPTOM",
+      "teaching_note" => "DBG-HINT", "concept" => "duplicate_side_effect",
+      "answer_key" => { "stages" => [ { "evidence" => "DBG-REVIEWED-EVIDENCE", "prompt" => "DBG-REVIEWED-PROMPT" } ],
+                        "causes" => [ "DBG-REVIEWED-CAUSE" ], "causal_chain" => [ "DBG-REVIEWED-CHAIN-ONE", "DBG-REVIEWED-CHAIN-TWO" ],
+                        "alternatives" => [ "DBG-REVIEWED-ALTERNATIVE" ], "discriminating_observations" => [ "DBG-REVIEWED-OBSERVATION" ] }
     }
   }.freeze
 
@@ -74,7 +81,8 @@ RSpec.describe "section rendering", type: :request do
     "plan_review"     => "4 — Plan Review: PR-TITLE",
     "ambiguity_hunt"  => "4 — Ambiguity Hunt: AH-TITLE",
     "pseudocode_to_code" => "4 — Pseudocode to Code: P2C-TITLE",
-    "system_design"   => "3 — Design from requirements: SD-TITLE"
+    "system_design"   => "3 — Design from requirements: SD-TITLE",
+    "debugging"       => "4 — Symptom-first debugging: DBG-TITLE"
   }.freeze
 
   # Read from the page's text, since a highlighted snippet puts each token in its own span.
@@ -88,7 +96,8 @@ RSpec.describe "section rendering", type: :request do
     "plan_review"     => [ "PR-EXCERPT" ],
     "ambiguity_hunt"  => [ "AH-REQUEST" ],
     "pseudocode_to_code" => [ "P2C-PROBLEM" ],
-    "system_design"   => [ "SD-REQUIREMENT-ONE", "SD-REQUIREMENT-TWO", "SD-CONSTRAINT-ONE", "SD-CONSTRAINT-TWO" ]
+    "system_design"   => [ "SD-REQUIREMENT-ONE", "SD-REQUIREMENT-TWO", "SD-CONSTRAINT-ONE", "SD-CONSTRAINT-TWO" ],
+    "debugging"       => [ "DBG-SYMPTOM" ]
   }.freeze
 
   ANSWER_KEY_MARKERS = %w[
@@ -96,7 +105,10 @@ RSpec.describe "section rendering", type: :request do
     PR-SECRET-FLAW PR-SECRET-PUSHBACK P2C-SECRET-REQUIREMENT
   ].freeze
 
-  REVIEWED_ONLY_MARKERS = %w[SD-REVIEWED-REFERENCE SD-REVIEWED-DECISION].freeze
+  REVIEWED_ONLY_MARKERS = %w[
+    SD-REVIEWED-REFERENCE SD-REVIEWED-DECISION DBG-REVIEWED-EVIDENCE DBG-REVIEWED-PROMPT DBG-REVIEWED-CAUSE
+    DBG-REVIEWED-CHAIN-ONE DBG-REVIEWED-ALTERNATIVE DBG-REVIEWED-OBSERVATION
+  ].freeze
 
   # The read-only render replays blocks in the stored order, so assert on the blocks, not the answer string.
   PARSONS_ANSWER = "order:0,2,1".freeze

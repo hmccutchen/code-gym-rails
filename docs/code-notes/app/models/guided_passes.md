@@ -4,7 +4,8 @@
 learner's newest reviewed Guided sections in a row that got a passing grade.
 It stops at `ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT`
 (3), the run that moves a junior's Automatic default from Guided to
-Independent. The owner chose this on 2026-12-11 (CG-01.12, Q5).
+Independent. The owner chose this on 2026-12-11 (CG-01.12, Q5), and CG-01.14
+kept the same rule for Debugging. Each kind counts only its own sections.
 
 - **Passing.** A passing grade is an AI rating in
   `DailyResponse::AI_RATING_FAVORABLE`, the list

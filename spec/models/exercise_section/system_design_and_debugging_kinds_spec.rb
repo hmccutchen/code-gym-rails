@@ -1,9 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "The System Design and Debugging kinds" do
-  let(:dormant) { [ ExerciseSection::Debugging ] }
   let(:registered) { [ ExerciseSection::SystemDesign, ExerciseSection::Debugging ] }
-  let(:offered_keys) { earlier_keys + %w[system_design] }
   let(:earlier_keys) do
     %w[code_review design_comparison pattern challenge architecture security_review parsons_problem
        plan_review ambiguity_hunt pseudocode_to_code]
@@ -19,9 +17,9 @@ RSpec.describe "The System Design and Debugging kinds" do
       expect(ExerciseSection.find("debugging")).to eq(ExerciseSection::Debugging)
     end
 
-    it "offers every earlier kind and System Design, but not Debugging" do
-      expect(ExerciseSection.offered.map(&:key)).to eq(offered_keys)
-      dormant.each { |kind| expect(kind.offered?).to be(false) }
+    it "offers every registered kind" do
+      expect(ExerciseSection.offered).to eq(ExerciseSection.all)
+      registered.each { |kind| expect(kind.offered?).to be(true) }
     end
   end
 
@@ -56,124 +54,106 @@ RSpec.describe "The System Design and Debugging kinds" do
       expect(ConceptBucket.valid_kind_identity?(kind: "debugging", concept: clue, bucket: "debugging")).to be(true)
     end
 
-    it "lists System Design's bucket in every learner's slice and keeps Debugging's out" do
+    it "lists both buckets in every learner's slice, and each gets a recognition guide group" do
       %w[ruby_rails javascript mixed].each do |language|
-        expect(ConceptBucket.slice_for(language)).to include("system_design")
-        expect(ConceptBucket.slice_for(language)).not_to include("debugging")
+        expect(ConceptBucket.slice_for(language)).to include("system_design", "debugging")
       end
-      expect(ConceptBucket::LANGUAGE_INDEPENDENT).to include("system_design")
-      expect(ConceptBucket::LANGUAGE_INDEPENDENT).not_to include("debugging")
-      expect(RecognitionGuide::GROUP_KEYS).not_to include("debugging")
+      expect(ConceptBucket::LANGUAGE_INDEPENDENT).to include("system_design", "debugging")
+      expect(RecognitionGuide::GROUP_KEYS).to include("system_design", "debugging")
     end
   end
 
   describe "selection" do
-    let(:user) { User.create!(email: "dormant-kinds@example.com") }
+    let(:user) { User.create!(email: "offered-kinds@example.com") }
+    let(:debugging) { ExerciseSection::Debugging }
 
-    it "puts System Design in the third slot and Debugging in no slot, so the planner cannot pick Debugging" do
+    it "puts System Design in the third slot and Debugging in the fourth, so the planner can pick either" do
       expect(ExerciseSection.thirds).to include(ExerciseSection::SystemDesign)
+      expect(ExerciseSection.fourths).to include(debugging)
       daily = DailyKinds.for(user)
-      expect(ExerciseSection.layout(daily: daily).values.flatten).not_to include(*dormant)
-      expect(ExerciseSection.pickable(daily: daily)).not_to include(*dormant)
-      expect(KindPreferences.for(user).offered(daily: daily)).not_to include(*dormant)
+      expect(ExerciseSection.slot_for(debugging, daily: daily)).to eq(:fourth)
+      expect(ExerciseSection.pickable(daily: daily)).to include(debugging)
+      expect(KindPreferences.for(user).offered(daily: daily)).to include(debugging)
     end
 
-    it "cannot be part of the regular pair" do
-      expect(DailyKinds.pair_of(%w[debugging code_review]).map(&:key)).to match_array(DailyKinds::DEFAULT.map(&:key))
-      expect(DailyKinds.problems_with(%w[debugging code_review])).to be_present
+    it "can be part of the regular pair" do
+      expect(DailyKinds.pair_of(%w[debugging code_review]).map(&:key)).to eq(%w[debugging code_review])
+      expect(DailyKinds.problems_with(%w[debugging code_review])).to be_empty
     end
 
-    it "cannot be requested in Add" do
+    it "can be requested in Add, plain or in either support mode" do
       exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current,
                                        problem_set: { "code_review" => { "question" => "q", "concept" => "memoization" } })
-      %w[debugging].each do |key|
-        addition = ExerciseAddition.new(daily_exercise: exercise, kind: key, request_uuid: SecureRandom.uuid,
-                                        date: Date.current, draft_scope: exercise.draft_scope)
-        expect(addition).not_to be_valid
-        expect(addition.errors[:kind]).to be_present
+      [ nil, "debugging_guided", "debugging_independent" ].each do |variant|
+        addition = ExerciseAddition.new(daily_exercise: exercise, kind: "debugging", requested_variant: variant,
+                                        request_uuid: SecureRandom.uuid, date: Date.current, draft_scope: exercise.draft_scope)
+        expect(addition).to be_valid, addition.errors.full_messages.inspect
       end
-      expect(ExerciseAddition.available_kinds(user, exercise)).not_to include(*dormant)
+      expect(ExerciseAddition.available_kinds(user, exercise)).to include(debugging)
     end
 
-    it "offers no Debugging variant in Add or as a standing choice yet" do
-      dormant.each do |kind|
-        expect(kind.addition_variants).to be_empty
-        expect(kind.standing_variants).to be_empty
-        expect(kind.type_control?).to be(false)
-      end
+    it "offers both support variants in Add and as a standing choice" do
+      expect(debugging.addition_variants.map(&:key)).to eq(%w[debugging_guided debugging_independent])
+      expect(debugging.standing_variants.map(&:key)).to eq(%w[debugging_guided debugging_independent])
+      expect(debugging.type_control?).to be(true)
     end
 
-    it "takes no level, lock or standing type from Setup" do
+    it "takes a level, lock and standing support mode from Setup" do
       settings = SectionKindSettings.new(section_kind_levels: { "debugging" => "senior" },
                                          locked_section_kinds: [ "debugging" ],
                                          section_kind_variants: { "debugging" => "debugging_guided" })
 
-      expect(settings.problems.map(&:first)).to include(:section_kind_levels, :locked_section_kinds, :section_kind_variants)
-      offered = SectionKindSettings.new(section_kind_levels: { "system_design" => "senior" },
-                                        section_kind_variants: { "system_design" => "system_design_guided" })
-      expect(offered.problems).to be_empty
+      expect(settings.problems).to be_empty
+      expect(SectionKindSettings.new(section_kind_variants: { "debugging" => "system_design_guided" }).problems.map(&:first))
+        .to include(:section_kind_variants)
     end
 
-    it "is never a recall context, and only an offered kind is a finding host or finding artifact" do
+    it "is never a recall context" do
       registered.each { |kind| expect(kind.recall_context?({ "question" => "q" })).to be(false) }
-      dormant.each do |kind|
-        expect(kind.finding_host?(nil, files: :single)).to be(false)
-        expect(kind.finding_artifact?({ "question" => "q" })).to be(false)
-      end
     end
 
-    it "has no rung in the captured difficulty map, so plan notes and track changes do not name it" do
+    it "has a rung in the captured difficulty map" do
       rungs = KindDifficulty.new(levels: {}, locked: []).rungs(skill_level: "senior")
 
-      expect(rungs.keys).to eq(offered_keys)
+      expect(rungs.keys).to eq(ExerciseSection.keys)
+      expect(rungs["debugging"]).to eq("senior")
     end
 
-    it "hosts no concept for the planner or the Progress page" do
-      expect(ConceptHosts.for(user).pairs_by_kind.keys).not_to include(*dormant)
+    it "hosts its own bucket's concepts for the planner and the Progress page" do
+      expect(ConceptHosts.for(user).pairs_by_kind.keys).to include(debugging)
     end
 
-    it "is missing from the Add picker" do
+    it "is in the Add picker in both support modes" do
       helper = Object.new.extend(ExerciseAdditionsHelper)
       def helper.t(key) = key
       keys = []
       helper.each_addition_choice { |key, *| keys << key }
 
-      expect(keys).to include(*offered_keys, "system_design_guided", "system_design_independent")
-      expect(keys).not_to include("debugging")
+      expect(keys).to include(*earlier_keys, "system_design_guided", "system_design_independent",
+                              "debugging_guided", "debugging_independent")
     end
 
-    it "is missing from the swap sheet" do
+    it "is in the swap sheet" do
       exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current,
                                        problem_set: { "code_review" => { "question" => "q", "concept" => "memoization" } },
                                        plan_notes: { "daily_kinds" => %w[code_review design_comparison] })
 
       options = DailyKindSwap::Picker.new(user, place: 0, exercise: exercise).options.map { |option| option.kind.key }
 
-      expect(options).to eq(offered_keys)
+      expect(options).to eq(ExerciseSection.keys)
     end
 
-    it "cannot be swapped into the regular pair, which refuses it as an unknown kind" do
-      %w[debugging].each do |key|
-        outcome = DailyKindSwap.call(user, place: 0, kind: key, version: user.section_kind_preferences_version)
-
-        expect(outcome.reason).to eq(:unknown_kind)
-        expect(DailyKindSwap.refusal(user, place: 0, kind: key)).to eq(:unknown_kind)
-      end
-      expect(user.daily_kind_swap_events).to be_empty
+    it "can be swapped into the regular pair" do
+      expect(DailyKindSwap.refusal(user, place: 0, kind: "debugging")).to be_nil
     end
 
-    it "is left out of the review baseline export's kinds to fill" do
+    it "is among the review baseline export's kinds to fill" do
       require Rails.root.join("script/review_baseline_export")
 
-      expect(ReviewBaselineExport.new(user_id: user.id).send(:kinds_to_fill)).not_to include("debugging")
+      expect(ReviewBaselineExport.new(user_id: user.id).send(:kinds_to_fill)).to include("debugging")
     end
 
-    it "is left out of the competency gate fixture's optional kinds" do
-      expect(Rails.root.join("script/record_competency_gate_fixture.rb").read)
-        .to include("OPTIONAL     = ExerciseSection.offered_keys - DEFAULT_PAIR")
-    end
-
-    it "is missing from the exercise mix ladders" do
+    it "is in the exercise mix ladders" do
       page = Class.new do
         def self.helper_method(*) = nil
         include ExerciseMixLadders
@@ -184,27 +164,27 @@ RSpec.describe "The System Design and Debugging kinds" do
         def t(key, **) = key
       end
 
-      expect(page.new(user).ladder_preparation[:coverage].keys).to eq(offered_keys)
+      expect(page.new(user).ladder_preparation[:coverage].keys).to eq(ExerciseSection.keys)
     end
   end
 
   describe "generation-facing hooks" do
-    it "defines every hook a Debugging section needs, while the kind stays unoffered" do
+    it "defines every hook a Debugging section needs" do
       kind = ExerciseSection::Debugging
       expect(kind.generation_guidance(vocabulary: [], label: "x")).to include("SYMPTOM-FIRST DEBUGGING")
       expect(kind.schema_fragment(label: "x")).to include('"debugging"')
       expect(kind.judge_variant({})).to eq(ExerciseSection::Debugging::Judgment)
       expect(kind.ships_unjudged?({})).to be(false)
-      expect(kind.offered?).to be(false)
     end
 
-    it "hosts no main-track concept on any day, since nothing plans an unoffered kind" do
+    it "hosts a main-track concept on every day, as a fourth kind" do
       DailyPlan::CODE_REVIEW_MODES.each do |mode|
-        expect(ExerciseSection::Debugging.planning_host?(mode: mode)).to be(false)
+        expect(ExerciseSection::Debugging.planning_host?(mode: mode)).to be(true)
       end
+      expect(ExerciseSection::Debugging.fourth?).to be(true)
     end
 
-    it "drafts the Guided format, with a hint per stage, while the kind stays unoffered" do
+    it "drafts the Guided format, with a hint per stage" do
       expect(ExerciseSection::Debugging.generation_guidance(vocabulary: [], label: "x", support_mode: "guided")).to include(%("hint"))
     end
   end

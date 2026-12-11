@@ -93,7 +93,7 @@ RSpec.describe "Learn tab filter", type: :system do
   it "allows one edit from five letters and two from eight, counting a swap as one even beside another edit" do
     visit_learn_as("ruby_rails")
 
-    filter_to "cahce", %w[cache_key_completeness]
+    filter_to "cahce", %w[cache_key_completeness cache_stampede]
     filter_to "idmpotn", []
     filter_to "valdaton", %w[validations semantic_input_validation]
     filter_to "idmptncy", []
@@ -122,8 +122,8 @@ RSpec.describe "Learn tab filter", type: :system do
     page_order = visible_concepts
     expect(page_order.index("scaling_bottlenecks")).to be < page_order.index("idempotency_at_scale")
 
-    filter_to "scale", %w[idempotency_at_scale scaling_bottlenecks]
-    expect(visible_concepts).to eq(%w[idempotency_at_scale scaling_bottlenecks])
+    filter_to "scale", %w[idempotency_at_scale scaling_bottlenecks stale_configuration]
+    expect(visible_concepts).to eq(%w[idempotency_at_scale scaling_bottlenecks stale_configuration])
 
     fill_in "Filter concepts", with: ""
     expect(page).to have_css(".learn-entry", visible: :visible, count: page_order.size)

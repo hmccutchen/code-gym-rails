@@ -50,7 +50,7 @@ class ExerciseSection
   end
 
   def self.fourths
-    [ PlanReview, AmbiguityHunt, PseudocodeToCode ]
+    [ PlanReview, AmbiguityHunt, PseudocodeToCode, Debugging ]
   end
 
   def self.present?(problem_set, key)

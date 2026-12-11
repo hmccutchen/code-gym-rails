@@ -1,8 +1,8 @@
 # DailyPlan::SupportMode
 
 `app/models/daily_plan/support_mode.rb` decides whether each planned section
-of a kind with support variants (System Design, and Debugging once it is
-offered) is Guided or Independent. It is the one place that decides it.
+of a kind with support variants (System Design, and Debugging since
+CG-01.14) is Guided or Independent. It is the one place that decides it.
 The full reasoning is in
 [System Design and Debugging](../../../../decisions/system-design-and-debugging.md),
 "Which mode a section gets".

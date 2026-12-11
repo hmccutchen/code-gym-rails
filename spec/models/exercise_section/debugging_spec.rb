@@ -19,9 +19,14 @@ RSpec.describe ExerciseSection::Debugging do
   end
 
   describe "registration" do
-    it "stays registered but not offered, so nothing can choose it" do
-      expect(described_class.offered?).to be(false)
-      expect(ExerciseSection.offered).not_to include(described_class)
+    it "is offered in the fourth slot, appended so stored layouts keep their order" do
+      expect(described_class.offered?).to be(true)
+      expect(ExerciseSection.fourths.last).to eq(described_class)
+    end
+
+    it "offers its Guided and Independent variants in Add and Setup" do
+      expect(described_class.addition_variants.map(&:key)).to eq(%w[debugging_guided debugging_independent])
+      expect(described_class.standing_variants).to eq(described_class.addition_variants)
     end
 
     it "keeps every hidden stage under answer_key, so the list of answer-key fields stays at two entries" do
@@ -319,8 +324,9 @@ RSpec.describe ExerciseSection::Debugging do
       expect(verdict.status).to eq(:keep)
     end
 
-    it "leaves every fake draft that does not ask for a case unchanged" do
-      expect(JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call("no schema here"))).not_to have_key("debugging")
+    it "returns the mid-level case in a fake draft that does not ask for one, as the fake returns every offered kind" do
+      expect(JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call("no schema here")).fetch("debugging"))
+        .to eq(FakeService::Debugging::DUPLICATE_CHARGE)
     end
 
     it "renders the Guided debugging section exactly as recorded" do

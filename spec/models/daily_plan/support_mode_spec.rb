@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe DailyPlan::SupportMode do
   let(:system_design) { ExerciseSection::SystemDesign }
   let(:code_review) { ExerciseSection::CodeReview }
+  let(:debugging) { ExerciseSection::Debugging }
 
   def plan_for(kinds, **attributes)
     DailyPlan::Result.new(daily_kinds: [], rotation: nil, reinforcement: [], due_checks: [], established: [], **DailyPlan::NO_FOURTH_TRACK,
@@ -11,7 +12,8 @@ RSpec.describe DailyPlan::SupportMode do
   end
 
   def resolved(plan, rung: "mid_level")
-    plan.select_delivery_variant(language: "ruby_rails", kind_rungs: { "system_design" => rung, "code_review" => rung }).support_modes
+    plan.select_delivery_variant(language: "ruby_rails",
+                                 kind_rungs: { "system_design" => rung, "code_review" => rung, "debugging" => rung }).support_modes
   end
 
   describe ".choose" do
@@ -54,6 +56,12 @@ RSpec.describe DailyPlan::SupportMode do
 
       expect(described_class.standing(stored)).to eq("system_design" => "guided")
       expect(described_class.standing(nil)).to eq({})
+    end
+
+    it "reads a standing Debugging support mode" do
+      stored = { "debugging" => "debugging_independent", "system_design" => "debugging_guided" }
+
+      expect(described_class.standing(stored)).to eq("debugging" => "independent")
     end
   end
 
@@ -126,6 +134,30 @@ RSpec.describe DailyPlan::SupportMode do
       delivered = plan_for([ system_design ]).select_delivery_variant(language: "ruby_rails", kind_rungs: rungs)
 
       expect(delivered.select_delivery_variant(language: "ruby_rails", kind_rungs: rungs)).to equal(delivered)
+    end
+  end
+
+  describe "for a Debugging section" do
+    it "is Guided at junior until three passing Guided sections in a row, and Independent at every other rung" do
+      passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
+
+      expect(resolved(plan_for([ debugging ]), rung: "junior")).to eq("debugging" => "guided")
+      expect(resolved(plan_for([ debugging ], guided_passes: { "debugging" => passes - 1 }), rung: "junior")).to eq("debugging" => "guided")
+      expect(resolved(plan_for([ debugging ], guided_passes: { "debugging" => passes }), rung: "junior")).to eq("debugging" => "independent")
+      %w[mid_level senior principal_engineer].each { |rung| expect(resolved(plan_for([ debugging ]), rung: rung)).to eq("debugging" => "independent") }
+    end
+
+    it "takes an Add request first, then a target, then the standing choice, then the default" do
+      retention = { fourth_due_checks: [ Struct.new(:concept, :language).new(ConceptVocabulary::DEBUGGING_CONCEPTS.first, "debugging") ] }
+
+      expect(resolved(plan_for([ debugging ], requested_support_modes: { "debugging" => "guided" }, **retention), rung: "senior"))
+        .to eq("debugging" => "guided")
+      expect(resolved(plan_for([ debugging ], standing_support_modes: { "debugging" => "guided" }, **retention), rung: "junior"))
+        .to eq("debugging" => "independent")
+      expect(resolved(plan_for([ debugging ], standing_support_modes: { "debugging" => "guided" }), rung: "senior"))
+        .to eq("debugging" => "guided")
+      expect(resolved(plan_for([ debugging ], standing_support_modes: { "debugging" => "independent" }), rung: "junior"))
+        .to eq("debugging" => "independent")
     end
   end
 end

@@ -64,17 +64,13 @@ RSpec.describe "Pages that meet a stored System Design or Debugging section", ty
     expect(response.body).to include("Design from requirements")
   end
 
-  it "keeps Learn and Progress free of the dormant Debugging bucket, and lists System Design's once it is offered" do
+  it "lists both kinds' concepts on Learn and Progress" do
     stored_set(date: 2.days.ago.to_date, submitted: true)
 
-    get learn_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(design_concept.humanize)
-    expect(response.body).not_to include(debugging_concept.humanize)
-
-    get progress_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(design_concept.humanize)
-    expect(response.body).not_to include(debugging_concept.humanize)
+    [ learn_path, progress_path ].each do |path|
+      get path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include(design_concept.humanize, debugging_concept.humanize)
+    end
   end
 end

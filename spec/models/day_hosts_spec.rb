@@ -40,6 +40,24 @@ RSpec.describe DayHosts do
     end
   end
 
+  it "lets Debugging tag its own bucket's concepts on every day, and no other bucket's" do
+    clue = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+
+    DailyPlan::CODE_REVIEW_MODES.each do |mode|
+      expect(described_class.new("ruby_rails", mode: mode).can_tag?(ExerciseSection::Debugging, clue, "debugging")).to be(true)
+    end
+    expect(hosts.can_tag?(ExerciseSection::Debugging, "n_plus_one", "ruby_rails")).to be(false)
+    expect(hosts.can_tag?(ExerciseSection::Challenge, clue, "debugging")).to be(false)
+  end
+
+  it "withholds the week's featured Debugging concept from Debugging until the week turns over" do
+    clue = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+    featuring = described_class.new("ruby_rails", mode: :application_code, featured_concept: clue)
+
+    expect(featuring.can_tag?(ExerciseSection::Debugging, clue, "debugging")).to be(false)
+    expect(featuring.can_tag?(ExerciseSection::Debugging, ConceptVocabulary::DEBUGGING_CONCEPTS.second, "debugging")).to be(true)
+  end
+
   it "lets code_review tag nothing on a bug_hunt day, since that section is not mastery evidence" do
     bug_hunt = described_class.new("ruby_rails", mode: :bug_hunt)
 
