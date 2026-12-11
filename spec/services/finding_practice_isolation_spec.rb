@@ -12,6 +12,12 @@ RSpec.describe "Finding practice isolation" do
     expect(readers - owners).to be_empty
   end
 
+  # The teaching link is page copy, so like SectionKindGuide and ConceptBookSources it must never reach a provider prompt.
+  it "keeps the teaching resource choice out of every model, service, job, prompt and client but its own" do
+    readers = isolation_scope.select { |path| Rails.root.join(path).read.match?(/\bFindingResource\b/) }
+    expect(readers).to eq([ "app/models/finding_resource.rb" ])
+  end
+
   it "keeps immediate attempts out of daily planning, mastery, retention and recall" do
     owners = %w[app/models/account_data.rb app/models/user.rb app/models/finding_practice.rb app/models/finding_practice_attempt.rb
                 app/models/immediate_finding_grade.rb app/services/immediate_finding_practice.rb]
