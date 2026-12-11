@@ -273,7 +273,7 @@ class ExerciseSection::CodeReview < ExerciseSection
                        :reject_invalid_paths!, :resolve_changed_lines!, :drop_absent_files!, :drop_file_fields!, :file_parts,
                        :list_of?
 
-  def self.arrange!(section)
+  def self.arrange!(section, **)
     section.delete("diagram") if files(section).any? || bug_hunt?(section)
   end
 

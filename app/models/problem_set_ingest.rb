@@ -373,7 +373,7 @@ class ProblemSetIngest
 
   def arrange_sections!
     resolved_keys.each do |key|
-      ExerciseSection.for(key).arrange!(@problem_set[key])
+      ExerciseSection.for(key).arrange!(@problem_set[key], support_mode: @support_modes[key])
     end
   end
 end

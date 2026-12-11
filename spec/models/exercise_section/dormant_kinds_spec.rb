@@ -204,9 +204,8 @@ RSpec.describe "The System Design and Debugging kinds" do
       end
     end
 
-    it "refuses to draft the Guided format, which is not built yet" do
-      expect { ExerciseSection::Debugging.generation_guidance(vocabulary: [], label: "x", support_mode: "guided") }
-        .to raise_error(ArgumentError)
+    it "drafts the Guided format, with a hint per stage, while the kind stays unoffered" do
+      expect(ExerciseSection::Debugging.generation_guidance(vocabulary: [], label: "x", support_mode: "guided")).to include(%("hint"))
     end
   end
 

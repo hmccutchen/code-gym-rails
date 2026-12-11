@@ -799,6 +799,19 @@ en:
         causal_chain: "How it led to the symptom"
         alternatives: "Other causes it could have been, and what rules them out"
         discriminating_observations: "Observations that tell them apart"
+      guided:
+        hint_heading: "How to investigate"
+        sub_prompts:
+          first:
+            - "Likely causes:"
+            - "What to check first, and why:"
+          middle:
+            - "What the new evidence rules in or out:"
+            - "What's left:"
+          last:
+            - "The cause, or the likely cause and what would confirm it:"
+            - "The fix:"
+            - "How to verify it:"
   pseudocode:
     critique_button: "Check my plan"
     critique_heading: "Worth reconsidering before you submit:"

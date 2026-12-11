@@ -122,7 +122,7 @@ class ExerciseSection::DesignComparison < ExerciseSection
       refuse!("answer_key_incomplete", "Design comparison answer key has no usable #{unusable.join(', ')}")
     end
 
-    def arrange!(section)
+    def arrange!(section, **)
       better = WeightedRoll.pick(POSITION_WEIGHTS)
       raise ArgumentError, "#{better.inspect} is not one of #{PIECES.join(', ')}" unless PIECES.include?(better)
 

@@ -72,6 +72,18 @@ RSpec.describe SectionJudgePrompt do
     end
   end
 
+  it "renders the Guided Debugging verdict request exactly as recorded" do
+    section = ProblemSetIngest.call({ "debugging" => FakeService::Debugging::GUIDED.deep_dup }, language: "ruby_rails",
+      expected_keys: [ "debugging" ], daily: [ ExerciseSection::Debugging ], pitched_at: { "debugging" => "junior" },
+      support_modes: { "debugging" => "guided" }).problem_set.fetch("debugging")
+
+    request = described_class.generate(kind: ExerciseSection::Debugging, section: section, rung: "junior", locked: false)
+
+    expect_prompt_snapshot("judge__debugging_guided_junior__system", request[:system])
+    expect_prompt_snapshot("judge__debugging_guided__prompt", request[:prompt])
+    expect(JSON.pretty_generate(request[:response_schema])).to eq(File.read(PromptSnapshotHelpers::PROMPT_SNAPSHOT_DIR.join("judge__debugging__schema.txt")))
+  end
+
   it "leaves out of the Debugging case's first view the concept the page hides before submission, and every answer-key field" do
     section = FakeService::Debugging::DUPLICATE_CHARGE.deep_dup
     prompt = described_class.generate(kind: ExerciseSection::Debugging, section: section, rung: "mid_level", locked: false)[:prompt]

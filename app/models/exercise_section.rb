@@ -201,7 +201,7 @@ class ExerciseSection
       []
     end
 
-    def arrange!(section)
+    def arrange!(section, **)
     end
 
     def ingest_variant?(mode:) = false

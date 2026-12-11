@@ -53,15 +53,27 @@ class ExerciseSection::Debugging < ExerciseSection
       section_data.is_a?(Hash) && stages.any? ? section_data.merge(Stages::FROZEN_FIELD => stages) : section_data
     end
 
+    def scaffold_labels(section_data)
+      Guided.labels(section_data, Stages.open_stage(section_data, Stages.frozen_answers(section_data).size))
+    end
+
+    def substantive_answer(value, section_data = nil)
+      labels = Guided.all_labels(section_data)
+      return super if labels.empty?
+
+      value.to_s.lines.reject { |line| labels.include?(line.strip) }.join.strip
+    end
+
     def answered?(value, section_data = nil)
-      super || Stages.frozen_answers(section_data).any? { |answer| answer.strip.present? }
+      super || Stages.frozen_answers(section_data).any? { |answer| substantive_answer(answer, section_data).present? }
     end
 
     def answer_for(value, section_data = nil)
       return unless answered?(value, section_data)
 
       [ *Stages.frozen_answers(section_data), value.to_s ].each_with_index.filter_map do |answer, index|
-        "Stage #{index + 1}: #{answer.strip}" if answer.strip.present?
+        written = substantive_answer(answer, section_data)
+        "Stage #{index + 1}: #{written}" if written.present?
       end.join("\n\n")
     end
 
@@ -70,37 +82,38 @@ class ExerciseSection::Debugging < ExerciseSection
 
       symptom = section[Stages::SYMPTOM_FIELD]
       revealed = Stages.revealed(section).map do |stage|
-        "Stage #{stage["number"]} evidence:\n#{stage["evidence"]}\nStage #{stage["number"]} question: #{stage["prompt"]}"
+        [ "Stage #{stage["number"]} evidence:\n#{stage["evidence"]}\nStage #{stage["number"]} question: #{stage["prompt"]}",
+          *hint_line(stage["number"], stage) ].join("\n")
       end
-      [ ("Symptom:\n#{symptom}" if symptom.is_a?(String) && symptom.present?), *revealed ].join("\n").presence
+      [ ("Symptom:\n#{symptom}" if symptom.is_a?(String) && symptom.present?), *hint_line(1, section), *revealed ].join("\n").presence
     end
 
     def generation_guidance(vocabulary:, support_mode: nil, **)
-      refuse_guided!(support_mode)
-      Generation.guidance(vocabulary: vocabulary)
+      Generation.guidance(vocabulary: vocabulary, support_mode: support_mode)
     end
 
-    def schema_fragment(support_mode: nil, **)
-      refuse_guided!(support_mode)
-      Generation.schema_fragment
-    end
+    def schema_fragment(support_mode: nil, **) = Generation.schema_fragment(support_mode: support_mode)
 
     def refusal_codes = %w[symptom_unusable stages_unusable answer_key_incomplete]
 
-    def reject_unusable!(section, **)
+    def reject_unusable!(section, support_mode: nil, **)
       refuse!("symptom_unusable", "Debugging needs a usable symptom") unless bounded?(section[Stages::SYMPTOM_FIELD], MAX_EVIDENCE_LENGTH)
       key = section[ANSWER_KEY_FIELD]
-      unless usable_stages?(key) && Stages::COUNT.cover?(Stages.count(section))
-        refuse!("stages_unusable", "Debugging needs a stage 1 question and #{Stages::HIDDEN_COUNT.min}-#{Stages::HIDDEN_COUNT.max} usable later stages")
+      unless usable_stages?(key) && Stages::COUNT.cover?(Stages.count(section)) && hints_usable?(section, support_mode)
+        refuse!("stages_unusable", "Debugging needs a stage 1 question and #{Stages::HIDDEN_COUNT.min}-#{Stages::HIDDEN_COUNT.max} usable later stages, " \
+                                   "each with a usable hint when Guided")
       end
       return if key_lists_usable?(key)
 
       refuse!("answer_key_incomplete", "Debugging answer key lacks usable causes, chain, alternatives or observations")
     end
 
-    def arrange!(section)
+    def arrange!(section, support_mode: nil, **)
       key = section[ANSWER_KEY_FIELD]
-      stages = key[Stages::KEY_FIELD].map { |stage| { "evidence" => stage["evidence"].strip, "prompt" => stage["prompt"].strip } }
+      stages = key[Stages::KEY_FIELD].map do |stage|
+        { "evidence" => stage["evidence"].strip, "prompt" => stage["prompt"].strip }.merge(Guided.stage_hint(stage, support_mode))
+      end
+      Guided.arrange_stage_one_hint!(section, support_mode)
       section[Stages::SYMPTOM_FIELD] = section[Stages::SYMPTOM_FIELD].strip
       section.delete(Stages::FROZEN_FIELD)
       section.delete(Stages::REVEALED_FIELD)
@@ -111,6 +124,7 @@ class ExerciseSection::Debugging < ExerciseSection
       [
         "Debugging (#{section["title"]}): #{section["scenario"]}",
         "Symptom: #{section[Stages::SYMPTOM_FIELD]}",
+        "Support: #{Guided.on?(section) ? 'Guided' : 'Independent'}",
         key_lines(section),
         *stage_lines(section),
         "Their self-rating: #{rating.presence || '(none given)'}"
@@ -130,8 +144,13 @@ class ExerciseSection::Debugging < ExerciseSection
 
     private
 
-    def refuse_guided!(support_mode)
-      raise ArgumentError, "Guided Debugging is not offered yet" if support_mode == ExerciseSection::SupportModes::GUIDED
+    def hints_usable?(section, support_mode)
+      !Guided.mode?(support_mode) || Guided.hints_usable?(section, section.dig(ANSWER_KEY_FIELD, Stages::KEY_FIELD))
+    end
+
+    def hint_line(number, entry)
+      hint = entry[Guided::HINT_FIELD]
+      "Stage #{number} hint: #{hint}" if hint.is_a?(String) && hint.present?
     end
 
     def bounded?(value, max) = usable_text?(value) && value.strip.length <= max
