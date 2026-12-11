@@ -16,7 +16,7 @@ class RecallObjectives
 
   def self.reinforcement(user, buckets)
     practices = user.finding_practices.scheduled.where(bucket: buckets)
-    practices.preload(source_response: %i[daily_exercise review_follow_up_sections review_objections]).filter_map do |practice|
+    practices.preload(source_response: %i[daily_exercise review_objections]).filter_map do |practice|
       response = practice.source_response
       next unless response.date < Date.current && response.submitted_at && response.submitted_at < Date.current.beginning_of_day
 

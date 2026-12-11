@@ -357,7 +357,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
   book pointers a Learn page renders under "Where this comes from". Closed,
   array-valued, and never read by any prompt — extend it by adding a line
 - `app/models/concept_lesson.rb` — `ConceptLesson`: the Learn page's short-lesson sections, the limits on them, and the boundary check on a provider's lesson; pure. Rendered by `learn/_lesson`
-- `app/models/learn_lessons.rb` — `LearnLessons`: hand-written Learn-only lessons and reasoning guides, outside every vocabulary; rendered by `LearnLessonsController` at `/learn/lessons/:lesson`, and `.for_kind` names the guide a section kind's exercise links to
+- `app/models/learn_lessons.rb` — `LearnLessons`: hand-written Learn-only lessons and reasoning guides, outside every vocabulary; rendered by `LearnLessonsController` at `/learn/lessons/:lesson`, `.for_kind` names the guide a section kind's exercise links to, and `.section_anchor` gives each section heading the page id a finding's teaching link points at
 - `app/models/section_kind_guide.rb` — `SectionKindGuide`: each kind's hand-written summary, example and one-line `short`. `responses/_kind_guide` renders the summary and example (through `_kind_about` in Setup and on the answer form); each row of a daily card's swap sheet shows the `short` line and, when checked, the example
 - `app/models/hand_written_learn_text.rb` — `HandWrittenLearnText::MODULES`: every module of static reader-facing text, which the plain-language spec checks
 - `app/models/recognition_guide.rb` — `RecognitionGuide`: the stored "how to
@@ -605,6 +605,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/finding_criterion.rb` — the versioned supported reasoning criteria (Code Review, Plan Review, Coding Challenge, System Design, and one per Debugging concept anchored on the public symptom), public artifact anchors (a string or a list whose one item holds the quote), and canonical artifact digest.
 - `app/models/finding_judgment.rb` — binds a fresh artifact and an independent scoped judgment to the validated original finding.
 - `app/models/essential_review_entry.rb` — resolves the original rubric position and uniquely displayed essential miss shared by source evidence and review takeaways.
+- `app/models/finding_resource.rb` — `FindingResource`: picks the one Learn page a finding links to, a lesson section, a concept page or a recognition guide, from a hand-written table keyed by criterion, taking plain values; it skips what the learner's language doesn't serve, a concept page the learner hasn't written, and what the review's short versions already show; no provider call and no database read.
 - `app/models/finding_source.rb` — checks a reviewed discrepancy against its versioned criterion, public artifact and actual answer, then returns a stable source identity.
 - `app/models/finding_source/input_mutation.rb` — verifies an older Coding Challenge's no-mutation requirement against a single Ruby method's syntax tree and its original graded miss.
 - `app/prompts/finding_source_prompt.rb` — asks an explicitly opted-in grader to cite evidence for a compatible source criterion in its existing call.
@@ -623,7 +624,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `config/locales/review_objections.en.yml` — English copy for claim selection, saved explanations and recovery.
 - `app/controllers/finding_practices_controller.rb` — accepts a finding decision from Today, History or Progress and returns the learner to that surface.
 
-- `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination.
+- `app/helpers/finding_practices_helper.rb` — renders validated finding choices and posts the selected action with its saved state and return destination; `#finding_resource_line` turns the `FindingResource` pick into the one "Learn the approach" link under a finding and on a ready immediate attempt.
 - `app/views/shared/_finding_choice.html.erb` — shows a recommendation or the learner's saved choice, with explicit replacement when the schedule is full.
 - `app/views/shared/_finding_result.html.erb` — shows the earlier finding, later evidence, level of support and links to the reviewed work.
 - `app/views/progress/_finding_practices.html.erb` — combines saved choices, scheduled results and dated comparisons from verified cued attempts on Progress.

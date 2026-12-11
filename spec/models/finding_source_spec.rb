@@ -56,10 +56,13 @@ RSpec.describe FindingSource do
     expect(described_class.as_graded(response, "code_review")).to eq(original)
   end
 
-  it "abstains when a source section has an unresolved follow-up" do
-    expect(project).to be_present
+  it "keeps the finding when its section has a follow-up, and withholds it only on a formal objection" do
+    original = project
     response.review_follow_ups.create!(role: :user, section: "code_review", content: "I think this conclusion is wrong.")
-    expect(project).to be_nil
+    expect(described_class.for(response.reload, "code_review")).to eq(original)
+    expect(described_class.as_graded(response, "code_review")).to eq(original)
+    contest_missed_claim(response)
+    expect(described_class.for(response.reload, "code_review")).to be_nil
   end
 
   it "grounds historical Ruby Challenge evidence in the method that was actually submitted" do

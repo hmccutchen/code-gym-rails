@@ -330,6 +330,12 @@ module LearnLessons
     LESSONS.find { |_key, lesson| lesson.fetch(:kinds, []).include?(kind.to_s) }&.first
   end
 
+  def self.section?(key, heading)
+    find(key)&.dig(:sections)&.any? { |section| section[:heading] == heading } || false
+  end
+
+  def self.section_anchor(heading) = heading.to_s.parameterize
+
   def self.in_group(group)
     LESSONS.select { |_key, lesson| lesson[:group] == group }.keys
   end

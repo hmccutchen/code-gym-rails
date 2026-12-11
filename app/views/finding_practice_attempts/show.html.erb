@@ -21,6 +21,7 @@
     <% end %>
 
     <% if @attempt.status == "ready" %>
+      <%= finding_resource_line(@practice) %>
       <%= form_with url: finding_practice_attempt_path(@attempt), method: :patch, data: { turbo: false } do |form| %>
         <%= form.label :answer, t("finding_attempts.answer") %>
         <%= form.text_area :answer, required: true, maxlength: FindingPracticeAttempt::MAX_ANSWER_LENGTH, rows: 5 %>

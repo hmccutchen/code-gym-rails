@@ -13,6 +13,69 @@ RSpec.describe "Finding practice on learner pages", type: :request do
       scheduled_at: (Time.current if status == "scheduled"))
   end
 
+  describe "the teaching link under a finding" do
+    def resource_links(path)
+      get path
+      Nokogiri::HTML(response.body).css(".finding-choice .finding-resource a").map { |link| link["href"] }
+    end
+
+    let(:lesson_link) { learn_lesson_path(lesson: "reading_unfamiliar_code", anchor: "read-in-passes") }
+    let(:concept_link) { learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one") }
+
+    def write_reference(concept = "n_plus_one")
+      ConceptReference.create!(user: user, concept: concept, language: "ruby_rails", tagline: "One query per row.",
+        explanation: "Loading each parent's association separately.", code_example: "orders.each { |o| o.customer }")
+    end
+
+    it "links the lesson on Today and History while the concept page is unwritten" do
+      finding_source_response(user)
+      [ root_path, history_path ].each do |path|
+        expect(resource_links(path)).to eq([ lesson_link ])
+      end
+      expect(response.body).to include(I18n.t("finding_practices.resource.lead"))
+    end
+
+    it "links the lesson under a later section when an earlier section's short version shows the same concept" do
+      day = finding_source_response(user)
+      write_reference
+      exercise = day.daily_exercise
+      exercise.update!(section_order: %w[pattern code_review],
+        problem_set: exercise.problem_set.merge("pattern" => { "concept" => "n_plus_one", "question" => "How would you load the report?" }))
+      day.update!(answers: day.answers.merge("pattern" => "Load each customer inside the loop."),
+        concept_tags: day.concept_tags.merge("pattern" => "n_plus_one"), section_ratings: day.section_ratings.merge("pattern" => "right_level"),
+        ai_review: day.ai_review.merge("pattern" => { "rating" => "developing", "missed" => [ "The loop issues one query per customer." ] }))
+
+      get history_path
+      page = Nokogiri::HTML(response.body)
+      expect(page.css(".review-short-version").length).to eq(1)
+      expect(page.css(".finding-choice").length).to eq(1)
+      expect(page.css(".finding-choice .finding-resource a").map { |link| link["href"] }).to eq([ lesson_link ])
+    end
+
+    it "links the lesson section instead when the review's short version already shows the concept" do
+      finding_source_response(user)
+      write_reference
+      get history_path
+      expect(Nokogiri::HTML(response.body).css(".review-short-version")).to be_present
+      expect(resource_links(history_path)).to eq([ lesson_link ])
+    end
+
+    it "links the concept page on Progress only once the learner has written it" do
+      stored_finding(Date.yesterday)
+      expect(resource_links(progress_path)).to eq([ lesson_link ])
+      write_reference
+      expect(resource_links(progress_path)).to eq([ concept_link ])
+    end
+
+    it "shows no line when nothing qualifies" do
+      finding_source_response(user)
+      allow(FindingResource).to receive(:for).and_return(nil)
+      get history_path
+      expect(Nokogiri::HTML(response.body).css(".finding-resource")).to be_empty
+      expect(response.body).not_to include(I18n.t("finding_practices.resource.lead"))
+    end
+  end
+
   describe "why Today includes a scheduled exercise" do
     let(:practice) { stored_finding(Date.yesterday) }
     let(:section) do
@@ -34,6 +97,7 @@ RSpec.describe "Finding practice on learner pages", type: :request do
       expect(page.css("[data-section-fold]").select { |card| card.text.include?(reason) }.map { |card| card["data-section-fold"] }).to eq([ "code_review" ])
       expect(response.body).not_to include(practice.criterion, practice.finding_text, practice.answer_quote, practice.artifact_quote, practice.finding_key)
       expect(response.body).not_to include(history_path(review: practice.source_response_id))
+      expect(response.body).not_to include(I18n.t("finding_practices.resource.lead"), learn_lesson_path(lesson: "reading_unfamiliar_code"), "#read-in-passes")
 
       practice.update!(status: "deferred")
       practice.accept_for_practice!
@@ -147,6 +211,18 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     end
     ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { yield }
     queries.tally
+  end
+
+  it "runs no follow-up section query for History or Progress, where nothing reads one" do
+    stored_finding(Date.yesterday)
+    reads = [ history_path, progress_path ].to_h do |path|
+      sections = []
+      collect = ->(*, payload) { sections << payload[:sql] if payload[:sql].match?(/SELECT DISTINCT .*FROM "review_follow_ups"/) }
+      ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { get path }
+      expect(response).to have_http_status(:ok)
+      [ path, sections.size ]
+    end
+    expect(reads).to eq(history_path => 0, progress_path => 0)
   end
 
   it "loads the recent Progress results and their different sources in a fixed number of reads" do

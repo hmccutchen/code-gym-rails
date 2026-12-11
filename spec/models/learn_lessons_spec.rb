@@ -23,6 +23,18 @@ RSpec.describe LearnLessons do
     end
   end
 
+  describe ".section?" do
+    it "finds a heading only in its own lesson" do
+      expect(described_class.section?("debugging_from_symptoms", "Common mistakes")).to be(true)
+      expect(described_class.section?("reading_unfamiliar_code", "Common mistakes")).to be(false)
+      expect(described_class.section?("no_such_lesson", "Common mistakes")).to be(false)
+    end
+
+    it "anchors a heading on its parameterized text" do
+      expect(described_class.section_anchor("Questions to ask yourself")).to eq("questions-to-ask-yourself")
+    end
+  end
+
   describe "designing_from_requirements" do
     let(:lesson) { described_class.find("designing_from_requirements") }
 

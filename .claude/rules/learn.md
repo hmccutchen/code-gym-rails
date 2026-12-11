@@ -233,4 +233,6 @@ read it before changing that area.
   bucket shows as one disclosure, so today the page has no h3. Code Review owns no bucket and has no heading.
   Concepts inside a bucket still group as Learn groups them.
 
+A finding's teaching link targets a lesson section by `LearnLessons.section_anchor`, a concept page, or a recognition group's Learn block, and never shows on Today's unsubmitted scheduled section. See [Targeted teaching](../../docs/decisions/targeted-teaching.md).
+
 Progress shows a cued comparison only when the immediate attempt’s addressed result and both answer excerpts still match the learner’s uncontested source and frozen work. Label the immediate date as the start of practice. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).

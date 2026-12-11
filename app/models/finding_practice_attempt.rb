@@ -16,7 +16,7 @@ class FindingPracticeAttempt < ApplicationRecord
 
   def self.recent_addressed_for(user)
     attempts = user.finding_practice_attempts.where(status: "completed").where("result ->> 'outcome' = ?", "addressed")
-      .preload(finding_practice: { source_response: %i[daily_exercise review_follow_up_sections review_objections] })
+      .preload(finding_practice: { source_response: %i[daily_exercise review_objections] })
       .order(created_at: :desc, id: :desc).limit(FindingReviewEvidence::RECENT_COUNT)
     attempts.select(&:verified_application?)
   end

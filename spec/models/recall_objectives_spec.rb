@@ -66,19 +66,18 @@ RSpec.describe RecallObjectives, type: :model do
     expect(described_class.for(user)).to be_empty
   end
 
-  it "checks follow-ups for all scheduled findings in one query and withholds only the matching section" do
-    eligible = finding_practice(user)
-    other_section = finding_practice(user, date: 2.days.ago.to_date)
-    withheld = finding_practice(user, date: 3.days.ago.to_date)
-    other_section.source_response.review_follow_ups.create!(section: "challenge", role: :user, content: "Why?")
-    withheld.source_response.review_follow_ups.create!(section: withheld.section_key, role: :user, content: "Why?")
+  it "keeps a finding whose section has a follow-up, reads no follow-ups, and still withholds an objection" do
+    asked = finding_practice(user)
+    contested = finding_practice(user, date: 2.days.ago.to_date)
+    asked.source_response.review_follow_ups.create!(section: asked.section_key, role: :user, content: "Why?")
+    contest_missed_claim(contested.source_response)
 
     queries = []
     record = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?('FROM "review_follow_ups"') }
     objectives = ActiveSupport::Notifications.subscribed(record, "sql.active_record") { described_class.for(user) }
 
-    expect(objectives.map(&:finding_key)).to contain_exactly(eligible.finding_key, other_section.finding_key)
-    expect(queries.size).to eq(1)
+    expect(objectives.map { |objective| [ objective.purpose, objective.finding_key ] }).to eq([ [ "reinforcement", asked.finding_key ] ])
+    expect(queries).to eq([])
   end
 
   it "excludes findings from today's submission and invalidated sources" do

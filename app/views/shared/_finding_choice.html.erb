@@ -1,4 +1,4 @@
-<%# Locals: response, source, practice. %>
+<%# Locals: response, source, practice; optional shown_concepts, the [concept, bucket] pairs any short version on the review shows. %>
 <% component_stylesheet "finding_practice" %>
 <% state = practice&.status || "available" %>
 <% quiet = controller_name != "progress" && %w[deferred cancelled dismissed].include?(state) %>
@@ -9,6 +9,7 @@
 <div class="finding-choice">
   <strong><%= t("finding_practices.states.#{state}") %></strong>
   <p><%= source.finding_text %></p>
+  <%= finding_resource_line(source, shown_concepts: local_assigns.fetch(:shown_concepts, [])) %>
   <% if state == "available" %>
     <p><%= t("finding_practices.recommendation") %></p>
   <% end %>

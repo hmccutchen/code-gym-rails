@@ -58,6 +58,18 @@ RSpec.describe "Learn lessons", type: :request do
       end
     end
 
+    LearnLessons::LESSONS.each_key do |key|
+      it "gives each section heading of #{key} its own anchor, so a finding can link to one section" do
+        get learn_lesson_path(lesson: key)
+
+        headings = Nokogiri::HTML(response.body).css("h2")
+        sections = LearnLessons.find(key)[:sections]
+        expect(headings.map { |heading| [ heading.text, heading["id"] ] })
+          .to eq(sections.map { |section| [ section[:heading], LearnLessons.section_anchor(section[:heading]) ] })
+        expect(headings.map { |heading| heading["id"] }).to all(be_present).and(eq(headings.map { |heading| heading["id"] }.uniq))
+      end
+    end
+
     it "links back to the Learn index" do
       get learn_lesson_path(lesson: lesson)
 

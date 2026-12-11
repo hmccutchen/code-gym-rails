@@ -5,7 +5,7 @@
 <p><strong><%= @lesson[:summary] %></strong></p>
 
 <% @lesson[:sections].each do |section| %>
-  <h2><%= section[:heading] %></h2>
+  <h2 id="<%= LearnLessons.section_anchor(section[:heading]) %>"><%= section[:heading] %></h2>
   <% section[:blocks].each do |type, content| %>
     <% case type %>
     <% when :paragraph %>

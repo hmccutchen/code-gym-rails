@@ -14,7 +14,16 @@ module FindingPracticesHelper
     end
     return immediate_finding_link(practice.finding_practice_attempt) if practice&.status == "resolved"
 
-    render "shared/finding_choice", response: response, source: source, practice: practice
+    render "shared/finding_choice", response: response, source: source, practice: practice,
+      shown_concepts: finding_shown_concepts(response)
+  end
+
+  def finding_resource_line(source, shown_concepts: [])
+    resource = FindingResource.for(criterion: source.criterion, bucket: source.bucket, language: current_user.language,
+      written: written_concepts, shown: shown_concepts)
+    return unless resource
+
+    tag.p(class: "finding-resource") { safe_join([ t("finding_practices.resource.lead"), " ", finding_resource_link(resource) ]) }
   end
 
   def immediate_finding_action(response, source, practice)
@@ -51,6 +60,28 @@ module FindingPracticesHelper
   end
 
   private
+
+  def finding_shown_concepts(response)
+    response.section_keys.filter_map { |section| review_short_version(response, section) }
+            .map { |short_version| [ short_version.reference.concept, short_version.bucket ] }
+  end
+
+  def written_concepts
+    @written_concepts ||= current_user.concept_references.pluck(:concept, :language).to_set
+  end
+
+  def finding_resource_link(resource)
+    case resource.type
+    when :lesson
+      link_to t("finding_practices.resource.lesson", lesson: resource.lesson.humanize, section: resource.heading),
+        learn_lesson_path(lesson: resource.lesson, anchor: LearnLessons.section_anchor(resource.heading))
+    when :concept
+      link_to resource.concept.humanize, learn_concept_path(bucket: resource.bucket, concept: resource.concept)
+    when :recognition
+      link_to t("finding_practices.resource.recognition", group: t("learn.groups.#{resource.group_key}").downcase),
+        learn_path(anchor: learn_group_anchor(resource.bucket, resource.group))
+    end
+  end
 
   def paused_finding_concepts
     @paused_finding_concepts ||= current_user.concept_masteries.tier_paused.pluck(:language, :concept).to_set

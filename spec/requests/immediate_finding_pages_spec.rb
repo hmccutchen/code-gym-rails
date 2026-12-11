@@ -28,6 +28,23 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(Nokogiri::HTML(response.body).text).not_to include(source.finding_text)
   end
 
+  it "links one teaching resource only while the attempt waits for an answer" do
+    attempt = practice.create_finding_practice_attempt!(status: "ready", language: "ruby_rails", artifact: artifact, target: target)
+    links = lambda do
+      get finding_practice_attempt_path(attempt)
+      Nokogiri::HTML(response.body).css(".finding-resource a").map { |link| link["href"] }
+    end
+    expect(links.call).to eq([ learn_lesson_path(lesson: "reading_unfamiliar_code", anchor: "read-in-passes") ])
+    ConceptReference.create!(user: user, concept: "n_plus_one", language: "ruby_rails", tagline: "One query per row.")
+    expect(links.call).to eq([ learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one") ])
+
+    attempt.update_columns(status: "grading_failed", answer: "One extra query per shipment.")
+    expect(links.call).to eq([])
+    attempt.update_columns(status: "completed", result: { "outcome" => "addressed", "feedback" => "You identified the repeated reads." })
+    expect(links.call).to eq([])
+    expect(response.body).not_to include(I18n.t("finding_practices.resource.lead"))
+  end
+
   context "with a System Design finding" do
     let(:original) { finding_source_response(user, kind: "system_design") }
     let(:source) { FindingSource.for(original, "system_design") }
@@ -139,11 +156,11 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(response.body).not_to include("Practice now", "Restore to schedule")
   end
 
-  it "keeps a completed result accessible from the original review after a follow-up" do
+  it "keeps a completed result accessible from the original review after a formal objection" do
     attempt = practice.create_finding_practice_attempt!(status: "completed", language: "ruby_rails", artifact: artifact, target: target,
       answer: "One extra query per shipment.", result: { "outcome" => "addressed", "feedback" => "You identified the repeated reads.",
         "artifact_quote" => "notify(s.owner)", "answer_quote" => "per shipment" })
-    original.review_follow_ups.create!(role: :user, section: "code_review", content: "Does caching affect this conclusion?")
+    contest_missed_claim(original)
     expect(practice.reload.current_source).to be_nil
 
     [ history_path, root_path ].each do |path|

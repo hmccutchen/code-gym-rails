@@ -24,6 +24,15 @@ RSpec.describe PracticeGeneration::Findings do
       ai_review: { section => { FindingReviewEvidence::EFFECT => effect } })
   end
 
+  it "captures a scheduled finding without a follow-up section query, since nothing reads one" do
+    practice = schedule("code_review", 3)
+    sections = []
+    collect = ->(*, payload) { sections << payload[:sql] if payload[:sql].match?(/SELECT DISTINCT .*FROM "review_follow_ups"/) }
+    captured = ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { described_class.capture(owner, date: today) }
+    expect(captured.fetch(:scheduled_findings).map(&:finding_key)).to eq([ practice.finding_key ])
+    expect(sections).to eq([])
+  end
+
   it "reads maintenance and retry history in a bounded number of queries for three exact scheduled acceptances" do
     first = schedule("challenge", 30)
     second = schedule("code_review", 29)
