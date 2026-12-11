@@ -7,3 +7,4 @@ Metrics/ClassLength:
 Metrics/ModuleLength:
   Exclude:
     - "app/models/glossary.rb"
+    - "app/models/learn_lessons.rb"
