@@ -110,6 +110,14 @@ RSpec.describe ExerciseSection::Debugging do
       expect(GenerationPrompt::RetryReasons.line("debugging.stages_unusable")).to include("stage 1 question")
     end
 
+    it "bounds each key list by the count its table names, and lists the key in that order" do
+      expect(described_class::KEY_LISTS).to eq(described_class::KEY_LIST_COUNTS.keys)
+      described_class::KEY_LIST_COUNTS.each do |field, count|
+        too_many = case_file.deep_dup.tap { |section| section["answer_key"][field] = [ "x" ] * (count.max + 1) }
+        expect(refusal(too_many)).to eq("debugging.answer_key_incomplete"), field
+      end
+    end
+
     it "has a retry line for every refusal code" do
       described_class.refusal_codes.each do |code|
         expect(GenerationPrompt::RetryReasons.line("debugging.#{code}")).to be_present

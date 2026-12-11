@@ -198,6 +198,12 @@ RSpec.describe "The System Design and Debugging kinds" do
       expect(kind.offered?).to be(false)
     end
 
+    it "hosts no main-track concept on any day, since nothing plans an unoffered kind" do
+      DailyPlan::CODE_REVIEW_MODES.each do |mode|
+        expect(ExerciseSection::Debugging.planning_host?(mode: mode)).to be(false)
+      end
+    end
+
     it "refuses to draft the Guided format, which is not built yet" do
       expect { ExerciseSection::Debugging.generation_guidance(vocabulary: [], label: "x", support_mode: "guided") }
         .to raise_error(ArgumentError)

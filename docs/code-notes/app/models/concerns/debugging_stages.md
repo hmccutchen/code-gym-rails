@@ -37,8 +37,16 @@ that has not been autosaved yet is kept.
 it with the open stage under the lock, so a tab that still shows an earlier
 stage gets autosave's 409 and cannot write over the new stage's draft.
 `DailyResponse#draft_token` also covers the frozen counts, so an offline
-copy from before a freeze is not restored over it. The draft scope is
-unchanged, since changing it would empty the duck threads.
+copy whose token is from before a freeze is not restored by its token. The
+copy can still come back through the other restore rule, when its draft
+scope matches and the rendered answers equal one of the saves it lists as
+unconfirmed (`code_gym/draft_store`). That comparison reads answers and
+ratings, not the stage, so a stage 1 copy can be restored into the stage 2
+box when the rendered stage 2 draft equals a stage 1 save it lists, such as
+an empty one. The restored text then saves as the stage 2 draft, since the
+next autosave names stage 2, and never changes the frozen stage. Making the comparison read the stage is left out of
+CG-01.13. The draft scope is unchanged, since changing it would empty the
+duck threads.
 
 **Reading the section.** `#section_with_stages` is the stored section with
 the frozen stages added by the kind's `.with_frozen_stages`. It is the one

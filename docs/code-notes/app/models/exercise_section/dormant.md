@@ -8,6 +8,13 @@ release wrote. The check to run before such a rollback is in
 
 What dormant means:
 
+- `.planning_host?` is false on every day, so the kind never counts as a
+  host for a main-track concept. Only planned kinds reach that hook
+  (`DailyPlan.main_track`, `PracticeSchedule::SingleSlot#priority` and
+  `DayHosts#can_tag?`), so this changes nothing live; it keeps
+  `day_hosts_spec`'s rule, that a kind hiding its concept hosts no
+  main-track bucket, true over `ExerciseSection.all`. CG-01.14 has to decide
+  how a plan hosts the concept Debugging hides before it offers the kind.
 - `.offered?` is false, so `ExerciseSection.offered` leaves the kind out.
   Every place that lets a learner or the planner choose a kind reads
   `.offered`: the Add picker and `ExerciseAddition`'s kind check, Setup's

@@ -32,21 +32,12 @@ RSpec.describe DayHosts do
       .can_tag?(ExerciseSection::Challenge, "memoization", "ruby_rails")).to be(true)
   end
 
-  it "never hides the concept of an offered kind that hosts a main-track bucket, which is why the retention annotation needs no featured concept" do
+  it "never hides the concept of a kind that hosts a main-track bucket, which is why the retention annotation needs no featured concept" do
     DailyPlan::CODE_REVIEW_MODES.each do |mode|
-      ExerciseSection.offered.select { |kind| kind.concept_hidden_in_plan?(mode: mode) }.each do |kind|
+      ExerciseSection.all.select { |kind| kind.concept_hidden_in_plan?(mode: mode) }.each do |kind|
         expect(kind.fourth? || !kind.planning_host?(mode: mode)).to be(true), "#{kind.name} on #{mode} hides its concept and hosts a main-track bucket"
       end
     end
-  end
-
-  it "names Debugging as the one kind that would break that rule, so offering it must settle how a plan hosts its hidden concept" do
-    breaking = ExerciseSection.all.select do |kind|
-      DailyPlan::CODE_REVIEW_MODES.any? { |mode| kind.concept_hidden_in_plan?(mode: mode) && !kind.fourth? && kind.planning_host?(mode: mode) }
-    end
-
-    expect(breaking).to eq([ ExerciseSection::Debugging ])
-    expect(ExerciseSection::Debugging.offered?).to be(false)
   end
 
   it "lets code_review tag nothing on a bug_hunt day, since that section is not mastery evidence" do

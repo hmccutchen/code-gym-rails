@@ -5,11 +5,13 @@ class ExerciseSection::Debugging < ExerciseSection
   extend StructuredAnswer::Kind
 
   ANSWER_KEY_FIELD = "answer_key".freeze
-  KEY_LISTS = %w[causes causal_chain alternatives discriminating_observations].freeze
   CAUSE_COUNT = (1..2).freeze
   CHAIN_COUNT = (2..5).freeze
   ALTERNATIVE_COUNT = (1..3).freeze
   OBSERVATION_COUNT = (1..3).freeze
+  KEY_LIST_COUNTS = { "causes" => CAUSE_COUNT, "causal_chain" => CHAIN_COUNT, "alternatives" => ALTERNATIVE_COUNT,
+                      "discriminating_observations" => OBSERVATION_COUNT }.freeze
+  KEY_LISTS = KEY_LIST_COUNTS.keys.freeze
   MAX_SHORT_TEXT_LENGTH = 240
   MAX_EVIDENCE_LENGTH = 800
 
@@ -142,9 +144,7 @@ class ExerciseSection::Debugging < ExerciseSection
     end
 
     def key_lists_usable?(key)
-      counts = { "causes" => CAUSE_COUNT, "causal_chain" => CHAIN_COUNT, "alternatives" => ALTERNATIVE_COUNT,
-                 "discriminating_observations" => OBSERVATION_COUNT }
-      counts.all? do |field, count|
+      KEY_LIST_COUNTS.all? do |field, count|
         items = key[field]
         items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| bounded?(item, MAX_SHORT_TEXT_LENGTH) }
       end
