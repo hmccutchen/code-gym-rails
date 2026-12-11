@@ -155,3 +155,12 @@ The registry default denies a recall context. A kind that opts in checks
 whether the committed section has enough usable text for overlap checks.
 `RecallSafety` also requires the concept to be public before submission,
 the absence of answer-key fields and positive per-question authorization.
+
+## `.immediate_finding?` and `.finding_judge_note`
+
+`.immediate_finding?` (true by default) says whether a finding the kind
+started may be practiced at once in a short task; `ImmediateFindingPlan.eligible?`
+reads it, and Debugging says no. `.finding_judge_note` (nil by default) is a
+line the finding judge's prompt adds for the kind, so `SectionJudgePrompt`
+never branches on kind; Debugging's says stage 1 is meant to be
+underdetermined.

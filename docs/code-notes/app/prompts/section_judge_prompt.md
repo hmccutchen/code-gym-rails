@@ -31,3 +31,15 @@ loudly here instead of reaching the judge without guidance.
 
 Stands in for the blank line above the section, so a kind with no judge
 guidance renders its usual prompt.
+
+## `.for_finding` and `.finding_note`
+
+The finding judge's system prompt adds the kind's `.finding_judge_note`, on its
+own line after the answerability question, only when the kind has one. Only
+Debugging has one: its finding judge sees stage 1 alone, which is meant to
+leave the cause open, and without the note the "answerable from the shown
+facts" check would reject every case. Every other kind's finding prompt stays
+byte for byte what it was, pinned by the `judge_finding__*` snapshots recorded
+before the note existed. The prompt carries only the requested public fields,
+so a Debugging case's later stages and key never reach it
+(`debugging_isolation_spec`).

@@ -80,5 +80,18 @@ explains.
   answer. A stage never reached is marked ungraded. `.grading_note` credits
   discriminating observations and qualified diagnoses and never rewards a
   guessed cause. There is one grade per section.
+- **Findings** (CG-01.14). Eight `FindingCriterion` entries, one per
+  concept, each anchored on a quote from the public `symptom`
+  (`.finding_artifact?` asks only that the symptom is text). Only an
+  Independent section starts a finding, since `.mastery_evidence?` is false
+  for Guided and `FindingSource.eligible_section?` reads it; `.finding_host?`
+  never reads the mode, because a planted finding reaches
+  `DailyPlan::Result#targets?`, which makes the section Independent. A case
+  with a finding target must pass this kind's judge and then the finding
+  judge (`JudgedGeneration#own_judgment`). `.finding_judge_note` tells the
+  finding judge that stage 1 is meant to be underdetermined. There is no
+  immediate attempt (`.immediate_finding?` is false), since a staged case
+  does not fit a two-to-five-minute task, so the kind keeps the base empty
+  `.finding_shape`, which only that short task reads.
 - **Hidden before submission.** The concept, glossary and reference stay
   closed until submission, since the concept names the cause.
