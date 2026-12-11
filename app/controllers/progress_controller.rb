@@ -4,7 +4,7 @@ class ProgressController < ApplicationController
 
   RECENT_FINDING_LIMIT = 10
 
-  Bucket = Struct.new(:key, :groups, :families, keyword_init: true) do
+  Bucket = Data.define(:key, :groups, :families) do
     def shared? = families.many?
 
     def family = families.sole

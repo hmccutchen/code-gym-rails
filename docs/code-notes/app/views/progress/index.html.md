@@ -37,8 +37,10 @@ its one disclosure takes the bucket's name, as Learn shows it flat.
 Buckets are grouped by capability family, using
 `ExerciseSection::Families.for_bucket`: the families of the offered kinds that
 record into the bucket, which `ConceptBucket.records_into?` decides. The
-controller wraps each bucket in `ProgressController::Bucket` and splits them
-in two:
+controller wraps each bucket in `ProgressController::Bucket`, a `Data` value
+read through `#key`, `#groups`, `#families`, `#shared?` and `#family`, and
+splits them in two. The split stays on the controller, since only this page
+uses it (owner decision, 2026-12-11):
 
 - A shared bucket, one whose concepts come from kinds in more than one family
   (the language buckets today), comes first, in `.progress-shared`, with no

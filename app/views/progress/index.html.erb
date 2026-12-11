@@ -45,7 +45,7 @@
   </section>
 <% end %>
 
-<% if @buckets.any? { |b| b[:groups].any? { |g| g[:counts].key?(:not_offered) } } %>
+<% if @buckets.any? { |b| b.groups.any? { |g| g[:counts].key?(:not_offered) } } %>
   <p class="progress-note"><%= t("progress.not_offered_note") %> <%= link_to t("progress.setup_link"), setup_path(anchor: "exercise-mix") %></p>
 <% end %>
 </div>

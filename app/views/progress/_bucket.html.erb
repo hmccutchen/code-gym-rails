@@ -1,15 +1,15 @@
 <%# Required locals: bucket (a ProgressController::Bucket), heading (:h2 or :h3, one below the heading it sits under). %>
-<% flat = bucket[:groups].size == 1 %>
+<% flat = bucket.groups.size == 1 %>
 <section class="progress-bucket<%= " progress-bucket-grouped" unless flat %>">
   <%# Learn renders a single-group bucket flat; here its one disclosure takes the bucket's name. %>
-  <% unless flat %><%= content_tag heading, t("learn.buckets.#{bucket[:key]}") %><% end %>
+  <% unless flat %><%= content_tag heading, t("learn.buckets.#{bucket.key}") %><% end %>
   <% if bucket.shared? %><p class="progress-families"><%= t("progress.shared_families", families: bucket.families.map { |family| t("section_families.#{family}") }.to_sentence) %></p><% end %>
 
   <div class="progress-groups">
-  <% bucket[:groups].each do |group| %>
+  <% bucket.groups.each do |group| %>
     <details class="progress-group">
       <summary>
-        <span class="progress-group-name"><%= flat ? t("learn.buckets.#{bucket[:key]}") : t("learn.groups.#{group[:key]}") %></span>
+        <span class="progress-group-name"><%= flat ? t("learn.buckets.#{bucket.key}") : t("learn.groups.#{group[:key]}") %></span>
         <span class="rung-bar" aria-hidden="true">
           <% total = group[:standings].size %>
           <% ProgressHelper::STANDINGS.each do |standing| %>
@@ -29,7 +29,7 @@
                 <span class="progress-rung<%= " held" if i < held_count %><%= " toward" if rung == developing_rung(standing) %>"></span>
               <% end %>
             </span>
-            <%= link_to concept.humanize, learn_concept_path(bucket: bucket[:key], concept: concept) %>
+            <%= link_to concept.humanize, learn_concept_path(bucket: bucket.key, concept: concept) %>
             <span class="progress-word"><%= standing_label(standing) %></span>
           </li>
         <% end %>
