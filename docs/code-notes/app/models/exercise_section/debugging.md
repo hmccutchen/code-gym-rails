@@ -69,7 +69,8 @@ explains.
   the section without its key, plus the stages up to `through`.
   `DailyExercise#visible_section` supplies `through` from the response's open
   stage. `.context` renders the symptom and revealed stages for
-  `SectionContext`.
+  `SectionContext`, reading each hint through `Stages.hint`, the one rule
+  for whether a hint can be shown.
 - **Answers.** The open stage's draft is the section's answer string, as for
   every kind. Frozen stages live in `daily_responses.debugging_stages`
   (`DebuggingStages`), and `.with_frozen_stages` merges them into the section
