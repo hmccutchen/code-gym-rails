@@ -9,7 +9,7 @@
   <p class="learn-intro"><%= t("progress.intro") %></p>
 </div>
 
-<% if @scheduled_findings.any? || @saved_findings.any? || @finding_wins.any? %>
+<% if @scheduled_findings.any? || @saved_findings.any? || @finding_wins.any? || @immediate_applications.any? %>
   <%= render "progress/finding_practices" %>
 <% end %>
 <details class="card progress-legend-card">

@@ -39,3 +39,7 @@ link fills the row up to the standing word, so most of the row is the target.
 
 Each group gets one bar, with segment widths set by count. The bars are the
 at-a-glance reading, so the concept list below them stays quiet.
+
+## Finding-specific practice
+
+A verified cued application can appear even when the learner has no scheduled practice. The dated links open the original review and the same immediate attempt, so the learner can read either quoted answer in context.
