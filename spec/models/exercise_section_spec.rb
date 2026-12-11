@@ -835,10 +835,10 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".narrow_vocabulary" do
-    it "returns the vocabulary unchanged for every kind but design_comparison, at any rung or none" do
+    it "returns the vocabulary unchanged for every kind but design_comparison and system_design, at any rung or none" do
       vocabulary = %w[n_plus_one memoization]
 
-      (described_class.all - [ ExerciseSection::DesignComparison ]).each do |kind|
+      (described_class.all - [ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ]).each do |kind|
         expect(kind.narrow_vocabulary(vocabulary)).to equal(vocabulary)
         KindDifficulty::LEVELS.each { |rung| expect(kind.narrow_vocabulary(vocabulary, rung: rung)).to equal(vocabulary) }
       end

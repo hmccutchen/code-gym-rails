@@ -10,6 +10,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
   CONSTRAINT_COUNT = (2..3).freeze
   KEY_DECISION_COUNT = (2..4).freeze
   MAX_SHORT_TEXT_LENGTH = 240
+  JUNIOR_EXCLUDED_CONCEPTS = %w[load_growth migration_path consistency_requirements].freeze
 
   RUNG_GUIDANCE = {
     "junior" => "Break the system into a few parts, say what each part is responsible for, and show how they work together to meet the requirements.",
@@ -26,6 +27,10 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
   class << self
     def vocabulary_key = :system_design
+
+    def narrow_vocabulary(vocabulary, rung: nil)
+      [ nil, "junior" ].include?(rung) ? vocabulary - JUNIOR_EXCLUDED_CONCEPTS : vocabulary
+    end
 
     def addition_variants = support_variants
 

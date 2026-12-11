@@ -11,6 +11,14 @@ reasoning is in
   `system_design`, with the vocabulary `ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS`.
   Once offered, the bucket is in `ConceptBucket::LANGUAGE_INDEPENDENT`, so
   Learn, Progress, recognition guides, drills and recall list it.
+- **Vocabulary by rung.** `.narrow_vocabulary` leaves out
+  `JUNIOR_EXCLUDED_CONCEPTS` (`load_growth`, `migration_path`,
+  `consistency_requirements`) at junior, since the junior guidance never
+  asks about scale, and with no rung, since the plan passes none and so
+  reads the strictest list (`DayHosts`), as Design Comparison's trade-off
+  concepts do. The plan therefore never puts those three on a System
+  Design section as a target; a mid-level or higher draft can still pick
+  them. No concept is added or removed.
 - **Shape.** A scenario, `functional_requirements` (2-5),
   `constraints` (2-3) and a one-sentence design objective. The field names
   are not `requirements`, which PR Review already uses for its own list.

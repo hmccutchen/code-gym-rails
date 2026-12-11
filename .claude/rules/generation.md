@@ -225,7 +225,9 @@ read it before changing that area.
   `ExerciseSection::Dormant` until its slice offers it. A System Design
   section's mode reaches generation and the boundary as `support_mode:`;
   ingest refuses steps on an Independent section, and a Guided section's
-  keyed options move into `answer_key` in `.arrange!`. Choosing reads
+  keyed options move into `answer_key` in `.arrange!`. A junior (or
+  rung-less, as the plan is) vocabulary leaves out
+  `SystemDesign::JUNIOR_EXCLUDED_CONCEPTS` through `.narrow_vocabulary`. Choosing reads
   `ExerciseSection.offered`; reading reads `.all`, so a stored section of
   either renders and records. Debugging's plan, draft, judge and grading
   hooks raise `DormantKindError`. A plan names a Guided or Independent mode

@@ -81,6 +81,14 @@ boundary check's `support_mode:`, and ingest stamps it on the section.
   miss only when the chosen option fails a stated requirement or
   constraint.
 
+The concept a junior section may be offered leaves out the three
+scale-heavy concepts (`SystemDesign::JUNIOR_EXCLUDED_CONCEPTS`:
+`load_growth`, `migration_path`, `consistency_requirements`), through the
+kind's `.narrow_vocabulary`, as the owner chose on 2026-12-11. A plan
+reads the strictest list, as it does for every kind, so it never targets
+those three on a System Design section. The vocabulary itself is
+unchanged.
+
 ### Grading and the page
 
 One grade per section, no new review field, `RUBRIC_VERSION` unchanged. The

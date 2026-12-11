@@ -193,6 +193,16 @@ RSpec.describe ExerciseSection::SystemDesign do
       expect(described_class.improved_code?).to be(false)
     end
 
+    it "never offers a junior task the scale-heavy concepts, and offers every concept above junior" do
+      scale = %w[load_growth migration_path consistency_requirements]
+      offered = ->(rung) { ConceptVocabulary.selectable_for_section("system_design", "ruby_rails", rung: rung) }
+
+      expect(described_class::JUNIOR_EXCLUDED_CONCEPTS).to match_array(scale)
+      expect(offered.call("junior")).to eq(ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS - scale)
+      expect(offered.call(nil)).to eq(ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS - scale)
+      %w[mid_level senior principal_engineer].each { |rung| expect(offered.call(rung)).to eq(ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS) }
+    end
+
     it "pitches each rung with its own expectation" do
       expect(described_class.difficulty_definition(rung: "junior").to_s).to include("what each part is responsible for")
       expect(described_class.difficulty_definition(rung: "principal_engineer").to_s).to include("migration path")
