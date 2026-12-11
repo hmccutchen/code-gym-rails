@@ -1,1 +1,4 @@
 [data-controller~="exercise-addition"] [hidden] { display: none; }
+.addition-family { min-width: 0; margin: 0; padding: 0; border: none; }
+.addition-family + .addition-family { margin-top: 1rem; }
+.addition-family legend { padding: 0; margin-bottom: .5rem; font-size: .875rem; font-weight: 600; color: var(--muted); }

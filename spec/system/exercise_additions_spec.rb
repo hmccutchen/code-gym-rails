@@ -127,6 +127,28 @@ RSpec.describe "Adding an exercise", type: :system do
     expect(user.daily_responses.sole).not_to be_submitted
   end
 
+  it "hides a family once a poll removes its last choice and focuses the first choice still shown" do
+    code_review = ExerciseSection::Families::CODE_REVIEW
+    menu = Object.new.extend(ExerciseAdditionsHelper)
+    def menu.t(key) = key
+    gone = menu.addition_choices_by_family.to_h.fetch(code_review).map(&:key)
+    legend = I18n.t("section_families.#{code_review}")
+    expect(page).to have_css("fieldset.addition-family:not([hidden]) > legend", text: legend, visible: :all)
+    allow(ExerciseAddition).to receive(:available_choices).and_wrap_original { |original, *args| original.call(*args) - gone }
+
+    page.execute_script('window.dispatchEvent(new Event("focus"))')
+
+    expect(page).to have_css("fieldset.addition-family[hidden] > legend", text: legend, visible: :all)
+    click_button "+ Add exercise"
+    expect(page).to have_no_css("dialog[open] legend", text: legend)
+    first_shown = page.evaluate_script(<<~JS)
+      [...document.querySelectorAll('dialog label[data-kind]')].find((label) => label.checkVisibility())?.dataset.kind
+    JS
+    expect(gone).not_to include(first_shown)
+    expect(page.evaluate_script("document.activeElement.value")).to eq(first_shown)
+    expect(page.evaluate_script('document.activeElement.closest("fieldset.addition-family").hidden')).to be(false)
+  end
+
   it "uses the mobile sheet with keyboard dismissal and returns focus to Add" do
     page.driver.with_playwright_page { |pw| pw.set_viewport_size(width: 390, height: 600) }
     click_button "+ Add exercise"
