@@ -57,6 +57,14 @@ RSpec.describe JudgeVerdict do
       .to raise_error(described_class::Invalid, /evidence/)
   end
 
+  it "hands a retry the rejection's principle when no finer cause was given" do
+    verdict = described_class.parse({ "status" => "reject", "principle" => "underdetermined", "evidence" => "x", "reason" => "r" }, kind: kind)
+
+    expect(verdict.retry_cause).to eq("underdetermined")
+    expect(described_class.new(status: :reject, principle: "scope_mismatch", retry_cause: "debugging.unsolvable").retry_cause)
+      .to eq("debugging.unsolvable")
+  end
+
   it "rejects a rejection whose reason is missing, blank, or not a string" do
     base = { "status" => "reject", "principle" => "underdetermined", "evidence" => "x" }
     [ {}, { "reason" => " " }, { "reason" => [ "a", "b" ] } ].each do |reason|

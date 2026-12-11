@@ -10,10 +10,11 @@ RSpec.describe GenerationPrompt::RetryReasons do
     prompt[/^- This section replaces .*$/]
   end
 
-  it "has one line for each judge principle and each kind's refusal, and nothing else" do
+  it "has one line for each judge principle, each kind's refusal and each Debugging judge defect, and nothing else" do
     refusals = ExerciseSection.all.flat_map { |kind| kind.refusal_codes.map { |code| "#{kind.key}.#{code}" } }
+    defects = ExerciseSection::Debugging::Judgment::DEFECTS.keys.map { |defect| "debugging.#{defect}" }
 
-    expect(described_class::LINES.keys).to contain_exactly(*JudgeVerdict::PRINCIPLES, *refusals)
+    expect(described_class::LINES.keys).to contain_exactly(*JudgeVerdict::PRINCIPLES, *refusals, *defects)
   end
 
   it "gives no reason when none was recorded, only a new section for the same concept" do

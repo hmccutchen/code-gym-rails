@@ -1,0 +1,1 @@
+- This section replaces one that was turned down. Its concept must be exactly `service_objects`, which the day's plan already placed here. It was turned down because its title, scenario, symptom, stage 1 question or teaching note named the cause or pointed straight at it. Write a new section for the same concept.

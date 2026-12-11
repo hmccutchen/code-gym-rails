@@ -232,7 +232,9 @@ out of order, a stage 1 that leaks the cause, and an underdetermined case.
 It never edits, since rewriting one stage could break the order of the
 evidence. A judge failure drops the section; there is no fallback to the
 ordinary judge. Each defect maps to an existing `JudgeVerdict` principle,
-so a retry names one of the fixed `RetryReasons` lines.
+which outcomes and logs record, and a retry names the defect's own fixed
+`RetryReasons` line (`debugging.<defect>`, CG-01.14), since three defects
+share `reasoning_failure`, whose line is written for a leak.
 
 The key reaches only this judge and grading.
 
