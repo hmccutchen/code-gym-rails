@@ -21,7 +21,6 @@ RSpec.describe ExerciseSection::SystemDesign do
     it "is offered in the third slot, appended so stored layouts keep their order" do
       expect(described_class.offered?).to be(true)
       expect(ExerciseSection.thirds.last).to eq(described_class)
-      expect(ExerciseSection::Debugging.offered?).to be(false)
     end
 
     it "offers its Guided and Independent variants in Add and Setup" do
@@ -202,7 +201,7 @@ RSpec.describe ExerciseSection::SystemDesign do
       expect(saved.values.map(&:length)).to eq([ UserText::MAX_ANSWER_LENGTH ] * 2)
     end
 
-    it "clips dormant Debugging's written steps through the same hook" do
+    it "clips Debugging's written steps through the same hook" do
       long = StructuredAnswer.encode({ "part_1" => "a" * UserText::MAX_ANSWER_LENGTH }, written_steps)
 
       decoded = StructuredAnswer.decode(ExerciseSection::Debugging.decode_answer(long, section_data: written_steps), written_steps)

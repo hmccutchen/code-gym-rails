@@ -26,10 +26,11 @@ module ExerciseSection::Debugging::Judgment
     raise JudgeVerdict::Invalid, "invalid Debugging verdict reason" unless short_text?(raw["reason"])
     return JudgeVerdict.new(status: :keep, reason: raw["reason"]) if status == "keep"
 
-    principle = DEFECTS[raw["defect"]]
-    raise JudgeVerdict::Invalid, "invalid Debugging rejection" unless principle && short_text?(raw["evidence"])
+    defect = raw["defect"]
+    raise JudgeVerdict::Invalid, "invalid Debugging rejection" unless DEFECTS.key?(defect) && short_text?(raw["evidence"])
 
-    JudgeVerdict.new(status: :reject, principle: principle, evidence: raw["evidence"], reason: raw["reason"])
+    JudgeVerdict.new(status: :reject, principle: DEFECTS.fetch(defect), retry_cause: "#{ExerciseSection::Debugging.key}.#{defect}",
+                     evidence: raw["evidence"], reason: raw["reason"])
   end
 
   def self.matches_key?(_section, verdict) = verdict.status == :keep

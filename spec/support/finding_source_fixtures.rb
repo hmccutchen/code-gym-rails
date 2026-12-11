@@ -26,6 +26,13 @@ module FindingSourceFixtures
       section: { "support_mode" => "independent", "functional_requirements" => [ "Record each parcel scan.", "Text the customer once per scan." ] },
       answer: "Every incoming event sends one text message.",
       finding: "Your design says `Every incoming event sends one text message.` The constraint `may repeat a delivered event` means a repeated event texts the customer twice."
+    },
+    "debugging" => {
+      concept: "duplicate_side_effect", criterion: "repeat_not_ruled_out", field: "symptom", quote: "two successful charges of $38.00, 31 seconds apart",
+      artifact: "Order 4471 shows two successful charges of $38.00, 31 seconds apart, with the same card and different charge ids.",
+      section: { "support_mode" => "independent", "answer_key" => { "causes" => [ "SENTINEL-KEY" ] } },
+      answer: "The customer must have pressed the pay button twice.",
+      finding: "You wrote `The customer must have pressed the pay button twice.` The symptom `two successful charges of $38.00, 31 seconds apart` calls for checking whether one charge ran twice first."
     }
   }.freeze
 

@@ -16,7 +16,7 @@ class ConceptBucket
     DEBUGGING          => DEBUGGING
   }.freeze
 
-  # Only offered kinds' buckets: a dormant kind's bucket reaches no Learn list, guide, drill or recall until its kind is offered.
+  # Only offered kinds' buckets: a kind registered before it is offered reaches no Learn list, guide, drill or recall.
   LANGUAGE_INDEPENDENT = SPECIAL_BUCKETS.select { |key, _bucket| ExerciseSection.find(key).offered? }.values.freeze
 
   # Reads the setting, never User#language_for_today, so a library does not change with tomorrow's roll.

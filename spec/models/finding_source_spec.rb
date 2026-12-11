@@ -9,7 +9,7 @@ RSpec.describe FindingSource do
 
   def project = described_class.for(response, "code_review")
 
-  %w[code_review plan_review system_design].each do |kind|
+  %w[code_review plan_review system_design debugging].each do |kind|
     it "identifies the evidenced #{kind} miss" do
       stored = finding_source_response(user, kind: kind)
       source = described_class.for(stored, kind)
@@ -27,6 +27,14 @@ RSpec.describe FindingSource do
     stored.daily_exercise.problem_set["system_design"]["support_mode"] = "guided"
     expect(described_class.eligible_section?(stored, "system_design")).to be(false)
     expect(described_class.for(stored, "system_design")).to be_nil
+  end
+
+  it "takes no source from a Guided Debugging section, whose work is not normal-demand evidence" do
+    stored = finding_source_response(user, kind: "debugging")
+    expect(described_class.for(stored, "debugging")).to be_present
+    stored.daily_exercise.problem_set["debugging"]["support_mode"] = "guided"
+    expect(described_class.eligible_section?(stored, "debugging")).to be(false)
+    expect(described_class.for(stored, "debugging")).to be_nil
   end
 
   it "grounds partial writes separately from an association lookup in Code Review" do

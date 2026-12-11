@@ -124,8 +124,8 @@ read it before changing that area.
   reads, so nothing on that concept is planned onto another section either.
   The week's featured concept is left out of the kinds that hide their concept
   in the same way (`featured_concept:`), and the fourth track asks `DayHosts` too, so a
-  featured `plan_review` or `ambiguity_hunt` concept waits until the week turns
-  over (`docs/decisions/the-weekly-featured-concept.md`).
+  featured `plan_review`, `ambiguity_hunt` or `debugging` concept waits until
+  the week turns over (`docs/decisions/the-weekly-featured-concept.md`).
   `DailyPlan` still reads no `KindDifficulty`.
 - **Drills** (`docs/decisions/drills.md`): A drill (`ConceptDrills`)
   moves a concept to the front of `User#concepts_needing_reinforcement`
@@ -290,6 +290,16 @@ finding; a Guided one can do none of these, since it is not mastery
 evidence. `.finding_host?` never reads the support mode: the planted
 finding reaches `Result#targets?`, which makes the section Independent. See
 [Findings](../../docs/decisions/system-design-and-debugging.md#findings).
+
+`debugging` is a fourth kind (`ExerciseSection.fourths`) and hosts its own
+bucket on the fourth track: retention checks, reinforcement and drills.
+`SupportMode` covers it with the same rule, so a target forces Independent
+and Guided is the junior default. Only an Independent Debugging section
+hosts or resolves a finding, and it has no immediate attempt
+(`.immediate_finding?` is false, read by `ImmediateFindingPlan.eligible?`).
+A hidden-concept kind hosts no main-track bucket unless it is a fourth
+kind (`day_hosts_spec`). See
+[Debugging for learners](../../docs/decisions/system-design-and-debugging.md#debugging-for-learners-cg-0114).
 
 A learner's accepted finding retains its original reviewed source independently of
 the grade-derived practice requests on ConceptMastery. Schedule only a newly

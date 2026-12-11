@@ -1,0 +1,1 @@
+{"prior_artifact":"customers.each(&:location)","proposed_exercise":{"question":"What changes as more rows arrive?","teaching_note":"hint","snippet":"rows.map { |row| row.account.name }"}}

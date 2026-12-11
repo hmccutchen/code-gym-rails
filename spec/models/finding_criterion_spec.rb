@@ -21,6 +21,30 @@ RSpec.describe FindingCriterion do
     end
   end
 
+  describe "Debugging criteria" do
+    let(:debugging) { ExerciseSection::Debugging }
+    let(:criteria) { described_class.for_kind("debugging") }
+    let(:section) do
+      { "support_mode" => "independent", "symptom" => "Checkout fails with a timeout every few minutes after the deploy.",
+        "answer_key" => { "causes" => [ "The new release opens a database connection per request and never returns it." ] } }
+    end
+
+    it "gives each concept the plan can target on the kind exactly one criterion" do
+      expect(criteria.map(&:concept)).to match_array(debugging.narrow_vocabulary(ConceptVocabulary::DEBUGGING_CONCEPTS))
+    end
+
+    it "anchors each criterion in the symptom the learner was shown before any stage" do
+      expect(criteria.map(&:artifact_field)).to all(eq(debugging::Stages::SYMPTOM_FIELD))
+    end
+
+    it "anchors a quote from the symptom and never one from the hidden case" do
+      criterion = criteria.find { |entry| entry.concept == "resource_exhaustion" }
+      expect(described_class.anchored?(section, criterion, "every few minutes after the deploy")).to be(true)
+      expect(described_class.anchored?(section, criterion, "never returns it")).to be(false)
+      expect(described_class.anchored?(section.except("symptom"), criterion, "every few minutes after the deploy")).to be(false)
+    end
+  end
+
   describe ".anchored?" do
     let(:criterion) { described_class.for_kind("system_design").find { |entry| entry.artifact_field == system_design::CONSTRAINTS_FIELD } }
     let(:section) do

@@ -23,6 +23,7 @@ class JudgedGeneration
 
   def initialize(user, draft, providers, finish, explicit_routes:, finding:)
     @finding = finding
+    @draft_retry_causes = {}
     @explicit_routes = explicit_routes
     @user      = user
     @draft     = draft
@@ -84,9 +85,10 @@ class JudgedGeneration
       CallerZoneThread.start { judge_outcome(kind, section) } if section
     end
 
-    threads.map(&:value).each_with_object({}) do |(key, outcome, section), outcomes|
+    threads.map(&:value).each_with_object({}) do |(key, outcome, section, retry_cause), outcomes|
       section ? set[key] = section : set.delete(key)
       outcomes[key] = outcome
+      @draft_retry_causes[key] = retry_cause
     end
   end
 
@@ -108,7 +110,7 @@ class JudgedGeneration
     verdict = settled(kind, verdict, matched)
     chain(kind).settle(0) unless verdict.reject?
     shipped, outcome = confirmed_edit(kind, section, verdict, with_solve(outcome, matched).merge(judgment(kind, section, verdict)))
-    [ kind.key, outcome, shipped ]
+    [ kind.key, outcome, shipped, verdict.retry_cause ]
   end
 
   def admit_variant(kind, section, verdict)
@@ -191,7 +193,7 @@ class JudgedGeneration
     concept = @finding.criterion.concept if @finding
     return drop(outcome) if concept.nil? || concept == "other"
 
-    cause = draft_cause(kind, outcome)
+    cause = draft_cause(kind)
     @draft.plan.judge_retries(kind).times do
       retried = retry_section(kind, concept, cause)
       return drop(outcome) if retried.nil?
@@ -199,17 +201,15 @@ class JudgedGeneration
       if retried.is_a?(RefusedRetry)
         outcome, cause = spent_on_unusable(outcome), retried.cause
       else
-        section, outcome, settled = rejudge(kind, retried, outcome)
+        section, outcome, settled, cause = rejudge(kind, retried, outcome)
         return [ section, outcome ] if settled
-
-        cause = outcome[:retry_principle].last
       end
     end
     drop(outcome)
   end
 
-  def draft_cause(kind, outcome)
-    outcome[:principle] || Array(@draft.unusable_sections).find { |section| section.key == kind.key }&.code
+  def draft_cause(kind)
+    @draft_retry_causes[kind.key] || Array(@draft.unusable_sections).find { |section| section.key == kind.key }&.code
   end
 
   def spent_on_unusable(outcome)
@@ -226,7 +226,7 @@ class JudgedGeneration
 
     verdict = settled(kind, verdict, matched)
     outcome = record_attempt(with_solve(outcome, matched), verdict, private_judgment: kind.judge_variant(retried).present?)
-    return [ retried, outcome, false ] if verdict.reject?
+    return [ retried, outcome, false, verdict.retry_cause ] if verdict.reject?
 
     chain(kind).settle(outcome[:retries])
 
@@ -291,10 +291,8 @@ class JudgedGeneration
     started  = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     provider = @providers.call
     options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
-    options[:prior_finding_artifact] = @finding.prior_artifact if @finding
-    options[:immediate] = true if @draft.plan.is_a?(ImmediateFindingPlan)
-    verdict = provider.judge_section.call(@user, kind, section, **options)
-    verdict = verified_finding(section, verdict) if @finding
+    verdict = own_judgment(provider, kind, section, options)
+    verdict = section_judgment(provider, kind, section, options) unless verdict&.reject?
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)
@@ -302,6 +300,17 @@ class JudgedGeneration
     reason = AiService.judge_fallback_reason(e)
     Rails.logger.warn("[judge_fallback] user=#{@user.id} section=#{kind.key} reason=#{reason}#{fallback_detail(e)}")
     [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
+  end
+
+  def own_judgment(provider, kind, section, options)
+    provider.judge_section.call(@user, kind, section, **options) if @finding && kind.judge_variant(section)
+  end
+
+  def section_judgment(provider, kind, section, options)
+    options = options.merge(prior_finding_artifact: @finding.prior_artifact) if @finding
+    options = options.merge(immediate: true) if @draft.plan.is_a?(ImmediateFindingPlan)
+    verdict = provider.judge_section.call(@user, kind, section, **options)
+    @finding ? verified_finding(section, verdict) : verdict
   end
 
   def verified_finding(section, verdict)

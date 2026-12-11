@@ -15,8 +15,10 @@ stages, and so does a process whose loaded schema has no column yet.
 response locks in the usual order. It returns a `Freeze` value built under
 the lock, for `ResponsesController#debugging_stage` to map without reading
 the row again. A reveal or a repeat carries the frozen stage as stored (with
-its number), the open stage, the stage count and the open stage's draft as
-stored; a refusal carries only its status:
+its number), the open stage, the stage count, the open stage's draft as
+stored, and the section with its frozen stages (`open_section`), from which
+the reply's scaffold for a Guided stage is read without reading the row
+again; a refusal carries only its status:
 
 - `:stale`: the response moved, or the page shows another set.
 - `:submitted`: stages are open only before submitting.
@@ -26,7 +28,8 @@ stored; a refusal carries only its status:
   back unchanged, so a retried request or a second tab changes nothing.
 - `:stage_mismatch`: the posted stage is not the open one.
 - `:last_stage`: the last stage is frozen only by submitting.
-- `:blank`: nothing to freeze after normalizing.
+- `:blank`: nothing to freeze after normalizing, which includes a Guided
+  stage's untouched questions.
 - `:not_staged`: the section is not active or has one stage.
 - `:revealed`: the answer was frozen and the draft cleared.
 

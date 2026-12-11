@@ -74,7 +74,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
       refuse!("answer_key_incomplete", "System design answer key has no usable reference_design")
     end
 
-    def arrange!(section)
+    def arrange!(section, **)
       keyed = Parts.arrange!(section, shuffle: ->(texts) { texts.shuffle })
       key = section[ANSWER_KEY_FIELD]
       decisions = PlantedKey.list(key["key_decisions"], max: KEY_DECISION_COUNT.max) { |decision| PlantedKey.text(decision) }

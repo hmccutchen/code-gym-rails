@@ -1,0 +1,41 @@
+What the engineer sees first:
+{
+  "title": "A customer charged twice",
+  "scenario": "A shop charges a card in a background job after checkout. The job retries when the payment provider times out. Support reports a few customers charged twice this week.",
+  "symptom": "Order 4471 shows two successful charges of $38.00, 31 seconds apart, with the same card and different charge ids.",
+  "question": "What could cause two charges for one order, and what would you check first?",
+  "teaching_note": "List the ways one order could reach the charge step twice before deciding which one happened.",
+  "hint": "List every path that could send a charge for one order, then find the record that shows how many times the job ran."
+}
+
+Hidden until each stage is reached, and the private key:
+{
+  "stages": [
+    {
+      "evidence": "The job log for order 4471 shows one enqueue at 10:02:11, a provider timeout at 10:02:41, and a retry at 10:02:42 that charged again. The provider's dashboard shows the first charge succeeded at 10:02:40.",
+      "prompt": "What does this log tell you, and which causes can you now rule out?",
+      "hint": "Line up when the provider says the first charge succeeded with when the job decided it had failed."
+    },
+    {
+      "evidence": "The charge request sends no idempotency key. The provider accepts an Idempotency-Key header and returns the first charge for a repeated key.",
+      "prompt": "Diagnose the cause, propose a fix, and say how you would verify it.",
+      "hint": "Ask what the second request could send so the provider can tell a retry from a new charge, and how to force a timeout in a test."
+    }
+  ],
+  "causes": [
+    "The job retries after a timeout without an idempotency key, so a charge that succeeded is made again."
+  ],
+  "causal_chain": [
+    "The provider charges the card but answers after the job's 30-second timeout.",
+    "The job treats the timeout as a failure and retries.",
+    "The retry sends a new charge request with no idempotency key, so the provider charges again."
+  ],
+  "alternatives": [
+    "A double click at checkout enqueued two jobs; ruled out by the single enqueue in the log.",
+    "Two workers picked up the same job; ruled out because the second attempt is logged as a retry of the first."
+  ],
+  "discriminating_observations": [
+    "One enqueue but two charge attempts, the second after a timeout.",
+    "The first charge succeeded at the provider before the timeout was recorded."
+  ]
+}

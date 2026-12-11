@@ -38,8 +38,18 @@ module GenerationPrompt::RetryReasons
     "debugging.symptom_unusable" => "it had no usable symptom, or its symptom ran past " \
                                     "#{ExerciseSection::Debugging::MAX_EVIDENCE_LENGTH} characters.",
     "debugging.stages_unusable" => "it had no usable stage 1 question, or it did not have #{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.min} to " \
-                                   "#{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.max} usable later stages, each with evidence and a prompt.",
-    "debugging.answer_key_incomplete" => "its answer_key lacked usable causes, a causal chain, alternatives or discriminating observations."
+                                   "#{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.max} usable later stages, each with evidence and a prompt, or, " \
+                                   "where the section asks for hints, a stage lacked a usable hint of at most " \
+                                   "#{ExerciseSection::Debugging::Guided::MAX_HINT_LENGTH} characters.",
+    "debugging.answer_key_incomplete" => "its answer_key lacked usable causes, a causal chain, alternatives or discriminating observations.",
+    "debugging.incoherent_chain" => "its causal chain did not lead step by step from the cause to the symptom, or a step contradicted the evidence.",
+    "debugging.no_plausible_alternative" => "none of its alternatives was a cause an engineer would reasonably suspect from the symptom alone.",
+    "debugging.unsolvable" => "even with every stage's evidence, an engineer at this level could not tell the real cause from the alternatives.",
+    "debugging.evidence_out_of_order" => "a stage showed evidence that only made sense after a later stage, the deciding evidence came in stage 1, " \
+                                         "or a later stage's hint pointed at the cause before that stage's evidence supported it.",
+    "debugging.stage_one_leaks_cause" => "its title, scenario, symptom, stage 1 question, teaching note or stage 1 hint named the cause or pointed " \
+                                         "straight at it.",
+    "debugging.underdetermined" => "it turned on a fact no stage stated, so more than one cause fit all of the evidence."
   }.freeze
 
   def self.line(cause) = LINES[cause]

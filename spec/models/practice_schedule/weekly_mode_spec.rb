@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Persisted weekly practice opportunities", type: :model do
   let(:start) { Date.new(2026, 11, 7) }
-  let(:excluded) { %w[architecture security_review parsons_problem system_design] }
+  let(:excluded) { %w[architecture security_review parsons_problem system_design debugging] }
 
   before do
     first_tie = true

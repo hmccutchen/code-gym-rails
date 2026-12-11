@@ -50,7 +50,7 @@ class ExerciseSection
   end
 
   def self.fourths
-    [ PlanReview, AmbiguityHunt, PseudocodeToCode ]
+    [ PlanReview, AmbiguityHunt, PseudocodeToCode, Debugging ]
   end
 
   def self.present?(problem_set, key)
@@ -173,6 +173,10 @@ class ExerciseSection
 
     def finding_fields = finding_shape.keys - answer_key_fields
 
+    def immediate_finding? = true
+
+    def finding_judge_note = nil
+
     def historical_finding_citation(**) = nil
 
     def concept_shown_before_submission?(_section) = true
@@ -201,7 +205,7 @@ class ExerciseSection
       []
     end
 
-    def arrange!(section)
+    def arrange!(section, **)
     end
 
     def ingest_variant?(mode:) = false
@@ -369,6 +373,8 @@ class ExerciseSection
         .presence || default_scaffold
     end
 
+    def label_lines(section_data) = scaffold_labels(section_data)
+
     def normalize_scaffold(raw)
       PlantedKey.list(raw, max: MAX_SCAFFOLD_LABELS) { |label| PlantedKey.text(label)&.truncate(MAX_SCAFFOLD_LABEL_LENGTH) }
     end
@@ -410,7 +416,7 @@ class ExerciseSection
 
     def substantive_answer(value, section_data = nil)
       text   = value.to_s
-      labels = scaffold_labels(section_data)
+      labels = label_lines(section_data)
       return text.strip if labels.empty?
 
       text.lines.reject { |line| labels.include?(line.strip) }.join.strip

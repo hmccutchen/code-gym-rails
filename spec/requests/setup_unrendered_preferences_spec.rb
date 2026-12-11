@@ -196,4 +196,17 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
       .to eq([ "", *ExerciseSection::CodeReview.standing_variants.map(&:key) ])
     expect(select.at_css("option[selected]")["value"]).to eq("multi_file")
   end
+
+  it "saves a standing Debugging support mode and renders the choice with Automatic first" do
+    save_mix({ section_kind_variants: { "debugging" => "debugging_independent" } })
+    expect(response).to have_http_status(:ok)
+    expect(user.reload.section_kind_variants).to eq("debugging" => "debugging_independent")
+
+    get setup_path
+    page = Nokogiri::HTML(response.body)
+    select = page.at_css("select[data-exercise-mix-target='variant'][data-kind='debugging']")
+    expect(select.css("option").map { |option| option["value"] }).to eq([ "", "debugging_guided", "debugging_independent" ])
+    expect(select.at_css("option[selected]")["value"]).to eq("debugging_independent")
+    expect(page.at_css("#variant-note-debugging").text).to include("#{ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT} passing guided cases")
+  end
 end

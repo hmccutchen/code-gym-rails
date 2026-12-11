@@ -63,7 +63,106 @@ module FakeService::Debugging
     }
   }.freeze
 
-  def self.section(prompt) = prompt.include?("Skill level: junior") ? TIME_ZONE_TEST : DUPLICATE_CHARGE
+  GUIDED = DUPLICATE_CHARGE.merge(
+    "hint" => "List every path that could send a charge for one order, then find the record that shows how many times the job ran.",
+    "answer_key" => DUPLICATE_CHARGE["answer_key"].merge("stages" => [
+      DUPLICATE_CHARGE.dig("answer_key", "stages", 0).merge(
+        "hint" => "Line up when the provider says the first charge succeeded with when the job decided it had failed."
+      ),
+      DUPLICATE_CHARGE.dig("answer_key", "stages", 1).merge(
+        "hint" => "Ask what the second request could send so the provider can tell a retry from a new charge, and how to force a timeout in a test."
+      )
+    ])
+  ).freeze
+
+  CACHE_STAMPEDE = {
+    "title" => "Slow category pages after every deploy",
+    "scenario" => "A catalog site caches each category's product list for ten minutes. Twelve app servers sit behind a load balancer, " \
+                  "and a deploy restarts all of them within a minute. The database team reports a load spike after each deploy.",
+    "symptom" => "For about 90 seconds after each deploy, p95 latency on /categories/* rises from 120 ms to 4.8 s and database CPU " \
+                 "reaches 98%. It recovers with no action taken. Between deploys it stays under 150 ms.",
+    "question" => "What could cause a slowdown that starts with each deploy and clears by itself, and what would you check first?",
+    "teaching_note" => "Ask what a restart resets, and what every server does with its first requests afterwards.",
+    "concept" => "cache_stampede",
+    "answer_key" => {
+      "stages" => [
+        {
+          "evidence" => "The slow query log during the spike shows the same product-list query, with identical parameters, running 340 " \
+                        "times in 20 seconds. Between deploys it runs about 15 times a minute. No single run takes longer than 900 ms.",
+          "prompt" => "What does the repeated query tell you, and which causes can you now rule out?"
+        },
+        {
+          "evidence" => "Each server caches in its own memory, so a restart empties it. On a miss, a request runs the query and writes " \
+                        "the result, and nothing stops other requests for the same key from running it too until that write lands.",
+          "prompt" => "Diagnose the cause, propose a fix, and say how you would confirm it at the next deploy."
+        }
+      ],
+      "causes" => [ "Each restart empties the per-server cache, and concurrent misses on one key all run the expensive query at once." ],
+      "causal_chain" => [
+        "The deploy restarts every server, emptying its in-memory cache.",
+        "The first requests for each category all miss at the same moment.",
+        "Every request that missed runs the product-list query instead of waiting for one to fill the cache.",
+        "Hundreds of identical queries saturate the database until the caches fill again."
+      ],
+      "alternatives" => [
+        "A slow migration in the deploy; ruled out because no single query is slow and the spike clears with no schema change.",
+        "New code with an N+1 query; ruled out because the same code stays fast between deploys."
+      ],
+      "discriminating_observations" => [
+        "One query with identical parameters runs hundreds of times in seconds right after a restart.",
+        "Latency recovers as the caches fill, with no change to code or data."
+      ]
+    }
+  }.freeze
+
+  MIGRATION_LOCK = {
+    "title" => "Checkout failing while the rest of the shop works",
+    "scenario" => "An online shop runs its storefront and checkout against one PostgreSQL primary. A release at 14:00 ran its " \
+                  "database migrations while traffic was live. Browsing kept working, but on-call was paged for checkout.",
+    "symptom" => "From 14:02 to 14:19, 61% of POST /checkout requests returned 503 after the 30-second request timeout. Product " \
+                 "pages, search and account pages stayed under 200 ms. App server CPU and memory were normal throughout.",
+    "question" => "What could make checkout fail while the rest of the site stays fast, and what would you check first?",
+    "teaching_note" => "Ask what checkout does that browsing never does, and what else changed at 14:00.",
+    "concept" => "lock_contention",
+    "answer_key" => {
+      "stages" => [
+        {
+          "evidence" => "During the incident, pg_stat_activity shows 140 sessions waiting with wait_event_type Lock, all running " \
+                        "INSERT INTO orders or UPDATE orders. One session from the deploy host has run since 14:01: " \
+                        "CREATE INDEX index_orders_on_coupon_code ON orders (coupon_code).",
+          "prompt" => "What does this tell you about why only checkout failed, and what would you do right now to contain it?"
+        },
+        {
+          "evidence" => "The orders table has 220 million rows. The migration does not use CREATE INDEX CONCURRENTLY, and the " \
+                        "migration runner sets no lock_timeout. The index finished at 14:19, the minute checkout recovered.",
+          "prompt" => "Diagnose the cause, propose a fix for this release and for future ones, and say how you would verify it."
+        }
+      ],
+      "causes" => [ "A non-concurrent CREATE INDEX on the large orders table held a lock that blocked every write to orders until it finished." ],
+      "causal_chain" => [
+        "The release ran CREATE INDEX on orders without CONCURRENTLY.",
+        "Building the index holds a lock that allows reads but blocks inserts and updates.",
+        "Every checkout write to orders waited behind it until the request timed out.",
+        "Pages that only read orders, or never touch it, stayed fast."
+      ],
+      "alternatives" => [
+        "The payment provider was down; ruled out because the waiting sessions are database writes, not outbound calls.",
+        "The release's checkout code was slow; ruled out because checkout recovered at 14:19 with no rollback, when the index finished."
+      ],
+      "discriminating_observations" => [
+        "Only sessions writing to orders waited on a lock, all behind one session from the deploy host.",
+        "Checkout recovered the same minute the index build finished."
+      ]
+    }
+  }.freeze
+
+  LEVEL_CASES = { "junior" => TIME_ZONE_TEST, "senior" => CACHE_STAMPEDE, "principal_engineer" => MIGRATION_LOCK }.freeze
+
+  def self.section(prompt)
+    return GUIDED if prompt.include?(%("hint":))
+
+    LEVEL_CASES.find { |level, _| prompt.include?("Skill level: #{level} ") }&.last || DUPLICATE_CHARGE
+  end
 
   def self.with_case(sections, prompt) = prompt.include?(%("debugging": {)) ? sections.merge("debugging" => section(prompt)) : sections
 

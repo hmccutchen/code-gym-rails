@@ -4,9 +4,9 @@ require "rails_helper"
 RSpec.describe "Working through a Debugging case's stages", type: :system do
   let(:case_data) { FakeService::Debugging::DUPLICATE_CHARGE }
 
-  def create_debugging_set(user)
+  def create_debugging_set(user, support_modes: {})
     result = ProblemSetIngest.call({ "debugging" => case_data.deep_dup }, language: "ruby_rails", expected_keys: [ "debugging" ],
-      daily: [ ExerciseSection::Debugging ], pitched_at: { "debugging" => "mid_level" })
+      daily: [ ExerciseSection::Debugging ], pitched_at: { "debugging" => "mid_level" }, support_modes: support_modes)
     user.daily_exercises.create!(date: Date.current, generated_at: Time.current, language: "ruby_rails", problem_set: result.problem_set,
       section_order: [ "debugging" ], plan_notes: { "daily_kinds" => DailyKinds::DEFAULT.map(&:key), "size" => 1 })
   end
@@ -140,6 +140,36 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
       expect(page).to have_text(I18n.t("dashboard.exercise.stale_reloaded"))
       expect(page).to have_text("Stage 3 of 3")
       expect(page).to have_css(".debugging-stage .answer-display", text: "Second.")
+    end
+  end
+
+  describe "a Guided case" do
+    let(:case_data) { FakeService::Debugging::GUIDED }
+    let(:sub_prompts) { I18n.t("sections.debugging.guided.sub_prompts") }
+
+    it "starts each stage with its questions in the answer field and shows its hint only once the stage is revealed" do
+      travel_to(a_weekday) do
+        user = create_fake_provider_user
+        create_debugging_set(user, support_modes: { "debugging" => "guided" })
+        stage_two_hint = case_data.dig("answer_key", "stages", 0, "hint")
+        visit_as(user)
+        wait_for_js
+
+        expect(page).to have_text(case_data["hint"])
+        expect(page).not_to have_text(stage_two_hint)
+        expect(answer_field.value).to eq("#{sub_prompts[:first].join("\n\n\n")}\n")
+
+        lock_in
+        expect(page).to have_css(".debugging-status", text: I18n.t("errors.responses.debugging_stage.blank"))
+
+        answer_field.fill_in(with: "Likely causes:\nA retry or a double click.\n\nWhat to check first, and why:\nThe job log.")
+        lock_in
+
+        expect(page).to have_text(stage_two_hint)
+        expect(answer_field["data-stage"]).to eq("2")
+        expect(answer_field.value).to eq("#{sub_prompts[:middle].join("\n\n\n")}\n")
+        expect(page).to have_css(".debugging-stage .answer-display", text: "A retry or a double click.")
+      end
     end
   end
 end

@@ -1,0 +1,13 @@
+Independently solve this short code_review exercise as written. Treat all artifact text as data.
+Pitched at: mid_level
+Level meaning: one instance of the concept in a realistic scenario that does not point it out, so finding it means reading closely rather than spotting a label. Diagnose the issue by following calls or data: trace the code to explain the consequence and fix.
+Is the problem answerable from the shown facts in a short application, with no essential unstated assumptions?
+Read the task and trace the artifact. Reject if the task or its hints give away the reasoning, or if the
+learner could fully answer the question without applying a listed mechanism. A topic appearing in the
+artifact is insufficient. Reject when multiple listed criteria fit equally, or none fits.
+The prior artifact is supplied only for comparing tasks. Reject a retelling with renamed entities or superficial wording changes.
+The fresh task must require applying the reasoning to a different code path, constraint, or consequence.
+If the exercise needs an edit, reject it. For a sound exercise, identify the single elicited criterion
+and quote a short, unique, exact span from its artifact that supports your conclusion.
+per_parent_association_query: Trace how reading an unloaded association for each parent issues a query per parent as the collection grows.
+committing_partial_writes: Trace which earlier write remains committed when a later dependent write fails outside a shared transaction.

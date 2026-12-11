@@ -45,6 +45,10 @@ A System Design finding criterion quotes one item of the learner-visible
 `functional_requirements` or `constraints` list, never the reference
 design, and a short finding task asks for both lists through the kind's
 `.finding_shape`. See [Findings](../../docs/decisions/system-design-and-debugging.md#findings).
+A Debugging finding criterion quotes the public `symptom`; Debugging has no
+`.finding_shape`, since its immediate attempt is off (`.immediate_finding?`
+is false). See
+[Debugging for learners](../../docs/decisions/system-design-and-debugging.md#debugging-findings).
 
 An immediate application uses the source language, the chosen kind's difficulty and a short public task. Use the same independent judge on the final public fields. Store the accepted artifact and its private target on the immediate attempt, outside daily generation and planning.
 
@@ -222,25 +226,38 @@ read it before changing that area.
   `.section_without_answer_keys`. `AmbiguityHunt.reject_unusable!`
   refuses only when that kind won the slot, a refusal costs only that section,
   and a wrong planted count is not a failure.
-- **System Design, and dormant Debugging**
+- **System Design and Debugging**
   (`docs/decisions/system-design-and-debugging.md`): `system_design` and
   `debugging` are appended to `ExerciseSection.all`, each with its own
   language-independent bucket and vocabulary. `system_design` is offered
-  since CG-01.12, appended to `thirds`; `debugging` extends
-  `ExerciseSection::Dormant` until its slice offers it. A System Design
+  since CG-01.12, appended to `thirds`; `debugging` is
+  offered since CG-01.14, appended to `fourths`. A System Design
   section's mode reaches generation and the boundary as `support_mode:`;
   ingest refuses steps on an Independent section, and a Guided section's
   keyed options move into `answer_key` in `.arrange!`. A junior (or
   rung-less, as the plan is) vocabulary leaves out
   `SystemDesign::JUNIOR_EXCLUDED_CONCEPTS` through `.narrow_vocabulary`. Choosing reads
   `ExerciseSection.offered`; reading reads `.all`, so a stored section of
-  either renders and records. Debugging (CG-01.13) defines every hook but
-  stays unoffered: a section exists only where a caller names the kind
-  (explicit `kind_rungs`, ingest with `daily: [Debugging]`, a stored
-  manifest). Its whole case is generated at once, with later stages and
+  either renders and records. Debugging's whole case is generated at once, with later stages and
   the key under `answer_key`; its own judge (`Debugging::Judgment`,
   `DebuggingPrompt`) keeps or rejects, never edits, and a judge failure
-  drops it. Guided Debugging raises `ArgumentError` until CG-01.14. A plan names a Guided or Independent mode
+  drops it. A Guided Debugging case has fixed sub-prompts per stage
+  role and one hint per stage (at most 240 characters, never the cause):
+  the stage 1 hint is public, later hints sit in `answer_key.stages[n].hint`
+  and `Debugging.visible` reveals each with its stage. A Guided case missing
+  a hint is refused as `stages_unusable`, and an Independent case has hints
+  stripped. `.arrange!`, the schema and `reject_unusable!` take
+  `support_mode:`, and Debugging sets no `default_scaffold`. A rejection's
+  retry names its defect's own `RetryReasons` line (`JudgeVerdict#retry_cause`,
+  `debugging.<defect>`); outcomes and logs keep the principle, and the
+  `stages_unusable`, `stage_one_leaks_cause` and `evidence_out_of_order`
+  lines name the hint. `FakeService`'s set always
+  holds a Debugging case. A section with a finding target runs the
+  Debugging judge, then the finding judge, and both must keep it; the
+  finding judge reads the kind's `finding_judge_note` and the criterion
+  quotes the public `symptom`. See
+  [Debugging for learners](../../docs/decisions/system-design-and-debugging.md#debugging-for-learners-cg-0114).
+  A plan names a Guided or Independent mode
   in `support_modes` (decided by `DailyPlan::SupportMode`); ingest stamps `support_mode` from it, a server stamp
   stripped from provider output and from the judge. `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with

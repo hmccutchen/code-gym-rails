@@ -187,6 +187,17 @@ check that must find no frozen stage and no Debugging set before a rollback
 is in
 [Deployment (CG-01.13)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0113).
 
+CG-01.14 offers Debugging and adds no migration. It is the first release that
+writes Debugging rows from the planner, Add and Setup. Production must
+already run CG-01.13 or later on web and worker, and nothing is added, saved
+in Setup or generated until both services finish this deploy.
+Any Debugging section makes CG-01.13 the rollback floor; any Guided Debugging
+section, queued Debugging Add, standing Debugging choice or Debugging finding
+practice makes CG-01.14 the floor. The read-only queries, including
+`SELECT count(*) FROM finding_practices WHERE section_key = 'debugging';`,
+are in
+[Deployment (CG-01.14)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0114).
+
 This release renders stored System Design and Debugging rows on Today,
 the submitted dashboard and History. It does not review a day that holds
 one (its grading hooks raised `DormantKindError` before CG-01.13), expire a queued Add

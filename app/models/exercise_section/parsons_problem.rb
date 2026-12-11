@@ -23,7 +23,7 @@ class ExerciseSection::ParsonsProblem < ExerciseSection
       false
     end
 
-    def arrange!(section)
+    def arrange!(section, **)
       return unless section["blocks"].is_a?(Array)
 
       identity = (0...section["blocks"].size).to_a

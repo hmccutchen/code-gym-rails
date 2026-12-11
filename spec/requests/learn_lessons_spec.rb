@@ -144,6 +144,21 @@ RSpec.describe "Learn lessons", type: :request do
       expect(guide_links.size).to eq(1)
     end
 
+    it "offers the Debugging guide on a Debugging section" do
+      stored_set({ "debugging" => { "title" => "Missing rows", "support_mode" => "independent" } })
+      get root_path
+
+      links = Nokogiri::HTML(response.body).css("a[href='#{learn_lesson_path(lesson: 'debugging_from_symptoms')}']")
+      expect(links.size).to eq(1)
+    end
+
+    it "renders the Debugging guide page" do
+      get learn_lesson_path(lesson: "debugging_from_symptoms")
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("The mental model", "Worked example", "The takeaway")
+    end
+
     it "offers no guide on a kind without one" do
       stored_set({ "code_review" => { "question" => "Find the bug", "snippet" => "def a; end" } })
       get root_path

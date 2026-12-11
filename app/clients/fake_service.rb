@@ -217,7 +217,7 @@ class FakeService < AiService
         ]
       }
     }
-  }.merge("system_design" => SystemDesign::INDEPENDENT).freeze
+  }.merge("system_design" => SystemDesign::INDEPENDENT, "debugging" => Debugging::DUPLICATE_CHARGE).freeze
 
   MULTI_FILE_CODE_REVIEW = {
     "question" => "This change makes a customer's lifetime total a method instead of a stored column. What does it break, and how would you fix it?",

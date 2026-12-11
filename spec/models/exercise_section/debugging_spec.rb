@@ -4,24 +4,29 @@ RSpec.describe ExerciseSection::Debugging do
   let(:case_file) { FakeService::Debugging::DUPLICATE_CHARGE.deep_dup }
   let(:stages) { described_class::Stages }
 
-  def ingest(section)
+  def ingest(section, mode: nil)
     ProblemSetIngest.call({ "debugging" => section.deep_dup }, language: "ruby_rails", expected_keys: [ "debugging" ],
-      daily: [ described_class ], pitched_at: { "debugging" => "mid_level" })
+      daily: [ described_class ], pitched_at: { "debugging" => "mid_level" }, support_modes: ({ "debugging" => mode } if mode).to_h)
   end
 
-  def delivered(section = case_file) = ingest(section).problem_set.fetch("debugging")
+  def delivered(section = case_file, mode: nil) = ingest(section, mode: mode).problem_set.fetch("debugging")
 
-  def refusal(section)
-    ingest(section)
+  def refusal(section, mode: nil)
+    ingest(section, mode: mode)
     nil
   rescue ProviderError::UnusableSectionError => error
     error.code
   end
 
   describe "registration" do
-    it "stays registered but not offered, so nothing can choose it" do
-      expect(described_class.offered?).to be(false)
-      expect(ExerciseSection.offered).not_to include(described_class)
+    it "is offered in the fourth slot, appended so stored layouts keep their order" do
+      expect(described_class.offered?).to be(true)
+      expect(ExerciseSection.fourths.last).to eq(described_class)
+    end
+
+    it "offers its Guided and Independent variants in Add and Setup" do
+      expect(described_class.addition_variants.map(&:key)).to eq(%w[debugging_guided debugging_independent])
+      expect(described_class.standing_variants).to eq(described_class.addition_variants)
     end
 
     it "keeps every hidden stage under answer_key, so the list of answer-key fields stays at two entries" do
@@ -246,6 +251,42 @@ RSpec.describe ExerciseSection::Debugging do
     end
   end
 
+  describe "findings" do
+    let(:plan) do
+      DailyPlan::Result.new(daily_kinds: [], rotation: nil, reinforcement: [], due_checks: [], established: [], **DailyPlan::NO_FOURTH_TRACK,
+        code_review_gotcha: nil, featured_concept: nil, scenario_flavor: nil, shared_concept: nil, waiting_checks: [], size: nil,
+        code_review_mode: nil, code_review_source: nil, code_review_files: nil, selected_kinds: [ described_class ])
+    end
+
+    it "hosts finding practice without reading the support mode, which a target later makes Independent" do
+      [ {}, { "debugging" => "guided" }, { "debugging" => "independent" } ].each do |modes|
+        expect(described_class.finding_host?(plan.with(support_modes: modes), files: 1..1)).to be(true)
+      end
+    end
+
+    it "is a finding artifact in either mode once it holds its symptom" do
+      expect(described_class.finding_artifact?(delivered(mode: "independent"))).to be(true)
+      expect(described_class.finding_artifact?(delivered(FakeService::Debugging::GUIDED, mode: "guided"))).to be(true)
+      expect(described_class.finding_artifact?(case_file.except("symptom"))).to be(false)
+    end
+
+    it "counts only an Independent section as a finding source" do
+      expect(described_class.mastery_evidence?(delivered(FakeService::Debugging::GUIDED, mode: "guided"))).to be(false)
+      expect(described_class.mastery_evidence?(delivered(mode: "independent"))).to be(true)
+    end
+
+    it "offers no immediate finding attempt, which every other kind with findings offers" do
+      expect(described_class.immediate_finding?).to be(false)
+      expect(ExerciseSection.all.excluding(described_class).map(&:immediate_finding?)).to all(be(true))
+    end
+
+    it "tells the finding judge its first stage is meant to leave the cause open, and no other kind adds a note" do
+      expect(described_class.finding_judge_note).to include("underdetermined")
+      expect(described_class.finding_judge_note).to include("reject for a tie only when nothing in the symptom favours one")
+      expect(ExerciseSection.all.excluding(described_class).map(&:finding_judge_note)).to all(be_nil)
+    end
+  end
+
   describe "grading" do
     let(:section) { delivered }
     let(:frozen) do
@@ -289,8 +330,8 @@ RSpec.describe ExerciseSection::Debugging do
   describe "the generation prompt" do
     let(:user) { User.new(email: "debugging-snapshot@example.com", skill_level: "mid_level", focus_areas: []) }
 
-    def render_debugging
-      plan = plan_for(daily_kinds: DailyKinds::DEFAULT)
+    def render_debugging(support_modes: {})
+      plan = plan_for(daily_kinds: DailyKinds::DEFAULT, support_modes: support_modes)
       rungs = KindDifficulty.none.rungs(skill_level: "mid_level").merge("debugging" => "mid_level")
       GenerationPrompt.new(user, "ruby_rails", plan: plan, history: [], delivered_history: [], difficulty: KindDifficulty.none,
                            ladders: {}, retention_annotation: generation_retention_annotation, kind_rungs: rungs)
@@ -319,13 +360,187 @@ RSpec.describe ExerciseSection::Debugging do
       expect(verdict.status).to eq(:keep)
     end
 
-    it "leaves every fake draft that does not ask for a case unchanged" do
-      expect(JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call("no schema here"))).not_to have_key("debugging")
+    it "returns the mid-level case in a fake draft that does not ask for one, as the fake returns every offered kind" do
+      expect(JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call("no schema here")).fetch("debugging"))
+        .to eq(FakeService::Debugging::DUPLICATE_CHARGE)
     end
 
-    it "refuses to draft a Guided case, which a later slice adds" do
-      expect { described_class.generation_guidance(vocabulary: [ "x" ], support_mode: "guided") }.to raise_error(ArgumentError)
-      expect { described_class.schema_fragment(label: "x", support_mode: "guided") }.to raise_error(ArgumentError)
+    it "renders the Guided debugging section exactly as recorded" do
+      expect_prompt_snapshot("generation_user__debugging__guided", render_debugging(support_modes: { "debugging" => "guided" }))
+    end
+
+    it "asks for hints only in a Guided case" do
+      guided = [ described_class.generation_guidance(vocabulary: [ "x" ], support_mode: "guided"),
+                 described_class.schema_fragment(label: "x", support_mode: "guided") ]
+      independent = [ described_class.generation_guidance(vocabulary: [ "x" ], support_mode: "independent"),
+                      described_class.schema_fragment(label: "x", support_mode: "independent") ]
+
+      expect(guided.join).to include(%("hint"), "never names the cause", "at most #{described_class::Guided::MAX_HINT_LENGTH} characters")
+      expect(independent.join).not_to include(%("hint"))
+      expect(independent).to eq([ described_class.generation_guidance(vocabulary: [ "x" ]), described_class.schema_fragment(label: "x") ])
+    end
+
+    it "drafts the Guided case through the fake provider when the prompt asks for hints, and the boundary and judge keep it" do
+      prompt = render_debugging(support_modes: { "debugging" => "guided" })
+      drafted = JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call(prompt)).fetch("debugging")
+      kept = delivered(drafted, mode: "guided")
+      judged = SectionJudgePrompt.generate(kind: described_class, section: kept, rung: "mid_level", locked: false)
+
+      expect(drafted).to eq(FakeService::Debugging::GUIDED)
+      expect(kept["hint"]).to eq(drafted["hint"])
+      expect(JSON.parse(FakeService::REPLIES.fetch("judge_section").call(judged[:prompt]))["status"]).to eq("keep")
+    end
+
+    { "senior" => [ "CACHE_STAMPEDE", "cache_stampede" ], "principal_engineer" => [ "MIGRATION_LOCK", "lock_contention" ] }
+      .each do |level, (name, concept)|
+        it "drafts the #{level} case for a #{level} prompt, and the boundary keeps it" do
+          drafted = FakeService::Debugging.section("- Skill level: #{level} (junior)\n\"debugging\": {")
+          kept = delivered(drafted)
+
+          expect(drafted).to equal(FakeService::Debugging.const_get(name))
+          expect(kept["concept"]).to eq(concept)
+          expect(ConceptVocabulary::DEBUGGING_CONCEPTS).to include(concept)
+          expect(stages.count(kept)).to be_between(2, 3)
+        end
+      end
+  end
+
+  describe "the Guided format" do
+    let(:guided_case) { FakeService::Debugging::GUIDED.deep_dup }
+    let(:section) { delivered(guided_case, mode: "guided") }
+    let(:guided) { described_class::Guided }
+    let(:hints) { guided_case["answer_key"]["stages"].map { |stage| stage["hint"] } }
+
+    it "uses the same case as Independent, with one hint per stage" do
+      expect(guided_case.except("hint").merge("answer_key" => guided_case["answer_key"].merge(
+        "stages" => guided_case["answer_key"]["stages"].map { |stage| stage.except("hint") }
+      ))).to eq(case_file)
+    end
+
+    it "keeps stage 1's hint public and each later hint under answer_key with its stage" do
+      expect(section["hint"]).to eq(guided_case["hint"])
+      expect(section["support_mode"]).to eq("guided")
+      expect(section["answer_key"]["stages"].map { |stage| stage["hint"] }).to eq(hints)
+    end
+
+    it "refuses a Guided case missing a hint, or with one past #{described_class::Guided::MAX_HINT_LENGTH} characters, as stages_unusable" do
+      too_long = "x" * (guided::MAX_HINT_LENGTH + 1)
+      [ ->(s) { s.delete("hint") }, ->(s) { s["hint"] = " " }, ->(s) { s["hint"] = too_long },
+        ->(s) { s["answer_key"]["stages"][1].delete("hint") }, ->(s) { s["answer_key"]["stages"][0]["hint"] = too_long } ].each do |change|
+        expect(refusal(guided_case.deep_dup.tap { |s| change.call(s) }, mode: "guided")).to eq("debugging.stages_unusable")
+      end
+      expect(refusal(guided_case.merge("hint" => "x" * guided::MAX_HINT_LENGTH), mode: "guided")).to be_nil
+    end
+
+    it "strips every hint from an Independent case, whatever the provider wrote" do
+      independent = delivered(guided_case, mode: "independent")
+
+      expect(independent).not_to have_key("hint")
+      expect(independent["answer_key"]["stages"].flat_map(&:keys).uniq).to eq(%w[evidence prompt])
+      expect(delivered(guided_case)).not_to have_key("hint")
+    end
+
+    it "reveals each later hint only with its stage" do
+      first = described_class.visible(section, through: 1)
+      second = described_class.visible(section, through: 2)
+
+      expect(first["hint"]).to eq(guided_case["hint"])
+      expect(first.to_json).not_to include(*hints)
+      expect(second["revealed_stages"].map { |stage| stage["hint"] }).to eq([ hints.first ])
+      expect(second.to_json).not_to include(hints.last)
+      expect(stages.hint(second, 1)).to eq(guided_case["hint"])
+      expect(stages.hint(second, 2)).to eq(hints.first)
+      expect(stages.hint(second, 3)).to be_nil
+    end
+
+    it "leaves an Independent stage's projection without a hint key" do
+      expect(described_class.visible(delivered, through: 3)["revealed_stages"].flat_map(&:keys).uniq).to eq(%w[number prompt evidence])
+    end
+
+    it "gives the duck the hints already shown, and no later one" do
+      context = SectionContext.render(described_class.visible(section, through: 2))
+
+      expect(context).to include("Stage 1 hint: #{guided_case["hint"]}", "Stage 2 hint: #{hints.first}")
+      expect(context).not_to include(hints.last)
+    end
+
+    describe "the stage sub-prompts" do
+      def frozen(count) = Array.new(count) { |i| { "answer" => "Answer #{i + 1}", "frozen_at" => "2026-12-11T10:00:00Z" } }
+      def labels(role) = I18n.t("sections.debugging.guided.sub_prompts.#{role}")
+
+      it "scaffolds the open stage with the questions for its role" do
+        expect(described_class.scaffold_labels(section)).to eq(labels(:first))
+        expect(described_class.scaffold_labels(described_class.with_frozen_stages(section, frozen(1)))).to eq(labels(:middle))
+        expect(described_class.scaffold_labels(described_class.with_frozen_stages(section, frozen(2)))).to eq(labels(:last))
+        expect(described_class.scaffold_template(section)).to eq("#{labels(:first).join("\n\n\n")}\n")
+      end
+
+      it "gives a two-stage case's second stage the last stage's questions" do
+        two_stage = FakeService::Debugging::TIME_ZONE_TEST.merge("support_mode" => "guided")
+
+        expect(described_class::Guided.labels(two_stage, 2)).to eq(labels(:last))
+      end
+
+      it "asks fixed questions that match the stage roles in the plan" do
+        expect(labels(:first)).to eq([ "Likely causes:", "What to check first, and why:" ])
+        expect(labels(:middle)).to eq([ "What the new evidence rules in or out:", "What's left:" ])
+        expect(labels(:last)).to eq([ "The cause, or the likely cause and what would confirm it:", "The fix:", "How to verify it:" ])
+      end
+
+      it "scaffolds nothing in an Independent case, and the kind sets no default scaffold" do
+        expect(described_class.scaffold_labels(delivered)).to eq([])
+        expect(described_class.scaffold_template(delivered)).to be_nil
+        expect(described_class.scaffolded?).to be(false)
+      end
+
+      it "counts an untouched scaffold at any stage as unanswered, and stores it blank" do
+        exercise = DailyExercise.new(problem_set: { "debugging" => section })
+        [ 0, 1, 2 ].each do |count|
+          template = described_class.scaffold_template(described_class.with_frozen_stages(section, frozen(count)))
+
+          expect(described_class.answered?(template, section)).to be(false)
+          expect(DailyResponse.normalize_answers({ "debugging" => template }, exercise)).to eq("debugging" => "")
+        end
+      end
+
+      it "gives each stage's answer as stored, keeping the questions it answers" do
+        written = "Likely causes:\nA retry.\nWhat to check first, and why:\nThe gateway log."
+        with_one = described_class.with_frozen_stages(section, [ { "answer" => written, "frozen_at" => "2026-12-11T10:00:00Z" } ])
+        open = "What the new evidence rules in or out:\nThe log rules out a double click.\n\nWhat's left:\n"
+
+        expect(described_class.answered?(written, section)).to be(true)
+        expect(described_class.answer_for(open, with_one))
+          .to eq("Stage 1: #{written}\n\nStage 2: What the new evidence rules in or out:\nThe log rules out a double click.\n\nWhat's left:")
+        expect(described_class.answer_in_words(open, with_one)).to eq(described_class.answer_for(open, with_one))
+      end
+
+      it "leaves out a stage that holds only its questions" do
+        untouched = described_class.scaffold_template(section)
+        with_one = described_class.with_frozen_stages(section, [ { "answer" => untouched, "frozen_at" => "2026-12-11T10:00:00Z" } ])
+
+        expect(described_class.answer_for("What's left:\nThe gateway.", with_one)).to eq("Stage 2: What's left:\nThe gateway.")
+      end
+
+      it "counts a frozen stage that kept only its labels as unanswered" do
+        untouched = described_class.scaffold_template(section)
+        with_one = described_class.with_frozen_stages(section, [ { "answer" => untouched, "frozen_at" => "2026-12-11T10:00:00Z" } ])
+
+        expect(described_class.answered?("", with_one)).to be(false)
+      end
+    end
+
+    it "tells the grader which support the engineer had" do
+      expect(described_class.review_context(section: section, answer: nil, rating: nil)).to include("\nSupport: Guided\n")
+      expect(described_class.review_context(section: delivered, answer: nil, rating: nil)).to include("\nSupport: Independent\n")
+    end
+
+    it "pitches the Guided judge at the hints, and leaves the Independent judge unchanged" do
+      guided_system = SectionJudgePrompt.generate(kind: described_class, section: section, rung: "junior", locked: false)
+      independent = SectionJudgePrompt.generate(kind: described_class, section: delivered, rung: "junior", locked: false)
+
+      expect(guided_system[:system]).to include(DebuggingPrompt::GUIDED_LINE)
+      expect(guided_system[:prompt]).to include(guided_case["hint"], hints.last)
+      expect(independent[:system]).not_to include(DebuggingPrompt::GUIDED_LINE)
     end
   end
 end

@@ -227,7 +227,7 @@ class ResponsesController < ApplicationController
     shown = ExerciseSection.for(section).visible(exercise.problem_set[section], through: outcome.open_stage)
     frozen = outcome.frozen_stage
     { stage: outcome.open_stage, final: outcome.open_stage == outcome.total,
-      draft: helpers.answer_starting_value(row, section, outcome.open_draft).to_s,
+      draft: helpers.answer_starting_value(row, section, outcome.open_draft, outcome.open_section).to_s,
       frozen_html: render_to_string(partial: "responses/answers/debugging_frozen_stage", formats: [ :html ],
                                     locals: { section: shown, stage: frozen["number"], total: outcome.total, answer: frozen["answer"] }),
       stage_html: render_to_string(partial: "responses/answers/debugging_stage", formats: [ :html ],

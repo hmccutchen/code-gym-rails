@@ -163,4 +163,28 @@ RSpec.describe DebuggingStages do
       expect(row.answers).to eq("debugging" => "", "code_review" => "An N+1.")
     end
   end
+  describe "freezing a Guided stage" do
+    include AuthHelpers
+
+    let(:user) { create_fake_provider_user }
+    let(:guided) { FakeService::Debugging::GUIDED.deep_dup.merge("pitched_at" => "junior", "support_mode" => "guided") }
+    let(:exercise) do
+      DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current, language: "ruby_rails", section_order: %w[debugging],
+                            problem_set: { "debugging" => guided })
+    end
+    let(:row) { user.daily_responses.create!(daily_exercise: exercise, date: exercise.date) }
+
+    def freeze(stage, answer) = row.freeze_debugging_stage!("debugging", stage: stage, answer: answer, shown_scope: exercise.draft_scope)
+
+    def template = ExerciseSection::Debugging.scaffold_template(row.reload.section_with_stages("debugging"))
+
+    it "refuses the open stage's untouched sub-prompts as blank, at every stage" do
+      expect(freeze(1, template)).to eq(described_class::Freeze.refused(:blank))
+
+      expect(freeze(1, "#{template}A retry.").status).to eq(:revealed)
+      expect(template).to start_with("What the new evidence rules in or out:")
+      expect(freeze(2, template)).to eq(described_class::Freeze.refused(:blank))
+      expect(row.reload.frozen_debugging_stage_count("debugging")).to eq(1)
+    end
+  end
 end

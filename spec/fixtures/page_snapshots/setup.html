@@ -1299,7 +1299,7 @@
         </div>
       </fieldset>
       <fieldset class="mix-group mix-group-rotating">
-          <legend>Other eligible kinds: Plan Review, Ambiguity Hunt, or Pseudocode to Code</legend>
+          <legend>Other eligible kinds: Plan Review, Ambiguity Hunt, Pseudocode to Code, or Symptom-first debugging</legend>
 
         <div class="mix-kinds">
             <div class="mix-row" data-kind="plan_review" data-exercise-mix-target="row">
@@ -1506,13 +1506,91 @@
 </details>
 
             </div>
+            <div class="mix-row" data-kind="debugging" data-exercise-mix-target="row">
+              <label id="mix-name-debugging" for="weight-debugging">Symptom-first debugging</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-debugging mix-frequency-legend-debugging">
+                <legend id="mix-frequency-legend-debugging">How often</legend>
+                <div class="mix-frequency-controls">
+                  <input type="range" id="weight-debugging" min="0" max="4" step="1"
+                         value="2"
+                         aria-valuetext="Default"
+                         data-action="input->exercise-mix#slide">
+                  <output id="weight-label-debugging">Default</output>
+                  <label class="switch-row" for="exclude-debugging">
+                    <span id="exclude-text-debugging">Skip this kind</span>
+                    <input type="checkbox" id="exclude-debugging" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-debugging exclude-text-debugging"
+                           data-action="change->exercise-mix#toggleExclude">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="mix-difficulty" data-kind="debugging"
+          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-debugging mix-level-legend-debugging">
+  <legend id="mix-level-legend-debugging">How hard</legend>
+  <label class="mix-level">
+    <input type="radio" name="level-debugging" value="" checked 
+           data-action="change->exercise-mix#chooseLevel">
+    <span data-skill-level-label>Your track (Junior)</span>
+  </label>
+    <label class="mix-level">
+      <input type="radio" name="level-debugging" value="junior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Junior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-debugging" value="mid_level"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Mid-level</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-debugging" value="senior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Senior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-debugging" value="principal_engineer"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Principal engineer</span>
+    </label>
+  <label class="switch-row" for="lock-debugging">
+    <span id="lock-text-debugging">Lock at this level</span>
+    <input type="checkbox" class="switch mix-lock-box" id="lock-debugging" role="switch"
+           aria-labelledby="mix-name-debugging lock-text-debugging"
+            disabled
+           data-action="change->exercise-mix#toggleLock">
+  </label>
+  <p class="card-note mix-coverage" hidden>
+    0 of 8 concepts have AI difficulty guidance.
+  </p>
+</fieldset>
+
+              <div class="mix-variant">
+  <label for="variant-debugging">Support for Symptom-first debugging</label>
+  <select id="variant-debugging" data-kind="debugging" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-debugging">
+    <option value="" selected="selected">Automatic</option>
+      <option value="debugging_guided">Symptom-first debugging, guided</option>
+      <option value="debugging_independent">Symptom-first debugging, on your own</option>
+  </select>
+  <p class="card-note" id="variant-note-debugging">On Automatic, the junior level gets questions to answer at each stage and a hint on how to investigate, and every other level works the case on its own. A guided case is practice that doesn&#39;t count toward your level. After 3 passing guided cases in a row, Automatic leaves the case to you. Either way the difficulty stays at your level. A case that practices a concept you&#39;re due to review is always worked on your own.</p>
+</div>
+
+              <details class="kind-about" data-kind-about="debugging">
+  <summary>About Symptom-first debugging</summary>
+  <div class="kind-about-body">
+    <p>Start from something that went wrong, such as a failing test or an error in a log, and work out the cause. New evidence appears in stages, and you answer each stage before you see the next.</p>
+    <p><strong>Example:</strong> Users say a saved profile photo shows on their phone but not on their laptop. You say what could cause it and what you&#39;d check first, then you see the next clue.</p>
+  </div>
+</details>
+
+            </div>
         </div>
       </fieldset>
 
     <div id="mix-ladder-preparation" 
          data-exercise-mix-target="preparation">
       <p class="card-note" id="mix-ladder-explanation">Optional: prepare concept-specific guidance that tells the AI what problems at each section&#39;s level should look like. Your levels work without it. The count is the concepts behind your sections&#39; levels that still need guidance; this does not generate a new exercise set.</p>
-      <form class="mix-ladders" method="post" action="/learn/prepare_ladders"><button class="btn btn-sm" id="prepare-ladders" data-exercise-mix-target="prepareButton" aria-describedby="mix-ladder-explanation mix-ladder-cost" type="submit">Prepare AI guidance for 84 concepts</button></form>
+      <form class="mix-ladders" method="post" action="/learn/prepare_ladders"><button class="btn btn-sm" id="prepare-ladders" data-exercise-mix-target="prepareButton" aria-describedby="mix-ladder-explanation mix-ladder-cost" type="submit">Prepare AI guidance for 92 concepts</button></form>
       <p class="card-note" id="mix-ladder-cost">One provider call per concept, on your API key. It adds the guidance and leaves each reference&#39;s text as it is; a concept with no reference yet gets one written in full. No one else sees them.</p>
     </div>
   </details>

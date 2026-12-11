@@ -761,6 +761,15 @@
   <span id="daily-kind-0-system_design-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="system_design"><strong>Example:</strong> A small clinic wants patients to book appointments online, and no slot may be booked twice. You describe the parts you&#39;d build, where bookings live, and what happens when two people pick the same slot.</span>
 </label>
 
+              <label class="daily-kind-option" for="daily-kind-0-debugging" data-kind="debugging">
+  <span class="daily-kind-option-name">
+    <input type="radio" form="daily-kind-swap" name="daily_kind_0" id="daily-kind-0-debugging" value="debugging" aria-labelledby="daily-kind-0-debugging-name" aria-describedby="daily-kind-0-debugging-short daily-kind-0-debugging-guide daily-kind-0-debugging-consequences" data-daily-kind-swap-target="option" data-state="available" data-confirm-label="Swap to Symptom-first debugging">
+    <span class="daily-kind-name" id="daily-kind-0-debugging-name">Symptom-first debugging</span>
+  </span>
+  <span class="daily-kind-line" id="daily-kind-0-debugging-short">Work from a symptom to its cause, one clue at a time.</span>
+  <span id="daily-kind-0-debugging-guide" class="daily-kind-example" hidden="hidden" data-daily-kind-swap-target="example" data-kind="debugging"><strong>Example:</strong> Users say a saved profile photo shows on their phone but not on their laptop. You say what could cause it and what you&#39;d check first, then you see the next clue.</span>
+</label>
+
           </fieldset>
         </div>
       </div>
@@ -786,6 +795,8 @@
 </div>    <div id="daily-kind-0-pseudocode_to_code-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="pseudocode_to_code">
         <p class="daily-kind-warning">Code Review remains eligible for future recommendations when your preferences allow it.</p>
 </div>    <div id="daily-kind-0-system_design-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="system_design">
+        <p class="daily-kind-warning">Code Review remains eligible for future recommendations when your preferences allow it.</p>
+</div>    <div id="daily-kind-0-debugging-consequences" class="daily-kind-consequences" hidden="hidden" data-daily-kind-swap-target="consequences" data-kind="debugging">
         <p class="daily-kind-warning">Code Review remains eligible for future recommendations when your preferences allow it.</p>
 </div>  <p class="daily-kind-error" id="daily-kind-0-error" role="status" data-daily-kind-swap-target="error"></p>
   <div class="daily-kind-actions">
@@ -1185,6 +1196,33 @@ What would be easy to get wrong or worth testing:
               <span class="daily-kind-name">Design from requirements, on your own</span>
             </span>
             <span class="daily-kind-line" id="addition-system_design_independent-description">Design a small system from its requirements, with no steps given.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging"
+                 data-name="Symptom-first debugging" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="debugging" form="exercise-addition-options"
+                     aria-describedby="addition-debugging-description">
+              <span class="daily-kind-name">Symptom-first debugging</span>
+            </span>
+            <span class="daily-kind-line" id="addition-debugging-description">Work from a symptom to its cause, one clue at a time.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging_guided"
+                 data-name="Symptom-first debugging, guided" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="debugging_guided" form="exercise-addition-options"
+                     aria-describedby="addition-debugging_guided-description">
+              <span class="daily-kind-name">Symptom-first debugging, guided</span>
+            </span>
+            <span class="daily-kind-line" id="addition-debugging_guided-description">Work from a symptom to its cause, with questions and a hint at each stage.</span>
+          </label>
+          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging_independent"
+                 data-name="Symptom-first debugging, on your own" >
+            <span class="daily-kind-option-name">
+              <input type="radio" name="addition_kind" value="debugging_independent" form="exercise-addition-options"
+                     aria-describedby="addition-debugging_independent-description">
+              <span class="daily-kind-name">Symptom-first debugging, on your own</span>
+            </span>
+            <span class="daily-kind-line" id="addition-debugging_independent-description">Work from a symptom to its cause on your own, one clue at a time.</span>
           </label>
       </fieldset>
       </div></div>

@@ -473,6 +473,36 @@ RSpec.describe DailyPlan do
       expect(result.fourth_reinforcement.map { |h| h[:concept] }).to eq(%w[scope_creep])
     end
 
+    it "plans a due Debugging retention check onto a Debugging fourth, which the check makes Independent even at junior" do
+      clue = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+      user.concept_masteries.create!(concept: clue, language: "debugging", tier: :standard,
+                                     mastered_at: 1.month.ago, retention_interval_days: 7,
+                                     next_retention_check_on: Date.current - 10)
+      pin_kind("debugging")
+
+      result = DailyPlan.for(user, language: "ruby_rails")
+
+      expect(result.fourth).to eq(:debugging)
+      expect(result.fourth_due_checks.map { |cm| [ cm.concept, cm.language ] }).to eq([ [ clue, "debugging" ] ])
+      expect(result.targets?(ExerciseSection::Debugging)).to be(true)
+      expect(result.select_delivery_variant(language: "ruby_rails", kind_rungs: { "debugging" => "junior" }).support_modes)
+        .to eq("debugging" => "independent")
+    end
+
+    it "gives a Debugging fourth its own bucket's reinforcement, kept out of the main track" do
+      clue = ConceptVocabulary::DEBUGGING_CONCEPTS.first
+      allow(user).to receive(:concepts_needing_reinforcement).and_call_original
+      allow(user).to receive(:concepts_needing_reinforcement).with(bucket: "debugging", hostable: anything)
+        .and_return([ { concept: clue, bucket: "debugging", tier: "standard" } ])
+      pin_kind("debugging")
+
+      result = DailyPlan.for(user, language: "ruby_rails")
+
+      expect(DailyPlan::FOURTH_BUCKET_FOR[:debugging]).to eq(ConceptBucket::DEBUGGING)
+      expect(result.fourth_reinforcement.map { |entry| entry[:concept] }).to eq([ clue ])
+      expect(result.reinforcement.map { |entry| entry[:bucket] }).not_to include("debugging")
+    end
+
     it "drops fourth-slot reinforcement entirely when an overdue retention check takes the slot" do
       user.concept_masteries.create!(concept: "scope_creep", language: "plan_review", tier: :standard,
                                      mastered_at: 1.month.ago, retention_interval_days: 7,
