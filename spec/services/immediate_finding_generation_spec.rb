@@ -73,6 +73,34 @@ RSpec.describe "Immediate finding generation" do
     end
   end
 
+  describe "a public field that is not the type the shape declares" do
+    bases = {
+      "code_review" => { "snippet" => "line_items.sum { |item| item.vendor.charges.count }" },
+      "plan_review" => { "plan_excerpt" => "Keep accepting blank transfers under the old endpoint. Proposed: reject all blank transfers." },
+      "challenge" => { "starter_code" => "def pair(numbers)\nend" },
+      "system_design" => { "scenario" => "Freezers in a lab report temperatures every minute.",
+                           "functional_requirements" => [ "Page the on-call engineer.", "Page once per incident." ],
+                           "constraints" => [ "The gateway resends readings.", "A page must go out within two minutes." ],
+                           "answer_key" => { "reference_design" => "Secret solution" } }
+    }
+    [ [ "code_review", "question", [ "What breaks?" ] ], [ "code_review", "title", [ "A title" ] ],
+      [ "code_review", "scenario", [ "A scenario" ] ], [ "plan_review", "question", [ "What breaks?" ] ],
+      [ "challenge", "starter_code", [ "def pair(numbers)\nend" ] ], [ "system_design", "scenario", [ "Freezers report." ] ],
+      [ "system_design", "functional_requirements", "Page the on-call engineer." ],
+      [ "system_design", "constraints", [ [ "The gateway resends readings." ] ] ] ].each do |section_kind, field, value|
+      context "with #{field} as #{value.inspect} on #{section_kind}" do
+        let(:kind) { section_kind }
+        let(:proposed) { bases.fetch(section_kind).merge(field => value) }
+        let(:question) { field == "question" ? value : "What changes as the input grows?" }
+
+        it "refuses the draft before judging or exposing it" do
+          expect { generate }.to raise_error(ProviderError::InvalidResponseError, /short application|usable/)
+          expect(requests.map(&:purpose)).to eq(%w[generate_exercise])
+        end
+      end
+    end
+  end
+
   it "returns a recoverable provider failure if the expected section was omitted" do
     allow(service).to receive(:call).and_return(text: { "pattern" => { "question" => "Another exercise" } }.to_json,
       model: "fake", input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0)
@@ -121,6 +149,32 @@ RSpec.describe "Immediate finding generation" do
       result = generate
       expect(result.problem_set.fetch(kind)).to include("question" => question, "starter_code" => include("def pair"))
       expect(result.finding_target).to include("criterion" => source.criterion)
+    end
+  end
+
+  context "with an Independent System Design finding" do
+    let(:kind) { "system_design" }
+    let(:question) { "Design how the alert service handles each sensor reading from arrival to page." }
+    let(:requirements) { [ "Page the on-call engineer when a freezer warms past its limit.", "Page once per incident." ] }
+    let(:constraints) { [ "The sensor gateway resends a reading it has not seen acknowledged.", "A page must go out within two minutes." ] }
+    let(:proposed) do
+      { "scenario" => "Freezers in a lab report temperatures every minute.", "functional_requirements" => requirements,
+        "constraints" => constraints, "answer_key" => { "reference_design" => "Secret solution" } }
+    end
+    let(:quote) { "resends a reading it has not seen acknowledged" }
+
+    it "asks for and keeps the requirement and constraint lists beside the anchor, with no answer key" do
+      result = generate
+      section = result.problem_set.fetch(kind)
+      expect(section).to include("functional_requirements" => requirements, "constraints" => constraints, "question" => question)
+      expect(section).not_to include("answer_key")
+      expect(result.finding_target).to include("criterion" => source.criterion, "artifact_quote" => quote)
+      shape = JSON.parse(requests.first.prompt[/Return JSON using this shape: (.+)\.$/, 1]).fetch(kind)
+      expect(shape).to include("functional_requirements" => [ "string" ], "constraints" => [ "string" ], "question" => "string",
+        "answer_key" => { "reference_design" => "string" })
+      expect(JSON.parse(requests.last.prompt).fetch("proposed_exercise")).to include("functional_requirements" => requirements,
+        "constraints" => constraints)
+      expect(requests.last.prompt).not_to include("Secret solution")
     end
   end
 

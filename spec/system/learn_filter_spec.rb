@@ -87,7 +87,7 @@ RSpec.describe "Learn tab filter", type: :system do
     filter_to "code smell", ConceptVocabulary::CODE_SMELL_CONCEPTS
     filter_to "code", ConceptVocabulary::CODE_SMELL_CONCEPTS + ConceptVocabulary::PSEUDOCODE_TO_CODE_CONCEPTS + %w[reading_unfamiliar_code]
     filter_to "in", entries_with_a_word_starting("in")
-    filter_to "ruby", ConceptVocabulary::RAILS_CONCEPTS + %w[reading_unfamiliar_code]
+    filter_to "ruby", ConceptVocabulary::RAILS_CONCEPTS + LearnLessons::LESSONS.keys
   end
 
   it "allows one edit from five letters and two from eight, counting a swap as one even beside another edit" do
@@ -104,8 +104,8 @@ RSpec.describe "Learn tab filter", type: :system do
   it "ranks a prefix match above a typo within a group" do
     visit_learn_as("ruby_rails")
 
-    filter_to "inher", %w[composition_over_inheritance dependency_inversion]
-    expect(visible_concepts).to eq(%w[composition_over_inheritance dependency_inversion])
+    filter_to "inher", %w[composition_over_inheritance dependency_inversion component_interaction interface_design]
+    expect(visible_concepts).to eq(%w[composition_over_inheritance dependency_inversion component_interaction interface_design])
   end
 
   it "allows no typo in a word under five letters" do

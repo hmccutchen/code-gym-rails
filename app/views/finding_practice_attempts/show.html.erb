@@ -9,6 +9,11 @@
       <% task = ImmediateFindingPlan.public_fields(@attempt.artifact) %>
       <% if task["title"].present? %><h2><%= task["title"] %></h2><% end %>
       <% if task["scenario"].present? %><p><%= task["scenario"] %></p><% end %>
+      <% task.each do |field, items| %>
+        <% next unless items.is_a?(Array) && items.any? %>
+        <h3 class="design-list-heading"><%= t("finding_attempts.lists.#{field}") %></h3>
+        <ol class="design-list"><% items.each do |item| %><li><%= item %></li><% end %></ol>
+      <% end %>
       <% if task["snippet"].present? %><pre class="snippet"><%= highlighted_code(task["snippet"], @attempt.language) %></pre><% end %>
       <% if task["plan_excerpt"].present? %><div class="plan-excerpt"><%= task["plan_excerpt"] %></div><% end %>
       <% if task["starter_code"].present? %><pre class="snippet"><%= highlighted_code(task["starter_code"], @attempt.language) %></pre><% end %>

@@ -9,16 +9,24 @@ RSpec.describe FindingSource do
 
   def project = described_class.for(response, "code_review")
 
-  %w[code_review plan_review].each do |kind|
+  %w[code_review plan_review system_design].each do |kind|
     it "identifies the evidenced #{kind} miss" do
       stored = finding_source_response(user, kind: kind)
       source = described_class.for(stored, kind)
       sample = FindingSourceFixtures::SAMPLES.fetch(kind)
       expect(source).to have_attributes(user_id: user.id, response_id: stored.id, essential_index: 1,
         section_key: kind, concept: sample[:concept], criterion_version: 1, criterion: sample[:criterion],
-        finding_text: sample[:finding], artifact_quote: sample[:artifact], answer_quote: sample[:answer])
+        finding_text: sample[:finding], artifact_quote: sample.fetch(:quote, sample[:artifact]), answer_quote: sample[:answer])
       expect(described_class.for(stored.reload, kind).finding_key).to eq(source.finding_key)
     end
+  end
+
+  it "takes no source from a Guided System Design section, whose work is not normal-demand evidence" do
+    stored = finding_source_response(user, kind: "system_design")
+    expect(described_class.for(stored, "system_design")).to be_present
+    stored.daily_exercise.problem_set["system_design"]["support_mode"] = "guided"
+    expect(described_class.eligible_section?(stored, "system_design")).to be(false)
+    expect(described_class.for(stored, "system_design")).to be_nil
   end
 
   it "grounds partial writes separately from an association lookup in Code Review" do

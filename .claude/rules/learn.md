@@ -150,7 +150,11 @@ read it before changing that area.
 - **Hand-written lessons** (`docs/decisions/hand-written-lessons.md`):
   `LearnLessons` holds static lessons for Learn-only concepts in no
   vocabulary, rendered at `/learn/lessons/:lesson`; they never reach a
-  provider, generation, `ConceptMastery`, retention, drills or Progress. Every
+  provider, generation, `ConceptMastery`, retention, drills or Progress. A
+  lesson that lists `kinds:` is that kind's reasoning guide
+  (`designing_from_requirements` for System Design); `LearnLessons.for_kind`
+  names it, the section card links to it, and nothing requires or records
+  reading it. Every
   static reader-facing module is listed in `HandWrittenLearnText::MODULES` and
   answers `.learn_text`, which a spec holds to the plain-language standard's
   checkable rules.

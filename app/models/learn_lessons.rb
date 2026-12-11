@@ -91,10 +91,128 @@ module LearnLessons
     ]
   }.freeze
 
-  LESSONS = { "reading_unfamiliar_code" => READING_UNFAMILIAR_CODE }.freeze
+  DESIGNING_FROM_REQUIREMENTS = {
+    group: "meta_skill",
+    kinds: %w[system_design],
+    summary: "How to turn a list of requirements into a design you can explain, one question at a time. Reading it " \
+             "is optional, and no exercise checks whether you did.",
+    sections: [
+      {
+        heading: "The mental model",
+        blocks: [
+          [ :paragraph, "A design is a set of answers to the requirements. Every part you add should exist because a " \
+                        "requirement needs it, and you should be able to point at that requirement. A part with no " \
+                        "requirement behind it is a guess, and every requirement with no part behind it is a gap." ],
+          [ :paragraph, "Work outward from the requirements in a fixed order. Each step answers one question, so you " \
+                        "never have to hold the whole design in your head at once." ],
+          [ :steps, [
+            [ "Sort the requirements", "Split them into three lists: what the system must do, the rules that must " \
+                                       "always hold, and the limits, such as how many people, how fast, and by when." ],
+            [ "Name the parts", "A part is a piece with one job, such as a database table, a page, or a background " \
+                                "job, which is work the app does later, outside the request a person is waiting on." ],
+            [ "Give each fact one owner", "For every piece of data, decide which single part is allowed to change " \
+                                          "it. When two parts can both change the same fact, they will one day disagree." ],
+            [ "Trace one request", "Follow the most common request from the moment a person acts to the moment " \
+                                   "they see a result, naming each part it passes through." ],
+            [ "Ask what breaks", "Go back through the trace and ask what happens when each step fails, runs twice, " \
+                                 "or happens at the same moment as another person's request." ]
+          ] ],
+          [ :paragraph, "Let the limits decide how big the design gets. A tool for 200 people and a tool for 2 million " \
+                        "people answer the same requirements with very different parts." ]
+        ]
+      },
+      {
+        heading: "Worked example",
+        blocks: [
+          [ :paragraph, "A small town library wants members to place holds on books online. Here are the " \
+                        "requirements it gives you:" ],
+          [ :steps, [
+            [ "Members", "About 2,000 members and 30,000 books, with a few hundred holds placed each week." ],
+            [ "Holds", "A member can hold at most 5 books at once, and holds on one book are served in the order " \
+                       "they were placed." ],
+            [ "Pickup", "When a copy comes back, the next member in line gets an email and has 3 days to collect it." ],
+            [ "Front desk", "Staff at the desk must see which member a returned copy is set aside for." ]
+          ] ],
+          [ :paragraph, "Now walk the five steps." ],
+          [ :steps, [
+            [ "Sort the requirements", "The system must take holds, send an email, and show the desk who a copy is " \
+                                       "for. Two rules must always hold: no member has more than 5 holds, and the line " \
+                                       "is first come, first served. The limits are small, a few hundred holds a " \
+                                       "week, and the one deadline is the 3-day pickup window." ],
+            [ "Name the parts", "A holds table, a page where members place a hold, a desk page for staff, and one " \
+                                "background job that runs each night. At this size, one app with one database is " \
+                                "enough, and nothing in the requirements asks for more." ],
+            [ "Give each fact one owner", "The holds table owns the line for each book, so its order comes from the " \
+                                          "time each hold was created. The desk page reads that line and never keeps " \
+                                          "its own copy, so staff and members always see the same order." ],
+            [ "Trace one request", "A copy is scanned back in at the desk. The app finds the oldest waiting hold for " \
+                                   "that book, marks it ready with a pickup deadline 3 days away, and sends the " \
+                                   "email. The desk page shows the member's name next to the copy." ],
+            [ "Ask what breaks", "If the email fails to send, the hold is still marked ready, so the job can try " \
+                                 "the email again. If two members place their sixth hold at the same moment on two " \
+                                 "devices, both could slip past the limit, so the count and the new hold are saved " \
+                                 "together in one step. The nightly job finds holds past their deadline and passes " \
+                                 "the copy to the next member in line." ]
+          ] ],
+          [ :paragraph, "Every part in this design traces back to a line in the requirements, and the one risky " \
+                        "moment, two holds at once, has an answer you can explain." ]
+        ]
+      },
+      {
+        heading: "Questions to ask yourself",
+        blocks: [
+          [ :steps, [
+            [ "Which requirement needs this part?", "If you can't name one, the part may not belong yet." ],
+            [ "Which requirement has no part?", "Read the list once more and tick each line off against your design." ],
+            [ "Who owns this fact?", "Name the one part allowed to change it. If you name two, pick one." ],
+            [ "What do the numbers allow?", "Check whether the expected load really needs a cache, a queue or a " \
+                                            "second server before you add one." ],
+            [ "What happens when this step fails or runs twice?", "Decide whether the step can safely run again, " \
+                                                                  "and what the person sees meanwhile." ],
+            [ "Can you explain the design in two minutes?", "If the explanation needs a long detour, that part " \
+                                                            "of the design is probably doing too much." ]
+          ] ]
+        ]
+      },
+      {
+        heading: "Common mistakes",
+        blocks: [
+          [ :paragraph, "Starting with tools. Picking a database or a message queue before reading the requirements " \
+                        "means the tools shape the design, when the requirements should." ],
+          [ :paragraph, "Designing for a scale nobody asked for. Extra servers, caches and queues each add a way to " \
+                        "fail. When the requirements say a few hundred people, a plain design that works is the " \
+                        "stronger answer." ],
+          [ :paragraph, "Letting two parts own the same fact. A count kept in two places drifts apart sooner or " \
+                        "later, and then nobody knows which number is right." ],
+          [ :paragraph, "Tracing only the happy path. Most of the hard questions sit where a step fails, repeats or " \
+                        "overlaps with another request, so a design that never looks there has its gaps hidden." ],
+          [ :paragraph, "Quietly dropping a requirement. A rule that feels awkward to support, like a deadline, is " \
+                        "easy to leave out. Say what your design does about every line, even when the answer is " \
+                        "a simple one." ]
+        ]
+      },
+      {
+        heading: "The takeaway",
+        blocks: [
+          [ :paragraph, "Start from the requirements, give every fact one owner, trace one real request, and then " \
+                        "ask what breaks. A design you can defend line by line against the requirements beats a " \
+                        "bigger one you can't explain." ]
+        ]
+      }
+    ]
+  }.freeze
+
+  LESSONS = {
+    "reading_unfamiliar_code" => READING_UNFAMILIAR_CODE,
+    "designing_from_requirements" => DESIGNING_FROM_REQUIREMENTS
+  }.freeze
 
   def self.find(key)
     LESSONS[key.to_s]
+  end
+
+  def self.for_kind(kind)
+    LESSONS.find { |_key, lesson| lesson.fetch(:kinds, []).include?(kind.to_s) }&.first
   end
 
   def self.in_group(group)

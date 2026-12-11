@@ -35,7 +35,12 @@ read it before changing that area.
   permutation. The browser holds no copy of the rule; it shows the
   `answered_sections` and `submit_blocker` together from an eligible server
   reply. History, mastery and generation ask the same authority. The old
-  10-character floor was removed on 2026-10-27.
+  10-character floor was removed on 2026-10-27. Prompts that discuss an
+  answer after review read `#answer_in_words`, the kind's hook, which
+  defaults to `answer_for`. `DailyResponse.normalize_answers` cleans and
+  clips a plain answer to `UserText::MAX_ANSWER_LENGTH`; for a structured
+  (`parts:`) answer it decodes first and cleans and clips each part, never
+  the encoded string (`docs/code-notes/app/models/structured_answer.md`).
 - **Answer scaffolds**: `pattern` and `architecture` ask for multi-part
   reasoning, so the generator returns an `answer_scaffold` — a short list of
   labels written for that specific question — inside the section's

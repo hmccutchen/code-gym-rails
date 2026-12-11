@@ -195,9 +195,9 @@ class DailyResponse < ApplicationRecord
 
   def self.normalize_answers(answers, exercise)
     answers.to_h.each_with_object({}) do |(section, value), normalized|
-      cleaned = UserText.clean(value, limit: UserText::MAX_ANSWER_LENGTH)
       section_data = exercise&.problem_set&.dig(section.to_s)
       kind         = ExerciseSection.find(section) || ExerciseSection
+      cleaned      = kind.clean_answer(value, section_data: section_data)
       decoded      = kind.decode_answer(cleaned, exercise: exercise, key: section.to_s, section_data: section_data)
       next if decoded.nil?
 
@@ -215,6 +215,10 @@ class DailyResponse < ApplicationRecord
 
   def answer_for(section)
     (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_data(section))
+  end
+
+  def answer_in_words(section)
+    (ExerciseSection.find(section) || ExerciseSection).answer_in_words(answers[section.to_s], section_data(section))
   end
 
   def self.draft_rating_value?(value) = value.nil? || SELF_RATINGS.include?(value)

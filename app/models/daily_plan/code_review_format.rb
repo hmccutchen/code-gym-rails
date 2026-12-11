@@ -1,7 +1,7 @@
 # Design notes: docs/code-notes/app/models/daily_plan/code_review_format.md
 class DailyPlan::CodeReviewFormat
   KIND = ExerciseSection::CodeReview
-  UNSET = { pr_review_target: nil, variant_resolved: false, support_modes: {} }.freeze
+  UNSET = { pr_review_target: nil, variant_resolved: false, requested_support_modes: {} }.freeze
 
   def initialize(context, language, choose:, roll_mode:, automatic:)
     @roll_mode, @automatic = roll_mode, automatic

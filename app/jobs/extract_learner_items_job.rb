@@ -153,7 +153,7 @@ class ExtractLearnerItemsJob < ApplicationJob
   end
 
   def section_values(exercise, response, duck, key)
-    { key: key, data: exercise.problem_set[key], answer: response&.answer_for(key).to_s, turns: duck.turns_for(key) }
+    { key: key, data: exercise.problem_set[key], answer: response&.answer_in_words(key).to_s, turns: duck.turns_for(key) }
   end
 
   def note_values(note)

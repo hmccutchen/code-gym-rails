@@ -29,9 +29,10 @@ RSpec.describe "Scheduled finding review" do
   end
   let(:reviewer) { instance_double(AiService) }
   let(:outcome) { "addressed" }
+  let(:review_options) { { finding_source: true, finding_target: target } }
 
   def run_review(&after_grading)
-    expect(reviewer).to receive(:review_sections).with(user, exercise, response, sections: [ kind ], finding_source: true, finding_target: target) do
+    expect(reviewer).to receive(:review_sections).with(user, exercise, response, sections: [ kind ], **review_options) do
       grade = { "rubric" => ReviewedSectionResults::RUBRIC_VERSION, "rating" => "developing", "missed" => [ "An unrelated problem was missed." ] }
       verdict = target.slice(*FindingTargetGrade::IDENTITY).merge("outcome" => outcome)
       verdict.merge!("artifact_quote" => quote, "answer_quote" => "Batching owner lookups") unless outcome == "insufficient_evidence"
@@ -177,6 +178,36 @@ RSpec.describe "Scheduled finding review" do
       expect(practice.reload.status).to eq("scheduled")
       expect(FindingReviewEvidence.for(response.reload, kind))
         .to have_attributes(assistance: "guided", effect: "pending", normal_retry?: false, resolved?: false)
+      expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
+    end
+  end
+
+  context "with a System Design finding" do
+    let(:kind) { "system_design" }
+    let(:earlier) { finding_source_response(user, date: Date.yesterday, kind: kind) }
+    let(:section) do
+      { "concept" => "failure_recovery", "pitched_at" => "junior", "practice_adjustment" => "normal_retry", "support_mode" => "independent",
+        "question" => "Design how each reading becomes a page.", "functional_requirements" => [ "Page once per incident.", "Log every reading." ],
+        "constraints" => [ "The gateway resends a reading until it is acknowledged.", "A page goes out within two minutes." ] }
+    end
+    let(:quote) { "resends a reading until it is acknowledged" }
+    let(:response) do
+      user.daily_responses.create!(daily_exercise: exercise, date: Date.current, submitted_at: Time.current, answers: { kind => answer },
+        concept_tags: { kind => "failure_recovery" }, section_ratings: { kind => "right_level" })
+    end
+
+    it "resolves the finding on an Independent section" do
+      expect(run_review.status).to eq(:ready)
+      expect(practice.reload.status).to eq("resolved")
+      expect(FindingReviewEvidence.for(response.reload, kind)).to have_attributes(resolved?: true, assistance: "normal_retry")
+    end
+
+    it "neither resolves nor records evidence from a Guided success, which is not mastery evidence, and asks for no new finding" do
+      section["support_mode"] = "guided"
+      review_options.delete(:finding_source)
+      expect(run_review.status).to eq(:ready)
+      expect(practice.reload.status).to eq("scheduled")
+      expect(FindingReviewEvidence.for(response.reload, kind)).to be_nil
       expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
     end
   end

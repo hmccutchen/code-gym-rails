@@ -454,9 +454,9 @@ RSpec.describe ProblemSetIngest do
         step(set)
 
         expect(ExerciseSection::Architecture).to have_received(:reject_unusable!)
-          .with(set["architecture"], language: "ruby_rails", file_range: 1..1, mode: nil)
+          .with(set["architecture"], language: "ruby_rails", file_range: 1..1, mode: nil, support_mode: nil)
         expect(ExerciseSection::PlanReview).to have_received(:reject_unusable!)
-          .with(set["plan_review"], language: "ruby_rails", file_range: 1..1, mode: nil)
+          .with(set["plan_review"], language: "ruby_rails", file_range: 1..1, mode: nil, support_mode: nil)
         expect(ExerciseSection::Challenge).not_to have_received(:reject_unusable!)
         expect(ExerciseSection::AmbiguityHunt).not_to have_received(:reject_unusable!)
       end
@@ -1092,9 +1092,9 @@ RSpec.describe ProblemSetIngest, "multi-file code reviews" do
     ingest(set, code_review_files: 2..3)
 
     expect(ExerciseSection::CodeReview).to have_received(:reject_unusable!)
-      .with(set["code_review"], language: "ruby_rails", file_range: 2..3, mode: nil)
+      .with(set["code_review"], language: "ruby_rails", file_range: 2..3, mode: nil, support_mode: nil)
     expect(ExerciseSection::Pattern).to have_received(:reject_unusable!)
-      .with(set["pattern"], language: "ruby_rails", file_range: 2..3, mode: nil)
+      .with(set["pattern"], language: "ruby_rails", file_range: 2..3, mode: nil, support_mode: nil)
   end
 
   it "keeps a multi-file section with its changed lines resolved against the formatted code" do
@@ -1178,7 +1178,7 @@ RSpec.describe ProblemSetIngest, "bug_hunt code reviews" do
     ingest(set, mode: :bug_hunt)
 
     expect(ExerciseSection::CodeReview).to have_received(:reject_unusable!)
-      .with(set["code_review"], language: "ruby_rails", file_range: 1..1, mode: :bug_hunt)
+      .with(set["code_review"], language: "ruby_rails", file_range: 1..1, mode: :bug_hunt, support_mode: nil)
   end
 
   it "keeps a bug_hunt section with its purpose, its witness and no diagram" do
@@ -1239,7 +1239,7 @@ RSpec.describe ProblemSetIngest, "support mode stamps" do
   end
 
   it "stamps the planned mode on the section of the kind that names it, and only there" do
-    set = problem_set.merge("system_design" => { "question" => "q", "concept" => ConceptVocabulary::SYSTEM_DESIGN_CONCEPTS.first })
+    set = problem_set.merge("system_design" => FakeService::SystemDesign::INDEPENDENT.deep_dup)
     set["code_review"]["support_mode"] = "guided"
 
     result = ingest(set, support_modes: { "system_design" => "independent" })

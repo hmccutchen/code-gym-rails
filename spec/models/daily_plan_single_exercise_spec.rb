@@ -18,6 +18,15 @@ RSpec.describe DailyPlan, "one initial exercise" do
     end
   end
 
+  it "holds one kind on every context, which Result#targets? relies on for a track entry that names no kind" do
+    context = { active: true, date: Date.current, note: {}, replacing_id: nil,
+      evidence: { pending: [], struggle: {}, initial_reviewed_sets: 0 } }
+
+    [ nil, context, context.merge(active: false) ].each do |schedule_context|
+      expect(described_class.for(user, language: "ruby_rails", schedule_context: schedule_context).kinds).to be_one
+    end
+  end
+
   it "leaves a due concept available when the selected kind cannot host it" do
     due = user.concept_masteries.create!(concept: "service_boundaries", language: "architecture",
       tier: :standard, mastered_at: 1.month.ago, retention_interval_days: 7,

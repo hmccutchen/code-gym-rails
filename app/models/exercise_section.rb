@@ -47,7 +47,7 @@ class ExerciseSection
   end
 
   def self.thirds
-    [ Architecture, SecurityReview, Challenge, ParsonsProblem ]
+    [ Architecture, SecurityReview, Challenge, ParsonsProblem, SystemDesign ]
   end
 
   def self.fourths
@@ -169,6 +169,10 @@ class ExerciseSection
     def finding_host?(_plan, files:) = false
 
     def finding_artifact?(_section) = false
+
+    def finding_shape = {}
+
+    def finding_fields = finding_shape.keys - answer_key_fields
 
     def historical_finding_citation(**) = nil
 
@@ -383,6 +387,12 @@ class ExerciseSection
 
     def answer_for(value, section_data = nil)
       value if answered?(value, section_data)
+    end
+
+    def answer_in_words(value, section_data = nil) = answer_for(value, section_data)
+
+    def clean_answer(value, section_data: nil)
+      UserText.clean(value, limit: UserText::MAX_ANSWER_LENGTH)
     end
 
     def decode_answer(value, exercise: nil, key: nil, section_data: nil)

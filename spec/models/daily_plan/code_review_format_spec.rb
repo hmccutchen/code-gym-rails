@@ -14,8 +14,8 @@ RSpec.describe DailyPlan::CodeReviewFormat do
       automatic: ->(mode) { automatic_calls << mode; { code_review_mode: mode, code_review_source: nil, code_review_files: :single } })
   end
 
-  it "is the format of the one kind that has standing types" do
-    expect(ExerciseSection.all.select { |kind| kind.standing_variants.any? }).to eq([ described_class::KIND ])
+  it "is the format of the one kind whose standing types are not support modes" do
+    expect(ExerciseSection.all.select { |kind| (kind.standing_variants - kind.support_variants).any? }).to eq([ described_class::KIND ])
   end
 
   it "gives an automatic learner the one roll for every kind and every finding" do
@@ -25,7 +25,7 @@ RSpec.describe DailyPlan::CodeReviewFormat do
     expect(format.mode(finding_kind: "code_review")).to eq(:test_file)
     [ [ code_review ], [ challenge ] ].each do |kinds|
       expect(format.for(kinds, finding_kind: "code_review")).to eq(code_review_mode: :test_file, code_review_source: nil,
-        code_review_files: :single, pr_review_target: nil, variant_resolved: false, support_modes: {})
+        code_review_files: :single, pr_review_target: nil, variant_resolved: false, requested_support_modes: {})
     end
     expect([ rolls, automatic_calls ]).to eq([ [ :test_file ], [ :test_file ] ])
     expect(format.requested?).to be(false)
@@ -50,7 +50,7 @@ RSpec.describe DailyPlan::CodeReviewFormat do
 
     host = format.for([ code_review ], finding_kind: "code_review")
     expect(host).to eq(code_review_mode: :application_code, code_review_source: nil, code_review_files: :single,
-      pr_review_target: nil, variant_resolved: true, support_modes: {})
+      pr_review_target: nil, variant_resolved: true, requested_support_modes: {})
     expect(format.mode(finding_kind: "code_review")).to eq(:application_code)
     expect(code_review.finding_host?(DailyPlan::Result.new(daily_kinds: [], rotation: nil, reinforcement: [], due_checks: [],
       established: [], **DailyPlan::NO_FOURTH_TRACK, code_review_gotcha: nil, featured_concept: nil, scenario_flavor: nil,
@@ -81,8 +81,8 @@ RSpec.describe DailyPlan::CodeReviewFormat do
       format = format_for(requested_kind: "system_design", requested_variant: "system_design_guided")
 
       expect(format.for([ system_design ])).to eq(code_review_mode: :test_file, code_review_source: nil, code_review_files: :single,
-        pr_review_target: nil, variant_resolved: false, support_modes: { "system_design" => "guided" })
-      expect(format.for([ code_review ])).to include(support_modes: {})
+        pr_review_target: nil, variant_resolved: false, requested_support_modes: { "system_design" => "guided" })
+      expect(format.for([ code_review ])).to include(requested_support_modes: {})
     end
   end
 end

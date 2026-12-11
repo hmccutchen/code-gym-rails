@@ -386,7 +386,7 @@ RSpec.describe "generation prompt characterization" do
 
   describe "planned day shapes" do
     it "enumerates two-, three- and four-section days and nothing longer" do
-      expect(PLANNED_SHAPES.map { |slots| slots.values.compact.size }.tally).to eq(0 => 1, 1 => 8, 2 => 19)
+      expect(PLANNED_SHAPES.map { |slots| slots.values.compact.size }.tally).to eq(0 => 1, 1 => 9, 2 => 23)
     end
 
     SHAPE_FIXTURES.each do |name, shape|

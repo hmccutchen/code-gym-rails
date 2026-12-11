@@ -13,3 +13,10 @@ submitted cards render no rating controls.
 ## Why a scheduled follow-up appears
 
 The editable section can explain that the learner scheduled a follow-up from an earlier review. It uses a fixed translation for the matching section. Keeping this inside the card keeps the reason attached to its exercise when another section is added. The submitted review uses the existing finding result.
+
+## The optional guide link
+
+A kind with a hand-written reasoning guide (`LearnLessons.for_kind`) gets a
+plain link to it under the About disclosure. The card asks by kind key, not by
+naming a kind, so a new guide needs no change here. The link carries no
+action and nothing records a visit, since reading the guide is optional.

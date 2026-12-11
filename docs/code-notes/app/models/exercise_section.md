@@ -119,6 +119,10 @@ A nil default marks a kind that is never pre-filled and never has labels strippe
 
 The labels are joined with blank lines between them so the scaffold reads as a form to fill in.
 
+## `.clean_answer`
+
+The first step of `DailyResponse.normalize_answers`: it cleans an answer and clips it to `UserText::MAX_ANSWER_LENGTH` before `.decode_answer` sees it. A kind whose answer is an encoding overrides it to clean the decoded parts instead, since clipping or normalizing the encoded text can break it (`StructuredAnswer::Kind`).
+
 ## `.decode_answer`
 
 Returning nil drops the section from the payload, rather than storing something unreadable over the draft.
@@ -126,6 +130,10 @@ Returning nil drops the section from the payload, rather than storing something 
 ## `.substantive_answer`
 
 Scaffold labels are matched against whole stripped lines, so a label the user edited becomes their own text and counts toward the answer.
+
+## `.answer_in_words`
+
+The answer as a prompt that discusses it after review reads it: the explanation, the follow-up and learner item extraction (`DailyResponse#answer_in_words`). The default is `.answer_for`. A kind whose stored answer is an encoding overrides it, as System Design does for a Guided answer, so shared code never branches on kind and `.answer_for`'s stored shape stays what grading and `FindingTargetGrade` compare.
 
 ## `.refusal_codes` and `.refuse!`
 

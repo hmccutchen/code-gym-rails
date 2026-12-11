@@ -41,6 +41,11 @@ assigned learning objective and use the existing planner and judge. See
 
 An explicit finding target requires a validated source and an independent, grounded judgment on a fresh public artifact. The committed target and its acceptance belong in private exercise plan notes. Keep them out of the learner-visible artifact and the versioned practice-schedule envelope. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
+A System Design finding criterion quotes one item of the learner-visible
+`functional_requirements` or `constraints` list, never the reference
+design, and a short finding task asks for both lists through the kind's
+`.finding_shape`. See [Findings](../../docs/decisions/system-design-and-debugging.md#findings).
+
 An immediate application uses the source language, the chosen kind's difficulty and a short public task. Use the same independent judge on the final public fields. Store the accepted artifact and its private target on the immediate attempt, outside daily generation and planning.
 
 The initial draft and its schema request only the kind chosen by `DailyPlan`.
@@ -217,15 +222,21 @@ read it before changing that area.
   `.section_without_answer_keys`. `AmbiguityHunt.reject_unusable!`
   refuses only when that kind won the slot, a refusal costs only that section,
   and a wrong planted count is not a failure.
-- **Dormant System Design and Debugging**
+- **System Design, and dormant Debugging**
   (`docs/decisions/system-design-and-debugging.md`): `system_design` and
   `debugging` are appended to `ExerciseSection.all`, each with its own
-  language-independent bucket and vocabulary, and extend
-  `ExerciseSection::Dormant` until their slice offers them. Choosing reads
+  language-independent bucket and vocabulary. `system_design` is offered
+  since CG-01.12, appended to `thirds`; `debugging` extends
+  `ExerciseSection::Dormant` until its slice offers it. A System Design
+  section's mode reaches generation and the boundary as `support_mode:`;
+  ingest refuses steps on an Independent section, and a Guided section's
+  keyed options move into `answer_key` in `.arrange!`. A junior (or
+  rung-less, as the plan is) vocabulary leaves out
+  `SystemDesign::JUNIOR_EXCLUDED_CONCEPTS` through `.narrow_vocabulary`. Choosing reads
   `ExerciseSection.offered`; reading reads `.all`, so a stored section of
-  either renders and records. Their plan, draft, judge and grading hooks
-  raise `DormantKindError`. A plan names a Guided or Independent mode in
-  `support_modes`; ingest stamps `support_mode` from it, a server stamp
+  either renders and records. Debugging's plan, draft, judge and grading
+  hooks raise `DormantKindError`. A plan names a Guided or Independent mode
+  in `support_modes` (decided by `DailyPlan::SupportMode`); ingest stamps `support_mode` from it, a server stamp
   stripped from provider output and from the judge. `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with
   `.normal?` a known `pitched_at`); no reader tests `eased` itself.

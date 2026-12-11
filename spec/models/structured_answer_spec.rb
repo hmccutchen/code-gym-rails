@@ -46,6 +46,11 @@ RSpec.describe StructuredAnswer do
       expect(first).to eq(second)
       expect(first).to eq('parts:{"owner":"a","failure":"Retry"}')
     end
+
+    it "writes markup characters as the browser's JSON.stringify does, so the page's encoding is already canonical" do
+      expect(described_class.encode({ "failure" => "Retry if count < 3 & log it" }, section))
+        .to eq('parts:{"failure":"Retry if count < 3 & log it"}')
+    end
   end
 
   describe "answered, through DailyResponse.answered?" do

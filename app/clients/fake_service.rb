@@ -217,7 +217,7 @@ class FakeService < AiService
         ]
       }
     }
-  }.freeze
+  }.merge("system_design" => SystemDesign::INDEPENDENT).freeze
 
   MULTI_FILE_CODE_REVIEW = {
     "question" => "This change makes a customer's lifetime total a method instead of a stored column. What does it break, and how would you fix it?",
@@ -393,11 +393,11 @@ class FakeService < AiService
   def self.exercise_problem_set(prompt)
     return ImmediateFinding.problem_set(prompt) if prompt.match?(/\AWrite a fresh [^\n]+ application taking two to five minutes\.\n/)
 
+    sections = EXERCISE_PROBLEM_SET.merge("system_design" => SystemDesign.section(prompt))
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
-    return EXERCISE_PROBLEM_SET.merge("code_review" => PrReview.section(target)) if target
+    return sections.merge("code_review" => PrReview.section(target)) if target
 
-    asks_for_files = prompt.include?(%("file_1_path"))
-    asks_for_files ? EXERCISE_PROBLEM_SET.merge("code_review" => MULTI_FILE_CODE_REVIEW) : EXERCISE_PROBLEM_SET
+    prompt.include?(%("file_1_path")) ? sections.merge("code_review" => MULTI_FILE_CODE_REVIEW) : sections
   end
 
   private_class_method :review_section, :judge_verdict, :difficulty_assessment, :exercise_problem_set

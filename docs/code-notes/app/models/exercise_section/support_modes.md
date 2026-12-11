@@ -8,8 +8,14 @@ parts) and Independent (the learner decides how to approach it).
   `delivered?`. The keys (`system_design_guided` and so on) are unique across
   every kind, and the `exercise_additions_requested_variant` check accepts
   each only with its own kind.
-- **The plan names the mode, the section records it.** `plan_fields`
-  returns `support_modes: { kind_key => mode }`. `ProblemSetIngest` stamps
+- **A request, not a decision.** `plan_fields` returns
+  `requested_support_modes: { kind_key => mode }`, the Add request.
+  `DailyPlan::SupportMode` turns the request, the plan's targets, the
+  standing choice and `#default_support_mode` (Guided at the rungs in
+  `GUIDED_RUNGS`, until `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
+  sections in a row, counted by `GuidedPasses`) into the plan's
+  `support_modes`.
+- **The plan names the mode, the section records it.** `ProblemSetIngest` stamps
   `support_mode` on that kind's section and strips any provider copy, since
   it is one of `SERVER_STAMPS`. It refuses a plan that names a mode for a
   kind whose `support_variants` hold no such mode, so a guided stamp only
