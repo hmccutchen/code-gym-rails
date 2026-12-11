@@ -1,4 +1,4 @@
-<%# Locals: response, source, practice; optional shown_concepts, the short version's [concept, bucket] pairs. %>
+<%# Locals: response, source, practice; optional shown_concepts, the [concept, bucket] pairs any short version on the review shows. %>
 <% component_stylesheet "finding_practice" %>
 <% state = practice&.status || "available" %>
 <% quiet = controller_name != "progress" && %w[deferred cancelled dismissed].include?(state) %>

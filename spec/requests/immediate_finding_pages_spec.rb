@@ -34,6 +34,8 @@ RSpec.describe "Immediate finding practice pages", type: :request do
       get finding_practice_attempt_path(attempt)
       Nokogiri::HTML(response.body).css(".finding-resource a").map { |link| link["href"] }
     end
+    expect(links.call).to eq([ learn_lesson_path(lesson: "reading_unfamiliar_code", anchor: "read-in-passes") ])
+    ConceptReference.create!(user: user, concept: "n_plus_one", language: "ruby_rails", tagline: "One query per row.")
     expect(links.call).to eq([ learn_concept_path(bucket: "ruby_rails", concept: "n_plus_one") ])
 
     attempt.update_columns(status: "grading_failed", answer: "One extra query per shipment.")

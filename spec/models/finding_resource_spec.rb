@@ -1,13 +1,11 @@
 require "rails_helper"
 
 RSpec.describe FindingResource do
-  let(:source_shape) { Struct.new(:criterion, :bucket, keyword_init: true) }
-
-  def source(criterion, bucket) = source_shape.new(criterion: criterion, bucket: bucket)
-
-  def pick(criterion, bucket: "ruby_rails", language: "ruby_rails", shown: [])
-    described_class.for(source: source(criterion, bucket), user: User.new(language: language), shown_concepts: shown)
+  def pick(criterion, bucket: "ruby_rails", language: "ruby_rails", written: [], shown: [])
+    described_class.for(criterion: criterion, bucket: bucket, language: language, written: written, shown: shown)
   end
+
+  def every_concept_in(bucket) = ConceptBucket.vocabulary_for(bucket).map { |concept| [ concept, bucket ] }
 
   describe "the table" do
     it "has a row for every finding criterion and none for a criterion that does not exist" do
@@ -40,37 +38,63 @@ RSpec.describe FindingResource do
       expect(groups.map(&:key) - RecognitionGuide::GROUP_KEYS).to eq([])
     end
 
+    it "lists only candidates some review a learner can have picks" do
+      unreachable = FindingCriterion::ALL.flat_map do |criterion|
+        buckets = (ConceptBucket::SPECIAL_BUCKETS.values + DailyExercise::LANGUAGES).select { |bucket| ConceptBucket.records_into?(criterion.kind, bucket) }
+        picked = buckets.product(User::LANGUAGES).flat_map do |bucket, language|
+          concepts = described_class::CANDIDATES.fetch(criterion.id).select { |candidate| candidate.type == :concept }
+            .map { |candidate| [ candidate.key, bucket ] }
+          subsets = (0..concepts.size).flat_map { |count| concepts.combination(count).to_a }
+          subsets.product(subsets).map do |written, shown|
+            pick(criterion.id, bucket: bucket, language: language, written: written, shown: shown)
+          end
+        end
+        keys = picked.compact.map { |resource| [ resource.type, resource.lesson || resource.concept || resource.group_key, resource.heading ] }
+        described_class::CANDIDATES.fetch(criterion.id).reject { |candidate| keys.include?(candidate.to_h.values) }
+          .map { |candidate| "#{criterion.id}: #{candidate.type} #{candidate.key}" }
+      end
+      expect(unreachable).to be_empty, "#{unreachable.size} unreachable:\n#{unreachable.join("\n")}"
+    end
+
     it "gives every criterion a resource in each bucket its kind records into" do
       FindingCriterion::ALL.each do |criterion|
         (ConceptBucket::SPECIAL_BUCKETS.values + DailyExercise::LANGUAGES).each do |bucket|
           next unless ConceptBucket.records_into?(criterion.kind, bucket)
 
-          expect(pick(criterion.id, bucket: bucket, language: "mixed")).to be_present, "#{criterion.id} in #{bucket}"
+          expect(pick(criterion.id, bucket: bucket, language: "mixed")).to be_present, "#{criterion.id} in #{bucket} with nothing written"
         end
       end
     end
   end
 
-  it "links an N+1 finding to its concept page when the review shows no short version of it" do
-    expect(pick("per_parent_association_query")).to have_attributes(type: :concept, bucket: "ruby_rails", concept: "n_plus_one")
+  it "links an N+1 finding to its concept page once the learner has written it and no short version shows it" do
+    resource = pick("per_parent_association_query", written: [ %w[n_plus_one ruby_rails] ])
+    expect(resource).to have_attributes(type: :concept, bucket: "ruby_rails", concept: "n_plus_one")
+  end
+
+  it "skips a concept page the learner has not written" do
+    resource = pick("per_parent_association_query", written: [ %w[n_plus_one javascript], %w[transaction_safety ruby_rails] ])
+    expect(resource).to have_attributes(type: :lesson, lesson: "reading_unfamiliar_code", heading: "Read in passes")
   end
 
   it "falls back to the lesson section when the review's short version already shows that concept" do
-    resource = pick("per_parent_association_query", shown: [ %w[n_plus_one ruby_rails] ])
+    resource = pick("per_parent_association_query", written: [ %w[n_plus_one ruby_rails] ], shown: [ %w[n_plus_one ruby_rails] ])
     expect(resource).to have_attributes(type: :lesson, lesson: "reading_unfamiliar_code", heading: "Read in passes")
   end
 
   it "keeps the concept when the short version shows the same concept for another bucket" do
-    expect(pick("per_parent_association_query", shown: [ %w[n_plus_one javascript] ]).type).to eq(:concept)
+    resource = pick("per_parent_association_query", written: [ %w[n_plus_one ruby_rails] ], shown: [ %w[n_plus_one javascript] ])
+    expect(resource.type).to eq(:concept)
   end
 
-  it "skips a concept whose bucket the learner's language does not serve" do
-    resource = pick("per_parent_association_query", language: "javascript")
+  it "skips a written concept whose bucket the learner's language does not serve" do
+    resource = pick("per_parent_association_query", language: "javascript", written: [ %w[n_plus_one ruby_rails] ])
     expect(resource).to have_attributes(type: :lesson, lesson: "reading_unfamiliar_code")
   end
 
   it "skips a concept its bucket's vocabulary does not hold" do
-    expect(pick("per_parent_association_query", bucket: "javascript", language: "javascript").type).to eq(:lesson)
+    resource = pick("per_parent_association_query", bucket: "javascript", language: "javascript", written: every_concept_in("javascript") + [ %w[n_plus_one javascript] ])
+    expect(resource.type).to eq(:lesson)
   end
 
   it "links a System Design finding to its section of the design lesson" do
@@ -83,23 +107,24 @@ RSpec.describe FindingResource do
     expect(resource).to have_attributes(type: :lesson, lesson: "debugging_from_symptoms", heading: "Common mistakes")
   end
 
-  it "falls back to the recognition guide on Learn when every earlier candidate is shown" do
-    shown = [ %w[array_mutation_pitfalls ruby_rails], %w[spotting_unstated_assumptions ruby_rails] ]
-    resource = pick("mutating_caller_input", shown: shown)
-    expect(resource).to have_attributes(type: :recognition, group_key: "silent_correctness", bucket: "ruby_rails",
-      learn_group: "silent_correctness")
+  it "takes the second concept when the first is unwritten" do
+    resource = pick("mutating_caller_input", written: [ %w[spotting_unstated_assumptions ruby_rails] ])
+    expect(resource).to have_attributes(type: :concept, concept: "spotting_unstated_assumptions", bucket: "ruby_rails")
   end
 
-  it "anchors a language-independent bucket's guide on its single core block" do
-    stub_const("#{described_class}::CANDIDATES", { "unhandled_stated_failure" => [ described_class.recognition("system_design") ] })
-    resource = pick("unhandled_stated_failure", bucket: "system_design")
-    expect(resource).to have_attributes(type: :recognition, group_key: "system_design", bucket: "system_design", learn_group: ConceptGroup::CORE)
+  it "falls back to the recognition guide's block on Learn when neither concept page qualifies" do
+    resource = pick("mutating_caller_input", written: [ %w[array_mutation_pitfalls ruby_rails] ], shown: [ %w[array_mutation_pitfalls ruby_rails] ])
+    expect(resource).to have_attributes(type: :recognition, group_key: "silent_correctness", bucket: "ruby_rails", group: "silent_correctness")
   end
 
-  it "returns nil when no candidate qualifies" do
-    shown = [ %w[array_mutation_pitfalls javascript], %w[spotting_unstated_assumptions javascript] ]
-    stub_const("RecognitionGuide::GROUP_KEYS", RecognitionGuide::GROUP_KEYS - [ "silent_correctness" ])
-    expect(pick("mutating_caller_input", bucket: "javascript", language: "javascript", shown: shown)).to be_nil
+  it "finds the recognition block in every language bucket, written or not" do
+    DailyExercise::LANGUAGES.each do |bucket|
+      expect(pick("mutating_caller_input", bucket: bucket, language: bucket)).to have_attributes(type: :recognition, bucket: bucket), bucket
+    end
+  end
+
+  it "returns nil when the recognition block's bucket is not served and no concept qualifies" do
+    expect(pick("mutating_caller_input", bucket: "javascript", language: "ruby_rails")).to be_nil
   end
 
   it "returns nil for a criterion with no row" do
