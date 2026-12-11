@@ -103,4 +103,42 @@ RSpec.describe "What a Debugging section shows before each stage", type: :reques
       expect(service).to have_received(:parse_json_object).with(anything, subject: "debugging verdict", log_raw: false)
     end
   end
+
+  describe "a Guided case's hints" do
+    let(:case_data) { FakeService::Debugging::GUIDED.deep_dup.merge("pitched_at" => "junior", "support_mode" => "guided") }
+    let(:stage_two_hint) { key["stages"][0]["hint"] }
+    let(:stage_three_hint) { key["stages"][1]["hint"] }
+
+    it "keeps each later hint off the page until its stage is revealed" do
+      get root_path
+      expect(response.body).to include(CGI.escapeHTML(case_data["hint"]))
+      expect(response.body).not_to include(CGI.escapeHTML(stage_two_hint), CGI.escapeHTML(stage_three_hint))
+
+      reveal(1)
+      get root_path
+      expect(response.body).to include(CGI.escapeHTML(stage_two_hint))
+      expect(response.body).not_to include(CGI.escapeHTML(stage_three_hint))
+    end
+
+    it "keeps each later hint out of the duck and the explanation request until its stage is revealed" do
+      [ "Where do I start?", DuckPrompt::EXPLAIN_REQUEST ].each do |message|
+        context = provider_context(message)
+
+        expect(context).to include(case_data["hint"])
+        expect(context).not_to include(stage_two_hint, stage_three_hint)
+      end
+
+      reveal(1)
+      expect(provider_context("Where do I start?")).to include(stage_two_hint)
+      expect(provider_context("Where do I start?")).not_to include(stage_three_hint)
+    end
+
+    it "keeps the later hints under answer_key, so the log filter and every answer-key strip site remove them" do
+      filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+      shown = [ filter.filter(case_data).inspect, ExerciseSection.section_without_answer_keys(case_data).to_json,
+                ExerciseSection::Debugging.visible(case_data, through: 1).inspect ]
+
+      shown.each { |text| expect(text).not_to include(stage_two_hint, stage_three_hint) }
+    end
+  end
 end

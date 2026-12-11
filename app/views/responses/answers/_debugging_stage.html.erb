@@ -6,3 +6,7 @@
   <div class="debugging-evidence"><%= revealed["evidence"] %></div>
   <p class="debugging-prompt"><%= revealed["prompt"] %></p>
 <% end %>
+<% hint = ExerciseSection::Debugging::Stages.hint(section, stage) %>
+<% if hint %>
+  <p class="hint debugging-hint"><strong><%= t("sections.debugging.guided.hint_heading") %>:</strong> <%= hint %></p>
+<% end %>

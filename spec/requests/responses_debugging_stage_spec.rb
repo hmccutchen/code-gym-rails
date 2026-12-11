@@ -230,4 +230,35 @@ RSpec.describe "Debugging stages", type: :request do
 
     expect(stored.replace_blocker).to be_nil
   end
+
+  describe "a Guided case" do
+    let(:case_data) { FakeService::Debugging::GUIDED.deep_dup.merge("pitched_at" => "junior", "support_mode" => "guided") }
+    let(:sub_prompts) { I18n.t("sections.debugging.guided.sub_prompts") }
+
+    it "shows stage 1's hint and its questions in the answer field, and no later hint" do
+      get root_path
+
+      expect(response.body).to include(CGI.escapeHTML(case_data["hint"]), I18n.t("sections.debugging.guided.hint_heading"))
+      expect(response.body).to include(*sub_prompts[:first].map { |label| CGI.escapeHTML(label) })
+      expect(response.body).not_to include(*case_data["answer_key"]["stages"].map { |stage| CGI.escapeHTML(stage["hint"]) })
+    end
+
+    it "answers a reveal with the next stage's hint and its questions as the draft" do
+      reveal(stage: 1)
+
+      expect(body["draft"]).to eq("#{sub_prompts[:middle].join("\n\n\n")}\n")
+      expect(body["stage_html"]).to include(CGI.escapeHTML(case_data["answer_key"]["stages"][0]["hint"]))
+      expect(body["stage_html"]).not_to include(CGI.escapeHTML(case_data["answer_key"]["stages"][1]["hint"]))
+      reveal(stage: 2, answer: "What the new evidence rules in or out:\nOne enqueue.")
+
+      expect(body["draft"]).to eq("#{sub_prompts[:last].join("\n\n\n")}\n")
+    end
+
+    it "refuses to lock in the untouched questions" do
+      reveal(stage: 1, answer: "#{sub_prompts[:first].join("\n\n\n")}\n")
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(stored.frozen_debugging_stage_count("debugging")).to eq(0)
+    end
+  end
 end
