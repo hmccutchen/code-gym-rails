@@ -869,7 +869,81 @@
       </div>
     </fieldset>
       <fieldset class="mix-group">
-          <legend>Also eligible: Pattern of the Month</legend>
+        <legend>Code Review</legend>
+
+        <div class="mix-kinds">
+            <div class="mix-row" data-kind="security_review" data-exercise-mix-target="row">
+              <label id="mix-name-security_review" for="weight-security_review">Security Review</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-security_review mix-frequency-legend-security_review">
+                <legend id="mix-frequency-legend-security_review">How often</legend>
+                <div class="mix-frequency-controls">
+                  <input type="range" id="weight-security_review" min="0" max="4" step="1"
+                         value="2"
+                         aria-valuetext="Default"
+                         data-action="input->exercise-mix#slide">
+                  <output id="weight-label-security_review">Default</output>
+                  <label class="switch-row" for="exclude-security_review">
+                    <span id="exclude-text-security_review">Skip this kind</span>
+                    <input type="checkbox" id="exclude-security_review" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-security_review exclude-text-security_review"
+                           data-action="change->exercise-mix#toggleExclude">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="mix-difficulty" data-kind="security_review"
+          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-security_review mix-level-legend-security_review">
+  <legend id="mix-level-legend-security_review">How hard</legend>
+  <label class="mix-level">
+    <input type="radio" name="level-security_review" value="" checked 
+           data-action="change->exercise-mix#chooseLevel">
+    <span data-skill-level-label>Your track (Junior)</span>
+  </label>
+    <label class="mix-level">
+      <input type="radio" name="level-security_review" value="junior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Junior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-security_review" value="mid_level"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Mid-level</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-security_review" value="senior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Senior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-security_review" value="principal_engineer"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Principal engineer</span>
+    </label>
+  <label class="switch-row" for="lock-security_review">
+    <span id="lock-text-security_review">Lock at this level</span>
+    <input type="checkbox" class="switch mix-lock-box" id="lock-security_review" role="switch"
+           aria-labelledby="mix-name-security_review lock-text-security_review"
+            disabled
+           data-action="change->exercise-mix#toggleLock">
+  </label>
+  <p class="card-note mix-coverage" hidden>
+    0 of 2 concepts have AI difficulty guidance.
+  </p>
+</fieldset>
+
+              
+              <details class="kind-about" data-kind-about="security_review">
+  <summary>About Security Review</summary>
+  <div class="kind-about-body">
+    <p>Find the one weakness someone could exploit in a short piece of code, and say how you&#39;d close it. It trains you to read code the way an attacker would.</p>
+    <p><strong>Example:</strong> You see a short controller action that shows a shared shopping list. The question asks what someone could exploit here and how you&#39;d stop it.</p>
+  </div>
+</details>
+
+            </div>
+        </div>
+      </fieldset>
+      <fieldset class="mix-group">
+        <legend>System Design</legend>
 
         <div class="mix-kinds">
             <div class="mix-row" data-kind="pattern" data-exercise-mix-target="row">
@@ -940,12 +1014,6 @@
 </details>
 
             </div>
-        </div>
-      </fieldset>
-      <fieldset class="mix-group mix-group-rotating">
-          <legend>Other eligible kinds: Architecture Decision, Security Review, Coding Challenge, Parsons Problem, or Design from requirements</legend>
-
-        <div class="mix-kinds">
             <div class="mix-row" data-kind="architecture" data-exercise-mix-target="row">
               <label id="mix-name-architecture" for="weight-architecture">Architecture Decision</label>
               <fieldset class="mix-frequency" aria-labelledby="mix-name-architecture mix-frequency-legend-architecture">
@@ -1014,74 +1082,232 @@
 </details>
 
             </div>
-            <div class="mix-row" data-kind="security_review" data-exercise-mix-target="row">
-              <label id="mix-name-security_review" for="weight-security_review">Security Review</label>
-              <fieldset class="mix-frequency" aria-labelledby="mix-name-security_review mix-frequency-legend-security_review">
-                <legend id="mix-frequency-legend-security_review">How often</legend>
+            <div class="mix-row" data-kind="ambiguity_hunt" data-exercise-mix-target="row">
+              <label id="mix-name-ambiguity_hunt" for="weight-ambiguity_hunt">Ambiguity Hunt</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-ambiguity_hunt mix-frequency-legend-ambiguity_hunt">
+                <legend id="mix-frequency-legend-ambiguity_hunt">How often</legend>
                 <div class="mix-frequency-controls">
-                  <input type="range" id="weight-security_review" min="0" max="4" step="1"
+                  <input type="range" id="weight-ambiguity_hunt" min="0" max="4" step="1"
                          value="2"
                          aria-valuetext="Default"
                          data-action="input->exercise-mix#slide">
-                  <output id="weight-label-security_review">Default</output>
-                  <label class="switch-row" for="exclude-security_review">
-                    <span id="exclude-text-security_review">Skip this kind</span>
-                    <input type="checkbox" id="exclude-security_review" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-security_review exclude-text-security_review"
+                  <output id="weight-label-ambiguity_hunt">Default</output>
+                  <label class="switch-row" for="exclude-ambiguity_hunt">
+                    <span id="exclude-text-ambiguity_hunt">Skip this kind</span>
+                    <input type="checkbox" id="exclude-ambiguity_hunt" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-ambiguity_hunt exclude-text-ambiguity_hunt"
                            data-action="change->exercise-mix#toggleExclude">
                   </label>
                 </div>
               </fieldset>
-              <fieldset class="mix-difficulty" data-kind="security_review"
-          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-security_review mix-level-legend-security_review">
-  <legend id="mix-level-legend-security_review">How hard</legend>
+              <fieldset class="mix-difficulty" data-kind="ambiguity_hunt"
+          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-ambiguity_hunt mix-level-legend-ambiguity_hunt">
+  <legend id="mix-level-legend-ambiguity_hunt">How hard</legend>
   <label class="mix-level">
-    <input type="radio" name="level-security_review" value="" checked 
+    <input type="radio" name="level-ambiguity_hunt" value="" checked 
            data-action="change->exercise-mix#chooseLevel">
     <span data-skill-level-label>Your track (Junior)</span>
   </label>
     <label class="mix-level">
-      <input type="radio" name="level-security_review" value="junior"  
+      <input type="radio" name="level-ambiguity_hunt" value="junior"  
              data-action="change->exercise-mix#chooseLevel">
       <span>Junior</span>
     </label>
     <label class="mix-level">
-      <input type="radio" name="level-security_review" value="mid_level"  
+      <input type="radio" name="level-ambiguity_hunt" value="mid_level"  
              data-action="change->exercise-mix#chooseLevel">
       <span>Mid-level</span>
     </label>
     <label class="mix-level">
-      <input type="radio" name="level-security_review" value="senior"  
+      <input type="radio" name="level-ambiguity_hunt" value="senior"  
              data-action="change->exercise-mix#chooseLevel">
       <span>Senior</span>
     </label>
     <label class="mix-level">
-      <input type="radio" name="level-security_review" value="principal_engineer"  
+      <input type="radio" name="level-ambiguity_hunt" value="principal_engineer"  
              data-action="change->exercise-mix#chooseLevel">
       <span>Principal engineer</span>
     </label>
-  <label class="switch-row" for="lock-security_review">
-    <span id="lock-text-security_review">Lock at this level</span>
-    <input type="checkbox" class="switch mix-lock-box" id="lock-security_review" role="switch"
-           aria-labelledby="mix-name-security_review lock-text-security_review"
+  <label class="switch-row" for="lock-ambiguity_hunt">
+    <span id="lock-text-ambiguity_hunt">Lock at this level</span>
+    <input type="checkbox" class="switch mix-lock-box" id="lock-ambiguity_hunt" role="switch"
+           aria-labelledby="mix-name-ambiguity_hunt lock-text-ambiguity_hunt"
             disabled
            data-action="change->exercise-mix#toggleLock">
   </label>
   <p class="card-note mix-coverage" hidden>
-    0 of 2 concepts have AI difficulty guidance.
+    0 of 5 concepts have AI difficulty guidance.
   </p>
 </fieldset>
 
               
-              <details class="kind-about" data-kind-about="security_review">
-  <summary>About Security Review</summary>
+              <details class="kind-about" data-kind-about="ambiguity_hunt">
+  <summary>About Ambiguity Hunt</summary>
   <div class="kind-about-body">
-    <p>Find the one weakness someone could exploit in a short piece of code, and say how you&#39;d close it. It trains you to read code the way an attacker would.</p>
-    <p><strong>Example:</strong> You see a short controller action that shows a shared shopping list. The question asks what someone could exploit here and how you&#39;d stop it.</p>
+    <p>Read a vague feature request and write down what you&#39;d need clarified before you could build it. Asking early costs less than building the wrong thing.</p>
+    <p><strong>Example:</strong> A product manager writes: “Let people pause their daily practice while they&#39;re on holiday.” You&#39;re asked what you&#39;d need answered before building it.</p>
   </div>
 </details>
 
             </div>
+            <div class="mix-row" data-kind="system_design" data-exercise-mix-target="row">
+              <label id="mix-name-system_design" for="weight-system_design">Design from requirements</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-system_design mix-frequency-legend-system_design">
+                <legend id="mix-frequency-legend-system_design">How often</legend>
+                <div class="mix-frequency-controls">
+                  <input type="range" id="weight-system_design" min="0" max="4" step="1"
+                         value="2"
+                         aria-valuetext="Default"
+                         data-action="input->exercise-mix#slide">
+                  <output id="weight-label-system_design">Default</output>
+                  <label class="switch-row" for="exclude-system_design">
+                    <span id="exclude-text-system_design">Skip this kind</span>
+                    <input type="checkbox" id="exclude-system_design" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-system_design exclude-text-system_design"
+                           data-action="change->exercise-mix#toggleExclude">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="mix-difficulty" data-kind="system_design"
+          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-system_design mix-level-legend-system_design">
+  <legend id="mix-level-legend-system_design">How hard</legend>
+  <label class="mix-level">
+    <input type="radio" name="level-system_design" value="" checked 
+           data-action="change->exercise-mix#chooseLevel">
+    <span data-skill-level-label>Your track (Junior)</span>
+  </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="junior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Junior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="mid_level"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Mid-level</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="senior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Senior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-system_design" value="principal_engineer"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Principal engineer</span>
+    </label>
+  <label class="switch-row" for="lock-system_design">
+    <span id="lock-text-system_design">Lock at this level</span>
+    <input type="checkbox" class="switch mix-lock-box" id="lock-system_design" role="switch"
+           aria-labelledby="mix-name-system_design lock-text-system_design"
+            disabled
+           data-action="change->exercise-mix#toggleLock">
+  </label>
+  <p class="card-note mix-coverage" hidden>
+    0 of 7 concepts have AI difficulty guidance.
+  </p>
+</fieldset>
+
+              <div class="mix-variant">
+  <label for="variant-system_design">Support for Design from requirements</label>
+  <select id="variant-system_design" data-kind="system_design" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-system_design">
+    <option value="" selected="selected">Automatic</option>
+      <option value="system_design_guided">Design from requirements, guided</option>
+      <option value="system_design_independent">Design from requirements, on your own</option>
+  </select>
+  <p class="card-note" id="variant-note-system_design">On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn&#39;t count toward your level. After 3 passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you&#39;re due to review leaves the design to you.</p>
+</div>
+
+              <details class="kind-about" data-kind-about="system_design">
+  <summary>About Design from requirements</summary>
+  <div class="kind-about-body">
+    <p>Read a short list of requirements and constraints, then describe in words a design that meets them: the parts, what each one owns, and how they work together. In Guided mode you answer a few steps first, then describe the whole design.</p>
+    <p><strong>Example:</strong> A small clinic wants patients to book appointments online, and no slot may be booked twice. You describe the parts you&#39;d build, where bookings live, and what happens when two people pick the same slot.</p>
+  </div>
+</details>
+
+            </div>
+        </div>
+      </fieldset>
+      <fieldset class="mix-group">
+        <legend>Engineering Judgment</legend>
+
+        <div class="mix-kinds">
+            <div class="mix-row" data-kind="plan_review" data-exercise-mix-target="row">
+              <label id="mix-name-plan_review" for="weight-plan_review">Plan Review</label>
+              <fieldset class="mix-frequency" aria-labelledby="mix-name-plan_review mix-frequency-legend-plan_review">
+                <legend id="mix-frequency-legend-plan_review">How often</legend>
+                <div class="mix-frequency-controls">
+                  <input type="range" id="weight-plan_review" min="0" max="4" step="1"
+                         value="2"
+                         aria-valuetext="Default"
+                         data-action="input->exercise-mix#slide">
+                  <output id="weight-label-plan_review">Default</output>
+                  <label class="switch-row" for="exclude-plan_review">
+                    <span id="exclude-text-plan_review">Skip this kind</span>
+                    <input type="checkbox" id="exclude-plan_review" class="switch mix-exclude-box" role="switch"
+                           aria-labelledby="mix-name-plan_review exclude-text-plan_review"
+                           data-action="change->exercise-mix#toggleExclude">
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="mix-difficulty" data-kind="plan_review"
+          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-plan_review mix-level-legend-plan_review">
+  <legend id="mix-level-legend-plan_review">How hard</legend>
+  <label class="mix-level">
+    <input type="radio" name="level-plan_review" value="" checked 
+           data-action="change->exercise-mix#chooseLevel">
+    <span data-skill-level-label>Your track (Junior)</span>
+  </label>
+    <label class="mix-level">
+      <input type="radio" name="level-plan_review" value="junior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Junior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-plan_review" value="mid_level"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Mid-level</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-plan_review" value="senior"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Senior</span>
+    </label>
+    <label class="mix-level">
+      <input type="radio" name="level-plan_review" value="principal_engineer"  
+             data-action="change->exercise-mix#chooseLevel">
+      <span>Principal engineer</span>
+    </label>
+  <label class="switch-row" for="lock-plan_review">
+    <span id="lock-text-plan_review">Lock at this level</span>
+    <input type="checkbox" class="switch mix-lock-box" id="lock-plan_review" role="switch"
+           aria-labelledby="mix-name-plan_review lock-text-plan_review"
+            disabled
+           data-action="change->exercise-mix#toggleLock">
+  </label>
+  <p class="card-note mix-coverage" hidden>
+    0 of 4 concepts have AI difficulty guidance.
+  </p>
+</fieldset>
+
+              
+              <details class="kind-about" data-kind-about="plan_review">
+  <summary>About Plan Review</summary>
+  <div class="kind-about-body">
+    <p>Read an implementation plan, written as if by an AI assistant, before any code exists. Say what you&#39;d push back on, since a problem costs less to fix in a plan than in finished code.</p>
+    <p><strong>Example:</strong> The plan lays out five steps for letting gym members export their workout history. You&#39;re asked what you&#39;d want changed before you approve it.</p>
+  </div>
+</details>
+
+            </div>
+        </div>
+      </fieldset>
+      <fieldset class="mix-group">
+        <legend>Implementation</legend>
+
+        <div class="mix-kinds">
             <div class="mix-row" data-kind="challenge" data-exercise-mix-target="row">
               <label id="mix-name-challenge" for="weight-challenge">Coding Challenge</label>
               <fieldset class="mix-frequency" aria-labelledby="mix-name-challenge mix-frequency-legend-challenge">
@@ -1218,226 +1444,6 @@
 </details>
 
             </div>
-            <div class="mix-row" data-kind="system_design" data-exercise-mix-target="row">
-              <label id="mix-name-system_design" for="weight-system_design">Design from requirements</label>
-              <fieldset class="mix-frequency" aria-labelledby="mix-name-system_design mix-frequency-legend-system_design">
-                <legend id="mix-frequency-legend-system_design">How often</legend>
-                <div class="mix-frequency-controls">
-                  <input type="range" id="weight-system_design" min="0" max="4" step="1"
-                         value="2"
-                         aria-valuetext="Default"
-                         data-action="input->exercise-mix#slide">
-                  <output id="weight-label-system_design">Default</output>
-                  <label class="switch-row" for="exclude-system_design">
-                    <span id="exclude-text-system_design">Skip this kind</span>
-                    <input type="checkbox" id="exclude-system_design" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-system_design exclude-text-system_design"
-                           data-action="change->exercise-mix#toggleExclude">
-                  </label>
-                </div>
-              </fieldset>
-              <fieldset class="mix-difficulty" data-kind="system_design"
-          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-system_design mix-level-legend-system_design">
-  <legend id="mix-level-legend-system_design">How hard</legend>
-  <label class="mix-level">
-    <input type="radio" name="level-system_design" value="" checked 
-           data-action="change->exercise-mix#chooseLevel">
-    <span data-skill-level-label>Your track (Junior)</span>
-  </label>
-    <label class="mix-level">
-      <input type="radio" name="level-system_design" value="junior"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Junior</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-system_design" value="mid_level"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Mid-level</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-system_design" value="senior"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Senior</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-system_design" value="principal_engineer"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Principal engineer</span>
-    </label>
-  <label class="switch-row" for="lock-system_design">
-    <span id="lock-text-system_design">Lock at this level</span>
-    <input type="checkbox" class="switch mix-lock-box" id="lock-system_design" role="switch"
-           aria-labelledby="mix-name-system_design lock-text-system_design"
-            disabled
-           data-action="change->exercise-mix#toggleLock">
-  </label>
-  <p class="card-note mix-coverage" hidden>
-    0 of 7 concepts have AI difficulty guidance.
-  </p>
-</fieldset>
-
-              <div class="mix-variant">
-  <label for="variant-system_design">Support for Design from requirements</label>
-  <select id="variant-system_design" data-kind="system_design" data-exercise-mix-target="variant"
-          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-system_design">
-    <option value="" selected="selected">Automatic</option>
-      <option value="system_design_guided">Design from requirements, guided</option>
-      <option value="system_design_independent">Design from requirements, on your own</option>
-  </select>
-  <p class="card-note" id="variant-note-system_design">On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn&#39;t count toward your level. After 3 passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you&#39;re due to review leaves the design to you.</p>
-</div>
-
-              <details class="kind-about" data-kind-about="system_design">
-  <summary>About Design from requirements</summary>
-  <div class="kind-about-body">
-    <p>Read a short list of requirements and constraints, then describe in words a design that meets them: the parts, what each one owns, and how they work together. In Guided mode you answer a few steps first, then describe the whole design.</p>
-    <p><strong>Example:</strong> A small clinic wants patients to book appointments online, and no slot may be booked twice. You describe the parts you&#39;d build, where bookings live, and what happens when two people pick the same slot.</p>
-  </div>
-</details>
-
-            </div>
-        </div>
-      </fieldset>
-      <fieldset class="mix-group mix-group-rotating">
-          <legend>Other eligible kinds: Plan Review, Ambiguity Hunt, Pseudocode to Code, or Symptom-first debugging</legend>
-
-        <div class="mix-kinds">
-            <div class="mix-row" data-kind="plan_review" data-exercise-mix-target="row">
-              <label id="mix-name-plan_review" for="weight-plan_review">Plan Review</label>
-              <fieldset class="mix-frequency" aria-labelledby="mix-name-plan_review mix-frequency-legend-plan_review">
-                <legend id="mix-frequency-legend-plan_review">How often</legend>
-                <div class="mix-frequency-controls">
-                  <input type="range" id="weight-plan_review" min="0" max="4" step="1"
-                         value="2"
-                         aria-valuetext="Default"
-                         data-action="input->exercise-mix#slide">
-                  <output id="weight-label-plan_review">Default</output>
-                  <label class="switch-row" for="exclude-plan_review">
-                    <span id="exclude-text-plan_review">Skip this kind</span>
-                    <input type="checkbox" id="exclude-plan_review" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-plan_review exclude-text-plan_review"
-                           data-action="change->exercise-mix#toggleExclude">
-                  </label>
-                </div>
-              </fieldset>
-              <fieldset class="mix-difficulty" data-kind="plan_review"
-          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-plan_review mix-level-legend-plan_review">
-  <legend id="mix-level-legend-plan_review">How hard</legend>
-  <label class="mix-level">
-    <input type="radio" name="level-plan_review" value="" checked 
-           data-action="change->exercise-mix#chooseLevel">
-    <span data-skill-level-label>Your track (Junior)</span>
-  </label>
-    <label class="mix-level">
-      <input type="radio" name="level-plan_review" value="junior"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Junior</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-plan_review" value="mid_level"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Mid-level</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-plan_review" value="senior"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Senior</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-plan_review" value="principal_engineer"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Principal engineer</span>
-    </label>
-  <label class="switch-row" for="lock-plan_review">
-    <span id="lock-text-plan_review">Lock at this level</span>
-    <input type="checkbox" class="switch mix-lock-box" id="lock-plan_review" role="switch"
-           aria-labelledby="mix-name-plan_review lock-text-plan_review"
-            disabled
-           data-action="change->exercise-mix#toggleLock">
-  </label>
-  <p class="card-note mix-coverage" hidden>
-    0 of 4 concepts have AI difficulty guidance.
-  </p>
-</fieldset>
-
-              
-              <details class="kind-about" data-kind-about="plan_review">
-  <summary>About Plan Review</summary>
-  <div class="kind-about-body">
-    <p>Read an implementation plan, written as if by an AI assistant, before any code exists. Say what you&#39;d push back on, since a problem costs less to fix in a plan than in finished code.</p>
-    <p><strong>Example:</strong> The plan lays out five steps for letting gym members export their workout history. You&#39;re asked what you&#39;d want changed before you approve it.</p>
-  </div>
-</details>
-
-            </div>
-            <div class="mix-row" data-kind="ambiguity_hunt" data-exercise-mix-target="row">
-              <label id="mix-name-ambiguity_hunt" for="weight-ambiguity_hunt">Ambiguity Hunt</label>
-              <fieldset class="mix-frequency" aria-labelledby="mix-name-ambiguity_hunt mix-frequency-legend-ambiguity_hunt">
-                <legend id="mix-frequency-legend-ambiguity_hunt">How often</legend>
-                <div class="mix-frequency-controls">
-                  <input type="range" id="weight-ambiguity_hunt" min="0" max="4" step="1"
-                         value="2"
-                         aria-valuetext="Default"
-                         data-action="input->exercise-mix#slide">
-                  <output id="weight-label-ambiguity_hunt">Default</output>
-                  <label class="switch-row" for="exclude-ambiguity_hunt">
-                    <span id="exclude-text-ambiguity_hunt">Skip this kind</span>
-                    <input type="checkbox" id="exclude-ambiguity_hunt" class="switch mix-exclude-box" role="switch"
-                           aria-labelledby="mix-name-ambiguity_hunt exclude-text-ambiguity_hunt"
-                           data-action="change->exercise-mix#toggleExclude">
-                  </label>
-                </div>
-              </fieldset>
-              <fieldset class="mix-difficulty" data-kind="ambiguity_hunt"
-          data-exercise-mix-target="difficulty" aria-labelledby="mix-name-ambiguity_hunt mix-level-legend-ambiguity_hunt">
-  <legend id="mix-level-legend-ambiguity_hunt">How hard</legend>
-  <label class="mix-level">
-    <input type="radio" name="level-ambiguity_hunt" value="" checked 
-           data-action="change->exercise-mix#chooseLevel">
-    <span data-skill-level-label>Your track (Junior)</span>
-  </label>
-    <label class="mix-level">
-      <input type="radio" name="level-ambiguity_hunt" value="junior"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Junior</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-ambiguity_hunt" value="mid_level"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Mid-level</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-ambiguity_hunt" value="senior"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Senior</span>
-    </label>
-    <label class="mix-level">
-      <input type="radio" name="level-ambiguity_hunt" value="principal_engineer"  
-             data-action="change->exercise-mix#chooseLevel">
-      <span>Principal engineer</span>
-    </label>
-  <label class="switch-row" for="lock-ambiguity_hunt">
-    <span id="lock-text-ambiguity_hunt">Lock at this level</span>
-    <input type="checkbox" class="switch mix-lock-box" id="lock-ambiguity_hunt" role="switch"
-           aria-labelledby="mix-name-ambiguity_hunt lock-text-ambiguity_hunt"
-            disabled
-           data-action="change->exercise-mix#toggleLock">
-  </label>
-  <p class="card-note mix-coverage" hidden>
-    0 of 5 concepts have AI difficulty guidance.
-  </p>
-</fieldset>
-
-              
-              <details class="kind-about" data-kind-about="ambiguity_hunt">
-  <summary>About Ambiguity Hunt</summary>
-  <div class="kind-about-body">
-    <p>Read a vague feature request and write down what you&#39;d need clarified before you could build it. Asking early costs less than building the wrong thing.</p>
-    <p><strong>Example:</strong> A product manager writes: “Let people pause their daily practice while they&#39;re on holiday.” You&#39;re asked what you&#39;d need answered before building it.</p>
-  </div>
-</details>
-
-            </div>
             <div class="mix-row" data-kind="pseudocode_to_code" data-exercise-mix-target="row">
               <label id="mix-name-pseudocode_to_code" for="weight-pseudocode_to_code">Pseudocode to Code</label>
               <fieldset class="mix-frequency" aria-labelledby="mix-name-pseudocode_to_code mix-frequency-legend-pseudocode_to_code">
@@ -1506,6 +1512,12 @@
 </details>
 
             </div>
+        </div>
+      </fieldset>
+      <fieldset class="mix-group">
+        <legend>Debugging</legend>
+
+        <div class="mix-kinds">
             <div class="mix-row" data-kind="debugging" data-exercise-mix-target="row">
               <label id="mix-name-debugging" for="weight-debugging">Symptom-first debugging</label>
               <fieldset class="mix-frequency" aria-labelledby="mix-name-debugging mix-frequency-legend-debugging">

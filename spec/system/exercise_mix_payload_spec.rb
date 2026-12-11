@@ -22,6 +22,11 @@ RSpec.describe "Exercise mix request bodies", type: :system do
     page.evaluate_script("window.__bodies").map { |b| b.deep_dup.tap { |c| c["user"]&.delete("section_kind_preferences_version") } }
   end
 
+  def displayed_frequency_kinds
+    optional = ExerciseSection.all & ExerciseSection.rotatable(daily: DailyKinds.for(user))
+    ExerciseSection::Families.group(optional).flat_map { |_, kinds| kinds.map(&:key) }
+  end
+
   def settle
     wait_for_js_condition("!window.CodeGymSaveStatus.pending()")
   end
@@ -54,7 +59,7 @@ RSpec.describe "Exercise mix request bodies", type: :system do
           "section_kind_variants" => variants
         },
         "layout" => layout,
-        "frequency_kinds" => ExerciseSection.optional_slots(daily: DailyKinds.for(user)).values.flatten.map(&:key)
+        "frequency_kinds" => displayed_frequency_kinds
       }
     end
     expected_mix = [

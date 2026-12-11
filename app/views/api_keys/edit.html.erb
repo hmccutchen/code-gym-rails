@@ -163,14 +163,9 @@
         <% end %>
       </div>
     </fieldset>
-    <% ExerciseSection.optional_slots(daily: DailyKinds.for(current_user)).each_value do |kinds| %>
-      <fieldset <%= tag.attributes(class: class_names("mix-group", "mix-group-rotating" => kinds.many?)) %>>
-        <% if kinds.one? %>
-          <legend><%= t("exercise_mix.single_group", kind: t("sections.#{kinds.first.key}.name")) %></legend>
-        <% else %>
-          <% kinds_named = kinds.map { |kind| t("sections.#{kind.key}.name") }.to_sentence(two_words_connector: " or ", last_word_connector: ", or ") %>
-          <legend><%= t("exercise_mix.rotating_group", kinds: kinds_named) %></legend>
-        <% end %>
+    <% ExerciseSection::Families.group(ExerciseSection.all & ExerciseSection.rotatable(daily: DailyKinds.for(current_user))).each do |family, kinds| %>
+      <fieldset class="mix-group">
+        <legend><%= t("section_families.#{family}") %></legend>
 
         <div class="mix-kinds">
           <% kinds.each do |kind| %>
