@@ -59,5 +59,7 @@ question:
   it, grouped by family, each family under its legend.
 - **Progress.** The language buckets that several families feed come first,
   each with a "Comes up in ..." line naming those families. After them comes
-  one section per family with its own buckets: the family is the h2 and each
-  bucket the h3. Within a bucket, concepts group as Learn groups them.
+  one section per family with its own buckets, under the family's h2. A bucket
+  with several groups is headed at h3; a single-group bucket shows as one
+  disclosure under the bucket's name, so today the page has no h3.
+  Within a bucket, concepts group as Learn groups them.

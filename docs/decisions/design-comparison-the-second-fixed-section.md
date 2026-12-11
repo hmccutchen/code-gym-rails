@@ -196,7 +196,7 @@ the principle the grade asks for, so `.reference_opens_before_answer?` is
 false and it stays closed until the engineer opens it.
 
 **Setup.** The Exercise mix groups the user's daily kinds under "Your regular sections"
-(difficulty only), and gives pattern, and any default kind that is not
-daily, a group of its own. "Added on some days" describes both single-kind
-and multi-kind optional groups; a group of its own promises neither a higher
-nor an equal frequency.
+(difficulty only), and files pattern, and any default kind that is not
+daily, with the other optional kinds under its capability family's legend;
+pattern sits under System Design (see [Capability families](capability-families.md)).
+A family group promises neither a higher nor an equal frequency.

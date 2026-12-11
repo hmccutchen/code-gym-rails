@@ -217,8 +217,7 @@ choose it through Add exercise when the set has room and the kind is eligible.
 
 Choosing a kind as regular hides its optional frequency controls. Stored
 optional preferences apply again when the kind returns to the optional
-pool. The last-choice guard applies to groups with multiple optional kinds.
-A learner can skip every kind in a family group.
+pool. A learner can skip every kind in a family group.
 
 See [Single initial exercise](single-initial-exercise.md#choosing-the-kind-and-concept)
 for the current scheduler and [the owner decision on Pattern](https://github.com/hmccutchen/code-gym-rails/issues/710)
