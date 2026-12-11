@@ -13,6 +13,7 @@ export default class extends Controller {
     this.buttonTarget.disabled = true
     this.answerTarget.readOnly = true
     this.statusTarget.textContent = ""
+    this.answerTarget.dispatchEvent(new Event("input", { bubbles: true }))
 
     const result = await saveStatus.queue("debugging_stage", "POST", this.urlValue, () => this.body(), { line: "answers", quiet: true })
     const data = result.data

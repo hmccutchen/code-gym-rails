@@ -5,6 +5,16 @@ The `debugging-stage` controller sends the freeze through
 waiting lands first and none runs during the freeze. The answer field is
 read-only until the reply arrives, so nothing typed in between is cleared.
 
+A lock-in counts as an answer edit. Before it queues the freeze, the
+controller fires `input` on the answer field, so the answer form disables
+Submit at once and queues an autosave behind the freeze on the same line.
+Without that, Submit stayed ready while the reveal was in flight, and a
+submit sent then raced the freeze: a stale-stage 409 when the freeze won, or
+the day ended on stage 1 with the reveal refused when the submit won. The
+autosave reads its body when it is sent, so it names the stage the page
+shows after the reply. After a refusal it sends the unchanged stage, and the
+server's answer enables Submit again, as for any other edit.
+
 The send is `quiet`, so a refused reveal never enters the save status's
 failures. A refusal such as a blank answer shows only beside the button;
 held as a failure, it would count as an unsaved change and stop Submit from

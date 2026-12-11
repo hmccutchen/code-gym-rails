@@ -72,6 +72,37 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
     end
   end
 
+  def hold_reveal_and_send_it_blank
+    stub_fetch("/responses/debugging_stage", <<~JS)
+      new Promise((resolve) => {
+        const body = JSON.parse(options.body);
+        body.answers[body.section] = "";
+        window.__releaseReveal = () => resolve(passThrough(url, { ...options, body: JSON.stringify(body) }));
+      })
+    JS
+  end
+
+  it "keeps Submit off from the lock-in click until the page is saved again, even when the reveal is refused" do
+    travel_to(a_weekday) do
+      user = create_fake_provider_user
+      create_debugging_set(user)
+      visit_as(user)
+      wait_for_js
+      answer_field.fill_in(with: "A retry or a double click. I'd read the job log first.")
+      rate_section("debugging")
+      expect_ready_to_submit
+      hold_reveal_and_send_it_blank
+
+      lock_in
+      expect(page).to have_button(I18n.t("dashboard.exercise.submit"), disabled: true)
+
+      page.execute_script("window.__releaseReveal()")
+      expect(page).to have_css(".debugging-status", text: I18n.t("errors.responses.debugging_stage.blank"))
+      expect(answer_field["data-stage"]).to eq("1")
+      expect_ready_to_submit
+    end
+  end
+
   it "shows the answer and the next-stage draft the server stored when another tab locked in the stage first" do
     travel_to(a_weekday) do
       user = create_fake_provider_user
