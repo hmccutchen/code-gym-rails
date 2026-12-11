@@ -292,14 +292,15 @@ CG-01.13 adds no migration. It is the first release that writes
 `debugging_stages`, but only for a Debugging section, which nothing plans,
 so production gains no such rows from this release alone.
 
-- **Rollback floor.** Once a response holds a frozen stage, CG-01.13 is the
-  rollback floor: CG-01.12 cannot grade a Debugging section and would show
-  a frozen stage's draft as empty.
-- **Checking for frozen stages.** This read-only query counts responses
-  holding a frozen stage. Zero means a rollback below CG-01.13 is safe:
+- **Rollback floor.** Once a Debugging set exists, with or without a frozen
+  stage, CG-01.13 is the rollback floor: CG-01.12 cannot grade a Debugging
+  section, and it would show a frozen stage's draft as empty.
+- **Checking before a rollback.** This read-only query counts responses
+  holding a frozen stage and sets holding a Debugging section. A rollback
+  below CG-01.13 is safe only when both counts are zero:
 
 ```sql
-SELECT count(*) FROM daily_responses WHERE debugging_stages <> '{}'::jsonb;
+SELECT (SELECT count(*) FROM daily_responses WHERE debugging_stages <> '{}'::jsonb) AS frozen, (SELECT count(*) FROM daily_exercises WHERE problem_set ? 'debugging') AS debugging_sets;
 ```
 
 ## Foundation (CG-01.11)

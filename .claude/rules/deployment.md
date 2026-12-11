@@ -181,9 +181,10 @@ query that counts open Guided sets is in
 [Deployment (CG-01.12)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0112).
 
 CG-01.13 builds Debugging without offering it and adds no migration. It is
-the first release that writes `debugging_stages`. Once a response holds a
-frozen stage, CG-01.13 is the rollback floor; the read-only query that
-counts them is in
+the first release that writes `debugging_stages`. Once a Debugging set
+exists, frozen stage or not, CG-01.13 is the rollback floor; the read-only
+check that must find no frozen stage and no Debugging set before a rollback
+is in
 [Deployment (CG-01.13)](../../docs/decisions/system-design-and-debugging.md#deployment-cg-0113).
 
 This release renders stored System Design and Debugging rows on Today,
