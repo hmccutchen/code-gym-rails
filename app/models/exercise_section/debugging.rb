@@ -93,9 +93,9 @@ class ExerciseSection::Debugging < ExerciseSection
       symptom = section[Stages::SYMPTOM_FIELD]
       revealed = Stages.revealed(section).map do |stage|
         [ "Stage #{stage["number"]} evidence:\n#{stage["evidence"]}\nStage #{stage["number"]} question: #{stage["prompt"]}",
-          *hint_line(stage["number"], stage) ].join("\n")
+          *hint_line(section, stage["number"]) ].join("\n")
       end
-      [ ("Symptom:\n#{symptom}" if symptom.is_a?(String) && symptom.present?), *hint_line(1, section), *revealed ].join("\n").presence
+      [ ("Symptom:\n#{symptom}" if symptom.is_a?(String) && symptom.present?), *hint_line(section, 1), *revealed ].join("\n").presence
     end
 
     def generation_guidance(vocabulary:, support_mode: nil, **)
@@ -158,9 +158,9 @@ class ExerciseSection::Debugging < ExerciseSection
       !Guided.mode?(support_mode) || Guided.hints_usable?(section, section.dig(ANSWER_KEY_FIELD, Stages::KEY_FIELD))
     end
 
-    def hint_line(number, entry)
-      hint = entry[Guided::HINT_FIELD]
-      "Stage #{number} hint: #{hint}" if hint.is_a?(String) && hint.present?
+    def hint_line(visible_section, number)
+      hint = Stages.hint(visible_section, number)
+      "Stage #{number} hint: #{hint}" if hint
     end
 
     def bounded?(value, max) = usable_text?(value) && value.strip.length <= max

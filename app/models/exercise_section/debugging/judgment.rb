@@ -29,7 +29,7 @@ module ExerciseSection::Debugging::Judgment
     defect = raw["defect"]
     raise JudgeVerdict::Invalid, "invalid Debugging rejection" unless DEFECTS.key?(defect) && short_text?(raw["evidence"])
 
-    JudgeVerdict.new(status: :reject, principle: DEFECTS.fetch(defect), retry_cause: "debugging.#{defect}",
+    JudgeVerdict.new(status: :reject, principle: DEFECTS.fetch(defect), retry_cause: "#{ExerciseSection::Debugging.key}.#{defect}",
                      evidence: raw["evidence"], reason: raw["reason"])
   end
 
