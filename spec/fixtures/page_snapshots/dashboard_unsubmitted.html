@@ -1026,204 +1026,224 @@ What would be easy to get wrong or worth testing:
       <div class="daily-kind-choosing"><div class="daily-kind-list">
       <fieldset class="daily-kind-picker" data-action="change->exercise-addition#choose">
         <legend class="visually-hidden">Choose an exercise</legend>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="code_review"
-                 data-name="Code Review" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="code_review" form="exercise-addition-options"
-                     aria-describedby="addition-code_review-description">
-              <span class="daily-kind-name">Code Review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-code_review-description">Find the one problem in a short piece of code.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="application_code"
-                 data-name="Application code review" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="application_code" form="exercise-addition-options"
-                     aria-describedby="addition-application_code-description">
-              <span class="daily-kind-name">Application code review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-application_code-description">Review one file of application code for a planted issue.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="test_file"
-                 data-name="Test file review" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="test_file" form="exercise-addition-options"
-                     aria-describedby="addition-test_file-description">
-              <span class="daily-kind-name">Test file review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-test_file-description">Review one test file for a planted test smell.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="schema_review"
-                 data-name="Schema review" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="schema_review" form="exercise-addition-options"
-                     aria-describedby="addition-schema_review-description">
-              <span class="daily-kind-name">Schema review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-schema_review-description">Review one proposed migration for a planted data-modeling flaw.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="multi_file"
-                 data-name="Multi-file review" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="multi_file" form="exercise-addition-options"
-                     aria-describedby="addition-multi_file-description">
-              <span class="daily-kind-name">Multi-file review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-multi_file-description">Follow a planted issue across two or three files.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pr_review"
-                 data-name="PR Review" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="pr_review" form="exercise-addition-options"
-                     aria-describedby="addition-pr_review-description">
-              <span class="daily-kind-name">PR Review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-pr_review-description">Review a two-file change and support your decision with evidence.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="bug_hunt"
-                 data-name="Bug Hunt" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="bug_hunt" form="exercise-addition-options"
-                     aria-describedby="addition-bug_hunt-description">
-              <span class="daily-kind-name">Bug Hunt</span>
-            </span>
-            <span class="daily-kind-line" id="addition-bug_hunt-description">Find the one planted trap in a few lines of code.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="design_comparison"
-                 data-name="Design Comparison" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="design_comparison" form="exercise-addition-options"
-                     aria-describedby="addition-design_comparison-description">
-              <span class="daily-kind-name">Design Comparison</span>
-            </span>
-            <span class="daily-kind-line" id="addition-design_comparison-description">Both work — pick the one that suits the system.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pattern"
-                 data-name="Pattern of the Month" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="pattern" form="exercise-addition-options"
-                     aria-describedby="addition-pattern-description">
-              <span class="daily-kind-name">Pattern of the Month</span>
-            </span>
-            <span class="daily-kind-line" id="addition-pattern-description">Apply a named pattern to a real problem.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="challenge"
-                 data-name="Coding Challenge" hidden>
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="challenge" form="exercise-addition-options"
-                     aria-describedby="addition-challenge-description">
-              <span class="daily-kind-name">Coding Challenge</span>
-            </span>
-            <span class="daily-kind-line" id="addition-challenge-description">Write code for a small, self-contained task.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="architecture"
-                 data-name="Architecture Decision" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="architecture" form="exercise-addition-options"
-                     aria-describedby="addition-architecture-description">
-              <span class="daily-kind-name">Architecture Decision</span>
-            </span>
-            <span class="daily-kind-line" id="addition-architecture-description">Choose an approach and name what it costs.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="security_review"
-                 data-name="Security Review" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="security_review" form="exercise-addition-options"
-                     aria-describedby="addition-security_review-description">
-              <span class="daily-kind-name">Security Review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-security_review-description">Find the weakness an attacker could use.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="parsons_problem"
-                 data-name="Parsons Problem" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="parsons_problem" form="exercise-addition-options"
-                     aria-describedby="addition-parsons_problem-description">
-              <span class="daily-kind-name">Parsons Problem</span>
-            </span>
-            <span class="daily-kind-line" id="addition-parsons_problem-description">Put shuffled pieces of code back in order.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="plan_review"
-                 data-name="Plan Review" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="plan_review" form="exercise-addition-options"
-                     aria-describedby="addition-plan_review-description">
-              <span class="daily-kind-name">Plan Review</span>
-            </span>
-            <span class="daily-kind-line" id="addition-plan_review-description">Find the flaws in a plan before any code.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="ambiguity_hunt"
-                 data-name="Ambiguity Hunt" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="ambiguity_hunt" form="exercise-addition-options"
-                     aria-describedby="addition-ambiguity_hunt-description">
-              <span class="daily-kind-name">Ambiguity Hunt</span>
-            </span>
-            <span class="daily-kind-line" id="addition-ambiguity_hunt-description">Find what a request leaves undecided.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pseudocode_to_code"
-                 data-name="Pseudocode to Code" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="pseudocode_to_code" form="exercise-addition-options"
-                     aria-describedby="addition-pseudocode_to_code-description">
-              <span class="daily-kind-name">Pseudocode to Code</span>
-            </span>
-            <span class="daily-kind-line" id="addition-pseudocode_to_code-description">Write steps in plain words, then see the code.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="system_design"
-                 data-name="Design from requirements" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="system_design" form="exercise-addition-options"
-                     aria-describedby="addition-system_design-description">
-              <span class="daily-kind-name">Design from requirements</span>
-            </span>
-            <span class="daily-kind-line" id="addition-system_design-description">Design a small system from its requirements.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="system_design_guided"
-                 data-name="Design from requirements, guided" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="system_design_guided" form="exercise-addition-options"
-                     aria-describedby="addition-system_design_guided-description">
-              <span class="daily-kind-name">Design from requirements, guided</span>
-            </span>
-            <span class="daily-kind-line" id="addition-system_design_guided-description">Design a small system one step at a time, then describe it in your own words.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="system_design_independent"
-                 data-name="Design from requirements, on your own" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="system_design_independent" form="exercise-addition-options"
-                     aria-describedby="addition-system_design_independent-description">
-              <span class="daily-kind-name">Design from requirements, on your own</span>
-            </span>
-            <span class="daily-kind-line" id="addition-system_design_independent-description">Design a small system from its requirements, with no steps given.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging"
-                 data-name="Symptom-first debugging" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="debugging" form="exercise-addition-options"
-                     aria-describedby="addition-debugging-description">
-              <span class="daily-kind-name">Symptom-first debugging</span>
-            </span>
-            <span class="daily-kind-line" id="addition-debugging-description">Work from a symptom to its cause, one clue at a time.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging_guided"
-                 data-name="Symptom-first debugging, guided" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="debugging_guided" form="exercise-addition-options"
-                     aria-describedby="addition-debugging_guided-description">
-              <span class="daily-kind-name">Symptom-first debugging, guided</span>
-            </span>
-            <span class="daily-kind-line" id="addition-debugging_guided-description">Work from a symptom to its cause, with questions and a hint at each stage.</span>
-          </label>
-          <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging_independent"
-                 data-name="Symptom-first debugging, on your own" >
-            <span class="daily-kind-option-name">
-              <input type="radio" name="addition_kind" value="debugging_independent" form="exercise-addition-options"
-                     aria-describedby="addition-debugging_independent-description">
-              <span class="daily-kind-name">Symptom-first debugging, on your own</span>
-            </span>
-            <span class="daily-kind-line" id="addition-debugging_independent-description">Work from a symptom to its cause on your own, one clue at a time.</span>
-          </label>
+          <fieldset class="addition-family" data-exercise-addition-target="family"
+                    >
+            <legend>Code Review</legend>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="code_review"
+                     data-name="Code Review" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="code_review" form="exercise-addition-options"
+                         aria-describedby="addition-code_review-description">
+                  <span class="daily-kind-name">Code Review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-code_review-description">Find the one problem in a short piece of code.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="application_code"
+                     data-name="Application code review" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="application_code" form="exercise-addition-options"
+                         aria-describedby="addition-application_code-description">
+                  <span class="daily-kind-name">Application code review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-application_code-description">Review one file of application code for a planted issue.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="test_file"
+                     data-name="Test file review" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="test_file" form="exercise-addition-options"
+                         aria-describedby="addition-test_file-description">
+                  <span class="daily-kind-name">Test file review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-test_file-description">Review one test file for a planted test smell.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="schema_review"
+                     data-name="Schema review" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="schema_review" form="exercise-addition-options"
+                         aria-describedby="addition-schema_review-description">
+                  <span class="daily-kind-name">Schema review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-schema_review-description">Review one proposed migration for a planted data-modeling flaw.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="multi_file"
+                     data-name="Multi-file review" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="multi_file" form="exercise-addition-options"
+                         aria-describedby="addition-multi_file-description">
+                  <span class="daily-kind-name">Multi-file review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-multi_file-description">Follow a planted issue across two or three files.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pr_review"
+                     data-name="PR Review" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="pr_review" form="exercise-addition-options"
+                         aria-describedby="addition-pr_review-description">
+                  <span class="daily-kind-name">PR Review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-pr_review-description">Review a two-file change and support your decision with evidence.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="security_review"
+                     data-name="Security Review" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="security_review" form="exercise-addition-options"
+                         aria-describedby="addition-security_review-description">
+                  <span class="daily-kind-name">Security Review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-security_review-description">Find the weakness an attacker could use.</span>
+              </label>
+          </fieldset>
+          <fieldset class="addition-family" data-exercise-addition-target="family"
+                    >
+            <legend>System Design</legend>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pattern"
+                     data-name="Pattern of the Month" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="pattern" form="exercise-addition-options"
+                         aria-describedby="addition-pattern-description">
+                  <span class="daily-kind-name">Pattern of the Month</span>
+                </span>
+                <span class="daily-kind-line" id="addition-pattern-description">Apply a named pattern to a real problem.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="architecture"
+                     data-name="Architecture Decision" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="architecture" form="exercise-addition-options"
+                         aria-describedby="addition-architecture-description">
+                  <span class="daily-kind-name">Architecture Decision</span>
+                </span>
+                <span class="daily-kind-line" id="addition-architecture-description">Choose an approach and name what it costs.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="ambiguity_hunt"
+                     data-name="Ambiguity Hunt" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="ambiguity_hunt" form="exercise-addition-options"
+                         aria-describedby="addition-ambiguity_hunt-description">
+                  <span class="daily-kind-name">Ambiguity Hunt</span>
+                </span>
+                <span class="daily-kind-line" id="addition-ambiguity_hunt-description">Find what a request leaves undecided.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="system_design"
+                     data-name="Design from requirements" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="system_design" form="exercise-addition-options"
+                         aria-describedby="addition-system_design-description">
+                  <span class="daily-kind-name">Design from requirements</span>
+                </span>
+                <span class="daily-kind-line" id="addition-system_design-description">Design a small system from its requirements.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="system_design_guided"
+                     data-name="Design from requirements, guided" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="system_design_guided" form="exercise-addition-options"
+                         aria-describedby="addition-system_design_guided-description">
+                  <span class="daily-kind-name">Design from requirements, guided</span>
+                </span>
+                <span class="daily-kind-line" id="addition-system_design_guided-description">Design a small system one step at a time, then describe it in your own words.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="system_design_independent"
+                     data-name="Design from requirements, on your own" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="system_design_independent" form="exercise-addition-options"
+                         aria-describedby="addition-system_design_independent-description">
+                  <span class="daily-kind-name">Design from requirements, on your own</span>
+                </span>
+                <span class="daily-kind-line" id="addition-system_design_independent-description">Design a small system from its requirements, with no steps given.</span>
+              </label>
+          </fieldset>
+          <fieldset class="addition-family" data-exercise-addition-target="family"
+                    >
+            <legend>Engineering Judgment</legend>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="design_comparison"
+                     data-name="Design Comparison" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="design_comparison" form="exercise-addition-options"
+                         aria-describedby="addition-design_comparison-description">
+                  <span class="daily-kind-name">Design Comparison</span>
+                </span>
+                <span class="daily-kind-line" id="addition-design_comparison-description">Both work — pick the one that suits the system.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="plan_review"
+                     data-name="Plan Review" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="plan_review" form="exercise-addition-options"
+                         aria-describedby="addition-plan_review-description">
+                  <span class="daily-kind-name">Plan Review</span>
+                </span>
+                <span class="daily-kind-line" id="addition-plan_review-description">Find the flaws in a plan before any code.</span>
+              </label>
+          </fieldset>
+          <fieldset class="addition-family" data-exercise-addition-target="family"
+                    >
+            <legend>Implementation</legend>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="challenge"
+                     data-name="Coding Challenge" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="challenge" form="exercise-addition-options"
+                         aria-describedby="addition-challenge-description">
+                  <span class="daily-kind-name">Coding Challenge</span>
+                </span>
+                <span class="daily-kind-line" id="addition-challenge-description">Write code for a small, self-contained task.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="parsons_problem"
+                     data-name="Parsons Problem" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="parsons_problem" form="exercise-addition-options"
+                         aria-describedby="addition-parsons_problem-description">
+                  <span class="daily-kind-name">Parsons Problem</span>
+                </span>
+                <span class="daily-kind-line" id="addition-parsons_problem-description">Put shuffled pieces of code back in order.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pseudocode_to_code"
+                     data-name="Pseudocode to Code" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="pseudocode_to_code" form="exercise-addition-options"
+                         aria-describedby="addition-pseudocode_to_code-description">
+                  <span class="daily-kind-name">Pseudocode to Code</span>
+                </span>
+                <span class="daily-kind-line" id="addition-pseudocode_to_code-description">Write steps in plain words, then see the code.</span>
+              </label>
+          </fieldset>
+          <fieldset class="addition-family" data-exercise-addition-target="family"
+                    >
+            <legend>Debugging</legend>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging"
+                     data-name="Symptom-first debugging" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="debugging" form="exercise-addition-options"
+                         aria-describedby="addition-debugging-description">
+                  <span class="daily-kind-name">Symptom-first debugging</span>
+                </span>
+                <span class="daily-kind-line" id="addition-debugging-description">Work from a symptom to its cause, one clue at a time.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging_guided"
+                     data-name="Symptom-first debugging, guided" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="debugging_guided" form="exercise-addition-options"
+                         aria-describedby="addition-debugging_guided-description">
+                  <span class="daily-kind-name">Symptom-first debugging, guided</span>
+                </span>
+                <span class="daily-kind-line" id="addition-debugging_guided-description">Work from a symptom to its cause, with questions and a hint at each stage.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="debugging_independent"
+                     data-name="Symptom-first debugging, on your own" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="debugging_independent" form="exercise-addition-options"
+                         aria-describedby="addition-debugging_independent-description">
+                  <span class="daily-kind-name">Symptom-first debugging, on your own</span>
+                </span>
+                <span class="daily-kind-line" id="addition-debugging_independent-description">Work from a symptom to its cause on your own, one clue at a time.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="bug_hunt"
+                     data-name="Bug Hunt" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="bug_hunt" form="exercise-addition-options"
+                         aria-describedby="addition-bug_hunt-description">
+                  <span class="daily-kind-name">Bug Hunt</span>
+                </span>
+                <span class="daily-kind-line" id="addition-bug_hunt-description">Find the one planted trap in a few lines of code.</span>
+              </label>
+          </fieldset>
       </fieldset>
       </div></div>
       <p role="status" data-exercise-addition-target="error"></p>
