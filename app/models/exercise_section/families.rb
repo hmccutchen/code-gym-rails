@@ -15,4 +15,8 @@ module ExerciseSection::Families
     by_family = items.group_by(&:family)
     ALL.filter_map { |family| [ family, by_family[family] ] if by_family.key?(family) }
   end
+
+  def self.for_bucket(bucket)
+    ALL & ExerciseSection.offered.select { |kind| ConceptBucket.records_into?(kind.key, bucket) }.map(&:family)
+  end
 end

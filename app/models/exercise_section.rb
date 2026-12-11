@@ -114,8 +114,6 @@ class ExerciseSection
     find(key) || self
   end
 
-  def self.families = Families::ALL
-
   class << self
     def practice_guidance(mode:)
       "Keep this kind's format, counts, hidden answers and required reasoning task; do not reveal its solution."

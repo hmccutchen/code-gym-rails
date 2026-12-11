@@ -109,24 +109,19 @@ RSpec.describe ConceptBucket do
     end
   end
 
-  describe ".families" do
-    it "names every family whose offered kinds record into a language bucket, in menu order" do
-      families = ExerciseSection::Families
-      expected = [ families::CODE_REVIEW, families::SYSTEM_DESIGN, families::ENGINEERING_JUDGMENT, families::IMPLEMENTATION ]
+  describe ".records_into?" do
+    it "says which buckets each kind's concepts record into" do
+      buckets = %w[ruby_rails javascript architecture plan_review ambiguity_hunt pseudocode_to_code system_design debugging]
+      table = ExerciseSection.keys.to_h { |kind| [ kind, buckets.select { |bucket| described_class.records_into?(kind, bucket) } ] }
 
-      expect(described_class.families("ruby_rails")).to eq(expected)
-      expect(described_class.families("javascript")).to eq(expected)
-    end
-
-    it "names the one family of a language-independent bucket's kind" do
-      expect(described_class.families("architecture")).to eq([ ExerciseSection::Architecture.family ])
-      expect(described_class.families("debugging")).to eq([ ExerciseSection::Families::DEBUGGING ])
-    end
-
-    it "names no family for a bucket whose kind is not offered" do
-      allow(ExerciseSection::Debugging).to receive(:offered?).and_return(false)
-
-      expect(described_class.families("debugging")).to eq([])
+      expect(table).to eq(
+        "code_review" => %w[ruby_rails javascript], "design_comparison" => %w[ruby_rails javascript],
+        "pattern" => %w[ruby_rails javascript], "challenge" => %w[ruby_rails javascript],
+        "architecture" => %w[architecture], "security_review" => %w[ruby_rails javascript],
+        "parsons_problem" => %w[ruby_rails javascript], "plan_review" => %w[plan_review],
+        "ambiguity_hunt" => %w[ambiguity_hunt], "pseudocode_to_code" => %w[pseudocode_to_code],
+        "system_design" => %w[system_design], "debugging" => %w[debugging]
+      )
     end
   end
 

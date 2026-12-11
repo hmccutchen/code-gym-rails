@@ -131,7 +131,7 @@ RSpec.describe "Progress", type: :request do
 
     it "shows the shared language bucket first, naming every family whose kinds bring up its concepts" do
       shared = page.css(".progress-shared > section.progress-bucket")
-      families = ConceptBucket.families("ruby_rails").map { |family| I18n.t("section_families.#{family}") }
+      families = ExerciseSection::Families.for_bucket("ruby_rails").map { |family| I18n.t("section_families.#{family}") }
 
       expect(shared.map { |bucket| bucket.at_css("> h2").text }).to eq([ I18n.t("learn.buckets.ruby_rails") ])
       expect(shared.first.at_css(".progress-families").text).to eq(I18n.t("progress.shared_families", families: families.to_sentence))
@@ -141,8 +141,8 @@ RSpec.describe "Progress", type: :request do
 
     it "heads each family that owns a bucket once, in menu order, after the shared bucket" do
       headings = page.css("section.progress-family > h2").map(&:text)
-      owned = ExerciseSection.families.select do |family|
-        ConceptBucket.slice_for("ruby_rails").any? { |bucket| ConceptBucket.families(bucket) == [ family ] }
+      owned = ExerciseSection::Families::ALL.select do |family|
+        ConceptBucket.slice_for("ruby_rails").any? { |bucket| ExerciseSection::Families.for_bucket(bucket) == [ family ] }
       end
 
       expect(headings).to eq(owned.map { |family| I18n.t("section_families.#{family}") })
@@ -159,8 +159,8 @@ RSpec.describe "Progress", type: :request do
     end
 
     it "drops a grouped bucket's heading to h3 under the family that owns it" do
-      allow(ConceptBucket).to receive(:families).and_call_original
-      allow(ConceptBucket).to receive(:families).with("ruby_rails").and_return([ ExerciseSection::Families::IMPLEMENTATION ])
+      allow(ExerciseSection::Families).to receive(:for_bucket).and_call_original
+      allow(ExerciseSection::Families).to receive(:for_bucket).with("ruby_rails").and_return([ ExerciseSection::Families::IMPLEMENTATION ])
       implementation = page.css("section.progress-family").find { |family| family.at_css("> h2").text == I18n.t("section_families.implementation") }
 
       expect(page.at_css(".progress-shared")).to be_nil

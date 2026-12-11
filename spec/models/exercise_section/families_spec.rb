@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe ExerciseSection::Families do
-  let(:families) { ExerciseSection.families }
+  let(:families) { described_class::ALL }
 
   it "lists the five families in menu order" do
     expect(families).to eq(%w[code_review system_design engineering_judgment implementation debugging])
@@ -67,6 +67,33 @@ RSpec.describe ExerciseSection::Families do
     it "raises on an item whose family is not listed" do
       expect { described_class.group([ item.new("x", "testing") ]) }.to raise_error(ArgumentError, /testing/)
     end
+  end
+
+  describe ".for_bucket" do
+    it "names every family whose offered kinds record into a language bucket, in menu order" do
+      expected = [ described_class::CODE_REVIEW, described_class::SYSTEM_DESIGN, described_class::ENGINEERING_JUDGMENT, described_class::IMPLEMENTATION ]
+
+      expect(described_class.for_bucket("ruby_rails")).to eq(expected)
+      expect(described_class.for_bucket("javascript")).to eq(expected)
+    end
+
+    it "names the one family of a language-independent bucket's kind" do
+      expect(described_class.for_bucket("architecture")).to eq([ described_class::SYSTEM_DESIGN ])
+      expect(described_class.for_bucket("debugging")).to eq([ described_class::DEBUGGING ])
+    end
+
+    it "names no family for a bucket whose kind is not offered" do
+      allow(ExerciseSection::Debugging).to receive(:offered?).and_return(false)
+
+      expect(described_class.for_bucket("debugging")).to eq([])
+    end
+  end
+
+  # Families are display only, so nothing that plans, generates or grades a day may read one.
+  it "is read by nothing below the controllers and views but the section registry" do
+    own = isolation_scope.select { |path| path == "app/models/exercise_section.rb" || path.start_with?("app/models/exercise_section/") }
+    readers = (isolation_scope - own).select { |path| Rails.root.join(path).read.match?(/\bFamilies\b|\.famil(y|ies)\b/) }
+    expect(readers).to eq([])
   end
 
   it "has a display name for every family" do

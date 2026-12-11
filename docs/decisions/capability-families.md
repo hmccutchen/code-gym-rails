@@ -18,8 +18,13 @@ generating or grading a day. Regrouping a kind changes no history, no
 preference and no prompt. Each kind and variant answers `family` itself, as it
 answers every other per-kind question, and `ExerciseSection.family` raises for
 a kind that names none, so a new kind must pick one.
-`ExerciseSection::Families` holds the list in menu order and `.group`, which
-files items under it. Its code note is
+`ExerciseSection::Families` holds the list in menu order, `.group`, which
+files items under it, and `.for_bucket`, which names the families whose
+offered kinds record into a concept bucket. `ConceptBucket`, which planning
+and mastery read, answers only whether a kind records into a bucket
+(`.records_into?`) and names no family. A spec in `families_spec.rb` fails
+when a model, service, job, prompt or client other than the section registry
+reads a family. Its code note is
 `docs/code-notes/app/models/exercise_section/families.md`.
 
 ## Mapping

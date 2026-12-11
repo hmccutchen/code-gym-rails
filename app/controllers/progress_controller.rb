@@ -29,7 +29,7 @@ class ProgressController < ApplicationController
         standings = concepts.to_h { |concept| [ concept, standing_for(concept, bucket, ledger, hosts, offered) ] }
         { key: group, standings: standings, counts: standings.values.tally }
       end
-      Bucket.new(key: bucket, groups: groups, families: ConceptBucket.families(bucket))
+      Bucket.new(key: bucket, groups: groups, families: ExerciseSection::Families.for_bucket(bucket))
     end
     @shared_buckets, owned = @buckets.partition(&:shared?)
     @family_buckets = ExerciseSection::Families.group(owned)

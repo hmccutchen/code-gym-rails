@@ -9,7 +9,9 @@ practices.
   posts one or reads one when planning, generating or grading a day, so
   regrouping a kind changes no history and no prompt. Each kind and variant
   answers `family` itself, as it answers every other per-kind question, and
-  `ExerciseSection.family` raises for a kind that names none.
+  `ExerciseSection.family` raises for a kind that names none. A spec in
+  `families_spec.rb` fails when a file the isolation specs scan, other than
+  the section registry itself, names `Families`, `.family` or `.families`.
 - **Why Bug Hunt is Debugging.** Bug Hunt is a Code Review mode in the
   generation pipeline, but the learner's task is to find why working-looking
   code misbehaves, which is the Debugging skill. It is the one variant whose
@@ -24,6 +26,10 @@ practices.
 - **Order.** `ALL` is the menu order, and `.group` keeps it, keeps input
   order inside a family and drops a family with no members. An item whose
   family is not in `ALL` raises, since it would otherwise vanish from a page.
+- **Families of a bucket.** `.for_bucket` names the families of the offered
+  kinds whose concepts record into a bucket, in `ALL` order, for Progress. It
+  asks `ConceptBucket.records_into?` which kinds those are, so `ConceptBucket`,
+  which planning and mastery read, names no family.
 
 The full decision and the three page layouts are in
 [Capability families](../../../../decisions/capability-families.md).
