@@ -10,7 +10,7 @@ doc records how the code carries them, one slice at a time.
 
 ## System Design (CG-01.12)
 
-CG-01.12 offers System Design. Debugging stays dormant.
+CG-01.12 offers System Design. Debugging stayed unoffered until CG-01.14.
 
 ### Which mode a section gets
 
@@ -186,10 +186,11 @@ SELECT count(*) FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_ex
 ## Debugging (CG-01.13)
 
 CG-01.13 builds the Debugging artifact, its judge, the stage lifecycle and
-grading, and a minimal Today view. The kind stays unoffered: `offered?` is
-false, so it reaches no Add, Setup, planning, scheduling or Learn surface,
-and `GuidedPasses` and the dormancy specs are unchanged. Guided format,
-the Learn guide, finding criteria, scheduling and progression are CG-01.14.
+grading, and a minimal Today view. The kind stays unoffered in that slice:
+`offered?` is false, so it reaches no Add, Setup, planning, scheduling or
+Learn surface. The Guided format, the Learn guide, finding criteria,
+scheduling and progression are CG-01.14, described in
+[Debugging for learners (CG-01.14)](#debugging-for-learners-cg-0114).
 
 ### How a section exists without being offered
 
@@ -305,6 +306,190 @@ so production gains no such rows from this release alone.
 SELECT (SELECT count(*) FROM daily_responses WHERE debugging_stages <> '{}'::jsonb) AS frozen, (SELECT count(*) FROM daily_exercises WHERE problem_set ? 'debugging') AS debugging_sets;
 ```
 
+## Debugging for learners (CG-01.14)
+
+CG-01.14 offers Debugging. The owner approved the decisions below on
+2026-12-11. It adds no migration, since the variant check and
+`debugging_stages` exist from CG-01.11 and CG-01.13. It changes no
+`RUBRIC_VERSION` and no review field.
+
+### Where Debugging is planned
+
+Debugging joins `ExerciseSection.fourths`, appended after the existing fourth
+kinds, and hosts its own bucket on the fourth track: retention checks,
+reinforcement and drills all read that bucket. `planning_host?` keeps its
+base value, true.
+
+The week's featured concept is left out of Debugging's vocabulary through
+`DayHosts`, as it is for the other kinds that hide their concept. A featured
+Debugging concept waits until the week turns over, under the existing wait
+rules in [the weekly featured concept](the-weekly-featured-concept.md). A
+featured concept never reaches the fourth track through a Debugging section.
+
+`day_hosts_spec` states one rule: a kind that hides its concept hosts no
+main-track bucket unless it is a fourth kind (`fourth?`). Debugging hides
+its concept until review, and it is a fourth kind, so the rule holds without
+change. Debugging never hosts a main-track bucket; it hosts its own bucket on
+the fourth track.
+
+The accepted cost: a drill or a finding the learner started names the cause
+category of the case (for example "cache stampede"), since the practice
+request carries the concept.
+
+### Guided format
+
+A Guided case is the same case as an Independent one. Each stage gets
+sub-prompts the server owns, fixed by the stage's role, and the provider
+writes one hint per stage.
+
+- **Sub-prompts by role.** Stage 1: the likely causes, and what to check
+  first and why. A middle stage: what the new evidence rules in or out, and
+  what is left. The last stage: the cause (or the likely cause and what
+  would confirm it), the fix, and how to verify it. The text lives in
+  `config/locales/en.yml` under `sections.debugging.guided`, and
+  `Debugging::Guided.labels` picks the set by stage number and stage count.
+- **One hint per stage,** at most 240 characters
+  (`Debugging::Guided::MAX_HINT_LENGTH`), about how to investigate and never
+  the cause. A hint that leaks the cause is one of the existing judge
+  defects (`stage_one_leaks_cause`, or `evidence_out_of_order` for a later
+  stage), so no new defect exists.
+- **Where hints sit.** The stage 1 hint is public, a field of the section.
+  A later hint sits under `answer_key.stages[n].hint` and
+  `Debugging.visible` reveals it with its stage, so the page, the duck and
+  the explanation request read a later hint through the same projection as
+  the later evidence. A Guided case missing any hint is refused as
+  `stages_unusable`; an Independent case has its hints stripped.
+- **Support mode reaches the boundary.** `GenerationPrompt`, the schema,
+  `reject_unusable!` and `arrange!` take `support_mode:`, and
+  `ProblemSetIngest` passes it. `refuse_guided!` and the `ArgumentError` for
+  Guided are gone. `DebuggingPrompt` gains one line for Guided only, so every
+  Independent prompt snapshot stays byte-identical.
+- **An untouched scaffold counts as blank.** The open stage's answer starts
+  as the stage's sub-prompt labels, so the learner has a place to write.
+  Debugging overrides `scaffold_labels`, `scaffold_template` and
+  `substantive_answer` for the open stage. The freeze's blank check
+  (`DebuggingStages#freeze_open_stage`) and
+  `AnswerScaffoldsHelper#answer_starting_value` read through the kind, so
+  labels with nothing under them are blank. `answer_for` drops the labels,
+  while the grader still sees the labeled frozen answers.
+- **No `default_scaffold`.** `ExerciseSection.scaffolded?` is read by
+  `GenerationPrompt` and `ProblemSetIngest` to ask the provider for an
+  `answer_scaffold`. Debugging's labels are server-owned and change by
+  stage, so setting `default_scaffold` would ask the provider for a field
+  nothing reads and would fall back to one fixed label list for every stage.
+- **The review context** says "Support: Guided" or "Support: Independent",
+  so grading knows which sub-prompts the engineer answered. A Guided
+  section is not mastery evidence (see [Normal demand](#normal-demand)).
+
+### Default mode
+
+The shared mode rule applies unchanged (see
+[Which mode a section gets](#which-mode-a-section-gets)): Guided at junior
+until three passing Guided sections in a row, Independent otherwise, and an
+Add or a plan target wins as before. No code is new; specs pin the rule for
+Debugging.
+
+### Debugging findings
+
+Debugging hosts and resolves findings the way System Design does, with the
+differences below. See [Findings](#findings) for the shared design.
+
+- **Eight criteria,** one per concept, each anchored on the case's public
+  `symptom` as the artifact quote: `boundary_not_tested` (timing boundary),
+  `repeat_not_ruled_out` (duplicate side effect),
+  `simultaneous_miss_ignored` (cache stampede), `waiting_not_traced`
+  (lock contention), `config_source_unchecked` (stale configuration),
+  `limit_not_measured` (resource exhaustion), `input_not_inspected`
+  (unexpected input shape) and `dependency_not_isolated` (dependency
+  failure). The owner reviews the wording in the PR.
+- **Independent only.** `Debugging.finding_host?` and `.finding_artifact?`
+  do not read the support mode: the planted finding reaches `Result#targets?`,
+  which makes the section Independent. A Guided section hosts and resolves
+  nothing.
+- **Two judges, in order.** A section with a finding target runs the
+  Debugging judge first, then the finding judge, and both must keep it. The
+  finding judge alone would pass any case, since `Debugging::Judgment`
+  only matches its own key. Each Debugging finding draft or retry therefore
+  makes one extra paid judge call. The finding judge sees only public fields
+  and the kind's `finding_judge_note`: "stage 1 is meant to be
+  underdetermined", so it does not reject a case because the symptom alone
+  cannot prove a cause. It also sees the `teaching_note`.
+- **No immediate attempt.** `immediate_finding?` is a new base hook on
+  `ExerciseSection`, true by default, and `ImmediateFindingPlan.eligible?`
+  reads it. Debugging returns false, so a finding on Debugging is scheduled,
+  never attempted on the day of the review.
+- **No `finding_shape`.** Only the immediate attempt reads it, and that
+  attempt is off, so defining it would be speculative (YAGNI). Add it with
+  the first reader.
+- **Open question.** `GenerationPrompt.for_finding` asks for an exercise
+  "of two to five minutes". That wording fits a staged case poorly. It stays
+  as written, since changing it would change every finding prompt snapshot;
+  the owner decides whether to reword it.
+
+### Progression and the junior vocabulary
+
+The junior vocabulary is not narrowed (D6): all eight causes stay open at
+every level, unlike System Design's `JUNIOR_EXCLUDED_CONCEPTS`. An Independent
+section counts for `KindDifficulty`, `LevelSuggestion`, `ConceptMastery` and
+`RungLedger`; a Guided one counts for completion and workload only.
+`FakeService` always includes a Debugging case in its fake set, with senior
+(cache stampede after a deploy) and principal (partial outage from a
+migration lock) Independent cases and a Guided case. No spec runs a
+negative judge case, since each would cost a paid provider call.
+
+### Retry lines per defect
+
+Three Debugging defects share the `reasoning_failure` principle, whose
+retry line is written for a leak. `JudgeVerdict#retry_cause` lets a verdict
+name a more specific cause than its principle: `Debugging::Judgment` sets
+`"debugging.<defect>"` and `JudgedGeneration` reads `retry_cause` for the
+retry reason, both for the draft and inside the retry loop. Outcomes, logs
+and `dropped_sections` keep the principle. `RetryReasons` holds six lines,
+one per defect, and the retry snapshots live under
+`retry_reason_snapshots/debugging.<defect>.txt`. A spec requires a line for
+every key in `Debugging::Judgment::DEFECTS`.
+
+Each line restates the defect's `DEFECT_GUIDANCE` in the past tense, as the
+principle lines restate the judge prompt. The `stages_unusable` line names
+the missing Guided hint, so a retry knows to write one.
+
+### Learn
+
+The Debugging bucket is in `ConceptBucket::LANGUAGE_INDEPENDENT` now that
+the kind is offered, so Learn lists its concepts, Progress shows the rung of
+each, and the bucket gets its own recognition guide. A hand-written lesson,
+`debugging_from_symptoms`, is the kind's reasoning guide
+(`LearnLessons.for_kind("debugging")`), and the Debugging card links to it
+before submission. See [hand-written lessons](hand-written-lessons.md).
+
+### Deployment (CG-01.14)
+
+CG-01.14 adds no migration. It is the first release that writes Debugging
+rows from the planner, Add and Setup.
+
+- **Before it ships.** Production must already run CG-01.13 or later on both
+  web and worker, since CG-01.12 cannot grade or render a Debugging
+  section. Otherwise deploy as one release while no set is open, and let
+  web and worker both finish before anything generates.
+- **Rollback floor.** Any Debugging section makes CG-01.13 the floor. Any
+  Guided Debugging section, queued Debugging Add, standing Debugging choice
+  or Debugging finding practice makes CG-01.14 the floor, since earlier
+  releases do not know the Guided stage hints or the Debugging variants.
+- **Checking before a rollback to CG-01.13.** Run these read-only queries
+  against production. A rollback is safe only when the first count is zero,
+  the second shows no queued or running request, and the last two counts
+  are zero:
+
+```sql
+SELECT count(*) FROM daily_exercises e LEFT JOIN daily_responses r ON r.daily_exercise_id = e.id WHERE e.problem_set -> 'debugging' ->> 'support_mode' = 'guided' AND r.submitted_at IS NULL;
+SELECT status, count(*) FROM exercise_additions WHERE kind = 'debugging' GROUP BY status;
+SELECT count(*) FROM users WHERE section_kind_variants ? 'debugging' OR section_kind_levels ? 'debugging' OR locked_section_kinds ? 'debugging' OR daily_section_kinds ? 'debugging';
+SELECT count(*) FROM finding_practices WHERE section_key = 'debugging';
+```
+
+  The CG-01.13 check in [Deployment (CG-01.13)](#deployment-cg-0113) still
+  applies before a rollback below that release.
+
 ## Foundation (CG-01.11)
 
 The foundation ships before anything writes a System Design or Debugging
@@ -315,31 +500,29 @@ are still dormant removes that risk, and it sets the rollback floor: once a
 later release writes rows, rolling back below this release breaks reading
 those sets.
 
-### Two dormant kinds
+### Two kinds registered before they are offered
 
 `ExerciseSection::SystemDesign` and `ExerciseSection::Debugging` are appended
 to `ExerciseSection.all`, never inserted, so every stored layout and every
-reader that sorts by registry order keeps its order. Each extends
-`ExerciseSection::Dormant`:
+reader that sorts by registry order keeps its order. In this release each
+extended `ExerciseSection::Dormant`; CG-01.14 removed that module once both
+kinds were offered. While it existed:
 
-- **Not offered.** `.offered?` is false. Every place that lets the learner or
+- **Not offered.** `.offered?` was false. Every place that lets the learner or
   the planner choose a kind reads `ExerciseSection.offered`, so neither kind
-  can be planned, added, chosen in Setup, swapped into the regular pair,
-  scheduled for a finding or used as a recall context. Neither is in any
-  layout slot. `.recall_context?`, `.finding_host?` and `.finding_artifact?`
-  keep their false defaults.
+  could be planned, added, chosen in Setup, swapped into the regular pair,
+  scheduled for a finding or used as a recall context. Neither was in any
+  layout slot.
 - **Fails loudly when reached.** The hooks that plan, draft, judge or grade
-  the kind raised `ExerciseSection::DormantKindError` until CG-01.13
-  defined them (see [How a section exists without being offered](#how-a-section-exists-without-being-offered)).
+  the kind raised `ExerciseSection::DormantKindError` until CG-01.12 and
+  CG-01.13 defined them (see [How a section exists without being offered](#how-a-section-exists-without-being-offered)).
 - **Readers tolerate it.** The page renders the section with the shared
   scenario and question and a textarea answer, History and the review
   render it, and mastery, the rung ledger and account deletion read it like
   any other kind. `SectionKindGuide` and the locale have copy for both.
 
-A kind stops being dormant when its class drops the `extend`. System Design
-did so in CG-01.12. Debugging's hooks become defined in CG-01.13, while its
-`.offered?` stays false through that slice; Debugging becomes offered in
-CG-01.14.
+System Design was offered in CG-01.12, and Debugging in CG-01.14, which
+appended it to `ExerciseSection.fourths`.
 
 ### Own buckets
 
@@ -347,25 +530,24 @@ Each kind records under its own language-independent bucket (`system_design`,
 `debugging`) with its own vocabulary in `ConceptVocabulary`, shared with no
 other list. Bug Hunt keeps its own identity under Code Review; the two
 Debugging formats never pool evidence. `ConceptBucket.valid_identity?`
-accepts both buckets, so stored mastery rows validate. While the kinds are
-dormant, their buckets stay out of `ConceptBucket::LANGUAGE_INDEPENDENT`,
-which is derived from the offered kinds, so Learn, Progress, recognition
-guides, drills and recall list nothing from them.
+accepts both buckets, so stored mastery rows validate.
+`ConceptBucket::LANGUAGE_INDEPENDENT` is derived from the offered kinds, so
+a bucket joined Learn, Progress, recognition guides and drills when its kind
+was offered (System Design in CG-01.12, Debugging in CG-01.14).
 
 The concept lists are a first draft taken from the grading criteria in the
 specification (responsibilities, interfaces, state, failure handling,
 consistency, growth and migration for System Design; common causes such as a
 timing boundary, a duplicated side effect, a cache stampede and lock
-contention for Debugging). Nothing reads them while the kinds are dormant,
-so they can be revised before CG-01.12 and CG-01.13.
+contention for Debugging). They were revised before each kind was offered.
 
 ### Support modes
 
 `ExerciseSection::SupportModes` gives each kind a Guided and an Independent
 variant (`system_design_guided`, `system_design_independent`,
 `debugging_guided`, `debugging_independent`). Keys are unique across every
-kind. `addition_variants` and `standing_variants` stay empty for both kinds
-until CG-01.12 and CG-01.14 offer them.
+kind. `addition_variants` and `standing_variants` stayed empty for each kind until
+its slice (CG-01.12, CG-01.14) offered it.
 
 A plan names a mode through `support_modes: { kind_key => mode }`.
 `ProblemSetIngest` stamps `support_mode` on that kind's section and strips a
@@ -429,7 +611,7 @@ rows, this release is the rollback floor.
 
 This release renders stored System Design and Debugging rows on Today,
 the submitted dashboard and History. It does not review a day that holds
-one (the grading hooks raise `DormantKindError`), expire a queued Add
+one (the grading hooks raised `DormantKindError` before CG-01.13), expire a queued Add
 request for one (`ExerciseAddition` checks its kind against the offered
 kinds on every save), or re-save a stored level or lock for one (Setup
 refuses the save while the stored value names the kind). Before rolling

@@ -140,7 +140,11 @@ read it before changing that area.
   process and never defines a concept or hints at a defect:
   `#generate_recognition_guide(user, group_key)` is handed no exercise,
   response or history. All three fields are required, rows are never
-  rewritten, and nothing else reads a guide.
+  rewritten, and nothing else reads a guide. Debugging is offered since
+  CG-01.14, so its bucket is in `ConceptBucket::LANGUAGE_INDEPENDENT` and
+  gets a recognition guide, Learn lists its concepts and Progress shows
+  their rungs; its hand-written guide is `debugging_from_symptoms`
+  (`LearnLessons.for_kind("debugging")`).
 - **Book citations** (`docs/decisions/book-citations.md`):
   `ConceptBookSources` maps a concept to an array of hand-curated reading
   pointers (title, author, coined term), shown only on `LearnController#show`.

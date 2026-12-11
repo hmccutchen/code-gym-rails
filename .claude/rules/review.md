@@ -168,5 +168,8 @@ Debugging gets one grade per section. Its review context gives each frozen
 stage the evidence visible when it was answered and marks a stage never
 reached ungraded; the grading note credits discriminating observations and
 qualified diagnoses and never a guessed cause. Only grading and the
-Debugging judge see the case key. See
+Debugging judge see the case key. The context carries a "Support: Guided"
+or "Support: Independent" line. A finding-target Debugging section is judged
+by the Debugging judge first, then the finding judge, and its answer quote
+is taken from the joined stage answers (`Stage N`). See
 [System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#grading).

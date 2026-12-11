@@ -53,7 +53,12 @@ read it before changing that area.
   write: an answer that is nothing but labels stores as `""`, so reloading
   offers the scaffold again without storing its labels as the user's work.
   Other draft text remains intact; grading and read-only displays use
-  `answer_for` (`docs/decisions/one-answered-authority.md`).
+  `answer_for` (`docs/decisions/one-answered-authority.md`). A Guided
+  Debugging stage is the exception to `DEFAULT_SCAFFOLD`: the kind owns the
+  open stage's labels (`scaffold_labels`, `scaffold_template`,
+  `substantive_answer`), and an untouched scaffold counts as blank, in the
+  stage freeze and in `answer_starting_value`, so a stage of labels alone
+  cannot be frozen.
 - **One finish action** (`docs/decisions/one-finish-action.md`): Today has one
   Submit button in normal flow. `DailyResponse#submit_blocker` owns validity.
   Answer or rating edits disable Submit immediately. It enables only when
@@ -193,5 +198,7 @@ under `DailyExercise#with_response_locked` and returns a named outcome. An
 autosave names its page's stage (`response[stages]`), and a mismatch gets
 autosave's 409; `draft_token` covers the frozen counts, and the draft scope
 does not. Submit freezes the last open stage; Start over is refused once a
-stage is frozen, and Regenerate is not. See
+stage is frozen, and Regenerate is not. A Guided stage shows its
+sub-prompts and hint, and the freeze reveals the next stage's hint with its
+evidence. See
 [System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#stages).

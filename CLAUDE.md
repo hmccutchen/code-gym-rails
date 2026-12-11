@@ -310,10 +310,11 @@ rather than only catching it afterward:
     response; their signatures hold this. `ConceptReference::REFERENCE_FIELDS` stays unwidened.
   - Answer-key fields (`ExerciseSection.all_answer_key_fields`) never reach
     the page, a pre-submission AI context or a log before review.
-  - A Debugging section's later stages and case key sit under `answer_key`;
-    before review they reach only the Debugging judge and grading, and the
-    page, the duck and the explanation request read a stage only through
-    `Debugging.visible` (`debugging_isolation_spec`).
+  - A Debugging section's later stages, their hints and case key sit under
+    `answer_key`; before review they reach only the Debugging judge and
+    grading, and the page, the duck and the explanation request read a stage
+    or its hint only through `Debugging.visible`
+    (`debugging_isolation_spec`).
   - No page shows or implies `ConceptMastery` tier.
   - No model reads the controller session or takes it as an argument
     (`app_source_spec`).
