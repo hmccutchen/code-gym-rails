@@ -484,10 +484,12 @@ before submission. See [hand-written lessons](hand-written-lessons.md).
 CG-01.14 adds no migration. It is the first release that writes Debugging
 rows from the planner, Add and Setup.
 
-- **Before it ships.** Production must already run CG-01.13 or later on both
-  web and worker, since CG-01.12 cannot grade or render a Debugging
-  section. Otherwise deploy as one release while no set is open, and let
-  web and worker both finish before anything generates.
+- **Before it ships.** Production must already run CG-01.13 or later on
+  web and worker, and nothing is added, saved in Setup or generated until
+  both services finish this deploy. Both conditions hold together:
+  CG-01.12 cannot grade or render a Debugging section, and a CG-01.13
+  service cannot read a Guided Debugging section, a Debugging Add or a
+  standing Debugging choice that the other, already updated service wrote.
 - **Rollback floor.** Any Debugging section makes CG-01.13 the floor. Any
   Guided Debugging section, queued Debugging Add, standing Debugging choice
   or Debugging finding practice makes CG-01.14 the floor, since earlier
