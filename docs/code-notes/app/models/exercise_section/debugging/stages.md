@@ -13,3 +13,10 @@ pre-submission reader goes through it.
 
 `.open_stage` clamps the frozen count to the last stage, so a submitted
 response whose every stage is frozen still names a real stage.
+
+Each stage carries its hint when the case has one (Guided only): stage 1's
+from the public `hint`, a later one from its `answer_key.stages` entry.
+`Stage#to_h` adds the `hint` key only when there is one, so an Independent
+projection and every prompt built from it are unchanged. `.hint` reads a
+stage's hint from a projection, so the page shows a later hint only once
+`.visible` has revealed its stage.

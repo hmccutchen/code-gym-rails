@@ -23,8 +23,24 @@ explains.
   key fields it knows and deletes provider-written `frozen_stages` and
   `revealed_stages`, which would otherwise read as frozen answers or reach
   the page.
-- **Only Independent.** `.generation_guidance` and `.schema_fragment` raise
-  `ArgumentError` for Guided, which CG-01.14 builds.
+- **Guided and Independent** (CG-01.14). Both use the same case. The mode
+  reaches `.generation_guidance`, `.schema_fragment`, `.reject_unusable!` and
+  `.arrange!` as `support_mode:`, and `Guided` holds the rest. A Guided case
+  adds one hint per stage, about how to investigate and never the cause:
+  stage 1's is the public `hint`, and each later one sits beside its stage
+  under `answer_key`, so `.visible` reveals it with the stage. A Guided case
+  missing a usable hint (at most `Guided::MAX_HINT_LENGTH`) is refused as
+  `stages_unusable`; `.arrange!` strips every hint from an Independent case.
+- **Stage questions as a scaffold.** A Guided stage's fixed questions come
+  from the locale by the stage's role (first, middle, last). The kind sets no
+  `default_scaffold`, since `.scaffolded?` reaches every generation prompt
+  and ingest's `answer_scaffold` handling. Instead `.scaffold_labels` gives
+  the open stage's questions, read from the frozen stages in the section
+  data, and `.substantive_answer` removes every role's questions, so an
+  untouched scaffold counts as blank whichever stage the caller's section
+  data describes (`DailyResponse.normalize_answers` and the freeze read the
+  stored section, which has no frozen stages). `.answer_for` gives each stage
+  without the question lines; the grader reads the frozen answers as stored.
 - **Judging.** `.judge_variant` is `Judgment`, whose text is
   `DebuggingPrompt`. It sees the key and only keeps or rejects. A judge
   failure drops the section (`.ships_unjudged?` is false), and there is no
@@ -42,9 +58,10 @@ explains.
   reader `DailyResponse#section_with_stages`. `DailyResponse#section_data`
   stays the stored section, so a comparison with the set's own section
   (`FindingTargetGrade.for`) still matches once a stage is frozen. A section counts as
-  answered when the draft or any frozen stage has text, and `.answer_for`
+  answered when the draft or any frozen stage has text beyond its questions, and `.answer_for`
   joins the stages as "Stage N: ...".
-- **Grading.** `.review_context` gives the grader the private key and, for
+- **Grading.** `.review_context` names the support (Guided or
+  Independent) and gives the grader the private key and, for
   each stage, the evidence visible when it was answered and the frozen
   answer. A stage never reached is marked ungraded. `.grading_note` credits
   discriminating observations and qualified diagnoses and never rewards a

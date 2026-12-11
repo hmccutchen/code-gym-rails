@@ -7,3 +7,8 @@ The counts in the text come from the constants on `Debugging` and
 
 Stage 1 must not name or point at the cause, and at least two causes must
 fit the symptom alone; the judge checks both.
+
+A Guided case gets the Independent text unchanged plus one line asking for a
+hint per stage, and the schema gains a `hint` field at the top level and in
+each stage. Every addition is empty for Independent, so its prompt stays
+byte for byte the same (`generation_user__debugging__independent`).
