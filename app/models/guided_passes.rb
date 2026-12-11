@@ -1,7 +1,7 @@
 # Design notes: docs/code-notes/app/models/guided_passes.md
 module GuidedPasses
   def self.for(user)
-    ExerciseSection.all.select { |kind| kind.support_variants.any? }.to_h { |kind| [ kind.key, count(user, kind.key) ] }
+    ExerciseSection.offered.select { |kind| kind.support_variants.any? }.to_h { |kind| [ kind.key, count(user, kind.key) ] }
   end
 
   def self.count(user, key)

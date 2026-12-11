@@ -33,4 +33,16 @@ RSpec.describe GuidedPasses do
     reviewed(nil, on: Date.new(2026, 12, 6), review: { "walkthrough" => "Steps" })
     expect(described_class.for(user)).to include("system_design" => 0)
   end
+
+  it "counts only offered kinds, with one history query for each" do
+    reviewed("solid", on: Date.new(2026, 12, 1))
+    reads = []
+    record = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?('FROM "daily_responses"') }
+    passes = ActiveSupport::Notifications.subscribed(record, "sql.active_record") { described_class.for(user) }
+
+    dormant = (ExerciseSection.all - ExerciseSection.offered).map(&:key)
+    expect(passes.keys).to include("system_design")
+    expect(passes.keys & dormant).to be_empty
+    expect(reads.size).to eq(passes.size)
+  end
 end

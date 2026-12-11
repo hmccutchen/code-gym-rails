@@ -1,6 +1,6 @@
 # app/models/guided_passes.rb
 
-`GuidedPasses.for(user)` counts, for each kind with support variants, the
+`GuidedPasses.for(user)` counts, for each offered kind with support variants, the
 learner's newest reviewed Guided sections in a row that got a passing grade.
 It stops at `ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT`
 (3), the run that moves a junior's Automatic default from Guided to
