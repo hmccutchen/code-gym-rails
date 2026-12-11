@@ -15,7 +15,7 @@ The full reasoning is in
    A deliberate choice wins for that one exercise.
 2. **A target on the section.** When the plan put a retention check, a
    reinforcement entry, a drill or a finding on the section
-   (`.targeted?`), the section is Independent. Guided work is not
+   (`Result#targets?`), the section is Independent. Guided work is not
    mastery evidence and cannot resolve a finding, so a target on a guided
    section would be spent on work that cannot count for it.
 3. **The standing choice** from Setup, read from the captured settings
@@ -24,10 +24,14 @@ The full reasoning is in
 4. **The rung's default** from the captured `kind_rungs`: Guided at junior,
    Independent otherwise (`SupportModes#default_support_mode`).
 
-`.targeted?` reads the section's own assignment and finding, and the
-track that feeds its kind: the fourth track for a fourth kind, the main
-track for any other. A plan holds one kind, so the main track's entries are
-that kind's.
+`Result#targets?(kind)` is the one list of what the plan aims at a kind,
+and `Result#assigned_objective?` is true when it aims at any of its kinds.
+It reads the section's own assignment and finding, and the track that
+feeds its kind: the fourth track for a fourth kind, the main track for any
+other. An entry that names its kind, as the protected tracks' entries do,
+targets that kind alone. An entry with no kind targets the plan's kind on
+that track, which is right because a plan holds one kind;
+`daily_plan_single_exercise_spec` pins that.
 
 ## Where it runs
 

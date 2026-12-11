@@ -274,8 +274,9 @@ plain Code Review Add follows the standing choice. See
 
 A System Design section is Guided or Independent, and
 `DailyPlan::SupportMode` is the one authority for which: an Add request,
-then Independent for a section the plan targets (an assignment, a finding,
-or a reinforcement or retention entry on its track), then the standing
+then Independent for a section the plan targets (`Result#targets?`: an
+assignment, a finding, or a reinforcement or retention entry on its track,
+matched by kind when the entry names one), then the standing
 choice from the captured settings, then the rung's default from the
 captured `kind_rungs` (Guided at junior). `Result#select_delivery_variant`
 applies it before its early return for a resolved Code Review type, so a

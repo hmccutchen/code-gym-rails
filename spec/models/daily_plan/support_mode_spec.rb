@@ -65,6 +65,30 @@ RSpec.describe DailyPlan::SupportMode do
       end
     end
 
+    it "matches a track entry that names its kind to that kind alone" do
+      entry = { concept: "n_plus_one", bucket: "ruby_rails", tier: "standard", kind: "code_review" }
+      plan = plan_for([ system_design, code_review ], reinforcement: [ entry ])
+
+      expect(plan.targets?(code_review)).to be(true)
+      expect(plan.targets?(system_design)).to be(false)
+      expect(resolved(plan, rung: "junior")).to eq("system_design" => "guided")
+    end
+
+    it "reads a track entry with no kind as targeting the plan's one kind on that track" do
+      plan = plan_for([ system_design ], reinforcement: [ { concept: "state_ownership", bucket: "system_design", tier: "standard" } ])
+
+      expect(plan.targets?(system_design)).to be(true)
+      expect(plan.targets?(ExerciseSection::PlanReview)).to be(false)
+    end
+
+    it "has an assigned objective exactly when it targets one of its kinds" do
+      untargeted = plan_for([ system_design ])
+      targeted = plan_for([ system_design ], due_checks: [ Struct.new(:concept, :language).new("state_ownership", "system_design") ])
+
+      expect([ untargeted, targeted ].map(&:assigned_objective?)).to eq([ false, true ])
+      expect([ untargeted, targeted ].map { |plan| plan.targets?(system_design) }).to eq([ false, true ])
+    end
+
     it "follows the standing choice when nothing targets the section" do
       plan = plan_for([ system_design ], standing_support_modes: { "system_design" => "guided" })
 

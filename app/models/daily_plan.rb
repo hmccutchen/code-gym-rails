@@ -19,9 +19,10 @@ class DailyPlan
 
     def kinds = selected_kinds
 
-    def assigned_objective?
-      [ assignments, finding_source, finding_maintenance, reinforcement, due_checks, fourth_reinforcement, fourth_due_checks ].any?(&:present?)
-    end
+    def assigned_objective? = finding_maintenance.present? || kinds.any? { |kind| targets?(kind) }
+
+    def targets?(kind) = kinds.include?(kind) && (assignments.key?(kind.key) || finding_source&.section_key == kind.key ||
+      (kind.fourth? ? fourth_reinforcement + fourth_due_checks : reinforcement + due_checks).any? { |entry| !entry.is_a?(Hash) || [ nil, kind.key ].include?(entry[:kind]) })
 
     def fourth = kinds.find(&:fourth?)&.key&.to_sym
 

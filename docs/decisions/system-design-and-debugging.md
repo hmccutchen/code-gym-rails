@@ -24,6 +24,8 @@ once the plan's kinds, assignments and tracks are known. It takes, in order:
    reinforcement entry, a drill or a finding on the section, it is
    Independent. Guided work cannot move mastery or resolve a finding, so a
    target on a guided section would be spent on work that cannot count.
+   `Result#targets?(kind)` is the one list of targets, which
+   `Result#assigned_objective?` reads too.
 3. **The standing choice** saved in Setup (`users.section_kind_variants`),
    read from the captured settings as the Code Review standing type is.
 4. **The rung's default:** Guided at junior, Independent at every other
