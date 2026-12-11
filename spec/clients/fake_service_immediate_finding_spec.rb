@@ -7,7 +7,14 @@ RSpec.describe FakeService, "immediate finding applications" do
   let(:service) { AiService.for(owner) }
   let(:kind) { ExerciseSection::CodeReview }
 
-  FindingSourceFixtures::SAMPLES.each do |sample_key, sample|
+  sample_kind = ->(sample) { ExerciseSection.find(FindingCriterion.find(sample.fetch(:criterion), version: FindingCriterion::VERSION).kind) }
+  immediate_samples = FindingSourceFixtures::SAMPLES.select { |_sample_key, sample| sample_kind.(sample).immediate_finding? }
+
+  it "still has samples to run once kinds with no immediate attempt are left out" do
+    expect(immediate_samples).to be_present
+  end
+
+  immediate_samples.each do |sample_key, sample|
     it "delivers a fresh judged application of #{sample.fetch(:criterion)} through the local fake" do
       criterion = FindingCriterion.find(sample.fetch(:criterion), version: FindingCriterion::VERSION)
       response = finding_source_response(owner, kind: criterion.kind, sample_key: sample_key)
