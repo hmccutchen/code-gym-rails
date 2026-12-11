@@ -45,8 +45,10 @@ module GenerationPrompt::RetryReasons
     "debugging.incoherent_chain" => "its causal chain did not lead step by step from the cause to the symptom, or a step contradicted the evidence.",
     "debugging.no_plausible_alternative" => "none of its alternatives was a cause an engineer would reasonably suspect from the symptom alone.",
     "debugging.unsolvable" => "even with every stage's evidence, an engineer at this level could not tell the real cause from the alternatives.",
-    "debugging.evidence_out_of_order" => "a stage showed evidence that only made sense after a later stage, or the deciding evidence came in stage 1.",
-    "debugging.stage_one_leaks_cause" => "its title, scenario, symptom, stage 1 question or teaching note named the cause or pointed straight at it.",
+    "debugging.evidence_out_of_order" => "a stage showed evidence that only made sense after a later stage, the deciding evidence came in stage 1, " \
+                                         "or a later stage's hint pointed at the cause before that stage's evidence supported it.",
+    "debugging.stage_one_leaks_cause" => "its title, scenario, symptom, stage 1 question, teaching note or stage 1 hint named the cause or pointed " \
+                                         "straight at it.",
     "debugging.underdetermined" => "it turned on a fact no stage stated, so more than one cause fit all of the evidence."
   }.freeze
 

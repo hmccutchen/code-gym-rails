@@ -468,7 +468,10 @@ every key in `Debugging::Judgment::DEFECTS`.
 
 Each line restates the defect's `DEFECT_GUIDANCE` in the past tense, as the
 principle lines restate the judge prompt. The `stages_unusable` line names
-the missing Guided hint, so a retry knows to write one.
+the missing Guided hint, so a retry knows to write one. The Guided judge
+files a hint that gives the cause away under `stage_one_leaks_cause` (stage
+1) or `evidence_out_of_order` (a later stage), as `DebuggingPrompt::GUIDED_LINE`
+says, so those two lines name the hint too.
 
 ### Learn
 

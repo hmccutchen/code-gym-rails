@@ -250,7 +250,8 @@ read it before changing that area.
   `support_mode:`, and Debugging sets no `default_scaffold`. A rejection's
   retry names its defect's own `RetryReasons` line (`JudgeVerdict#retry_cause`,
   `debugging.<defect>`); outcomes and logs keep the principle, and the
-  `stages_unusable` line names the missing hint. `FakeService`'s set always
+  `stages_unusable`, `stage_one_leaks_cause` and `evidence_out_of_order`
+  lines name the hint. `FakeService`'s set always
   holds a Debugging case. A section with a finding target runs the
   Debugging judge, then the finding judge, and both must keep it; the
   finding judge reads the kind's `finding_judge_note` and the criterion

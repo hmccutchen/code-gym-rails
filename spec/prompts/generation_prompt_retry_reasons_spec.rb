@@ -17,6 +17,13 @@ RSpec.describe GenerationPrompt::RetryReasons do
     expect(described_class::LINES.keys).to contain_exactly(*JudgeVerdict::PRINCIPLES, *refusals, *defects)
   end
 
+  it "names the Guided hint in each Debugging defect line the Guided judge files a leaking hint under" do
+    hint_defects = ExerciseSection::Debugging::Judgment::DEFECTS.keys.select { |defect| DebuggingPrompt::GUIDED_LINE.include?(defect) }
+
+    expect(hint_defects).to be_present
+    hint_defects.each { |defect| expect(described_class::LINES.fetch("debugging.#{defect}")).to include("hint") }
+  end
+
   it "gives no reason when none was recorded, only a new section for the same concept" do
     [ nil, "not_a_recorded_cause" ].each do |cause|
       line = retry_line(cause)
