@@ -170,9 +170,19 @@ RSpec.describe ExerciseSection::SystemDesign do
       context = described_class.review_context(section: section, answer: answer, rating: "right_level")
 
       expect(context).to include("Support: Guided", "one viable design, not the only answer", guided["answer_key"]["reference_design"],
-                                 "#{best.upcase} fits best. Why: #{guided["parts"].first["why"]}", "Their choice: #{best.upcase}.",
+                                 "The sample design chose #{best.upcase}. Why: #{guided["parts"].first["why"]}", "Their choice: #{best.upcase}.",
                                  "The server owns the cutoff.", "Their self-rating: right_level")
       expect(described_class.grading_note(section: section, answer: answer)).to include("differing from the reference is never a miss")
+    end
+
+    it "counts a guided choice as a miss only when it fails a stated requirement or constraint" do
+      section = delivered(guided, mode: "guided")
+      note = described_class.grading_note(section: section, answer: "")
+
+      expect(note).to include("the sample design's choice, not the only right answer",
+                              "a miss only when the chosen option fails a stated requirement or constraint")
+      expect(note).not_to include("other than the keyed one is a miss")
+      expect(described_class.review_context(section: section, answer: "", rating: nil)).not_to include("fits best")
     end
 
     it "grades an Independent answer as written" do

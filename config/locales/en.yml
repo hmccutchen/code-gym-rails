@@ -766,7 +766,7 @@ en:
       reference_heading: "One design that works"
       reference_note: "This is one viable design, shown as an illustration. Yours can differ and still meet the requirements."
       key_decisions: "Decisions it turns on"
-      best_option: "Best fit: %{option}"
+      sample_choice: "The sample design chose: %{option}"
     system_design_guided:
       name: "Design from requirements, guided"
       short: "Design a small system one step at a time, then describe it in your own words."

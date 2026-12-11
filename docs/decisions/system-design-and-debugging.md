@@ -59,9 +59,15 @@ boundary check's `support_mode:`, and ingest stamps it on the section.
   It rejects underdetermined requirements, a demand that does not fit the
   level (a junior task about scale), an implausible option, steps that give
   the whole design away, and an Independent section that names the design.
-  It never sees the answer key, so it cannot check the reference design;
-  that check is left to grading, which is told the reference is one viable
-  design and never the only answer.
+  It never sees the answer key, so it cannot check the reference design or
+  a choice step's keyed option.
+- Nothing checks the reference design or the keyed options before
+  delivery. Plan §4 gave the judge that check; this is a departure from
+  it, decided by the owner on 2026-12-11. Grading is written so a wrong key
+  cannot cost a grade by itself: the reference is one viable design, each
+  keyed option is the sample design's choice, and a different choice is a
+  miss only when the chosen option fails a stated requirement or
+  constraint.
 
 ### Grading and the page
 
@@ -69,7 +75,9 @@ One grade per section, no new review field, `RUBRIC_VERSION` unchanged. The
 grader judges against the stated requirements and the rung, accepts any
 defensible design, and never marks down what the task did not ask for. The
 reference design and the keyed options appear only after the section is
-reviewed. `SectionContext` gives the duck and the other pre-submission
+reviewed, each keyed option labelled as the sample design's choice. A step
+has no reason field of its own: the grader reads the learner's choice
+against the stated requirements and constraints. `SectionContext` gives the duck and the other pre-submission
 contexts the requirements, constraints and steps, never the answer key or
 the `support_mode` stamp.
 

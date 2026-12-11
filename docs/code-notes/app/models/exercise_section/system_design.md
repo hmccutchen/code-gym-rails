@@ -38,8 +38,11 @@ reasoning is in
   `RUBRIC_VERSION` is unchanged. The review context gives the reference
   design and each choice step's keyed option as hidden grading data. The
   grading note says the reference is one viable design and a different
-  defensible design is not a miss. The page shows the reference only once
-  the section is reviewed.
+  defensible design is not a miss. Each keyed option is the sample design's
+  choice: a different choice is a miss only when it fails a stated
+  requirement or constraint, since nothing checks the key before delivery.
+  The page shows the reference, and each keyed option as "The sample design
+  chose", only once the section is reviewed.
 - **Answers.** An Independent answer is the textarea. A Guided answer is
   `parts:` JSON, read through `StructuredAnswer::Kind` and written by the
   `system-design-answer` controller.

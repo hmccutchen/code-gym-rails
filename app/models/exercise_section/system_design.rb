@@ -101,8 +101,9 @@ class ExerciseSection::SystemDesign < ExerciseSection
         "what each part owns and how the parts interact is clear. The reference design is one viable design, shown only as an " \
         "illustration: a different design that meets the requirements and constraints with sound reasoning is not a miss, and " \
         "differing from the reference is never a miss. Never mark down anything the task and level did not ask for. " \
-        "In a guided section, a choice other than the keyed one is a miss unless their own words elsewhere defend it against " \
-        "the stated requirements, and the synthesis must describe the whole design in their own words."
+        "In a guided section, each keyed option is the sample design's choice, not the only right answer: a different choice " \
+        "is a miss only when the chosen option fails a stated requirement or constraint. The synthesis must describe the " \
+        "whole design in their own words."
     end
 
     private
@@ -162,7 +163,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
       return UserText.labelled("Their answer:", given) if Parts.options(part).empty?
 
       choices = Parts.options(part).map { |option| "#{option["id"].upcase}. #{option["text"]}" }.join(" | ")
-      best = key.is_a?(Hash) ? "#{key["best"].to_s.upcase} fits best. Why: #{key["why"]}" : "(no key)"
+      best = key.is_a?(Hash) ? "The sample design chose #{key["best"].to_s.upcase}. Why: #{key["why"]}" : "(no key)"
       chosen = Parts.option_text(part, given)
       "Options: #{choices}\nAnswer key (hidden from the engineer, known here for grading): #{best}\n" \
         "Their choice: #{chosen ? "#{given.upcase}. #{chosen}" : '(none)'}"

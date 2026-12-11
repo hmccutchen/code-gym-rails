@@ -31,7 +31,7 @@
         <% best = answer_key.dig(ExerciseSection::SystemDesign::Parts::KEY_FIELD, part["id"]) %>
         <% next unless best.is_a?(Hash) %>
         <p><strong><%= t("sections.system_design.step", number: index + 1) %>:</strong>
-          <%= t("sections.system_design.best_option", option: ExerciseSection::SystemDesign::Parts.option_text(part, best["best"])) %> <%= best["why"] %></p>
+          <%= t("sections.system_design.sample_choice", option: ExerciseSection::SystemDesign::Parts.option_text(part, best["best"])) %> <%= best["why"] %></p>
       <% end %>
     </div>
   <% end %>
