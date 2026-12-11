@@ -147,6 +147,14 @@ RSpec.describe "Debugging stages", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
   end
 
+  it "refuses a section in the set that has no later stage" do
+    post debugging_stage_responses_path, params: { section: "code_review", stage: 1, draft_scope: exercise.draft_scope,
+                                                   answers: { code_review: "An N+1." } }, as: :json
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(body["error"]).to eq(I18n.t("errors.responses.debugging_stage.not_staged"))
+  end
+
   it "refuses once the set is submitted" do
     reveal(stage: 1)
     autosave("stage two", stage: 2, submit: "1")

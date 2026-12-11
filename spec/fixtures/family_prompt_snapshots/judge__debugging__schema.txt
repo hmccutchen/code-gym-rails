@@ -1,0 +1,52 @@
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "keep"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "reject"
+        },
+        "defect": {
+          "type": "string",
+          "enum": [
+            "incoherent_chain",
+            "no_plausible_alternative",
+            "unsolvable",
+            "evidence_out_of_order",
+            "stage_one_leaks_cause",
+            "underdetermined"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "defect",
+        "evidence",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

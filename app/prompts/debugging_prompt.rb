@@ -24,14 +24,14 @@ class DebuggingPrompt
   end
 
   def self.judge_system(rung)
-    defects = DEFECT_GUIDANCE.map { |defect, text| "- #{defect}: #{text}" }.join("\n")
+    defects = Judgment::DEFECTS.keys.map { |defect| "- #{defect}: #{DEFECT_GUIDANCE.fetch(defect)}" }.join("\n")
     <<~PROMPT
       You are checking a staged debugging case before an engineer sees it. You see the whole case, including the private key; the engineer never does.
       The engineer first sees the title, scenario, symptom and stage 1 question. Each later stage shows its evidence and its prompt only after they answer the stage before it, and they cannot go back.
       Pitched at: #{rung}. Level meaning: #{Debugging.difficulty_definition(rung: rung)}
 
       Work the case as that engineer would, stage by stage, using only what each stage shows. Then compare with the private key.
-      Reject the case if it has one of these defects, the only #{DEFECT_GUIDANCE.size}:
+      Reject the case if it has one of these defects, the only #{Judgment::DEFECTS.size}:
       #{defects}
 
       Never reject a case for being hard or unfamiliar. You do not edit: a case that needs a change is rejected, and a new one is written.

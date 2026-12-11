@@ -61,4 +61,104 @@ RSpec.describe DebuggingStages do
       expect(row.answer_for("debugging")).to eq("Stage 1: Check the job log.")
     end
   end
+
+  describe "freezing a stage" do
+    include AuthHelpers
+
+    let(:user) { create_fake_provider_user }
+    let(:exercise) do
+      DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current, language: "ruby_rails", section_order: %w[code_review debugging],
+                            problem_set: { "code_review" => FakeService::EXERCISE_PROBLEM_SET["code_review"],
+                                           "debugging" => FakeService::Debugging::DUPLICATE_CHARGE.deep_dup.merge("pitched_at" => "mid_level") })
+    end
+    let(:row) { user.daily_responses.create!(daily_exercise: exercise, date: exercise.date, answers: { "debugging" => "draft" }) }
+
+    def freeze(stage, answer: "Check the job log.", section: "debugging", scope: exercise.draft_scope, on: row)
+      on.freeze_debugging_stage!(section, stage: stage, answer: answer, shown_scope: scope)
+    end
+
+    def frozen_answers = row.reload.frozen_debugging_stages("debugging").map { |stage| stage["answer"] }
+
+    it "reveals: freezes the answer, clears the draft and describes the stage it froze" do
+      outcome = freeze(1)
+
+      expect(outcome.status).to eq(:revealed)
+      expect(outcome.frozen_stage).to include("number" => 1, "answer" => "Check the job log.")
+      expect(outcome).to have_attributes(open_stage: 2, total: 3)
+      expect(frozen_answers).to eq([ "Check the job log." ])
+      expect(row.answers["debugging"]).to eq("")
+    end
+
+    it "repeats: the stage just frozen, posted again, describes the stored answer and freezes nothing" do
+      freeze(1)
+      outcome = freeze(1, answer: "Something else.")
+
+      expect(outcome.status).to eq(:repeated)
+      expect(outcome.frozen_stage).to include("number" => 1, "answer" => "Check the job log.")
+      expect(outcome).to have_attributes(open_stage: 2, total: 3)
+      expect(frozen_answers).to eq([ "Check the job log." ])
+    end
+
+    {
+      "a page showing another set" => [ :stale, -> { { scope: "other" } } ],
+      "a stage that is not the open one" => [ :stage_mismatch, -> { { stage: 2 } } ],
+      "a blank answer" => [ :blank, -> { { answer: "  " } } ],
+      "a section with one stage" => [ :not_staged, -> { { section: "code_review" } } ],
+      "a section not in the set" => [ :not_staged, -> { { section: "pattern" } } ]
+    }.each do |name, (status, change)|
+      it "refuses #{name} as #{status} and freezes nothing" do
+        options = { stage: 1 }.merge(instance_exec(&change))
+        outcome = freeze(options.delete(:stage), **options)
+
+        expect(outcome).to eq(described_class::Freeze.refused(status))
+        expect(frozen_answers).to eq([])
+      end
+    end
+
+    it "refuses a response that is gone by the time the lock is taken as stale" do
+      stale = row
+      DailyResponse.where(id: stale.id).delete_all
+
+      expect(freeze(1, on: stale)).to eq(described_class::Freeze.refused(:stale))
+    end
+
+    it "refuses the last stage, which only submitting freezes" do
+      freeze(1)
+      freeze(2, answer: "The retry charged again.")
+
+      expect(freeze(3, answer: "A fix.")).to eq(described_class::Freeze.refused(:last_stage))
+      expect(frozen_answers.size).to eq(2)
+    end
+
+    it "refuses once the set is submitted" do
+      row.update!(submitted_at: Time.current)
+
+      expect(freeze(1)).to eq(described_class::Freeze.refused(:submitted))
+    end
+
+    it "opens the stage after the frozen ones, says which stage a page shows, and marks the response as having frozen a stage" do
+      expect(row.open_debugging_stage("debugging")).to eq(1)
+      expect(row.debugging_stage_frozen?).to be(false)
+
+      freeze(1)
+      row.reload
+
+      expect(row.open_debugging_stage("debugging")).to eq(2)
+      expect(row.open_debugging_stage("code_review")).to eq(1)
+      expect(row.debugging_stage_frozen?).to be(true)
+      expect(row.stage_shown?("debugging", "2")).to be(true)
+      expect(row.stage_shown?("debugging", nil)).to be(false)
+      expect(row.stage_shown?("code_review", nil)).to be(true)
+    end
+
+    it "freezes the open draft on submit, even an empty one, and only for a staged section" do
+      freeze(1)
+      row.reload.answers = { "debugging" => "", "code_review" => "An N+1." }
+      row.freeze_open_stages_on_submit
+
+      expect(row.frozen_debugging_stages("debugging").map { |stage| stage["answer"] }).to eq([ "Check the job log.", "" ])
+      expect(row.frozen_debugging_stages("code_review")).to eq([])
+      expect(row.answers).to eq("debugging" => "", "code_review" => "An N+1.")
+    end
+  end
 end
