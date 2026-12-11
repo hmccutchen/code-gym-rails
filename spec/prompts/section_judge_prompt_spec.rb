@@ -156,4 +156,26 @@ RSpec.describe SectionJudgePrompt do
     expect(described_class::SYSTEM)
       .to include("Issues, the only #{JudgeVerdict::ISSUE_TYPES.size}: #{JudgeVerdict::ISSUE_TYPES.join(', ')}.")
   end
+  describe ".for_finding" do
+    finding_cases = {
+      "code_review" => [ ExerciseSection::CodeReview, { "question" => "What changes as more rows arrive?", "snippet" => "rows.map { |row| row.account.name }",
+        "concept" => "n_plus_one", "teaching_note" => "hint", "answer_key" => "SENTINEL-KEY" }, "customers.each(&:location)", false ],
+      "system_design" => [ ExerciseSection::SystemDesign, { "question" => "Design the alert path.", "support_mode" => "independent",
+        "functional_requirements" => [ "Page once per incident." ], "constraints" => [ "The gateway resends a reading." ],
+        "concept" => "failure_recovery", "answer_key" => { "reference_design" => "SENTINEL-KEY" } }, "The courier repeats events.", false ],
+      "challenge_immediate" => [ ExerciseSection::Challenge, { "question" => "Sort a copy without changing the original array.",
+        "starter_code" => "def sorted(values)\nend", "concept" => "array_mutation_pitfalls", "teaching_note" => "SENTINEL-HINT" },
+        "Sort the numbers. Do not modify the input array.", true ]
+    }.freeze
+
+    finding_cases.each do |name, (kind, section, prior, immediate)|
+      it "renders the #{name} finding judgment exactly as recorded, with no answer key" do
+        request = described_class.for_finding(kind, section, rung: "mid_level", locked: false, prior_artifact: prior, immediate: immediate)
+
+        expect_prompt_snapshot("judge_finding__#{name}__system", request[:system])
+        expect_prompt_snapshot("judge_finding__#{name}__prompt", request[:prompt])
+        expect(request.values.to_json).not_to include("SENTINEL")
+      end
+    end
+  end
 end

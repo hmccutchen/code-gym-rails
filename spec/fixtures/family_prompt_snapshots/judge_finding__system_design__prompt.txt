@@ -1,0 +1,1 @@
+{"prior_artifact":"The courier repeats events.","proposed_exercise":{"question":"Design the alert path.","functional_requirements":["Page once per incident."],"constraints":["The gateway resends a reading."]}}

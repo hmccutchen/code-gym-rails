@@ -1,0 +1,1 @@
+{"prior_artifact":"Sort the numbers. Do not modify the input array.","proposed_exercise":{"question":"Sort a copy without changing the original array.","starter_code":"def sorted(values)\nend"}}
