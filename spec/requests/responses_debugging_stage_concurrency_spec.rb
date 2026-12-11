@@ -49,7 +49,7 @@ RSpec.describe "Two tabs freezing the same Debugging stage on PostgreSQL", type:
     { section: "debugging", stage: 1, draft_scope: exercise.draft_scope, answers: { debugging: answer } }
   end
 
-  it "freezes stage 1 once: the second tab waits on the lock, then gets the same reveal and freezes nothing" do
+  it "freezes stage 1 once: the second tab waits on the lock, then gets the same reveal showing the first tab's answer" do
     tab, ready, racing = another_tab, Queue.new, nil
     allow_any_instance_of(DailyResponse).to receive(:freeze_open_stage).and_wrap_original do |original, *args|
       unless racing
@@ -70,6 +70,8 @@ RSpec.describe "Two tabs freezing the same Debugging stage on PostgreSQL", type:
     expect(response).to have_http_status(:ok)
     expect(tab.response).to have_http_status(:ok)
     expect(JSON.parse(tab.response.body)).to eq(JSON.parse(response.body))
+    expect(JSON.parse(tab.response.body)["frozen_html"]).to include(CGI.escapeHTML("First tab's answer."))
+    expect(JSON.parse(tab.response.body)["frozen_html"]).not_to include("Second tab")
     expect(draft.reload.frozen_debugging_stages("debugging").map { |stage| stage["answer"] }).to eq([ "First tab's answer." ])
   ensure
     racing&.join

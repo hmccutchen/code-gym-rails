@@ -351,6 +351,7 @@ en:
         check_running: "A check of this plan is already running."
       debugging_stage:
         blank: "Write your answer to this stage first."
+        invalid: "That stage couldn't be read. Reload the page and try again."
         last_stage: "This is the last stage. Submit when you're ready."
         not_staged: "This section has no later stage to show."
         submitted: "The stages are only open before you submit."

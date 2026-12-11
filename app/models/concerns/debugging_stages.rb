@@ -2,6 +2,10 @@
 module DebuggingStages
   extend ActiveSupport::Concern
 
+  Freeze = Data.define(:status, :frozen_stage, :open_stage, :total) do
+    def self.refused(status) = new(status: status, frozen_stage: nil, open_stage: nil, total: nil)
+  end
+
   def frozen_debugging_stages(section)
     return [] unless has_attribute?(:debugging_stages) && debugging_stages.is_a?(Hash)
 
@@ -36,8 +40,8 @@ module DebuggingStages
   # Under DailyExercise#with_response_locked: a repeat of the stage just frozen gets the same reveal.
   def freeze_debugging_stage!(section, stage:, answer:, shown_scope:)
     daily_exercise.with_response_locked do |locked|
-      next :stale unless locked&.id == id && daily_exercise.draft_scope == shown_scope.to_s
-      next :submitted if locked.submitted?
+      next Freeze.refused(:stale) unless locked&.id == id && daily_exercise.draft_scope == shown_scope.to_s
+      next Freeze.refused(:submitted) if locked.submitted?
 
       locked.freeze_open_stage(section.to_s, stage.to_i, answer)
     end
@@ -48,20 +52,25 @@ module DebuggingStages
   def freeze_open_stage(section, stage, answer)
     total = ExerciseSection.for(section).stage_count(daily_exercise.problem_set[section])
     frozen = frozen_debugging_stage_count(section)
-    return :not_staged unless section_keys.include?(section) && total > 1
-    return :repeated if stage == frozen && stage.positive?
-    return :stage_mismatch unless stage == frozen + 1
-    return :last_stage if stage >= total
+    return Freeze.refused(:not_staged) unless section_keys.include?(section) && total > 1
+    return frozen_outcome(:repeated, section, stage, total) if stage == frozen && stage.positive?
+    return Freeze.refused(:stage_mismatch) unless stage == frozen + 1
+    return Freeze.refused(:last_stage) if stage >= total
 
     text = DailyResponse.normalize_answers({ section => answer.to_s }, daily_exercise)[section].to_s
-    return :blank if text.strip.empty?
+    return Freeze.refused(:blank) if text.strip.empty?
 
     append_frozen_stage(section, text)
     save!
-    :revealed
+    frozen_outcome(:revealed, section, stage, total)
   end
 
   private
+
+  def frozen_outcome(status, section, stage, total)
+    stored = frozen_debugging_stages(section).fetch(stage - 1)
+    Freeze.new(status: status, frozen_stage: stored.merge("number" => stage), open_stage: stage + 1, total: total)
+  end
 
   def append_frozen_stage(section, text)
     stages = debugging_stages.is_a?(Hash) ? debugging_stages.deep_dup : {}

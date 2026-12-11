@@ -239,10 +239,17 @@ There is no provider call between stages.
 - The open stage's draft is the section's answer, `answers["debugging"]`.
 - `POST /responses/debugging_stage` freezes the posted answer into
   `debugging_stages` under `DailyExercise#with_response_locked`, clears the
-  draft and returns the next stage, rendered by the server from
-  `Debugging.visible`. It refuses a stage number that is not the open one,
-  a blank answer and the last stage, and answers a repeat of the stage just
-  frozen with the same reveal.
+  draft and returns the stage it froze, with the answer as stored, and the
+  next stage, both rendered by the server from `Debugging.visible` with the
+  partials the page uses. It refuses a stage number that is not the open
+  one, a blank answer and the last stage, and answers a repeat of the stage
+  just frozen with the same reveal. A repeat shows the stored answer, so a
+  second tab or a retried post shows what was locked in rather than what it
+  posted.
+- The freeze returns one outcome value built under the lock: the status, the
+  frozen stage as stored, the open stage and the stage count. The reply is
+  built from that value alone, so a freeze another tab commits after the
+  lock is released never changes it.
 - It freezes the text the page posted, not the saved draft, so typing that
   autosave has not sent yet is kept. The post sends it under `answers`, so
   the log filter covers it.

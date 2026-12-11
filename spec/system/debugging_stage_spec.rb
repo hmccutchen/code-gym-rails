@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Revealing a stage moves the frozen answer and inserts server-rendered HTML through a Stimulus controller, which only a real browser runs.
+# Revealing a stage places the server-rendered frozen and next stages through a Stimulus controller, which only a real browser runs.
 RSpec.describe "Working through a Debugging case's stages", type: :system do
   let(:case_data) { FakeService::Debugging::DUPLICATE_CHARGE }
 
@@ -12,6 +12,8 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
   end
 
   def answer_field = find("textarea[data-field='debugging']")
+
+  def lock_in = click_button("Lock in this answer and see the next stage")
 
   it "freezes each stage, shows the next one, and keeps both across a reload" do
     travel_to(a_weekday) do
@@ -46,6 +48,63 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
       expect(page).to have_text(stage_three)
       expect(page).to have_no_button("Lock in this answer and see the next stage")
       expect(user.daily_responses.reload.sole.frozen_debugging_stage_count("debugging")).to eq(2)
+    end
+  end
+
+  it "shows a refused lock-in beside the button only, so answering, rating and submitting still starts the review" do
+    travel_to(a_weekday) do
+      user = create_fake_provider_user
+      create_debugging_set(user)
+      visit_as(user)
+      wait_for_js
+
+      lock_in
+      expect(page).to have_css(".debugging-status", text: I18n.t("errors.responses.debugging_stage.blank"))
+      expect(page).to have_css("#save-status", visible: :hidden)
+
+      answer_field.fill_in(with: "A retry or a double click. I'd read the job log first.")
+      rate_section("debugging")
+      expect_ready_to_submit
+      click_button "Submit answers"
+
+      expect(page).to have_content("Review ready!")
+      expect(user.daily_responses.reload.sole).to be_reviewed
+    end
+  end
+
+  it "shows the answer the server stored when another tab locked in the stage first" do
+    travel_to(a_weekday) do
+      user = create_fake_provider_user
+      exercise = create_debugging_set(user)
+      visit_as(user)
+      wait_for_js
+      row = user.daily_responses.find_or_create_by!(daily_exercise: exercise, date: exercise.date)
+      row.freeze_debugging_stage!("debugging", stage: 1, answer: "The other tab's answer.", shown_scope: exercise.draft_scope)
+
+      page.execute_script("document.querySelector(\"textarea[data-field='debugging']\").value = \"This tab's different answer.\"")
+      lock_in
+
+      expect(page).to have_css(".debugging-stage .answer-display", text: "The other tab's answer.")
+      expect(page).to have_no_text("This tab's different answer.")
+      expect(answer_field["data-stage"]).to eq("2")
+    end
+  end
+
+  it "reloads onto the stage the server holds when this tab has fallen behind" do
+    travel_to(a_weekday) do
+      user = create_fake_provider_user
+      exercise = create_debugging_set(user)
+      visit_as(user)
+      wait_for_js
+      row = user.daily_responses.find_or_create_by!(daily_exercise: exercise, date: exercise.date)
+      row.freeze_debugging_stage!("debugging", stage: 1, answer: "First.", shown_scope: exercise.draft_scope)
+      row.reload.freeze_debugging_stage!("debugging", stage: 2, answer: "Second.", shown_scope: exercise.draft_scope)
+
+      lock_in
+
+      expect(page).to have_text(I18n.t("dashboard.exercise.stale_reloaded"))
+      expect(page).to have_text("Stage 3 of 3")
+      expect(page).to have_css(".debugging-stage .answer-display", text: "Second.")
     end
   end
 end

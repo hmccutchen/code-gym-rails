@@ -192,9 +192,11 @@ class ResponsesController < ApplicationController
     section = params[:section].to_s
     return render_section_error(t("errors.section_not_in_exercise")) unless exercise.active_section_keys.include?(section)
 
-    row = persisted_response_for(exercise)
-    outcome = row.freeze_debugging_stage!(section, stage: params[:stage], answer: params.dig(:answers, section), shown_scope: params[:draft_scope])
-    render_debugging_stage(outcome, row.reload, section)
+    stage, answer = debugging_stage_params(section)
+    return render_section_error(t("errors.responses.debugging_stage.invalid")) unless stage
+
+    outcome = persisted_response_for(exercise).freeze_debugging_stage!(section, stage: stage, answer: answer, shown_scope: params[:draft_scope])
+    render_debugging_stage(outcome, exercise, section)
   end
 
   private
@@ -203,23 +205,31 @@ class ResponsesController < ApplicationController
     redirect_to root_path, flash: { alert: text.full, **model_settings_repair(text) }
   end
 
-  def render_debugging_stage(outcome, row, section)
-    case outcome
-    when :revealed, :repeated then render json: { status: "ok", **revealed_stage(row, section), draft_token: row.draft_token }
-    when :stale, :stage_mismatch then render_stale_answers(**stale_set_banner(row.daily_exercise))
-    when :blank, :last_stage, :not_staged, :submitted then render_section_error(t("errors.responses.debugging_stage.#{outcome}"))
-    else raise ArgumentError, "unhandled debugging stage outcome: #{outcome.inspect}"
+  def debugging_stage_params(section)
+    stage, answers = params[:stage], params[:answers]
+    return unless stage.is_a?(Integer) || (stage.is_a?(String) && stage.match?(/\A\d+\z/))
+    return unless answers.is_a?(ActionController::Parameters) && answers[section].is_a?(String)
+
+    [ stage.to_i, answers[section] ]
+  end
+
+  def render_debugging_stage(outcome, exercise, section)
+    case outcome.status
+    when :revealed, :repeated then render json: { status: "ok", **revealed_stage(outcome, exercise, section) }
+    when :stale, :stage_mismatch then render_stale_answers(**stale_set_banner(exercise))
+    when :blank, :last_stage, :not_staged, :submitted then render_section_error(t("errors.responses.debugging_stage.#{outcome.status}"))
+    else raise ArgumentError, "unhandled debugging stage outcome: #{outcome.status.inspect}"
     end
   end
 
-  def revealed_stage(row, section)
-    data = row.daily_exercise.problem_set[section]
-    kind = ExerciseSection.for(section)
-    stage = row.open_debugging_stage(section)
-    total = kind.stage_count(data)
-    html = render_to_string(partial: "responses/answers/debugging_stage", formats: [ :html ],
-                            locals: { section: kind.visible(data, through: stage), stage: stage, total: total })
-    { stage: stage, final: stage == total, stage_html: html }
+  def revealed_stage(outcome, exercise, section)
+    shown = ExerciseSection.for(section).visible(exercise.problem_set[section], through: outcome.open_stage)
+    frozen = outcome.frozen_stage
+    { stage: outcome.open_stage, final: outcome.open_stage == outcome.total,
+      frozen_html: render_to_string(partial: "responses/answers/debugging_frozen_stage", formats: [ :html ],
+                                    locals: { section: shown, stage: frozen["number"], total: outcome.total, answer: frozen["answer"] }),
+      stage_html: render_to_string(partial: "responses/answers/debugging_stage", formats: [ :html ],
+                                   locals: { section: shown, stage: outcome.open_stage, total: outcome.total }) }
   end
 
   def stale_answer_sections(exercise)

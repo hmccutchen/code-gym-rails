@@ -1,0 +1,5 @@
+<%# Locals: section (from ExerciseSection::Debugging.visible), stage, total, answer (as stored). %>
+<div class="debugging-stage">
+  <%= render "responses/answers/debugging_stage", section: section, stage: stage, total: total %>
+  <div class="answer-display"><%= answer.presence || t("sections.debugging.no_answer") %></div>
+</div>

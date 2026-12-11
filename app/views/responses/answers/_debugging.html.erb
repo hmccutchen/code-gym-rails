@@ -9,10 +9,7 @@
       <div class="answer-display"><%= response.answer_for(key) || t("responses.answered.skipped") %></div>
     <% end %>
     <% frozen.each_with_index do |entry, index| %>
-      <div class="debugging-stage">
-        <%= render "responses/answers/debugging_stage", section: shown, stage: index + 1, total: total %>
-        <div class="answer-display"><%= entry["answer"].presence || t("sections.debugging.no_answer") %></div>
-      </div>
+      <%= render "responses/answers/debugging_frozen_stage", section: shown, stage: index + 1, total: total, answer: entry["answer"] %>
     <% end %>
     <% ((reached + 1)..total).each do |number| %>
       <div class="debugging-stage">
@@ -39,13 +36,11 @@
   <div class="debugging-stages" data-controller="debugging-stage"
        data-debugging-stage-url-value="<%= debugging_stage_responses_path %>"
        data-debugging-stage-section-value="<%= key %>"
-       data-debugging-stage-failed-text-value="<%= t("sections.debugging.reveal_failed") %>">
+       data-debugging-stage-failed-text-value="<%= t("sections.debugging.reveal_failed") %>"
+       data-debugging-stage-stale-text-value="<%= t("dashboard.exercise.stale_reloaded") %>">
     <div data-debugging-stage-target="history">
       <% frozen.each_with_index do |entry, index| %>
-        <div class="debugging-stage">
-          <%= render "responses/answers/debugging_stage", section: shown, stage: index + 1, total: total %>
-          <div class="answer-display"><%= entry["answer"] %></div>
-        </div>
+        <%= render "responses/answers/debugging_frozen_stage", section: shown, stage: index + 1, total: total, answer: entry["answer"] %>
       <% end %>
     </div>
     <div class="debugging-stage" data-debugging-stage-target="open">

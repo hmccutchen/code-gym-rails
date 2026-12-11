@@ -51,14 +51,64 @@ RSpec.describe "Debugging stages", type: :request do
     expect(body["stage_html"]).to include("no idempotency key")
   end
 
-  it "answers a repeat of the stage just frozen with the same reveal and freezes nothing more" do
+  it "renders the frozen stage with the answer as stored, so the page shows what was locked in" do
+    reveal(stage: 1, answer: "It could be a retry.")
+
+    expect(body["frozen_html"]).to include("Stage 1 of 3", stored.frozen_debugging_stages("debugging").sole["answer"])
+    expect(body.keys).to match_array(%w[status stage final frozen_html stage_html])
+  end
+
+  it "answers a repeat of the stage just frozen with the same reveal and the stored answer, and freezes nothing more" do
     reveal(stage: 1)
     first = body
     reveal(stage: 1, answer: "something else")
 
     expect(response).to have_http_status(:ok)
     expect(body).to eq(first)
+    expect(body["frozen_html"]).to include(CGI.escapeHTML("I'd check the job log first."))
+    expect(body["frozen_html"]).not_to include("something else")
     expect(stored.frozen_debugging_stage_count("debugging")).to eq(1)
+  end
+
+  it "describes the stage this request froze, whatever another tab freezes after the lock is released" do
+    raced = false
+    allow_any_instance_of(DailyResponse).to receive(:freeze_debugging_stage!).and_wrap_original do |original, *args, **kwargs|
+      original.call(*args, **kwargs).tap do
+        next if raced
+
+        raced = true
+        DailyResponse.find(original.receiver.id).freeze_debugging_stage!("debugging", stage: 2, answer: "another tab", shown_scope: exercise.draft_scope)
+      end
+    end
+
+    reveal(stage: 1)
+
+    expect(response).to have_http_status(:ok)
+    expect(body).to include("stage" => 2, "final" => false)
+    expect(body["stage_html"]).to include("Stage 2 of 3")
+    expect(body["frozen_html"]).not_to include("another tab")
+  end
+
+  it "refuses with a 409 when the response is deleted between the scope check and the lock" do
+    allow_any_instance_of(DailyResponse).to receive(:freeze_debugging_stage!).and_wrap_original do |original, *args, **kwargs|
+      DailyResponse.where(id: original.receiver.id).delete_all
+      original.call(*args, **kwargs)
+    end
+
+    reveal(stage: 1)
+
+    expect(response).to have_http_status(:conflict)
+    expect(body["status"]).to eq("stale")
+  end
+
+  it "refuses a stage or answers that are not plain values with a 422 and freezes nothing" do
+    [ { stage: { a: 1 }, answers: { debugging: "text" } }, { stage: 1, answers: "x" }, { stage: 1, answers: { debugging: { a: 1 } } },
+      { stage: "one", answers: { debugging: "text" } } ].each do |posted|
+      post debugging_stage_responses_path, params: { section: "debugging", draft_scope: exercise.draft_scope, **posted }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content), posted.inspect
+    end
+    expect(stored&.frozen_debugging_stage_count("debugging").to_i).to eq(0)
   end
 
   it "refuses a stage that is not the open one as stale" do

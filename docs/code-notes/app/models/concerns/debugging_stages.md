@@ -12,13 +12,17 @@ stages, and so does a process whose loaded schema has no column yet.
 
 **Freezing a stage.** `#freeze_debugging_stage!` runs under
 `DailyExercise#with_response_locked`, so it takes the user, exercise and
-response locks in the usual order. It returns a named outcome for
-`ResponsesController#debugging_stage` to map:
+response locks in the usual order. It returns a `Freeze` value built under
+the lock, for `ResponsesController#debugging_stage` to map without reading
+the row again. A reveal or a repeat carries the frozen stage as stored (with
+its number), the open stage and the stage count; a refusal carries only its
+status:
 
 - `:stale`: the response moved, or the page shows another set.
 - `:submitted`: stages are open only before submitting.
 - `:repeated`: the stage just frozen was posted again; the reply is the same
-  reveal, so a retried request is harmless.
+  reveal with the stored answer, so a retried request or a second tab is
+  harmless and shows what was locked in.
 - `:stage_mismatch`: the posted stage is not the open one.
 - `:last_stage`: the last stage is frozen only by submitting.
 - `:blank`: nothing to freeze after normalizing.

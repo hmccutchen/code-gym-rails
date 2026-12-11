@@ -150,7 +150,7 @@ User interacts:
        finished review rendered in place when it completed.
   └→ ResponsesController#debugging_stage → freezes a Debugging section's open
        stage answer under the response lock, with no provider call, and
-       returns the next stage rendered by the server
+       returns the frozen stage and the next one, both rendered by the server
   └→ ResponsesController#readiness   → after Add reconciliation, checks the visible
        draft against saved answers and ratings for the same scope and manifest.
        The read-only POST returns one readiness reply and writes no draft.
