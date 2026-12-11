@@ -139,11 +139,11 @@ RSpec.describe "Immediate finding practice pages", type: :request do
     expect(response.body).not_to include("Practice now", "Restore to schedule")
   end
 
-  it "keeps a completed result accessible from the original review after a follow-up" do
+  it "keeps a completed result accessible from the original review after a formal objection" do
     attempt = practice.create_finding_practice_attempt!(status: "completed", language: "ruby_rails", artifact: artifact, target: target,
       answer: "One extra query per shipment.", result: { "outcome" => "addressed", "feedback" => "You identified the repeated reads.",
         "artifact_quote" => "notify(s.owner)", "answer_quote" => "per shipment" })
-    original.review_follow_ups.create!(role: :user, section: "code_review", content: "Does caching affect this conclusion?")
+    contest_missed_claim(original)
     expect(practice.reload.current_source).to be_nil
 
     [ history_path, root_path ].each do |path|
