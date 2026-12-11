@@ -262,7 +262,7 @@ class AiService
     call_and_read(user, AiService.request_for("explain_differently",
       **ExplainDifferentlyPrompt.generate(
         coach: LanguagePrompts.for(exercise.language)[:coach], question: exercise.problem_set.dig(section, "question"),
-        answer: daily_response.answer_for(section), missed: DailyResponse.review_points(review["missed"]),
+        answer: daily_response.answer_in_words(section), missed: DailyResponse.review_points(review["missed"]),
         prior_alternates: prior_alternates, qualitative_feedback: qualitative_feedback_lines(daily_response, section, review)
       ))) do |result|
       text_or_raise(result, subject: "alternate explanation")
@@ -275,7 +275,7 @@ class AiService
     call_and_read(user, AiService.request_for("review_follow_up",
       **FollowUpPrompt.generate(
         coach: LanguagePrompts.for(exercise.language)[:coach], exercise_question: exercise.problem_set.dig(section, "question"),
-        review: review, answer: daily_response.answer_for(section), question: question, thread: thread,
+        review: review, answer: daily_response.answer_in_words(section), question: question, thread: thread,
         qualitative_feedback: qualitative_feedback_lines(daily_response, section, review)
       ))) do |result|
       text_or_raise(result, subject: "follow-up answer")

@@ -127,6 +127,10 @@ Returning nil drops the section from the payload, rather than storing something 
 
 Scaffold labels are matched against whole stripped lines, so a label the user edited becomes their own text and counts toward the answer.
 
+## `.answer_in_words`
+
+The answer as a prompt that discusses it after review reads it: the explanation, the follow-up and learner item extraction (`DailyResponse#answer_in_words`). The default is `.answer_for`. A kind whose stored answer is an encoding overrides it, as System Design does for a Guided answer, so shared code never branches on kind and `.answer_for`'s stored shape stays what grading and `FindingTargetGrade` compare.
+
 ## `.refusal_codes` and `.refuse!`
 
 A kind's `.reject_unusable!` refuses through `.refuse!(code, message)`, which raises `ProviderError::UnusableSectionError` with the code `<kind>.<code>`. `.refuse!` raises `ArgumentError` for a code the kind's `.refusal_codes` doesn't list, so the list is every way the kind can refuse. Ingest keeps the code on its `Unusable` entry, and a retry's prompt maps it to a fixed line (`GenerationPrompt::RetryReasons`, #610). A new check needs a code in the list and a line in that table. `refusal_codes_spec` reads each kind's source and fails on a `refuse!` code the list doesn't hold, a listed code no `refuse!` uses, or a plain `InvalidResponseError` raise, which would reach a retry with no code; `generation_prompt_retry_reasons_spec` then fails until the table has the line.

@@ -27,6 +27,10 @@ pick, is shown as written. Parsons preserves malformed attempts
 for its strict local grading and lenient read-only replay, so a corrupt id
 cannot hide the other blocks the engineer arranged; it does not count as
 completed work. Calibration mismatch notes require completion.
+`DailyResponse#answer_in_words` is the same answer as the explanation,
+follow-up and learner item prompts read it. It is `#answer_for` for every
+kind except a Guided System Design answer, which reads as its steps and the
+chosen options in words, never the stored `parts:` encoding.
 
 **The 10-character floor was removed on 2026-10-27.** Issue #178 added
 `ANSWER_MIN_LENGTH`, so prose needed more than 10 characters after the scaffold

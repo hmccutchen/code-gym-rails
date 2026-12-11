@@ -20,7 +20,7 @@ RSpec.describe "Answering a Guided System Design section", type: :system do
       exercise = create_guided_set(user)
       section = exercise.problem_set.fetch("system_design")
       best = section.dig("answer_key", "parts", "part_1", "best")
-      best_text = ExerciseSection::SystemDesign::Parts.option_text(section["parts"].first, best)
+      best_text = ExerciseSection::SystemDesign::Parts.read(section).first.sample_text
       visit_as(user)
       wait_for_js
 

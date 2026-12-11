@@ -42,15 +42,16 @@ module StructuredAnswer
   end
   private_class_method :parse
 
+  def self.steps(section_data)
+    parts = section_data.is_a?(Hash) ? section_data["parts"] : nil
+    parts if parts.is_a?(Array) && parts.any? && parts.all? { |part| part.is_a?(Hash) && part["id"].is_a?(String) }
+  end
+
+  def self.options(part) = part["options"].is_a?(Array) ? part["options"].select { |option| option.is_a?(Hash) } : nil
+
   # Each part id maps to its option ids, or to nil for a part answered in writing.
   def self.part_choices(section_data)
-    parts = section_data.is_a?(Hash) ? section_data["parts"] : nil
-    return unless parts.is_a?(Array) && parts.any? && parts.all? { |part| part.is_a?(Hash) && part["id"].is_a?(String) }
-
-    parts.to_h do |part|
-      options = part["options"]
-      [ part["id"], options.is_a?(Array) ? options.filter_map { |option| option["id"] if option.is_a?(Hash) } : nil ]
-    end
+    steps(section_data)&.to_h { |part| [ part["id"], options(part)&.filter_map { |option| option["id"] } ] }
   end
   private_class_method :part_choices
 

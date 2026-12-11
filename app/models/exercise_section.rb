@@ -385,6 +385,8 @@ class ExerciseSection
       value if answered?(value, section_data)
     end
 
+    def answer_in_words(value, section_data = nil) = answer_for(value, section_data)
+
     def decode_answer(value, exercise: nil, key: nil, section_data: nil)
       value
     end

@@ -8,7 +8,7 @@ RSpec.describe "A Guided System Design section on the page", type: :request do
       support_modes: { "system_design" => "guided" }).problem_set.fetch("system_design")
   end
   let(:best) { section.dig("answer_key", "parts", "part_1", "best") }
-  let(:best_text) { ExerciseSection::SystemDesign::Parts.option_text(section["parts"].first, best) }
+  let(:best_text) { ExerciseSection::SystemDesign::Parts.read(section).first.sample_text }
 
   before { login_as(user) }
 
@@ -29,5 +29,15 @@ RSpec.describe "A Guided System Design section on the page", type: :request do
 
     expect(response.body).to include("The sample design chose: #{CGI.escapeHTML(best_text)}")
     expect(response.body).not_to include("Best fit")
+  end
+
+  it "shows the learner's chosen option in words and skips a keyed option the step does not hold" do
+    section["answer_key"]["parts"]["part_2"]["best"] = "z"
+    reviewed_set
+
+    get root_path
+
+    expect(response.body).to include("You chose #{CGI.escapeHTML(best_text)}", "The server owns the cutoff.")
+    expect(response.body.scan("The sample design chose:").size).to eq(1)
   end
 end

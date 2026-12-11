@@ -52,21 +52,42 @@ module ExerciseSection::SystemDesign::Parts
     keyed
   end
 
-  def self.stored(section)
-    parts = section.is_a?(Hash) ? section[FIELD] : nil
-    parts.is_a?(Array) && parts.all? { |part| part.is_a?(Hash) && part["id"].is_a?(String) } ? parts : []
+  Step = Data.define(:number, :id, :prompt, :options, :given, :key) do
+    def choice? = options.any?
+
+    def option_text(option_id) = options.find { |option| option["id"] == option_id }&.fetch("text", nil)
+
+    def chosen_text = option_text(given)
+
+    def sample_text = key.is_a?(Hash) ? option_text(key["best"]) : nil
+
+    def choices_line = "Options: #{options.map { |option| "#{option["id"].to_s.upcase}. #{option["text"]}" }.join(' | ')}"
+
+    def in_words
+      answer = choice? ? chosen_text : given
+      "Step #{number}: #{prompt}\n#{choice? ? 'Their choice' : 'Their answer'}: #{answer.presence || '(none)'}"
+    end
   end
 
-  def self.options(part) = part["options"].is_a?(Array) ? part["options"].select { |option| option.is_a?(Hash) } : []
+  def self.read(section, answer = nil)
+    given = StructuredAnswer.decode(answer.to_s, section) || {}
+    key = section.is_a?(Hash) ? section[ExerciseSection::SystemDesign::ANSWER_KEY_FIELD] : nil
+    keyed = key.is_a?(Hash) ? key[KEY_FIELD] : nil
+    (StructuredAnswer.steps(section) || []).map.with_index(1) do |part, number|
+      Step.new(number: number, id: part["id"], prompt: part["prompt"], options: StructuredAnswer.options(part) || [],
+               given: given[part["id"]], key: keyed.is_a?(Hash) ? keyed[part["id"]] : nil)
+    end
+  end
 
-  def self.option_text(part, id) = options(part).find { |option| option["id"] == id }&.fetch("text", nil)
+  def self.in_words(section, answer)
+    return unless StructuredAnswer.decode(answer.to_s, section)
 
-  def self.answers(section, answer) = StructuredAnswer.decode(answer.to_s, section) || {}
+    read(section, answer).map(&:in_words).join("\n")
+  end
 
   def self.context(section)
-    stored(section).map.with_index(1) do |part, number|
-      choices = options(part).map { |option| "#{option["id"].upcase}. #{option["text"]}" }
-      [ "Part #{number}: #{part["prompt"]}", ("Options: #{choices.join(' | ')}" if choices.any?) ].compact.join("\n")
+    read(section).map do |step|
+      [ "Part #{step.number}: #{step.prompt}", (step.choices_line if step.choice?) ].compact.join("\n")
     end.join("\n").presence
   end
 end

@@ -217,6 +217,10 @@ class DailyResponse < ApplicationRecord
     (ExerciseSection.find(section) || ExerciseSection).answer_for(answers[section.to_s], section_data(section))
   end
 
+  def answer_in_words(section)
+    (ExerciseSection.find(section) || ExerciseSection).answer_in_words(answers[section.to_s], section_data(section))
+  end
+
   def self.draft_rating_value?(value) = value.nil? || SELF_RATINGS.include?(value)
 
   def assign_draft_ratings(incoming)

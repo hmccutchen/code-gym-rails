@@ -101,7 +101,7 @@ RSpec.describe ExerciseSection::SystemDesign do
         next unless raw.key?("best_option")
 
         best = section.dig("answer_key", "parts", part["id"])
-        expect(ExerciseSection::SystemDesign::Parts.option_text(part, best["best"])).to eq(raw["best_option"])
+        expect(ExerciseSection::SystemDesign::Parts.read(section)[index].sample_text).to eq(raw["best_option"])
         expect(best["why"]).to eq(raw["why"])
         expect(part["options"].map { |option| option["text"] }).to match_array([ raw["best_option"], *raw["other_options"] ])
       end
@@ -110,7 +110,7 @@ RSpec.describe ExerciseSection::SystemDesign do
     it "stamps Guided exactly when it stores steps, so either test reads the same" do
       delivered_sections = [ section, delivered(independent, mode: "independent"), delivered(independent, mode: nil) ]
 
-      expect(delivered_sections.map { |stored| [ stored["support_mode"] == "guided", described_class.guided_parts(stored).any? ] })
+      expect(delivered_sections.map { |stored| [ stored["support_mode"] == "guided", ExerciseSection::SystemDesign::Parts.read(stored).any? ] })
         .to all(satisfy { |guided_stamp, steps| guided_stamp == steps })
     end
 

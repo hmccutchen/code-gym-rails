@@ -39,7 +39,10 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def reference_opens_before_answer? = false
 
-    def guided_parts(section) = Parts.stored(section)
+    def answer_in_words(value, section_data = nil)
+      answer = answer_for(value, section_data)
+      answer && (Parts.in_words(section_data, answer) || answer)
+    end
 
     def generation_guidance(vocabulary:, support_mode: nil, **)
       Generation.guidance(vocabulary: vocabulary, support_mode: support_mode)
@@ -90,7 +93,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
         "Scenario: #{section["scenario"]}",
         context_lists(section).presence,
         reference_lines(section),
-        guided_parts(section).any? ? guided_answer_lines(section, answer) : "Support: Independent (no breakdown of the design was given).\n#{UserText.labelled('Their answer:', answer)}",
+        answer_lines(section, answer),
         "Their self-rating: #{rating.presence || '(none given)'}"
       ].compact.join("\n")
     end
@@ -150,23 +153,24 @@ class ExerciseSection::SystemDesign < ExerciseSection
         "#{key["reference_design"]}#{" Decisions it turns on: #{decisions}" if decisions.present?}"
     end
 
-    def guided_answer_lines(section, answer)
-      answers = Parts.answers(section, answer)
-      keyed = section.dig(ANSWER_KEY_FIELD, Parts::KEY_FIELD) || {}
-      lines = guided_parts(section).map.with_index(1) do |part, number|
-        [ "Step #{number}: #{part["prompt"]}", step_lines(part, keyed[part["id"]], answers[part["id"]]) ].join("\n")
-      end
+    def answer_lines(section, answer)
+      steps = Parts.read(section, answer)
+      return guided_answer_lines(steps) if steps.any?
+
+      "Support: Independent (no breakdown of the design was given).\n#{UserText.labelled('Their answer:', answer)}"
+    end
+
+    def guided_answer_lines(steps)
+      lines = steps.map { |step| [ "Step #{step.number}: #{step.prompt}", step_lines(step) ].join("\n") }
       "Support: Guided (the engineer answered these steps).\n#{lines.join("\n")}"
     end
 
-    def step_lines(part, key, given)
-      return UserText.labelled("Their answer:", given) if Parts.options(part).empty?
+    def step_lines(step)
+      return UserText.labelled("Their answer:", step.given) unless step.choice?
 
-      choices = Parts.options(part).map { |option| "#{option["id"].upcase}. #{option["text"]}" }.join(" | ")
-      best = key.is_a?(Hash) ? "The sample design chose #{key["best"].to_s.upcase}. Why: #{key["why"]}" : "(no key)"
-      chosen = Parts.option_text(part, given)
-      "Options: #{choices}\nAnswer key (hidden from the engineer, known here for grading): #{best}\n" \
-        "Their choice: #{chosen ? "#{given.upcase}. #{chosen}" : '(none)'}"
+      sample = step.key.is_a?(Hash) ? "The sample design chose #{step.key["best"].to_s.upcase}. Why: #{step.key["why"]}" : "(no key)"
+      "#{step.choices_line}\nAnswer key (hidden from the engineer, known here for grading): #{sample}\n" \
+        "Their choice: #{step.chosen_text ? "#{step.given.upcase}. #{step.chosen_text}" : '(none)'}"
     end
   end
 end

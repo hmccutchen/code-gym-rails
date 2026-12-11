@@ -18,13 +18,28 @@ with a synthesis the learner writes in their own words.
   (`part_1`, `part_2`, ...). The synthesis becomes the last step, id
   `synthesis`, with no options. The page and the judge then see only the
   steps and options, never which option is best.
-- **Stored steps.** The `parts` list is what `StructuredAnswer` checks a
-  `parts:` answer against: step ids, and option ids for a choice step.
+- **Stored steps.** `StructuredAnswer.steps` is the one shape check for a
+  stored `parts` list (a non-empty list of hashes, each with a string id),
+  and `StructuredAnswer.options` the one for a step's options. `.read` and
+  `StructuredAnswer`'s own answer check both use them, so the two never
+  disagree about which stored list is valid.
 - **Written length.** `MAX_WRITTEN_LENGTH` is each written step's share of
   `UserText::MAX_ANSWER_LENGTH`, halved because JSON escaping can double a
   character, with room left for the encoding. It derives from the step
   count, so adding steps lowers it rather than letting a long answer fail to
   save.
-- **Readers.** `.stored`, `.options`, `.option_text` and `.answers` serve
-  the page, grading and `.context`, which gives `SectionContext` the steps
-  and options for the duck and the other pre-submission contexts.
+- **One reader.** `.read(section, answer)` returns a `Step` per stored
+  step: its number, prompt and options, what the learner gave (decoded from
+  the answer), and its entry in `answer_key.parts`. The page, grading
+  (`SystemDesign.review_context`) and `.context` all read through it.
+  `Step#sample_text` is nil when the keyed id names no option, so the page
+  shows nothing for that step rather than a blank label.
+- **In words.** `.in_words` turns a Guided answer into "Step N: prompt" and
+  the chosen option's text or the written text, with no key. It backs
+  `SystemDesign.answer_in_words`, which the explanation, follow-up and
+  learner item prompts read in place of the raw `parts:` string. It returns
+  nil for an answer that does not decode, and the kind then hands on the
+  answer as stored.
+- **Before review.** `.context` gives `SectionContext` the steps and
+  options for the duck and the other pre-submission contexts, never a
+  step's key.

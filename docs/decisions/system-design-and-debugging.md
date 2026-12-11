@@ -75,7 +75,12 @@ One grade per section, no new review field, `RUBRIC_VERSION` unchanged. The
 grader judges against the stated requirements and the rung, accepts any
 defensible design, and never marks down what the task did not ask for. The
 reference design and the keyed options appear only after the section is
-reviewed, each keyed option labelled as the sample design's choice. A step
+reviewed, each keyed option labelled as the sample design's choice.
+`SystemDesign::Parts.read` is the one reader of a stored Guided section,
+using `StructuredAnswer`'s shape check: the steps, the learner's answer to
+each, and the key. The page and grading read it, and the explanation,
+follow-up and learner item prompts get the answer in words through the
+kind's `.answer_in_words`, not the raw `parts:` string. A step
 has no reason field of its own: the grader reads the learner's choice
 against the stated requirements and constraints. `SectionContext` gives the duck and the other pre-submission
 contexts the requirements, constraints and steps, never the answer key or
