@@ -4,6 +4,8 @@ RSpec.describe GenerationFailureHelper, type: :helper do
   describe "#regeneration_failure_line" do
     let(:user) { create_user_with_key }
 
+    before { freeze_time }
+
     def line_for(source, dated)
       attrs = { last_generation_error_date: Date.current, last_generation_error: "Out of tokens" }
       attrs[:last_generation_failure] = "short_rate_limit" if source == :provider
