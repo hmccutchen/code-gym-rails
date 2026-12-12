@@ -322,3 +322,47 @@ recovery controls remain reachable; the existing traversal still makes each
 section's answer content inert. The sibling Add picker remains locked during
 that hold. Reconciliation never reconnects the whole form or replaces its
 DraftCopy.
+
+## Help opened before submitting
+
+`noteAid` records which help a learner opened on each section: the teaching
+hint (`data-section-aid="hint"`) and the concept reference
+(`data-section-aid="reference"`). `this.aids` maps each section key, read
+from the enclosing `details.section[data-section-fold]`, to a Set of those
+tokens. It lasts for the page's lifetime and is never cleared, and a
+reconnect keeps it. Closing a card removes nothing from it, and the server's merge
+only adds, so resending the same tokens is harmless. `payload()` adds
+`aids: {section: [...]}` only when something was opened. Other disclosures
+inside a section, such as the architecture section's own reference, the code
+review schema and the diagram, carry no `data-section-aid` and are part of
+the exercise, so they are not counted.
+
+The action is `toggle->answer-form#noteAid:capture` on the form. A
+`<details>` element's `toggle` event does not bubble, so a plain action on
+the form would never hear it. The capture phase runs from the form down to
+the target, so one action covers every card, including cards that
+`reconcileStructure` inserts after Add and hints that `setHintLocked` clones
+from their `<template>`.
+
+The concept reference can be rendered open by the server on first exposure,
+and browsers fire `toggle` for a `<details>` parsed or inserted with `open`.
+That open was the page's, not the learner's, so the partial marks it with
+`data-section-aid-opened-by-page`. `noteAid` skips any toggle while that
+attribute is present and removes it when the card closes, so a later reopen
+by the learner counts. This was the owner's choice (CG-03.2, Q1-a).
+
+`noteAid` never starts a save. Opening a hint is not an edit, and a save on
+toggle would invalidate readiness, rewrite the draft copy and change when
+Submit enables. The aids ride along with the next autosave, rating save,
+readiness check or submit, since all of them build their body from
+`payload()`, and a queued retry rebuilds it at send time. `onScreen()` and
+the draft copy leave aids out, so the draft-token and restore rules are
+unchanged.
+
+The cost is some under-recording, which was accepted:
+
+- A help opened after the last save is lost if the learner reloads, closes
+  the tab or navigates away before another save or the submit.
+- The draft copy on the device doesn't hold aids, so a tab closed while
+  offline loses them. A queued retry in the same tab keeps them.
+- Help opened in one tab is lost if another tab submits the day.

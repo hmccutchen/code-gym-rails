@@ -52,6 +52,7 @@ export default class extends Controller {
     this.heldEdits = false
     this.additionPending = this.additionPendingValue
     this.announcedReadiness = undefined
+    this.aids ||= {}
 
     this.ratings = {}
     this.formTarget.querySelectorAll("button.rating-btn.active").forEach((button) => {
@@ -185,7 +186,27 @@ export default class extends Controller {
     this.textareas.filter((area) => area.dataset.stage).forEach((area) => stages[area.dataset.field] = area.dataset.stage)
     const staged = Object.keys(stages).length > 0 ? { stages: stages } : {}
     return { response: Object.assign({ answers: answers, section_ratings: { ...this.ratings }, draft_scope: this.draftScopeValue,
-      manifest_revision: this.manifestRevisionValue, ...staged }, extra || {}) }
+      manifest_revision: this.manifestRevisionValue, ...staged, ...this.aidsPayload() }, extra || {}) }
+  }
+
+  aidsPayload() {
+    const sections = Object.keys(this.aids)
+    if (sections.length === 0) return {}
+    return { aids: Object.fromEntries(sections.map((section) => [section, [...this.aids[section]]])) }
+  }
+
+  noteAid(event) {
+    const aid = event.target
+    if (!aid.matches("details[data-section-aid]")) return
+    if (aid.hasAttribute("data-section-aid-opened-by-page")) {
+      if (!aid.open) aid.removeAttribute("data-section-aid-opened-by-page")
+      return
+    }
+    if (!aid.open) return
+    const section = aid.closest("details.section[data-section-fold]")?.dataset.sectionFold
+    if (!section) return
+    this.aids[section] ||= new Set()
+    this.aids[section].add(aid.dataset.sectionAid)
   }
 
   reconcileStructure(data) {

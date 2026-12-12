@@ -3,7 +3,7 @@
   <%# Design notes: docs/code-notes/app/views/dashboard/_teaching_hint.html.md %>
   <% locked = !submitted && !response.answered?(field) %>
   <% disclosure = capture do %>
-    <details class="hint">
+    <details class="hint" data-section-aid="hint">
       <summary><%= t("dashboard.teaching_hint.summary") %></summary>
       <div class="hint-body"><%= note %></div>
     </details>
