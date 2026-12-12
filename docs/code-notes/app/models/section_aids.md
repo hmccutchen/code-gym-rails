@@ -1,0 +1,43 @@
+# app/models/section_aids.rb
+
+The decision behind this class is `docs/decisions/targeted-teaching.md`.
+
+## The stored shape
+
+```
+{ "sections" => { "pattern" => { "hint" => true, "reference" => true, "duck_turns" => 2, "duck_cleared" => 1 } },
+  "recorded" => true }
+```
+
+A draft holds only the page's aids, `hint` and `reference`. Submit adds the
+Duck counts and `"recorded" => true`. A submitted row that still holds `{}`
+was saved before recording began, which is why `recorded` is stored even when
+no section used any help: without it the two cases would read alike.
+
+## Why the class is pure
+
+`DailyResponse` is close to its `ClassLength` limit, and the rules here
+(the allowlist, add-only merging, reading a malformed value) need no
+database. `DailyResponse#merge_draft_aids` and `#record_aids_on_submit` pass
+it the active sections and the Duck counts, and guard on
+`submitted_at_in_database`, so nothing changes once a submit is stored.
+
+## `.read`
+
+A value that is not a hash reads as unrecorded with no aid, and an entry
+inside a valid record keeps only the known keys with valid values. A stored
+row never raises here, because the finding result page reads it.
+
+## `#merge_draft`
+
+Add-only: a later save that leaves an aid out keeps it, since the page sends
+whatever it has seen open since it loaded, and a reload starts that list
+empty. Only `CLIENT_AIDS` tokens for the active sections pass, so the page
+can never post a Duck count; those are counted on the server.
+
+## `#record`
+
+Takes the Duck counts `DailyExercise#duck_use_by_section` read under the
+submit lock. `duck_turns` counts user turns still stored and `duck_cleared`
+counts clears that emptied turns, so the turns asked are a lower bound and
+the finding result names no number.

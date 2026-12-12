@@ -186,6 +186,17 @@ class DailyExercise < ApplicationRecord
     end
   end
 
+  def duck_use_by_section
+    thread = DuckThread.uncached { DuckThread.find_by(daily_exercise_id: id) }
+    return {} unless thread
+
+    thread.daily_exercise = self
+    active_section_keys.each_with_object({}) do |key, use|
+      counts = { "duck_turns" => thread.user_turn_count(key), "duck_cleared" => thread.cleared_count(key) }
+      use[key] = counts if counts.values.any?(&:positive?)
+    end
+  end
+
   # The owner first: inserting a response takes a key-share lock on it, which AccountDeletion holds before the exercise.
   def with_response_locked
     transaction do

@@ -6,7 +6,7 @@ RSpec.describe "Duck thread isolation" do
              app/models/account_data.rb app/models/privacy_notice.rb app/jobs/extract_learner_items_job.rb]
 
     readers = (isolation_scope - own).select do |file|
-      File.read(Rails.root.join(file)).match?(/DuckThread|duck_threads\b|\.duck_thread\b/)
+      File.read(Rails.root.join(file)).match?(/DuckThread|duck_threads\b|\.duck_thread\b|duck_use_by_section/)
     end
     expect(readers).to eq([])
   end
