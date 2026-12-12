@@ -77,8 +77,8 @@ RSpec.describe "The design comparison section", type: :request do
 
       get root_path
 
-      expect(response.body).to match(/<details class="ref" open>\s*<summary>Reference — N plus one: how it works/)
-      expect(response.body).to match(/<details class="ref">\s*<summary>Reference — Open closed: how it works/)
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>\s*<summary>Reference — N plus one: how it works/)
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference">\s*<summary>Reference — Open closed: how it works/)
     end
 
     it "never puts the answer key in the page" do
