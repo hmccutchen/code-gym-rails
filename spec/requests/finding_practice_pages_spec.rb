@@ -168,12 +168,13 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     later = finding_source_response(user)
     evidence = FindingReviewEvidence::Evidence.new(outcome: "addressed", assistance: "simplified", source_response_id: source.id,
       source_date: source.date, response_id: later.id, work_date: later.date, section_key: "code_review",
-      finding_text: "You missed the query per order.", artifact_quote: "order.customer", answer_quote: "Each order loads its customer.",
+      finding_text: "You missed the query per order.", original_answer_quote: "It runs one query.", artifact_quote: "order.customer", answer_quote: "Each order loads its customer.",
       effect: "normal_retry")
     allow(FindingReviewEvidence).to receive(:recent_for).with(user).and_return([ evidence ])
     get progress_path
     result = Nokogiri::HTML(response.body).at_css(".finding-result")
-    expect(result.text).to include(evidence.finding_text, evidence.answer_quote, evidence.artifact_quote, "simplified exercise", "normal difficulty")
+    expect(result.text).to include(evidence.finding_text, evidence.original_answer_quote, evidence.answer_quote, evidence.artifact_quote,
+      "1 day later", "simplified exercise", "normal difficulty")
     expect(result.css("a").map { |link| link["href"] }).to contain_exactly(history_path(review: source.id), history_path(review: later.id))
     expect(result.text).not_to include("completed the practice", "mastered", "independently")
   end
@@ -228,10 +229,27 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     end
   end
 
+  it "compares the learner's two answers across dated scheduled exercises while the source is uncontested" do
+    later = completed_target(1)
+    earlier = user.daily_responses.find(later.daily_exercise.finding_target.fetch("source_response_id"))
+    source = FindingSource.for(earlier, "code_review")
+    get progress_path
+    result = Nokogiri::HTML(response.body).at_css(".finding-result")
+    expect(result.css("q").map(&:text)).to include(source.answer_quote, "Preload owners")
+    expect(result.text).to include("20 days later", "normal difficulty", I18n.l(earlier.date, format: :long), I18n.l(later.date, format: :long))
+    expect(result.text).not_to include("mastered", "independently")
+
+    contest_missed_claim(earlier)
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".finding-result")).to be_empty
+    get history_path
+    expect(Nokogiri::HTML(response.body).at_css("#response-#{later.id} .finding-result").text).to include("Preload owners")
+  end
+
   def projection_reads
     queries = []
     collect = lambda do |*, payload|
-      table = payload[:sql][/FROM "(finding_practices|daily_responses|daily_exercises|review_follow_ups)"/, 1]
+      table = payload[:sql][/FROM "(finding_practices|daily_responses|daily_exercises|review_follow_ups|review_objections)"/, 1]
       queries << table if table && !payload[:cached]
     end
     ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { yield }

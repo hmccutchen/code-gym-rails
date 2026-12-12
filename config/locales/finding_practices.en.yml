@@ -21,7 +21,9 @@ en:
     unavailable: "The original review no longer supports this recommendation."
     original: "Earlier review:"
     original_link: "Original review from %{date}"
-    later_link: "Later review from %{date}"
+    later_link:
+      one: "Later exercise from %{date} (1 day later)"
+      other: "Later exercise from %{date} (%{count} days later)"
     artifact: "In the later exercise:"
     earlier_answer: "Your earlier answer:"
     later_answer: "Your later answer:"

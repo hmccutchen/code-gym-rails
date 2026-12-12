@@ -3,7 +3,7 @@ class FindingReviewEvidence
   RECENT_COUNT = 3
 
   Evidence = Data.define(:outcome, :assistance, :source_response_id, :source_date, :response_id, :work_date,
-    :section_key, :finding_text, :artifact_quote, :answer_quote, :effect, :aids) do
+    :section_key, :finding_text, :original_answer_quote, :artifact_quote, :answer_quote, :effect, :aids) do
     def initialize(aids: nil, **fields) = super(aids: aids, **fields)
     def resolved? = effect == "resolved"
     def normal_retry? = effect == "normal_retry"
@@ -59,14 +59,15 @@ class FindingReviewEvidence
     practice.update!(status: "resolved") if evidence.resolved?
   end
 
-  def self.for(response, section, practices: nil)
+  def self.for(response, section, practices: nil, for_comparison: false)
     effect = recorded_effect(response, section)
     return unless effect
 
     practice = practices ? practices[delivered_practice_id(response)] : delivered_practice(response, lock: false)
     return unless practice
 
-    evidence = assessed(response, section, practice, response.daily_exercise.finding_target)
+    source = for_comparison ? practice.current_source : practice.graded_source
+    evidence = assessed(response, section, practice, response.daily_exercise.finding_target, source: source)
     evidence.with(aids: response.section_aids_record.section(section)) if evidence && evidence.effect == effect
   end
 
@@ -87,9 +88,10 @@ class FindingReviewEvidence
       .where("jsonb_path_exists(ai_review, '$.*.finding_effect ? (@ == \"resolved\" || @ == \"normal_retry\")')")
       .preload(:daily_exercise).order(date: :desc, id: :desc).limit(RECENT_COUNT)
     practices = practices_for(user, responses)
+    ActiveRecord::Associations::Preloader.new(records: practices.values.map(&:source_response), associations: :review_objections).call
     responses.filter_map do |response|
       target = response.daily_exercise.finding_target
-      self.for(response, target["section_key"], practices: practices) if target.is_a?(Hash)
+      self.for(response, target["section_key"], practices: practices, for_comparison: true) if target.is_a?(Hash)
     end
   end
 
@@ -131,11 +133,10 @@ class FindingReviewEvidence
     practices.find_by(id: id)
   end
 
-  def self.assessed(response, section, practice, target)
+  def self.assessed(response, section, practice, target, source: practice.graded_source)
     review = response.ai_review.fetch(section)
     return unless ReviewedSectionResults.current_rubric?(review) && review["ungradable"] != true
     return unless practice.source_response.date < response.date
-    source = practice.graded_source
     return unless source
     result = FindingTargetGrade.verified_result(response, section, target, source)
     return unless result
@@ -150,7 +151,7 @@ class FindingReviewEvidence
     end
     Evidence.new(outcome: result["outcome"], assistance: assistance, source_response_id: source.response_id, source_date: practice.source_response.date,
       response_id: response.id, work_date: response.date, section_key: section, finding_text: source.finding_text, effect: effect,
-      artifact_quote: result["artifact_quote"], answer_quote: result["answer_quote"])
+      original_answer_quote: source.answer_quote, artifact_quote: result["artifact_quote"], answer_quote: result["answer_quote"])
   end
 
   def self.adjustment(data)
