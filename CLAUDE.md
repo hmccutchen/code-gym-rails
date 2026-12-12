@@ -346,7 +346,10 @@ exists, a table missing from `.claude/rules/models.md`, a CI job off
 `request.js`. It does *not* run a Ruby dependency
 CVE audit (`bundle-audit` is not installed) or any complexity check beyond
 length, and this
-repository has no branch protection — so no check gates a merge. The local
+repository has no branch protection — so no check gates a merge. A failed run
+on `main` does block the production deploy (`.claude/rules/deployment.md`), so
+after merging, check the run on the merge commit as well as the PR's final
+commit. The local
 hooks (`lefthook.yml`) run static checks, not RSpec, before a push, but anyone
 can skip them. Neither hooks nor branch protection enforce the merge policy
 above; inspect actual final-commit CI results rather than assuming checks ran.
