@@ -2,10 +2,10 @@
 
 CG-03 points a learner from a reviewed finding to the one piece of Learn
 material that teaches the reasoning they missed, and gets ready to record
-which help they used before submitting. CG-03.1, this release, adds the
-link, changes when a follow-up hides a finding, and ships a dormant column.
-CG-03.2 records the help used. CG-03.3, Guided mode for more kinds, is
-deferred.
+which help they used before submitting. CG-03.1 added the link, changed
+when a follow-up hides a finding, and shipped a dormant column. CG-03.2
+records the help used in that column and names it on the finding result.
+CG-03.3, Guided mode for more kinds, is deferred.
 
 ## One resource for each finding
 
@@ -95,16 +95,78 @@ D3 also reaches findings saved before this release. A finding scheduled
 earlier whose section later got a follow-up becomes eligible again at
 deploy, in `scheduled_at` order.
 
-## The dormant column
+## The column
 
-`AddSectionAidsToDailyResponses` adds `daily_responses.section_aids`
-(non-null jsonb, default `{}`). Nothing reads or writes it in CG-03.1. CG-03.2
-writes it after this migration has run on web and worker: per section, the
-hint, reference and Duck use before submission. Its `down` refuses once any
-row is non-empty, so after CG-03.2 writes a value the migration can no
-longer be reverted. Code can still roll back to any release that ignores the
-column: no code before CG-03.2 reads it, and the column's default lets older
-code insert rows. `.claude/rules/deployment.md` lists the gate.
+`AddSectionAidsToDailyResponses` added `daily_responses.section_aids`
+(non-null jsonb, default `{}`) in CG-03.1, and nothing read or wrote it
+there. CG-03.2 writes it after that migration ran on web and worker (see
+"Recording the help used" below). Its `down` refuses once any row holds an
+aid, so the migration can no longer be reverted after the first saved aid or
+the first submit, whichever comes first. Code can still roll back to CG-03.1,
+which ignores the column, and the column's default lets older code insert
+rows. `.claude/rules/deployment.md` lists the gate.
+
+## Recording the help used (CG-03.2)
+
+**The shape.** Per section, the stored value is
+`{"sections": {"pattern": {"hint": true, "reference": true, "duck_turns": 2, "duck_cleared": 1}}, "recorded": true}`.
+A draft holds only `hint` and `reference`. Submit adds the Duck counts and
+`recorded: true`. `SectionAids` reads and builds it
+(`docs/code-notes/app/models/section_aids.md`).
+
+**Who writes what.** The page reports which of the two aids a learner opened.
+The server never accepts a Duck count from the page: it counts them itself
+under `DailyExercise#with_response_locked` at submit
+(`DailyExercise#duck_use_by_section`), from the stored Duck thread.
+
+**Add-only.** A save adds the aids it carries and never removes one. The page
+sends whatever it has seen open since it loaded, and a reload starts that list
+empty, so removing on omission would erase real use. Only `hint` and
+`reference` tokens for the exercise's active sections pass; anything else is
+dropped. The server doesn't check that the hint or reference was available to
+open. The allowlist and the page's markup are enough for this prototype.
+
+**When the record freezes.** Aids ride along with the next autosave, rating
+save, readiness check or submit, and are written before submit only. A
+readiness check posts aids and writes nothing. A submit with no help stores
+`{"sections": {}, "recorded": true}`. Once a response is submitted, its aids
+never change.
+
+**What counts as opened.** An opened hint, an opened concept reference, or
+Duck use. A reference the page rendered open on first exposure counts only
+once the learner closes and reopens it (Q1-a). The architecture section's own
+"Reference" disclosure is part of the exercise and doesn't count (Q4-a).
+Guided Debugging's inline stage hints aren't recorded.
+
+**What the Duck count can't say.** `duck_turns` counts the user turns still
+stored, and `duck_cleared` counts the clears that emptied turns, so the
+number of questions is at least the turns. Both are stored; the wording names
+no number (Q3-a).
+
+**The wording.** The finding result adds one sentence, such as "Before
+submitting, you opened the hint, and asked the Duck." It uses `to_sentence`,
+so three aids read "opened the hint, opened the concept reference, and asked
+the Duck." The sentence never says "on your own". A recorded row with no help
+for that section shows no sentence (Q2-a), because a reload, a tab closed
+offline or a second tab can lose an aid. A row saved before recording shows
+"This answer was saved before Code Gym recorded the help used." Older rows
+aren't backfilled.
+
+**D1 holds.** `FindingReviewEvidence.for` adds the aids to the evidence for
+display. `effect`, `record!`, grading, mastery, planning and prompts never
+read them (`section_aids_isolation_spec`).
+
+**Known under-recording.** There is no save on toggle (Q6). A help opened
+after the last save is lost if the learner reloads, closes the tab or
+navigates away before another save or the submit. The device's draft copy
+holds no aids, so a tab closed offline loses them. Help opened in one tab is
+lost if another tab submits the day.
+
+**Rollback floor.** The first saved aid or the first submit after deploy,
+whichever comes first, makes the migration's `down` refuse. Code can still
+roll back to CG-03.1.
+
+**Privacy.** The privacy notice is unchanged (Q5-b).
 
 ## Owner decisions, 2026-12-11
 
@@ -115,3 +177,14 @@ code insert rows. `.claude/rules/deployment.md` lists the gate.
 - **D3:** a follow-up no longer hides a finding; only a formal objection
   does.
 - **D4:** extending Guided mode to more kinds is deferred.
+
+## Owner decisions, 2026-12-12
+
+- **Q1-a:** a concept reference the page opened by itself counts only once
+  the learner closes and reopens it.
+- **Q2-a:** a recorded row with no help for the section shows no sentence.
+- **Q3-a:** the Duck wording carries no number; both turns and clears are
+  stored.
+- **Q4-a:** the architecture section's own reference doesn't count.
+- **Q5-b:** the privacy copy is unchanged.
+- **Q6:** a toggle never triggers a save.

@@ -271,3 +271,14 @@ Readiness includes the locked response's `draft_token`. A matching read can
 confirm the expanded visible draft after an older partial autosave reply.
 The browser uses that token for subsequent offline edits, without writing the
 response or changing its timestamps.
+
+## Aids on a save and on submit
+
+`response[aids]` is permitted as a hash of arrays keyed by section.
+`#assign_draft_response` calls `DailyResponse#merge_draft_aids` on every save, and on a
+submit also calls `#record_aids_on_submit` with
+`DailyExercise#duck_use_by_section`, read inside the same
+`with_response_locked` block that freezes the open stage. The Duck counts come
+only from the server. The readiness check posts aids too, because the page
+builds every body the same way, and writes nothing. A submitted response
+ignores the payload, as it does for answers.

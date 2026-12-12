@@ -98,14 +98,15 @@ paths:
   reserved data is written. Install compatible web and worker route readers
   before exposing preference writes. See
   `docs/decisions/multi-provider-model-routing.md`.
-- `AddSectionAidsToDailyResponses` (CG-03.1) adds the dormant
-  `daily_responses.section_aids` column a release before any code reads
-  or writes it. Deploy it, and verify the web pre-deploy migration ran,
-  before CG-03.2, which records help used on a section, ships to web or
-  worker. Its `down` refuses once any row holds a recorded aid, so after
-  CG-03.2 writes one the migration can no longer be reverted. Code can
-  still roll back to a release that ignores the column
-  (`docs/decisions/targeted-teaching.md`).
+- `AddSectionAidsToDailyResponses` (CG-03.1) added the
+  `daily_responses.section_aids` column a release before any code read
+  or wrote it. That gate has passed: the migration ran before CG-03.2, which
+  records help used on a section, shipped to web and worker. The migration's
+  `down` refuses once any row holds an aid, a draft included, and a submit
+  with no help stores `{"sections":{},"recorded":true}`. The rollback floor
+  is therefore the first saved aid or the first submit after CG-03.2
+  deploys, whichever comes first. Code can still roll back to CG-03.1, which
+  ignores the column (`docs/decisions/targeted-teaching.md`).
 - Never rename a migration that has been pushed: the PR app has already run
   it under its old version (see "The preview migration version is
   reconciled" in `docs/decisions/tracks.md`).
