@@ -11,8 +11,12 @@ The decision behind this class is `docs/decisions/targeted-teaching.md`.
 
 A draft holds only the page's aids, `hint` and `reference`. Submit adds the
 Duck counts and `"recorded" => true`. A submitted row that still holds `{}`
-was saved before recording began, which is why `recorded` is stored even when
-no section used any help: without it the two cases would read alike.
+has no record, which is why `recorded` is stored even when no section used
+any help: without it the two cases would read alike.
+
+The record lives on the response row, so Start over and regeneration, which
+destroy that row and move the draft scope, start it empty. The decision doc's
+"Known under-recording" paragraph lists this with the other accepted losses.
 
 ## Why the class is pure
 
@@ -37,7 +41,10 @@ can never post a Duck count; those are counted on the server.
 
 ## `#record`
 
-Takes the Duck counts `DailyExercise#duck_use_by_section` read under the
-submit lock. `duck_turns` counts user turns still stored and `duck_cleared`
-counts clears that emptied turns, so the turns asked are a lower bound and
-the finding result names no number.
+Takes the plain numbers `DailyExercise#duck_use_by_section` read under the
+submit lock, `{ "pattern" => { turns: 2, cleared: 1 } }` for every active
+section. `DUCK_COUNTS` maps them to the stored keys, so this class alone names
+`duck_turns` and `duck_cleared`, and a section whose turns and clears are both
+zero gets no Duck entry. `duck_turns` counts user turns still stored and
+`duck_cleared` counts clears that emptied turns, so the turns asked are a
+lower bound and the finding result names no number.

@@ -7,8 +7,7 @@ RSpec.describe SectionAids do
     it "reads an empty value as unrecorded with no aid" do
       aids = described_class.read({})
 
-      expect(aids).not_to be_recorded
-      expect(aids.section("pattern")).to have_attributes(recorded: false, hint?: false, reference?: false, duck?: false, any?: false)
+      expect(aids.section("pattern")).to have_attributes(recorded: false, hint?: false, reference?: false, duck?: false)
       expect(aids.to_h).to eq({})
     end
 
@@ -16,7 +15,7 @@ RSpec.describe SectionAids do
       [ nil, [], "hint", 3, { "sections" => [] }, { "sections" => "x", "recorded" => "yes" } ].each do |raw|
         aids = described_class.read(raw)
 
-        expect(aids).not_to be_recorded
+        expect(aids.section("pattern").recorded).to be(false)
         expect(aids.to_h).to eq({})
       end
     end
@@ -32,9 +31,8 @@ RSpec.describe SectionAids do
     it "reads a recorded row's aids per section" do
       aids = described_class.read("sections" => { "pattern" => { "hint" => true, "duck_turns" => 2 } }, "recorded" => true)
 
-      expect(aids).to be_recorded
-      expect(aids.section("pattern")).to have_attributes(recorded: true, hint?: true, reference?: false, duck?: true, any?: true)
-      expect(aids.section("code_review")).to have_attributes(recorded: true, any?: false)
+      expect(aids.section("pattern")).to have_attributes(recorded: true, hint?: true, reference?: false, duck?: true)
+      expect(aids.section("code_review")).to have_attributes(recorded: true, hint?: false, reference?: false, duck?: false)
     end
   end
 
@@ -43,7 +41,7 @@ RSpec.describe SectionAids do
       merged = described_class.read({}).merge_draft({ "pattern" => %w[hint reference] }, sections: sections)
 
       expect(merged.to_h).to eq("sections" => { "pattern" => { "hint" => true, "reference" => true } })
-      expect(merged).not_to be_recorded
+      expect(merged.section("pattern").recorded).to be(false)
     end
 
     it "never removes an aid when a later save leaves it out" do
@@ -73,10 +71,9 @@ RSpec.describe SectionAids do
   describe "#record" do
     it "adds the Duck counts to the draft's aids and marks the record" do
       draft = described_class.read({}).merge_draft({ "pattern" => %w[hint] }, sections: sections)
-      recorded = draft.record(duck_use: { "pattern" => { "duck_turns" => 2, "duck_cleared" => 1 },
-                                          "code_review" => { "duck_turns" => 1, "duck_cleared" => 0 } })
+      recorded = draft.record(duck_use: { "pattern" => { turns: 2, cleared: 1 },
+                                          "code_review" => { turns: 1, cleared: 0 } })
 
-      expect(recorded).to be_recorded
       expect(recorded.to_h).to eq(
         "sections" => { "pattern" => { "hint" => true, "duck_turns" => 2, "duck_cleared" => 1 },
                         "code_review" => { "duck_turns" => 1, "duck_cleared" => 0 } },
@@ -84,12 +81,32 @@ RSpec.describe SectionAids do
       )
     end
 
+    it "stores the plain turn and clear numbers under the stored key names" do
+      recorded = described_class.read({}).record(duck_use: { "pattern" => { turns: 2, cleared: 1 } })
+
+      expect(recorded.to_h).to eq("sections" => { "pattern" => { "duck_turns" => 2, "duck_cleared" => 1 } }, "recorded" => true)
+    end
+
+    it "leaves out a section whose turns and clears are both zero" do
+      recorded = described_class.read({}).record(duck_use: { "pattern" => { turns: 0, cleared: 0 },
+                                                             "code_review" => { turns: 0, cleared: 1 } })
+
+      expect(recorded.to_h).to eq("sections" => { "code_review" => { "duck_turns" => 0, "duck_cleared" => 1 } }, "recorded" => true)
+    end
+
+    it "keeps a draft's hint for a section the Duck was never asked about" do
+      draft = described_class.read({}).merge_draft({ "pattern" => %w[hint] }, sections: sections)
+
+      expect(draft.record(duck_use: { "pattern" => { turns: 0, cleared: 0 } }).to_h)
+        .to eq("sections" => { "pattern" => { "hint" => true } }, "recorded" => true)
+    end
+
     it "marks a record that holds no aid, so it reads differently from an old row" do
       recorded = described_class.read({}).record(duck_use: {})
 
       expect(recorded.to_h).to eq("sections" => {}, "recorded" => true)
-      expect(described_class.read(recorded.to_h)).to be_recorded
-      expect(described_class.read(recorded.to_h).section("pattern").any?).to be(false)
+      expect(described_class.read(recorded.to_h).section("pattern"))
+        .to have_attributes(recorded: true, hint?: false, reference?: false, duck?: false)
     end
   end
 end

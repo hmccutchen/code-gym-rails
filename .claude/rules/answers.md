@@ -217,5 +217,6 @@ evidence. See
   `with_response_locked` and `#record_aids_on_submit` marks the record
   `recorded`. Nothing changes once the response is submitted, and a readiness
   check writes nothing. A reload, a tab closed offline or a second tab can
-  lose an aid; that under-recording is accepted
-  (`docs/code-notes/app/models/section_aids.md`).
+  lose an aid, and Start over and regeneration start the record empty; that
+  under-recording is accepted (`docs/decisions/targeted-teaching.md`,
+  `docs/code-notes/app/models/section_aids.md`).

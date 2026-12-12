@@ -68,7 +68,7 @@ RSpec.describe "Scheduled finding review" do
 
   it "carries an old row's missing record as unrecorded" do
     run_review
-    expect(FindingReviewEvidence.for(response.reload, kind).aids).to have_attributes(recorded: false, any?: false)
+    expect(FindingReviewEvidence.for(response.reload, kind).aids).to have_attributes(recorded: false, hint?: false, reference?: false, duck?: false)
     expect(FindingReviewEvidence.recent_for(user).sole.aids).to have_attributes(recorded: false)
   end
 

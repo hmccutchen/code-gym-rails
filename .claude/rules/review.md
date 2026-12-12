@@ -178,8 +178,8 @@ is taken from the joined stage answers (`Stage N`). See
 
 The finding result names the help used in one sentence
 (`FindingPracticesHelper#finding_aids_line`), never "on your own". A recorded
-row with no help for the section shows nothing, and a row saved before
-recording says so. `FindingReviewEvidence.for` carries the aids for display;
+row with no help for the section shows nothing, and a row with no record says
+"Coding Gym didn't record the help used for this answer." `FindingReviewEvidence.for` carries the aids for display;
 `effect` and `record!` ignore them, so help used never changes whether a
 finding resolves (D1, `section_aids_isolation_spec`). See
 [Targeted teaching](../../docs/decisions/targeted-teaching.md).

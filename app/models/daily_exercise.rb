@@ -191,10 +191,7 @@ class DailyExercise < ApplicationRecord
     return {} unless thread
 
     thread.daily_exercise = self
-    active_section_keys.each_with_object({}) do |key, use|
-      counts = { "duck_turns" => thread.user_turn_count(key), "duck_cleared" => thread.cleared_count(key) }
-      use[key] = counts if counts.values.any?(&:positive?)
-    end
+    active_section_keys.index_with { |key| { turns: thread.user_turn_count(key), cleared: thread.cleared_count(key) } }
   end
 
   # The owner first: inserting a response takes a key-share lock on it, which AccountDeletion holds before the exercise.

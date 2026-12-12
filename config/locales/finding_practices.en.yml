@@ -31,8 +31,8 @@ en:
       used: "Before submitting, you %{help}."
       hint: "opened the hint"
       reference: "opened the concept reference"
-      duck: "asked the Duck"
-      not_recorded: "This answer was saved before Code Gym recorded the help used."
+      duck: "asked the thinking partner"
+      not_recorded: "Coding Gym didn't record the help used for this answer."
     states:
       available: "Recommended practice"
       scheduled: "Scheduled"

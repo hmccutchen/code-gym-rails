@@ -15,14 +15,13 @@ RSpec.describe DailyResponse, "section aids" do
     response.save!
 
     expect(response.reload.section_aids).to eq("sections" => { "pattern" => { "hint" => true } })
-    expect(response.section_aids_record).not_to be_recorded
+    expect(response.section_aids_record.section("pattern").recorded).to be(false)
   end
 
   it "records the Duck counts and the record flag at submit, for active sections only" do
     response.merge_draft_aids({ "pattern" => %w[reference] })
     response.submitted_at = Time.current
-    response.record_aids_on_submit({ "pattern" => { "duck_turns" => 2, "duck_cleared" => 1 },
-                                     "challenge" => { "duck_turns" => 1, "duck_cleared" => 0 } })
+    response.record_aids_on_submit({ "pattern" => { turns: 2, cleared: 1 }, "challenge" => { turns: 1, cleared: 0 } })
     response.save!
 
     expect(response.reload.section_aids).to eq(
@@ -34,7 +33,7 @@ RSpec.describe DailyResponse, "section aids" do
     response.update!(submitted_at: Time.current, section_aids: { "sections" => {}, "recorded" => true })
 
     response.merge_draft_aids({ "pattern" => %w[hint] })
-    response.record_aids_on_submit({ "pattern" => { "duck_turns" => 3, "duck_cleared" => 0 } })
+    response.record_aids_on_submit({ "pattern" => { turns: 3, cleared: 0 } })
 
     expect(response.section_aids).to eq("sections" => {}, "recorded" => true)
     expect(response).not_to be_changed
@@ -43,6 +42,6 @@ RSpec.describe DailyResponse, "section aids" do
   it "reads an old submitted row with no record as unrecorded" do
     response.update!(submitted_at: Time.current)
 
-    expect(response.section_aids_record).not_to be_recorded
+    expect(response.section_aids_record.section("pattern").recorded).to be(false)
   end
 end

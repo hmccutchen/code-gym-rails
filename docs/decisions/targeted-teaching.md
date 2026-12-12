@@ -144,13 +144,17 @@ number of questions is at least the turns. Both are stored; the wording names
 no number (Q3-a).
 
 **The wording.** The finding result adds one sentence, such as "Before
-submitting, you opened the hint, and asked the Duck." It uses `to_sentence`,
-so three aids read "opened the hint, opened the concept reference, and asked
-the Duck." The sentence never says "on your own". A recorded row with no help
-for that section shows no sentence (Q2-a), because a reload, a tab closed
-offline or a second tab can lose an aid. A row saved before recording shows
-"This answer was saved before Code Gym recorded the help used." Older rows
-aren't backfilled.
+submitting, you opened the hint and asked the thinking partner." It uses
+`to_sentence`, so three aids read "opened the hint, opened the concept
+reference, and asked the thinking partner." Learner-facing copy calls the Duck
+"the thinking partner" and the app "Coding Gym", as the rest of the copy does.
+The sentence never says "on your own". A recorded row with no help for that
+section shows no sentence (Q2-a), because a reload, a tab closed offline or a
+second tab can lose an aid. A row with no record shows "Coding Gym didn't
+record the help used for this answer." That wording claims no date, so it
+stays true for a row saved before recording began, a row submitted while code
+was rolled back, and a stored value that can't be read. Older rows aren't
+backfilled.
 
 **D1 holds.** `FindingReviewEvidence.for` adds the aids to the evidence for
 display. `effect`, `record!`, grading, mastery, planning and prompts never
@@ -160,7 +164,11 @@ read them (`section_aids_isolation_spec`).
 after the last save is lost if the learner reloads, closes the tab or
 navigates away before another save or the submit. The device's draft copy
 holds no aids, so a tab closed offline loses them. Help opened in one tab is
-lost if another tab submits the day.
+lost if another tab submits the day. Start over and regeneration destroy the
+response and move the draft scope, so the record starts empty and the Duck
+thread from before reads as unused: the record covers help used since the
+last Start over or regeneration. This is accepted, since help never changes a
+finding's outcome (D1).
 
 **Rollback floor.** The first saved aid or the first submit after deploy,
 whichever comes first, makes the migration's `down` refuse. Code can still

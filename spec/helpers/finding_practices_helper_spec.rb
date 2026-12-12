@@ -53,14 +53,14 @@ RSpec.describe FindingPracticesHelper, type: :helper do
     it "names each kind of help used, alone and together, with no count" do
       expect(aids_line(recorded("hint" => true))).to eq("Before submitting, you opened the hint.")
       expect(aids_line(recorded("reference" => true))).to eq("Before submitting, you opened the concept reference.")
-      expect(aids_line(recorded("duck_turns" => 3, "duck_cleared" => 0))).to eq("Before submitting, you asked the Duck.")
-      expect(aids_line(recorded("duck_turns" => 0, "duck_cleared" => 1))).to eq("Before submitting, you asked the Duck.")
+      expect(aids_line(recorded("duck_turns" => 3, "duck_cleared" => 0))).to eq("Before submitting, you asked the thinking partner.")
+      expect(aids_line(recorded("duck_turns" => 0, "duck_cleared" => 1))).to eq("Before submitting, you asked the thinking partner.")
       expect(aids_line(recorded("hint" => true, "reference" => true, "duck_turns" => 2)))
-        .to eq("Before submitting, you opened the hint, opened the concept reference, and asked the Duck.")
+        .to eq("Before submitting, you opened the hint, opened the concept reference, and asked the thinking partner.")
     end
 
-    it "says an old row was saved before recording began" do
-      expect(aids_line({})).to eq("This answer was saved before Code Gym recorded the help used.")
+    it "says a row with no record didn't record the help used" do
+      expect(aids_line({})).to eq("Coding Gym didn't record the help used for this answer.")
     end
 
     it "shows nothing when a recorded row holds no help for the section" do
@@ -78,5 +78,15 @@ RSpec.describe FindingPracticesHelper, type: :helper do
     [ "on your own", "by yourself", "without help", "unaided", "without any help" ].each do |phrase|
       expect(copy).not_to include(phrase)
     end
+  end
+
+  it "names the app and the thinking partner in every locale file the way the rest of the copy does" do
+    offenders = Rails.root.glob("config/locales/*.yml").flat_map do |path|
+      path.each_line.with_index(1).filter_map do |line, number|
+        "#{path.basename}:#{number}: #{line.strip}" if line.match?(/\bCode Gym\b|\bthe Duck\b/)
+      end
+    end
+
+    expect(offenders).to eq([])
   end
 end
