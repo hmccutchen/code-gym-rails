@@ -40,4 +40,43 @@ RSpec.describe FindingPracticesHelper, type: :helper do
   it "renders nothing when no resource qualifies" do
     expect(helper.finding_resource_line(source_shape.new(criterion: "unknown", bucket: "ruby_rails"))).to be_nil
   end
+
+  describe "#finding_aids_line" do
+    let(:evidence_shape) { Struct.new(:aids, keyword_init: true) }
+
+    def aids_line(raw, section: "code_review")
+      helper.finding_aids_line(evidence_shape.new(aids: SectionAids.read(raw).section(section)))
+    end
+
+    def recorded(entry) = { "sections" => { "code_review" => entry }, "recorded" => true }
+
+    it "names each kind of help used, alone and together, with no count" do
+      expect(aids_line(recorded("hint" => true))).to eq("Before submitting, you opened the hint.")
+      expect(aids_line(recorded("reference" => true))).to eq("Before submitting, you opened the concept reference.")
+      expect(aids_line(recorded("duck_turns" => 3, "duck_cleared" => 0))).to eq("Before submitting, you asked the Duck.")
+      expect(aids_line(recorded("duck_turns" => 0, "duck_cleared" => 1))).to eq("Before submitting, you asked the Duck.")
+      expect(aids_line(recorded("hint" => true, "reference" => true, "duck_turns" => 2)))
+        .to eq("Before submitting, you opened the hint, opened the concept reference, and asked the Duck.")
+    end
+
+    it "says an old row was saved before recording began" do
+      expect(aids_line({})).to eq("This answer was saved before Code Gym recorded the help used.")
+    end
+
+    it "shows nothing when a recorded row holds no help for the section" do
+      expect(aids_line(recorded("hint" => true), section: "pattern")).to be_nil
+      expect(aids_line({ "sections" => {}, "recorded" => true })).to be_nil
+    end
+
+    it "shows nothing for evidence that carries no aids" do
+      expect(helper.finding_aids_line(evidence_shape.new(aids: nil))).to be_nil
+    end
+  end
+
+  it "never words the finding copy as work done unaided" do
+    copy = YAML.load_file(Rails.root.join("config/locales/finding_practices.en.yml")).to_s.downcase
+    [ "on your own", "by yourself", "without help", "unaided", "without any help" ].each do |phrase|
+      expect(copy).not_to include(phrase)
+    end
+  end
 end

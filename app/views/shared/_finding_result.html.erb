@@ -4,6 +4,9 @@
   <strong><%= t("finding_practices.outcomes.#{evidence.outcome}") %></strong>
   <p><%= t("finding_practices.original") %> <%= evidence.finding_text %></p>
   <p><%= t("finding_practices.adjustments.#{evidence.assistance}") %></p>
+  <% if (aids_line = finding_aids_line(evidence)) %>
+    <p><%= aids_line %></p>
+  <% end %>
   <% if evidence.artifact_quote.present? %>
     <p><%= t("finding_practices.artifact") %> <q><%= evidence.artifact_quote %></q></p>
   <% end %>

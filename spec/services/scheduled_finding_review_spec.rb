@@ -56,6 +56,22 @@ RSpec.describe "Scheduled finding review" do
     expect(ResponseReview.new(response, user: user, reviewer: reviewer).call.status).to eq(:already_reviewed)
   end
 
+  it "resolves the same way whatever help was recorded, and carries the help only for display" do
+    response.update!(section_aids: { "sections" => { kind => { "hint" => true, "reference" => true, "duck_turns" => 2, "duck_cleared" => 1 } },
+                                     "recorded" => true })
+    expect(run_review.status).to eq(:ready)
+    expect(practice.reload.status).to eq("resolved")
+    expect(response.reload.ai_review.dig(kind, FindingReviewEvidence::EFFECT)).to eq("resolved")
+    expect(FindingReviewEvidence.for(response, kind)).to have_attributes(resolved?: true)
+    expect(FindingReviewEvidence.for(response, kind).aids).to have_attributes(recorded: true, hint?: true, reference?: true, duck?: true)
+  end
+
+  it "carries an old row's missing record as unrecorded" do
+    run_review
+    expect(FindingReviewEvidence.for(response.reload, kind).aids).to have_attributes(recorded: false, any?: false)
+    expect(FindingReviewEvidence.recent_for(user).sole.aids).to have_attributes(recorded: false)
+  end
+
   it "preserves separate evidence from already delivered work and its historical result after an objection" do
     response
     contest_missed_claim(earlier)

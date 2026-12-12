@@ -203,6 +203,31 @@ RSpec.describe "Finding practice on learner pages", type: :request do
     work
   end
 
+  describe "the help used on a finding result" do
+    def result_text(path, work)
+      get path
+      page = Nokogiri::HTML(response.body)
+      (page.at_css("#response-#{work.id} .finding-result") || page.at_css(".finding-result")).text
+    end
+
+    it "names the recorded help on Today, History and Progress" do
+      work = completed_target(0)
+      work.update!(section_aids: { "sections" => { "code_review" => { "hint" => true, "duck_turns" => 1, "duck_cleared" => 0 } },
+                                   "recorded" => true })
+      line = "Before submitting, you opened the hint and asked the Duck."
+
+      [ root_path, history_path, progress_path ].each { |path| expect(result_text(path, work)).to include(line) }
+    end
+
+    it "says an older answer was saved before recording, and says nothing when no help was recorded" do
+      work = completed_target(1)
+      expect(result_text(history_path, work)).to include("This answer was saved before Code Gym recorded the help used.")
+
+      work.update!(section_aids: { "sections" => {}, "recorded" => true })
+      expect(result_text(progress_path, work)).not_to include("Before submitting", "saved before Code Gym")
+    end
+  end
+
   def projection_reads
     queries = []
     collect = lambda do |*, payload|
