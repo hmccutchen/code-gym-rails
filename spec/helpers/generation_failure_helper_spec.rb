@@ -4,6 +4,8 @@ RSpec.describe GenerationFailureHelper, type: :helper do
   describe "#regeneration_failure_line" do
     let(:user) { create_user_with_key }
 
+    before { freeze_time }
+
     def line_for(source, dated)
       attrs = { last_generation_error_date: Date.current, last_generation_error: "Out of tokens" }
       attrs[:last_generation_failure] = "short_rate_limit" if source == :provider
@@ -12,13 +14,13 @@ RSpec.describe GenerationFailureHelper, type: :helper do
     end
 
     {
-      [ :provider, Date.current ] => "the new set wasn't generated",
-      [ :provider, Date.current - 1 ] => "nothing was generated",
-      [ :legacy, Date.current ] => "Couldn't generate a new set: Out of tokens",
-      [ :legacy, Date.current - 1 ] => "Couldn't generate today's set: Out of tokens"
-    }.each do |(source, dated), wording|
-      it "words a #{source} failure beside a set dated #{dated == Date.current ? 'today' : 'before today'}" do
-        expect(line_for(source, dated)).to include(wording)
+      [ :provider, 0 ] => "the new set wasn't generated",
+      [ :provider, -1 ] => "nothing was generated",
+      [ :legacy, 0 ] => "Couldn't generate a new set: Out of tokens",
+      [ :legacy, -1 ] => "Couldn't generate today's set: Out of tokens"
+    }.each do |(source, days_from_today), wording|
+      it "words a #{source} failure beside a set dated #{days_from_today.zero? ? 'today' : 'before today'}" do
+        expect(line_for(source, Date.current + days_from_today)).to include(wording)
       end
     end
   end

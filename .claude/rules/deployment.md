@@ -18,6 +18,7 @@ paths:
 
 
 - Project: `Code Gym` (ID: `5b53ac62-bdb2-4e8d-a7f2-7a457b06ba4e`)
+- Production deploys wait for CI on `main`. Railway deploys web and worker only after the GitHub Actions run on the merge commit passes, and skips both when it fails (commit status `Skipped - CI check suite failed`). The next commit on `main` that passes deploys everything merged since. After a merge, read the `Code Gym - web` and `Code Gym - worker` statuses on the merge commit before treating a release as deployed, or before merging a release that depends on it.
 - Web service: `web-production-246e40.up.railway.app`
 - Services: web, worker, Database (Railway's Postgres 18 template, which replaced a plain `postgres:16` service after the October 2026 breach)
 - Web start command: `bundle exec puma -C config/puma.rb` (set in `railway.toml`; don't use `rails server -p $PORT` — Railway start commands run in exec form, so `$PORT` is never shell-expanded, while puma reads `PORT` from ENV)
