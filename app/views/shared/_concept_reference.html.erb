@@ -1,6 +1,6 @@
 <%# Locals: reference (a ConceptReference); optional open: true on first exposure (ConceptReferencesHelper#first_exposure?). %>
 <% open = local_assigns.fetch(:open, false) %>
-<details class="ref"<%= " open".html_safe if open %>>
+<details class="ref" data-section-aid="reference"<%= " open data-section-aid-opened-by-page".html_safe if open %>>
   <summary><%= t("concept_reference.summary", concept: reference.concept.humanize) %></summary>
   <div class="ref-body">
     <p style="margin-bottom:.75rem"><strong><%= glossary_wrap(reference.tagline) %></strong></p>
