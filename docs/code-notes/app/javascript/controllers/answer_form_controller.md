@@ -350,6 +350,10 @@ That open was the page's, not the learner's, so the partial marks it with
 `data-section-aid-opened-by-page`. `noteAid` skips any toggle while that
 attribute is present and removes it when the card closes, so a later reopen
 by the learner counts. This was the owner's choice (CG-03.2, Q1-a).
+In Chromium the toggle for a card rendered open usually fires before the
+controller connects, so the check matters only when that toggle arrives
+late. `spec/system/section_aids_spec.rb` sends the toggle itself after the
+controller connects, so removing the check fails that spec.
 
 `noteAid` never starts a save. Opening a hint is not an edit, and a save on
 toggle would invalidate readiness, rewrite the draft copy and change when
