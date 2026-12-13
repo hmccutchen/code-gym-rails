@@ -28,7 +28,10 @@ it the active sections and the Duck counts, and guard on
 
 ## `.read`
 
-A value that is not a hash reads as unrecorded with no aid, and an entry
+A value that is not a hash, or whose `sections` is not a hash, reads as
+unrecorded with no aid, so its result shows the not-recorded sentence instead
+of claiming no help was used. A recorded snapshot with an empty `sections`
+hash is valid: no help was used. An entry
 inside a valid record keeps only the known keys with valid values. A stored
 row never raises here, because the finding result page reads it.
 

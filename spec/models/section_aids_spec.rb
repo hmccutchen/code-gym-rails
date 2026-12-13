@@ -20,6 +20,16 @@ RSpec.describe SectionAids do
       end
     end
 
+    it "reads a recorded flag without a sections hash as unrecorded" do
+      [ { "recorded" => true }, { "sections" => [], "recorded" => true } ].each do |raw|
+        expect(described_class.read(raw).section("pattern").recorded).to be(false)
+      end
+    end
+
+    it "keeps a recorded snapshot with no help as recorded" do
+      expect(described_class.read("sections" => {}, "recorded" => true).section("pattern").recorded).to be(true)
+    end
+
     it "drops malformed entries inside an otherwise valid record" do
       raw = { "sections" => { "pattern" => { "hint" => "yes", "reference" => true, "duck_turns" => -1, "duck_cleared" => 2, "other" => true },
                               "code_review" => "hint" }, "recorded" => true }

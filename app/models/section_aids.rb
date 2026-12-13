@@ -12,8 +12,9 @@ class SectionAids
   def self.read(raw)
     return new({}, recorded: false) unless raw.is_a?(Hash)
 
-    sections = raw["sections"].is_a?(Hash) ? raw["sections"] : {}
-    new(sections.to_h { |key, entry| [ key.to_s, clean_entry(entry) ] }.reject { |_, entry| entry.empty? },
+    return new({}, recorded: false) unless raw["sections"].is_a?(Hash)
+
+    new(raw["sections"].to_h { |key, entry| [ key.to_s, clean_entry(entry) ] }.reject { |_, entry| entry.empty? },
         recorded: raw["recorded"] == true)
   end
 
