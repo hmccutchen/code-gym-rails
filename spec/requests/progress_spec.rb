@@ -124,6 +124,16 @@ RSpec.describe "Progress", type: :request do
     expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
   end
 
+  it "gives the standalone History links a full touch target" do
+    reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    get progress_path
+    link = Nokogiri::HTML(response.body).at_css(".progress-level-evidence a")
+    expect(link.next_sibling.text).to include("Requested level")
+    css = File.read(Rails.root.join("app/assets/stylesheets/pages/progress.css"))
+    rule = css[/\.progress-level-evidence a \{([^}]+)\}/, 1]
+    expect(rule).to include("display: flex", "min-height: 44px")
+  end
+
   it "includes assessed Debugging work answered through frozen stages" do
     data = FakeService::Debugging::DUPLICATE_CHARGE.deep_dup.merge("pitched_at" => "mid_level", "support_mode" => "independent")
     exercise = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: Time.current, language: "ruby_rails",

@@ -30,7 +30,7 @@
     <summary><%= t("progress.level_evidence.title") %></summary>
     <p><%= t("progress.level_evidence.explanation") %></p>
     <% @level_evidence.each do |entry| %>
-      <p><%= link_to "#{t("sections.#{entry.section_key}.name")} · #{l(entry.date, format: :long)}", history_path(review: entry.response_id) %><br>
+      <p><%= link_to "#{t("sections.#{entry.section_key}.name")} · #{l(entry.date, format: :long)}", history_path(review: entry.response_id) %>
         <%= t("progress.level_evidence.requested", level: practice_level_label(entry.requested_level)) %><br>
         <%= t("progress.level_evidence.recorded", level: practice_level_label(entry.recorded_level)) %>
         <% if entry.reduced %><br><%= t("progress.level_evidence.reduced") %><% end %>
