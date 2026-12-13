@@ -37,7 +37,7 @@ reasoning is in
   generation as `support_mode:` and ingest as the boundary check's
   `support_mode:`. An Independent section must arrive without steps; a
   Guided one must arrive with usable steps and a synthesis
-  (`SystemDesign::Parts`). A plan that names no mode is held to the
+  (`GuidedSteps`, with System Design's settings in `SystemDesign::Parts`). A plan that names no mode is held to the
   Independent shape and gets no stamp.
 - **Judge.** The ordinary section judge, with task and guidance per mode
   (`.judge_task_for`, `.judge_guidance_for`), read from the stored
@@ -56,7 +56,7 @@ reasoning is in
   `system-design-answer` controller. `answer_for` keeps that stored string,
   since `review_context` decodes it and `FindingTargetGrade` compares it;
   `.answer_in_words` gives prompts the steps and chosen options in words
-  (`Parts.in_words`).
+  (`GuidedSteps.in_words`, through `GuidedSteps::Kind`).
 - **Variants.** `system_design_guided` and `system_design_independent` are
   its Add and Setup choices. Setup's Automatic leaves the mode to the rung's
   default.

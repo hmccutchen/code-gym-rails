@@ -168,3 +168,9 @@ reads it, and Debugging says no. `.finding_judge_note` (nil by default) is a
 line the finding judge's prompt adds for the kind, so `SectionJudgePrompt`
 never branches on kind; Debugging's says stage 1 is meant to be
 underdetermined.
+
+## `.prompt_context`
+
+A kind's own lines for `SectionContext`, nil by default. `SectionContext`
+asks every kind, so a hook reads only fields its own kind writes and returns
+nil for any other section.

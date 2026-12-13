@@ -13,7 +13,7 @@ answer.
   must agree for a saved answer to read back as the text the page sent.
 - **Checked against the section.** `.steps` is the one check that a
   section's stored `parts` list is usable, and `.options` the one reading of
-  a step's options; `SystemDesign::Parts` reads steps through both.
+  a step's options; `ExerciseSection::GuidedSteps` reads steps through both.
   `.decode` returns nil for anything that
   is not an object of strings, a part id the section's `parts` list does not
   have, or a choice that is not one of that part's option ids. A section with

@@ -96,7 +96,7 @@ grader judges against the stated requirements and the rung, accepts any
 defensible design, and never marks down what the task did not ask for. The
 reference design and the keyed options appear only after the section is
 reviewed, each keyed option labelled as the sample design's choice.
-`SystemDesign::Parts.read` is the one reader of a stored Guided section,
+`GuidedSteps.read` is the one reader of a stored Guided section,
 using `StructuredAnswer`'s shape check: the steps, the learner's answer to
 each, and the key. The page and grading read it, and the explanation,
 follow-up and learner item prompts get the answer in words through the

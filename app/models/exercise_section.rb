@@ -254,6 +254,8 @@ class ExerciseSection
       ""
     end
 
+    def prompt_context(_section) = nil
+
     # Every kind gets the same context and states only its own vocabulary (#81); absorb unread values with `**`.
     def generation_guidance(vocabulary:, label:, mode: nil, artifact: nil, test_framework: nil, source: nil, rung: nil, alongside: [],
                             file_range: 1..1, code_style: nil)

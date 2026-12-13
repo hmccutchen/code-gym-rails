@@ -1,17 +1,12 @@
 # Design notes: docs/code-notes/app/models/exercise_section/system_design/generation.md
 module ExerciseSection::SystemDesign::Generation
   SystemDesign = ExerciseSection::SystemDesign
-  Parts = SystemDesign::Parts
 
   MODE_GUIDANCE = {
     ExerciseSection::SupportModes::INDEPENDENT => <<~TEXT.chomp,
       - This system_design section is INDEPENDENT: the learner decides how to break the design down. Nothing they can see may name the parts to build, a data store, a queue, a pattern or an architecture. Leave out "parts" and "synthesis".
     TEXT
-    ExerciseSection::SupportModes::GUIDED => <<~TEXT.chomp
-      - This system_design section is GUIDED: "parts" breaks the design into #{Parts::PART_COUNT.min}-#{Parts::PART_COUNT.max} steps chosen to fit this exercise, such as responsibilities, boundaries, data ownership, interactions, failure handling or a trade-off. Each step is either a choice or a short written answer.
-      - A choice step has "prompt", "best_option" (the option that fits the stated requirements best), "other_options" (#{Parts::OTHER_OPTION_COUNT.min}-#{Parts::OTHER_OPTION_COUNT.max} options a reasonable engineer might pick that fit worse, never obviously wrong) and "why" (hidden grading data: why the best option fits). A written step has "prompt" alone.
-      - "synthesis" asks the learner to describe the whole design in their own words. The steps must not add up to the full design, so the synthesis still takes thought.
-    TEXT
+    ExerciseSection::SupportModes::GUIDED => SystemDesign.guided_generation_guidance
   }.freeze
 
   def self.guidance(vocabulary:, support_mode:)
@@ -34,7 +29,7 @@ module ExerciseSection::SystemDesign::Generation
           "scenario": "string — 2-4 sentences: who uses the system and what it is for",
           "functional_requirements": ["string — one thing the system must do", "string — another"],
           "constraints": ["string — a constraint that shapes the design, with a real number or limit", "string — another"],
-          "question": "string — ONE sentence stating the design objective",#{guided_fields if support_mode == ExerciseSection::SupportModes::GUIDED}
+          "question": "string — ONE sentence stating the design objective",#{SystemDesign.guided_schema_fields if support_mode == ExerciseSection::SupportModes::GUIDED}
           "teaching_note": "string — 1-2 sentence hint toward HOW to reason, never the design",
           "concept": "string — exactly one concept from the system_design vocabulary",
           "answer_key": {
@@ -45,14 +40,5 @@ module ExerciseSection::SystemDesign::Generation
     SCHEMA
   end
 
-  def self.guided_fields
-    <<~FIELDS.chomp.prepend("\n").gsub("\n", "\n    ")
-      "parts": [
-        { "prompt": "string — a choice step", "best_option": "string", "other_options": ["string"], "why": "string — hidden" },
-        { "prompt": "string — a written step" }
-      ],
-      "synthesis": "string — asks for the whole design in their own words",
-    FIELDS
-  end
-  private_class_method :range, :guided_fields
+  private_class_method :range
 end

@@ -89,7 +89,7 @@ class ExerciseSection::Debugging < ExerciseSection
       end.join("\n\n")
     end
 
-    def context(section)
+    def prompt_context(section)
       return unless section.is_a?(Hash)
 
       symptom = section[Stages::SYMPTOM_FIELD]
