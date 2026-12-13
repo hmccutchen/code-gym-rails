@@ -124,6 +124,23 @@ RSpec.describe "Progress", type: :request do
     expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
   end
 
+  [
+    [ { "practice_adjustment" => "support" }, "extra wording support", "Format support: not recorded" ],
+    [ { "support_mode" => "guided" }, "guided", "Reduced demand" ],
+    [ { "support_mode" => "independent", "practice_adjustment" => "normal_retry" }, "without built-in guidance", "normal difficulty" ],
+    [ {}, "Format support: not recorded", "Practice adjustment: not recorded" ]
+  ].each do |stamps, *labels|
+    it "shows the saved support stamps #{stamps.inspect}" do
+      work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+      work.daily_exercise.problem_set.fetch("code_review").merge!(stamps)
+      work.daily_exercise.save!
+      get progress_path
+      evidence = Nokogiri::HTML(response.body).at_css(".progress-level-evidence")
+      expect(evidence.text).to include(*labels)
+      expect(evidence.text).not_to include("Reduced demand") if stamps["practice_adjustment"] == "support"
+    end
+  end
+
   it "gives the standalone History links a full touch target" do
     reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
     get progress_path

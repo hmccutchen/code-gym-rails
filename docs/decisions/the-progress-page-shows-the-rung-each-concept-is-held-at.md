@@ -42,7 +42,10 @@ an unlocked section and only a lock makes a rung exact.
 Progress offers a closed disclosure linking to at most three reviewed sections
 from the learner’s three most recent submitted sessions. Each row compares the
 level requested in the saved plan with the level stamped on the delivered
-exercise and identifies reduced demand. Both values describe intended demand.
+exercise, identifies reduced demand and shows the saved support mode and
+practice adjustment separately. Extra wording support can occur at normal
+demand; guided work is labeled explicitly. Missing support stamps stay
+unrecorded. Both values describe intended demand.
 They do not establish that an independent judge verified the exercise’s level.
 Missing or unsupported historical values read as “not recorded”; current
 preferences never fill them in. The comparison does not change rung standings.

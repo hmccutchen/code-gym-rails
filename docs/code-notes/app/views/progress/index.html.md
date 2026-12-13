@@ -73,3 +73,6 @@ For a scheduled application, the result shows the original and later answer exce
 The Recent exercise levels disclosure reads `PracticeLevelEvidence`, links
 to the owner’s reviewed work and labels the plan and artifact levels separately.
 It stays closed until the learner opens it.
+
+The saved support mode and practice adjustment have separate labels. Reduced
+demand uses `SectionDemand` and does not substitute for either recorded stamp.

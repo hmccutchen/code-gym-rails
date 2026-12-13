@@ -555,6 +555,12 @@ en:
       requested: "Requested level: %{level}"
       recorded: "Recorded exercise level: %{level}"
       not_recorded: "not recorded"
+      format_support: "Format support: %{support}"
+      adjustment: "Practice adjustment: %{adjustment}"
+      support_modes:
+        guided: "guided"
+        independent: "without built-in guidance"
+        unknown: "not recorded"
       reduced: "Reduced demand"
     legend_summary: "How standings work"
     note: "A rung is held when your latest reviewed answer to a section asked at that rung was rated just right or too easy by you and solid or strong by the review. Holding a higher rung covers the ones below it. Answers from before rungs were recorded, and sections the prompt was told to ease, are not counted. A section's rung is what was asked for: your difficulty ratings can still nudge an unlocked section, and only a lock makes the rung exact."
