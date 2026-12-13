@@ -67,3 +67,5 @@ at-a-glance reading, so the concept list below them stays quiet.
 ## Finding-specific practice
 
 A verified cued application can appear even when the learner has no scheduled practice. The dated links open the original review and the same immediate attempt, so the learner can read either quoted answer in context.
+
+For a scheduled application, the result shows the original and later answer excerpts, records the support used, and links both reviews with their exercise dates. The second link gives the number of calendar days between exercises. A disputed original claim removes the comparison from Progress. The historical result stays with the reviewed work.

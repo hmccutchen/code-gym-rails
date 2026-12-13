@@ -77,7 +77,8 @@ RSpec.describe "Scheduled finding review" do
     contest_missed_claim(earlier)
     expect(run_review.status).to eq(:ready)
     expect(practice.reload.status).to eq("resolved")
-    expect(FindingReviewEvidence.recent_for(user).sole).to have_attributes(resolved?: true, answer_quote: "Batching owner lookups")
+    expect(FindingReviewEvidence.for(response.reload, kind)).to have_attributes(resolved?: true, answer_quote: "Batching owner lookups")
+    expect(FindingReviewEvidence.recent_for(user)).to be_empty
   end
 
   it "can credit normal reasoning with wording support and discloses that adjustment" do

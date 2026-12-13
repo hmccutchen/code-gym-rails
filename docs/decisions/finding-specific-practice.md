@@ -40,6 +40,8 @@ Before submission, Today tells the learner when a particular exercise follows up
 
 The ordinary grading call can nominate one grounded source on an eligible section and can assess a committed target. Under the existing review claim and owner lock, the saved acceptance, artifact, answer and criterion must still agree. The ordinary mastery receipt and the finding-specific result are written in the same review transaction. Grounded success on a simplified exercise earns feedback and keeps a normal-demand retry due. A grounded normal-demand result can close the matching acceptance. A cancelled or subsequently reaccepted request cannot be consumed by an older review. The original submission and review are never reopened.
 
+On Progress, a scheduled result compares the original and later answer excerpts alongside the recorded support. The interval counts calendar days between the two exercise dates. It says when the exercises occurred and gives no additional weight to the result. Only an uncontested source qualifies for the comparison. A later objection leaves the historical assessment, scheduled result and mastery receipt intact.
+
 PR 2 uses PR 1's existing table. Deploy this writer only after verifying the additive migration and compatible readers on both web and worker. Once there are saved choices, preserve the table and the finding-aware account-deletion path during rollback.
 
 ## Immediate practice
