@@ -66,15 +66,31 @@ RSpec.describe "Level suggestion proposals", type: :request do
 
     expect(proposal_text).to include("4 of your last 5 Code Review sections were reviewed solid or better. " \
                                      "Try Code Review at mid-level?")
+    expect(proposal_text).to include("5 distinct concepts", I18n.l(Date.current - 4, format: :long), I18n.l(Date.current, format: :long))
     expect(proposed_kinds).to eq([ "code_review" ])
     step = Nokogiri::HTML(response.body).at_css("#level-suggestion [data-step]")
     expect(step["data-to"]).to eq("mid_level")
+    expect(step.at_css(".hint").text).to include("5 distinct concepts")
     expect(Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")).to be_empty
     box = Nokogiri::HTML(response.body).at_css("#level-suggestion")
     expect(JSON.parse(box["data-level-suggestion-levels-value"])).to eq(user.section_kind_levels)
     expect(box["data-level-suggestion-version-value"]).to eq(user.reload.section_kind_preferences_version.to_s)
     expect(box["data-level-suggestion-url-value"]).to eq(profile_path)
     expect(box["data-level-suggestion-dismiss-url-value"]).to eq(level_suggestion_dismissal_path)
+  end
+
+  it "reports repeated and unrecorded concepts without changing the offered level" do
+    user = track_user
+    reviewed_window(user, { "code_review" => "junior" })
+    concept = ConceptBucket.vocabulary_for("ruby_rails").first
+    user.daily_responses.each { |day| day.update!(concept_tags: { "code_review" => concept }) }
+    user.daily_responses.order(:date).first.update!(concept_tags: {})
+    login_as(user)
+
+    get root_path
+
+    expect(proposal_text).to include("1 distinct concept", "1 result has no recorded concept")
+    expect(proposed_kinds).to eq([ "code_review" ])
   end
 
   it "offers nothing on four results, however good" do
@@ -111,6 +127,10 @@ RSpec.describe "Level suggestion proposals", type: :request do
                                      "Code Review: 5 of your last 5 were reviewed solid or better",
                                      "Pattern of the Month: 5 of your last 5 were reviewed solid or better")
     expect(proposed_kinds).to eq(%w[code_review pattern])
+    steps = Nokogiri::HTML(response.body).css("#level-suggestion [data-step]")
+    steps.each do |step|
+      expect(step.at_css(".hint").text).to include("#{kind_name(step["data-kind"])} evidence covers")
+    end
     buttons = Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")
     expect(buttons.map(&:text)).to eq([ "Keep at junior", "Keep at junior" ])
     expect(buttons.map { |button| button["aria-label"] }).to eq(

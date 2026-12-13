@@ -161,3 +161,17 @@ never read track or suggestion state;
 `spec/services/level_suggestion_isolation_spec.rb` pins that separation and
 byte-identical generation/judge calls for equal difficulty settings, on or
 off the track and with suggestions on or off.
+
+## Breadth shown with a suggestion
+
+The card describes the distinct validated concept identities in the same results
+that support its suggestion: the last five current-level results for a move up,
+or the last three for a move down, after its cutoff and date filters. It shows
+the oldest and newest exercise dates in that window. Repeated concepts count
+once. Results with absent or unsupported concept identities are counted separately.
+The normal-demand and current-rubric reader remains the source of those results.
+
+This description adds context for the learner's decision. It adds no eligibility
+threshold. The existing summary and applied/dismissed event journal retain their
+fields. Counts and dates describe reviewed practice and make no independence,
+transfer or retention claim.

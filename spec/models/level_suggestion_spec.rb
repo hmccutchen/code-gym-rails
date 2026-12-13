@@ -26,6 +26,32 @@ RSpec.describe LevelSuggestion do
     described_class.proposal(levels: levels, locked: locked, results: results, cutoffs: cutoffs, today: today)
   end
 
+  describe ".breadth" do
+    let(:concepts) { ConceptBucket.vocabulary_for("ruby_rails").first(3) }
+    let(:proposal) { described_class::Proposal.new(basis: :own, steps: [ step("code_review", from: "junior", to: "mid_level", results: 8, favourable: 5, too_hard: 0) ]) }
+
+    def breadth(entries, cutoffs: {}, shown: proposal)
+      described_class.breadth(proposal: shown, results: { "code_review" => entries }, cutoffs: cutoffs, today: today).fetch("code_review")
+    end
+
+    it "counts repeated concepts once and exposes missing identities within the exact upward window" do
+      entries = good(7).map.with_index { |entry, i| entry.with(concept: concepts[i % 2], bucket: "ruby_rails") }
+      entries[0] = entries[0].with(concept: "unsupported")
+      observed = breadth(entries)
+      expect(observed).to have_attributes(concepts: 2, untagged: 1, results: 5, oldest_on: today - 4, newest_on: today)
+    end
+
+    it "shares rung, cutoff and date eligibility with suggestion evidence" do
+      entries = good(8) + [ result(-1), result(180), result(0, level: "senior") ]
+      expect(breadth(entries, cutoffs: { "code_review" => cutoff("junior", 3) })).to have_attributes(results: 3, oldest_on: today - 2, untagged: 3)
+    end
+
+    it "describes only the three most recent results for a downward suggestion" do
+      shown = proposal.with(basis: :struggling)
+      expect(breadth(good(8), shown: shown)).to have_attributes(results: 3, oldest_on: today - 2)
+    end
+  end
+
   describe "constants" do
     it "climbs junior, mid-level, senior and leaves principal engineer out" do
       expect(described_class::LADDER).to eq(%w[junior mid_level senior])

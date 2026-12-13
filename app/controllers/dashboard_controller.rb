@@ -92,7 +92,12 @@ class DashboardController < ApplicationController
   def load_submitted_day_details
     return unless @response&.submitted?
 
-    @level_suggestion = LevelSuggestion.for(current_user) if current_user.suggests_level_moves?
+    if current_user.suggests_level_moves?
+      evidence = LevelSuggestion::Evidence.for(current_user)
+      @level_suggestion = LevelSuggestion.for(current_user, evidence: evidence)
+      @level_suggestion_breadth = LevelSuggestion.breadth(proposal: @level_suggestion, results: evidence.results,
+        cutoffs: current_user.level_suggestion_cutoffs) if @level_suggestion
+    end
     if @response.reviewed?
       ActiveRecord::Associations::Preloader.new(records: [ @response ], associations: [ :review_objections, :latest_section_rating_revisions, { finding_practices: :finding_practice_attempt } ]).call
     end

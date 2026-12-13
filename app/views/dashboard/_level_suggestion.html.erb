@@ -25,6 +25,11 @@
         <%= t("level_suggestion.card.own", kind: name.call(step.kind), favourable: step.favourable,
               window: LevelSuggestion::WINDOW, level: level_name.call(step.to)) %>
       <% end %>
+      <% breadth = @level_suggestion_breadth.fetch(step.kind) %>
+      <span class="hint"><%= t("level_suggestion.card.breadth", kind: name.call(step.kind), count: breadth.concepts,
+        first: l(breadth.oldest_on, format: :long), last: l(breadth.newest_on, format: :long)) %>
+        <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
+      </span>
     </p>
   <% else %>
     <p><%= t("level_suggestion.card.own_heading", level: level_name.call(proposal.steps.first.to)) %></p>
@@ -37,6 +42,11 @@
             <button type="button" class="btn btn-ghost btn-sm" data-remove-step data-action="click->level-suggestion#removeStep"
                     aria-label="<%= t("level_suggestion.card.remove_label", kind: name.call(step.kind), level: level_name.call(step.from)) %>"><%= t("level_suggestion.card.remove", level: level_name.call(step.from)) %></button>
           <% end %>
+          <% breadth = @level_suggestion_breadth.fetch(step.kind) %>
+          <span class="hint"><%= t("level_suggestion.card.breadth", kind: name.call(step.kind), count: breadth.concepts,
+            first: l(breadth.oldest_on, format: :long), last: l(breadth.newest_on, format: :long)) %>
+            <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
+          </span>
         </li>
       <% end %>
     </ul>
