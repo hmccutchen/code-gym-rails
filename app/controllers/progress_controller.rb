@@ -11,6 +11,7 @@ class ProgressController < ApplicationController
   end
 
   def index
+    @level_evidence = PracticeLevelEvidence.for(current_user)
     ledger      = RungLedger.for(current_user)
     hosts       = ConceptHosts.for(current_user)
     offered     = KindPreferences.offered_to(current_user)

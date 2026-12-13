@@ -100,6 +100,42 @@ RSpec.describe "Progress", type: :request do
     expect(response.body).to match(%r{data-concept="sync_vs_async"[^>]*data-standing="not_yet"})
   end
 
+  it "shows recorded planning and exercise levels from the learner's reviewed work" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "mid_level")
+    work.daily_exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => "senior" } })
+    work.daily_exercise.problem_set["code_review"]["eased"] = true
+    work.daily_exercise.save!
+    get progress_path
+    evidence = Nokogiri::HTML(response.body).at_css(".progress-level-evidence")
+    expect(evidence["open"]).to be_nil
+    expect(evidence.text).to include("Requested level: senior", "Recorded exercise level: mid-level", "Reduced demand")
+    expect(evidence.css("a").map { |link| link["href"] }).to eq([ history_path(review: work.id) ])
+
+    user.update!(skill_level: "junior")
+    get progress_path
+    expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: senior")
+
+    work.daily_exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => "unsupported" } })
+    get progress_path
+    expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
+
+    work.daily_exercise.update!(plan_notes: {})
+    get progress_path
+    expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
+  end
+
+  it "omits unanswered work and keeps other learners' level history private" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    work.update!(answers: {})
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".progress-level-evidence")).to be_empty
+
+    other = create_user_with_key(email: "other@example.com")
+    work.update!(user: other, answers: { "code_review" => "A reviewed answer." })
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".progress-level-evidence")).to be_empty
+  end
+
   describe "layout" do
     let(:page) do
       get progress_path

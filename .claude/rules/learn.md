@@ -238,3 +238,8 @@ A finding's teaching link targets a lesson section by `LearnLessons.section_anch
 Progress shows a cued comparison only when the immediate attempt’s addressed result and both answer excerpts still match the learner’s uncontested source and frozen work. Label the immediate date as the start of practice. See [Finding-specific practice](../../docs/decisions/finding-specific-practice.md).
 
 For scheduled comparisons, use the uncontested source and both verified answer excerpts. Count days between exercise dates and show the recorded support. The historical review keeps its original assessment.
+
+Progress’s Recent exercise levels disclosure compares saved plan levels with
+recorded artifact levels through `PracticeLevelEvidence`. Missing history stays
+unrecorded. These stamps describe intended demand and add no progression credit.
+See [Progress standings](../../docs/decisions/the-progress-page-shows-the-rung-each-concept-is-held-at.md).
