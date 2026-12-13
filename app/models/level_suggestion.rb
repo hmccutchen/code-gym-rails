@@ -24,10 +24,12 @@ class LevelSuggestion
   Proposal = Data.define(:basis, :steps)
   Summary = Data.define(:window_size, :favourable, :too_hard_latest3, :newest_result_on)
 
-  def self.for(user)
+  Breadth = Data.define(:results, :concepts, :untagged, :oldest_on, :newest_on)
+
+  def self.for(user, evidence: Evidence.for(user))
     Time.use_zone(user.effective_time_zone) do
       proposal(levels: user.kind_rungs, locked: user.locked_section_kinds,
-        results: Evidence.for(user, today: Date.current).results, cutoffs: user.level_suggestion_cutoffs, today: Date.current)
+        results: evidence.results, cutoffs: user.level_suggestion_cutoffs, today: Date.current)
     end
   end
 
@@ -37,6 +39,12 @@ class LevelSuggestion
 
   def self.summary(kind:, level:, results:, cutoffs:, today: Date.current)
     new(levels: { kind => level }, locked: [], results: results, cutoffs: cutoffs, today: today).summary(kind)
+  end
+
+  def self.breadth(proposal:, results:, cutoffs:, today: Date.current)
+    reader = new(levels: proposal.steps.to_h { |step| [ step.kind, step.from ] }, locked: [], results: results, cutoffs: cutoffs, today: today)
+    window = proposal.basis == :struggling ? STEP_BACK_WINDOW : WINDOW
+    proposal.steps.to_h { |step| [ step.kind, reader.breadth(step.kind, window: window) ] }
   end
 
   def self.cutoff_date(entry, level:)
@@ -65,6 +73,15 @@ class LevelSuggestion
     Summary.new(window_size: window.size, favourable: window.count(&:ai_favourable?),
                 too_hard_latest3: at_level.first(STEP_BACK_WINDOW).count(&:too_hard?),
                 newest_result_on: at_level.first&.date)
+  end
+
+  def breadth(key, window:)
+    entries = evidence(key).first(window)
+    identities = entries.filter_map do |entry|
+      [ entry.bucket, entry.concept ] if ConceptBucket.valid_kind_identity?(kind: key, concept: entry.concept, bucket: entry.bucket)
+    end
+    Breadth.new(results: entries.size, concepts: identities.uniq.size, untagged: entries.size - identities.size,
+      oldest_on: entries.last&.date, newest_on: entries.first&.date)
   end
 
   private

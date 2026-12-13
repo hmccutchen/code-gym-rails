@@ -39,6 +39,12 @@ en:
   level_suggestion:
     setup_suggested: "Coding Gym suggested moving %{kinds} to %{level}. Change their difficulty below."
     card:
+      breadth:
+        one: "%{kind} evidence covers 1 distinct concept, from %{first} to %{last}."
+        other: "%{kind} evidence covers %{count} distinct concepts, from %{first} to %{last}."
+      untagged:
+        one: "1 result has no recorded concept."
+        other: "%{count} results have no recorded concept."
       own: "%{favourable} of your last %{window} %{kind} sections were reviewed solid or better. Try %{kind} at %{level}?"
       own_heading: "These sections can move up to %{level}:"
       own_item: "%{kind}: %{favourable} of your last %{window} were reviewed solid or better"

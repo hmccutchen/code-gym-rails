@@ -86,3 +86,8 @@ read it before changing that area.
   `section_kind_preferences_version`, so Apply checks the confirmed baseline
   as well as that version. A stale Apply refreshes the preview and requires
   another explicit Apply; it never retries the write automatically.
+
+The level-suggestion card shows concept breadth and dates for the exact current
+suggestion window through `LevelSuggestion.breadth`. Keep this read value separate
+from the strict event summary and preserve existing eligibility thresholds.
+See [Level suggestions](../../docs/decisions/level-suggestions.md).

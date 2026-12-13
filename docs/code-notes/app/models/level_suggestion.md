@@ -16,3 +16,11 @@ stop it.
 
 The method was called `favourable?` until the rename from `TrackGraduation`.
 It took a distinct name so the two rules cannot be mistaken for each other.
+
+## Breadth projection
+
+`.breadth` reuses the same private evidence filter as `.proposal` and `.summary`.
+It returns a separate read value per shown kind, with distinct validated concept
+counts, untagged result counts and the dates of the displayed window. Dashboard
+loads `Evidence` once and supplies it to both projections. `Summary` remains the
+persisted event contract.

@@ -52,6 +52,14 @@ RSpec.describe LevelSuggestion::Evidence do
     expect(described_class.for(user).results).to eq({})
   end
 
+  it "excludes guided work from the evidence used to describe breadth" do
+    guided = day(1)
+    guided.daily_exercise.update!(problem_set: guided.daily_exercise.problem_set.deep_merge("code_review" => { "support_mode" => "guided" }))
+    day(2)
+
+    expect(described_class.for(user).results.fetch("code_review").map(&:date)).to eq([ today - 2 ])
+  end
+
   it "leaves out a review graded before the rubric" do
     day(1, { "code_review" => { rung: "junior", unstamped: true }, "pattern" => { rung: "junior" } })
 

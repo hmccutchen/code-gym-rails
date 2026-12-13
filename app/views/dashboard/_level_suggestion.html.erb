@@ -41,6 +41,13 @@
       <% end %>
     </ul>
   <% end %>
+  <% proposal.steps.each do |step| %>
+    <% breadth = @level_suggestion_breadth.fetch(step.kind) %>
+    <p class="hint"><%= t("level_suggestion.card.breadth", kind: name.call(step.kind), count: breadth.concepts,
+      first: l(breadth.oldest_on, format: :long), last: l(breadth.newest_on, format: :long)) %>
+      <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
+    </p>
+  <% end %>
   <% if in_place %>
     <button type="button" class="btn btn-primary btn-sm" data-apply data-level-suggestion-target="apply"
             data-action="click->level-suggestion#apply"><%= t("level_suggestion.card.apply") %></button>
