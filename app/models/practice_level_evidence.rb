@@ -3,7 +3,7 @@ class PracticeLevelEvidence
   Entry = Data.define(:response_id, :date, :section_key, :requested_level, :recorded_level, :reduced)
 
   def self.for(user)
-    responses = user.daily_responses.submitted.with_ai_ratings_only(:id, :user_id, :daily_exercise_id, :date, :submitted_at, :answers, :section_ratings).preload(:daily_exercise).order(date: :desc, id: :desc).limit(RECENT_COUNT)
+    responses = user.daily_responses.submitted.with_ai_ratings_only(:id, :user_id, :daily_exercise_id, :date, :submitted_at, :answers, :section_ratings, :debugging_stages).preload(:daily_exercise).order(date: :desc, id: :desc).limit(RECENT_COUNT)
     responses.flat_map do |response|
       next [] unless response.daily_exercise.user_id == user.id
 

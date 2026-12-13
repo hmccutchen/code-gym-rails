@@ -124,6 +124,23 @@ RSpec.describe "Progress", type: :request do
     expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
   end
 
+  it "includes assessed Debugging work answered through frozen stages" do
+    data = FakeService::Debugging::DUPLICATE_CHARGE.deep_dup.merge("pitched_at" => "mid_level", "support_mode" => "independent")
+    exercise = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: Time.current, language: "ruby_rails",
+      section_order: %w[debugging], problem_set: { "debugging" => data }, plan_notes: { "kind_rungs" => { "debugging" => "mid_level" } })
+    work = DailyResponse.create!(user: user, daily_exercise: exercise, date: exercise.date, submitted_at: Time.current,
+      answers: { "debugging" => "" }, section_ratings: { "debugging" => "right_level" },
+      debugging_stages: { "debugging" => [ { "answer" => "Investigate retry delivery of the charge event.", "frozen_at" => Time.current.iso8601 } ] },
+      concept_tags: { "debugging" => data.fetch("concept") }, ai_review: { "debugging" => { "rating" => "solid" } })
+
+    get progress_path
+    evidence = Nokogiri::HTML(response.body).at_css(".progress-level-evidence")
+    expect(evidence).to be_present
+    expect(evidence.text).to include("Requested level: mid-level", "Recorded exercise level: mid-level")
+    expect(evidence.css("a").map { |link| link["href"] }).to eq([ history_path(review: work.id) ])
+    expect(evidence.text).not_to include("Investigate retry delivery")
+  end
+
   it "omits unanswered work and keeps other learners' level history private" do
     work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
     work.update!(answers: {})
