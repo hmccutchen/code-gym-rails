@@ -193,7 +193,7 @@ class ExerciseSection
 
     def duck_concept_examples? = false
 
-    def mastery_evidence?(_section) = true
+    def mastery_evidence?(section) = !ExerciseSection::SupportModes.guided?(section)
 
     def adaptation_evidence?(_section) = true
 

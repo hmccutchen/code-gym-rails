@@ -138,7 +138,7 @@ none of these, as plan §6 states.
   the facts a design is graded on, and the reference design is answer-key
   data that must not reach the judge or the page before review.
 - **Guided work.** A Guided section is not mastery evidence
-  (`SupportModes#mastery_evidence?`). `FindingSource.eligible_section?` now
+  (`ExerciseSection.mastery_evidence?`). `FindingSource.eligible_section?` now
   asks that hook, so Guided work starts no finding, and `mastery_tag` is
   nil for it, so `FindingTargetGrade` binds nothing and no finding effect is
   recorded. The finding stays scheduled and comes back on an Independent
@@ -587,7 +587,7 @@ completion and workload, but not toward `ConceptMastery`, `RungLedger`,
 (a known rung and not reduced). Every reader that tested `eased` now reads it.
 Readers that never required a rung stamp read `.reduced?`, so their answer
 for older sections without `pitched_at` does not change. A guided section is
-also not mastery evidence for either kind (`SupportModes#mastery_evidence?`),
+also not mastery evidence for either kind (`ExerciseSection.mastery_evidence?`),
 and a guided section that addresses a finding records the adjustment
 `guided` with the effect `normal_retry`. No System Design section reaches
 that path, since a Guided one carries no mastery tag to bind a target to

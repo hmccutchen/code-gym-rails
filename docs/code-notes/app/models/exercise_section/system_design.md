@@ -61,7 +61,7 @@ reasoning is in
   its Add and Setup choices. Setup's Automatic leaves the mode to the rung's
   default.
 - **Evidence.** A guided section counts toward completion and workload but
-  is not mastery evidence (`.mastery_evidence?` from `SupportModes`).
+  is not mastery evidence (`.mastery_evidence?`, the base rule in `ExerciseSection`).
 - **Findings.** `.finding_host?` is true without reading the mode, and
   `.finding_artifact?` checks only that both lists are lists; Guided work is
   kept out through `.mastery_evidence?`. `.finding_shape` names the fields a

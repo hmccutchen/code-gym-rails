@@ -169,6 +169,16 @@ line the finding judge's prompt adds for the kind, so `SectionJudgePrompt`
 never branches on kind; Debugging's says stage 1 is meant to be
 underdetermined.
 
+## `.mastery_evidence?`
+
+A guided section (`SupportModes.guided?`, read from the server's
+`support_mode` stamp) is never mastery evidence, for any kind, so a kind
+that gains a Guided mode cannot forget to keep it out of `ConceptMastery`,
+`RungLedger` and finding sources. Every other section is evidence unless the
+kind overrides the hook, as Code Review does for a `bug_hunt` section.
+Ingest stamps `support_mode` only on a kind whose `support_variants` offer
+that mode, so for every other kind the base answer is still true.
+
 ## `.prompt_context`
 
 A kind's own lines for `SectionContext`, nil by default. `SectionContext`
