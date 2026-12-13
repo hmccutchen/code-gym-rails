@@ -70,6 +70,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     expect(proposed_kinds).to eq([ "code_review" ])
     step = Nokogiri::HTML(response.body).at_css("#level-suggestion [data-step]")
     expect(step["data-to"]).to eq("mid_level")
+    expect(step.at_css(".hint").text).to include("5 distinct concepts")
     expect(Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")).to be_empty
     box = Nokogiri::HTML(response.body).at_css("#level-suggestion")
     expect(JSON.parse(box["data-level-suggestion-levels-value"])).to eq(user.section_kind_levels)
@@ -126,6 +127,10 @@ RSpec.describe "Level suggestion proposals", type: :request do
                                      "Code Review: 5 of your last 5 were reviewed solid or better",
                                      "Pattern of the Month: 5 of your last 5 were reviewed solid or better")
     expect(proposed_kinds).to eq(%w[code_review pattern])
+    steps = Nokogiri::HTML(response.body).css("#level-suggestion [data-step]")
+    steps.each do |step|
+      expect(step.at_css(".hint").text).to include("#{kind_name(step["data-kind"])} evidence covers")
+    end
     buttons = Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")
     expect(buttons.map(&:text)).to eq([ "Keep at junior", "Keep at junior" ])
     expect(buttons.map { |button| button["aria-label"] }).to eq(
