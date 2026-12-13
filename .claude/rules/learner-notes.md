@@ -149,7 +149,8 @@ this area.
   with other evidence; regeneration replaces `plan_notes` and Start over
   drops the ledger's key, so the set's counts start fresh. Explanation
   saves post the page's draft scope and submitted response id. Start over
-  keeps the draft scope, so the response id refuses a page from before it.
+  advances the draft scope and deletes the response
+  (`DailyExercise#start_over!`), so a page from before it is refused.
   An extraction run
   carries the response it was queued for and stops when that response was
   replaced; `LearnerExtraction.count_attempt!` and `.close!` check it again

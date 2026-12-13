@@ -27,6 +27,12 @@ en:
     later_answer: "Your later answer:"
     resolved: "This attempt completed the practice you scheduled for that finding."
     normal_retry: "This attempt supported another try at normal difficulty."
+    aids:
+      used: "Before submitting, you %{help}."
+      hint: "opened the hint"
+      reference: "opened the concept reference"
+      duck: "asked the thinking partner"
+      not_recorded: "Coding Gym didn't record the help used for this answer."
     states:
       available: "Recommended practice"
       scheduled: "Scheduled"

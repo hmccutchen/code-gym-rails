@@ -102,3 +102,11 @@ and Clear and Start over empty the turns, so they shut it too.
 ## `#last_point`
 
 The newest assistant turn's point, for the `[duck_point]` log's `matched=`.
+
+## `#user_turn_count` and `#cleared_count`
+
+`DailyExercise#duck_use_by_section` reads these two to snapshot Duck use at
+submit. The turn count is a lower bound on the questions asked, since a Clear
+removes turns, and the clear count adds only the clears that emptied turns
+(`.clear!`). The finding result therefore carries no number
+(`docs/decisions/targeted-teaching.md`).

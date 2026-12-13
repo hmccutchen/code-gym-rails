@@ -1,7 +1,7 @@
 ---
 paths:
   - "app/models/concept_mastery/**"
-  - "app/models/{essential_review_entry,finding_source,finding_target_grade,finding_review_evidence,immediate_finding_grade,finding_resource}.rb"
+  - "app/models/{essential_review_entry,finding_source,finding_target_grade,finding_review_evidence,immediate_finding_grade,finding_resource,section_aids}.rb"
   - "app/prompts/{finding_source_prompt,finding_target_prompt}.rb"
   - "spec/**/*{finding_source,finding_target_grade}*"
   - "app/services/{response_review,review_grading}.rb"
@@ -175,3 +175,11 @@ or "Support: Independent" line. A finding-target Debugging section is judged
 by the Debugging judge first, then the finding judge, and its answer quote
 is taken from the joined stage answers (`Stage N`). See
 [System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#grading).
+
+The finding result names the help used in one sentence
+(`FindingPracticesHelper#finding_aids_line`), never "on your own". A recorded
+row with no help for the section shows nothing, and a row with no record says
+"Coding Gym didn't record the help used for this answer." `FindingReviewEvidence.for` carries the aids for display;
+`effect` and `record!` ignore them, so help used never changes whether a
+finding resolves (D1, `section_aids_isolation_spec`). See
+[Targeted teaching](../../docs/decisions/targeted-teaching.md).

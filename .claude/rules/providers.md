@@ -128,7 +128,9 @@ read it before changing that area.
   outcome (`:deleted`, `:submitted`, `:stale`) when what they read moved.
   Every Clear moves the version, and counts itself when it emptied turns. The
   cap is six user turns a thread, counted on the server, and a posted `thread`
-  is ignored. Threads are kept 365 days (`SweepDuckThreadsJob`), emptied on
+  is ignored. `DailyExercise#duck_use_by_section` reads a thread's turn and
+  clear counts for the submit snapshot of help used, and nothing else
+  (`duck_thread_isolation_spec`). Threads are kept 365 days (`SweepDuckThreadsJob`), emptied on
   start over, deleted on account deletion, and never rendered after submit.
 - **Duck concept examples** ([decision and trial](../../docs/decisions/duck-concept-examples.md)):
   `DUCK_CONCEPT_EXAMPLES` is off unless exactly `"1"`. `DuckAnswer` grants

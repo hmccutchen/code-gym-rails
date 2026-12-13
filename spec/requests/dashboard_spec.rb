@@ -1202,7 +1202,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
 
       get root_path
 
-      expect(response.body).to match(/<details class="ref" open>\s*<summary>Reference — N plus one: how it works/)
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>\s*<summary>Reference — N plus one: how it works/)
     end
 
     it "keeps the dropdown collapsed on a repeat exposure to the same concept" do
@@ -1217,8 +1217,8 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
 
       get root_path
 
-      expect(response.body).to match(/<details class="ref">\s*<summary>Reference — N plus one: how it works/)
-      expect(response.body).not_to include('<details class="ref" open>')
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference">\s*<summary>Reference — N plus one: how it works/)
+      expect(response.body).not_to include('<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>')
     end
 
     it "offers a different explanation from inside the dropdown, before submission" do
@@ -1282,7 +1282,7 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
 
       expect(response.body).to include("Reference — N plus one: how it works")
       expect(response.body).to include("Avoid the loop query")
-      expect(response.body).not_to include('<details class="ref" open>')
+      expect(response.body).not_to include('<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>')
     end
 
     it "renders a submitted architecture answer read-only" do
@@ -1345,15 +1345,15 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
                                tagline: "Find the bottleneck", explanation: "e", code_example: "c", senior_lens: "l")
 
       get root_path
-      expect(response.body).to match(/<details class="ref" open>\s*<summary>Reference — Scaling bottlenecks: how it works/)
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>\s*<summary>Reference — Scaling bottlenecks: how it works/)
 
       # No concept_tags, so first_exposure? stays true and any collapse comes from the view's `!submitted` guard.
       DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current,
                             answers: { "architecture" => "a" * 20 }, submitted_at: Time.current)
 
       get root_path
-      expect(response.body).to match(/<details class="ref">\s*<summary>Reference — Scaling bottlenecks: how it works/)
-      expect(response.body).not_to include('<details class="ref" open>')
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference">\s*<summary>Reference — Scaling bottlenecks: how it works/)
+      expect(response.body).not_to include('<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>')
     end
   end
 

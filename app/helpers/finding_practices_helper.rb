@@ -26,6 +26,15 @@ module FindingPracticesHelper
     tag.p(class: "finding-resource") { safe_join([ t("finding_practices.resource.lead"), " ", finding_resource_link(resource) ]) }
   end
 
+  def finding_aids_line(evidence)
+    aids = evidence.aids
+    return unless aids
+    return t("finding_practices.aids.not_recorded") unless aids.recorded
+
+    used = { hint: aids.hint?, reference: aids.reference?, duck: aids.duck? }.select { |_, shown| shown }.keys
+    t("finding_practices.aids.used", help: used.map { |aid| t("finding_practices.aids.#{aid}") }.to_sentence) if used.any?
+  end
+
   def immediate_finding_action(response, source, practice)
     attempt = practice&.finding_practice_attempt
     if attempt

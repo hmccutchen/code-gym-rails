@@ -72,7 +72,7 @@
     <div class="today-main">
       <%= form_with url: responses_path, method: :post, id: "gym-form",
             data: { turbo: false, answer_form_target: "form",
-                    action: "submit->answer-form#submit input->answer-form#input change->answer-form#change click->answer-form#rate" } do %>
+                    action: "submit->answer-form#submit input->answer-form#input change->answer-form#change click->answer-form#rate toggle->answer-form#noteAid:capture" } do %>
         <div data-answer-form-target="sections">
           <%= render "responses/sections", exercise: exercise, response: response, submitted: false, pickers: @daily_kind_pickers %>
         </div>

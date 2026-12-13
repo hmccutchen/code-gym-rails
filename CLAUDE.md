@@ -302,6 +302,8 @@ rather than only catching it afterward:
     limits. Generation, review, both judges, `ConceptMastery` and
     `KindDifficulty` never read them, and the explanation's reply never
     reaches extraction or generation (`learner_notes_isolation_spec`).
+  - Generation, review, the judges, `ConceptMastery`, `KindDifficulty` and
+    provider prompts never read help used (`section_aids_isolation_spec`).
   - `SectionKindGuide` and `ConceptBookSources` never reach a provider prompt.
   - `#assess_difficulty` is handed no response or history, and
     `#explain_concept_differently`, `#generate_concept_reference`,

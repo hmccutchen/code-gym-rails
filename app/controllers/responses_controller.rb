@@ -348,8 +348,10 @@ class ResponsesController < ApplicationController
       concept_tags: exercise_concept_tags(exercise)
     )
     @response.assign_draft_ratings(response_params[:section_ratings]&.to_h)
+    @response.merge_draft_aids(response_params[:aids]&.to_h)
     if response_params[:submit] == "1"
       @response.freeze_open_stages_on_submit
+      @response.record_aids_on_submit(exercise.duck_use_by_section)
       @response.section_ratings = @response.section_ratings.slice(*@response.answered_sections)
     end
   end
@@ -542,7 +544,8 @@ class ResponsesController < ApplicationController
       :manifest_revision,
       answers: ExerciseSection.keys,
       section_ratings: ExerciseSection.keys,
-      stages: ExerciseSection.keys
+      stages: ExerciseSection.keys,
+      aids: ExerciseSection.keys.index_with { [] }
     )
   end
 

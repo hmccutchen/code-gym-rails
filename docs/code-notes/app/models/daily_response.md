@@ -158,3 +158,15 @@ per-section revision where there is a valid original rating. See
 A review objection uses `graded_section?` to check the submitted answer,
 active section and AI grade. It can be recorded without a learner difficulty
 rating. See [Review objections](../../../decisions/review-objections.md).
+
+## `#merge_draft_aids` and `#record_aids_on_submit`
+
+Both hand the active section keys to `SectionAids` and store its result, and
+both do nothing once `submitted_at_in_database` is set, so a submitted row's
+aids never change. The controller calls `#merge_draft_aids` on every save and
+`#record_aids_on_submit` only on a submit, after the open Debugging stage
+freezes. They are separate methods because a draft may hold the hint and
+reference alone, while the Duck counts and `recorded` appear only at submit.
+`#section_aids_record` reads the column without raising on a malformed value.
+The rules live in `SectionAids` (`docs/code-notes/app/models/section_aids.md`)
+because this class is close to its `ClassLength` limit.

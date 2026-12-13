@@ -9,3 +9,11 @@ An addressed finding at normal demand resolves the matching scheduled acceptance
 Progress reads up to three recent reviewed attempts with a recorded positive effect. The presentation verifies the committed review effect and target result against the original finding, artifact and submitted answer. A later deferral or acceptance preserves the earlier dated result. Only the current acceptance can owe another normal retry. No read writes a finding, changes mastery or adds a new grade. Absence of an easing stamp alone does not establish that the learner worked independently.
 
 Progress and each submitted History page share one owner-scoped lookup of the practices referenced by the displayed responses. Their source responses and exercises preload together. Recording a review still obtains the current practice under its row lock.
+
+## Aids on the evidence
+
+`.for` adds the `aids` of the reviewed section (`SectionAids::Section`) to the
+evidence it returns, only after `assessed` has settled the outcome and the
+effect. `assessed`, `effect` and `record!` never see them, so the review
+transaction can't read help used, and the same work gives the same effect with
+or without aids (D1). `Evidence` defaults `aids` to nil for the other callers.

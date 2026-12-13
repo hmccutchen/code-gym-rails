@@ -7,7 +7,7 @@ paths:
   - "app/controllers/{responses,dashboard,daily_exercises}_controller.rb"
   - "app/controllers/concerns/current_set_lookup.rb"
   - "app/models/stale_set_notice.rb"
-  - "app/models/{daily_response,daily_exercise,concept_exposure_index}.rb"
+  - "app/models/{daily_response,daily_exercise,concept_exposure_index,section_aids}.rb"
   - "app/models/exercise_section/**"
   - "app/helpers/{answer_scaffolds,section_status,self_rating}_helper.rb"
   - "app/views/responses/**"
@@ -205,3 +205,18 @@ stage is frozen, and Regenerate is not. A Guided stage shows its
 sub-prompts and hint, and the freeze reveals the next stage's hint with its
 evidence. See
 [System Design and Debugging](../../docs/decisions/system-design-and-debugging.md#stages).
+
+- **Help used before submitting** (`docs/decisions/targeted-teaching.md`):
+  `daily_responses.section_aids` holds, per active section, the hint and
+  concept reference the learner opened and the Duck turns and clears. The page
+  posts `response[aids]` with its next save, rating save, readiness check or
+  submit; a toggle never starts a save, and the draft token, the draft copy
+  and `submit_blocker` are unchanged. `SectionAids#merge_draft` only adds, and
+  accepts `hint` and `reference` for active sections alone. Duck counts are
+  never posted: submit reads them in `DailyExercise#duck_use_by_section` under
+  `with_response_locked` and `#record_aids_on_submit` marks the record
+  `recorded`. Nothing changes once the response is submitted, and a readiness
+  check writes nothing. A reload, a tab closed offline or a second tab can
+  lose an aid, and Start over and regeneration start the record empty; that
+  under-recording is accepted (`docs/decisions/targeted-teaching.md`,
+  `docs/code-notes/app/models/section_aids.md`).

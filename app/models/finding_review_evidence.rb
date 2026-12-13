@@ -3,7 +3,8 @@ class FindingReviewEvidence
   RECENT_COUNT = 3
 
   Evidence = Data.define(:outcome, :assistance, :source_response_id, :source_date, :response_id, :work_date,
-    :section_key, :finding_text, :artifact_quote, :answer_quote, :effect) do
+    :section_key, :finding_text, :artifact_quote, :answer_quote, :effect, :aids) do
+    def initialize(aids: nil, **fields) = super(aids: aids, **fields)
     def resolved? = effect == "resolved"
     def normal_retry? = effect == "normal_retry"
   end
@@ -66,7 +67,7 @@ class FindingReviewEvidence
     return unless practice
 
     evidence = assessed(response, section, practice, response.daily_exercise.finding_target)
-    evidence if evidence && evidence.effect == effect
+    evidence.with(aids: response.section_aids_record.section(section)) if evidence && evidence.effect == effect
   end
 
   def self.practices_for(user, responses)

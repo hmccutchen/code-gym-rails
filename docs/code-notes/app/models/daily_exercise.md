@@ -177,3 +177,16 @@ code note for the preflight and locked expiry recheck.
 PR2's deployment plan requires compatible web and worker writers before Add
 is available; the older mixed-writer limitation above is not a supported
 rollout path. See `docs/decisions/on-demand-exercise-additions.md`.
+
+## `#duck_use_by_section`
+
+Returns, for every active section, the stored user-turn count and the clear
+count as plain numbers (`{ "pattern" => { turns: 2, cleared: 1 } }`), zeros
+included. It doesn't name the stored keys: `SectionAids#record` maps the
+numbers to `duck_turns` and `duck_cleared` and leaves out a section with
+neither. The submit path
+calls it under `#with_response_locked`, so a Duck turn that lands after the
+lock waits for the submit and can't change what is recorded. It reads the
+thread uncached and assigns this exercise to it, so the active-section rule is
+the one this row already applies. An exercise with no thread returns `{}`. `duck_thread_isolation_spec`
+allows this read and no other from `DuckThread` here.

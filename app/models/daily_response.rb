@@ -227,6 +227,16 @@ class DailyResponse < ApplicationRecord
     self.section_ratings = section_ratings.merge(accepted).compact if submitted_at_in_database.nil?
   end
 
+  def section_aids_record = SectionAids.read(section_aids)
+
+  def merge_draft_aids(incoming)
+    self.section_aids = section_aids_record.merge_draft(incoming, sections: section_keys).to_h if submitted_at_in_database.nil?
+  end
+
+  def record_aids_on_submit(duck_use)
+    self.section_aids = section_aids_record.record(duck_use: duck_use.slice(*section_keys)).to_h if submitted_at_in_database.nil?
+  end
+
   def matches_visible_draft?(visible_answers, visible_ratings)
     return false unless visible_answers.is_a?(Hash) && visible_ratings.is_a?(Hash)
     return false unless visible_answers.keys.sort == section_keys.sort && visible_answers.values.all? { |value| value.is_a?(String) }
