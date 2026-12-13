@@ -1,0 +1,48 @@
+<%# Locals: kind, key, data, exercise, response, submitted, steps (from ExerciseSection::GuidedSteps.read). %>
+<% field_id = kind.key.dasherize %>
+<% if submitted %>
+  <% if steps.any? %>
+    <div class="answer-display design-steps">
+      <% steps.each do |step| %>
+        <p><strong><%= t("sections.guided_steps.step", number: step.number) %>:</strong> <%= step.prompt %></p>
+        <% if step.choice? %>
+          <p><%= step.chosen_text ? t("sections.guided_steps.your_choice", option: step.chosen_text) : t("sections.guided_steps.no_choice") %></p>
+        <% else %>
+          <p><%= step.given.presence || t("responses.answered.skipped") %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="answer-display"><%= response.answer_for(key) || t("responses.answered.skipped") %></div>
+  <% end %>
+<% elsif steps.any? %>
+  <div class="design-steps" data-controller="guided-steps" data-action="answer-form:restored->guided-steps#show"
+       data-guided-steps-prefix-value="<%= StructuredAnswer::PREFIX %>">
+    <% steps.each do |step| %>
+      <% if step.choice? %>
+        <fieldset class="design-step">
+          <legend><%= t("sections.guided_steps.step", number: step.number) %>: <%= step.prompt %></legend>
+          <% step.options.each do |option| %>
+            <label>
+              <input type="radio" name="<%= field_id %>-<%= key %>-<%= step.id %>" value="<%= option["id"] %>"
+                     <%= "checked" if step.given == option["id"] %>
+                     data-guided-steps-target="choice" data-part="<%= step.id %>" data-action="change->guided-steps#compose">
+              <%= option["text"] %>
+            </label>
+          <% end %>
+        </fieldset>
+      <% else %>
+        <div class="design-step">
+          <label for="<%= field_id %>-<%= key %>-<%= step.id %>"><%= t("sections.guided_steps.step", number: step.number) %>: <%= step.prompt %></label>
+          <textarea id="<%= field_id %>-<%= key %>-<%= step.id %>" class="<%= kind.answer_class %>" data-part="<%= step.id %>"
+                    data-guided-steps-target="written" data-action="input->guided-steps#compose"
+                    maxlength="<%= kind.written_part_limit(data) %>"
+                    placeholder="<%= t("sections.guided_steps.step_placeholder") %>"><%= step.given %></textarea>
+        </div>
+      <% end %>
+    <% end %>
+    <textarea name="response[answers][<%= key %>]" data-field="<%= key %>" data-guided-steps-target="field" hidden><%= "\n" %><%= response.answers[key] %></textarea>
+  </div>
+<% else %>
+  <%= render "responses/answers/textarea", kind: kind, key: key, data: data, exercise: exercise, response: response, submitted: submitted %>
+<% end %>

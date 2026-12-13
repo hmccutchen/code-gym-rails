@@ -53,7 +53,7 @@ reasoning is in
   chose", only once the section is reviewed.
 - **Answers.** An Independent answer is the textarea. A Guided answer is
   `parts:` JSON, read through `StructuredAnswer::Kind` and written by the
-  `system-design-answer` controller. `answer_for` keeps that stored string,
+  `guided-steps` controller. `answer_for` keeps that stored string,
   since `review_context` decodes it and `FindingTargetGrade` compares it;
   `.answer_in_words` gives prompts the steps and chosen options in words
   (`GuidedSteps.in_words`, through `GuidedSteps::Kind`).

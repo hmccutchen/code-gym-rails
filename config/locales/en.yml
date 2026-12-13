@@ -768,15 +768,16 @@ en:
     pseudocode_to_code:
       name: "Pseudocode to Code"
       placeholder: "Write your plan in pseudocode — steps, not syntax…"
+    guided_steps:
+      step: "Step %{number}"
+      step_placeholder: "Your answer…"
+      your_choice: "You chose %{option}"
+      no_choice: "(no choice)"
     system_design:
       name: "Design from requirements"
       placeholder: "Your design: the parts, what each one owns, and how they work together…"
       requirements: "Requirements"
       constraints: "Constraints"
-      step: "Step %{number}"
-      step_placeholder: "Your answer…"
-      your_choice: "You chose %{option}"
-      no_choice: "(no choice)"
       reference_heading: "One design that works"
       reference_note: "This is one viable design, shown as an illustration. Yours can differ and still meet the requirements."
       key_decisions: "Decisions it turns on"

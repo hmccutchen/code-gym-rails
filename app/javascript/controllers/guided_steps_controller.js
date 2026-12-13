@@ -1,4 +1,4 @@
-// Design notes: docs/code-notes/app/javascript/controllers/system_design_answer_controller.md
+// Design notes: docs/code-notes/app/javascript/controllers/guided_steps_controller.md
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
