@@ -1,4 +1,8 @@
 module ProgressHelper
+  def practice_level_label(level)
+    level ? t("progress.rungs.#{level}") : t("progress.level_evidence.not_recorded")
+  end
+
   DEVELOPING = "developing_".freeze
 
   # The one order the bars and the counts share.

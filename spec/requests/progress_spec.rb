@@ -100,6 +100,86 @@ RSpec.describe "Progress", type: :request do
     expect(response.body).to match(%r{data-concept="sync_vs_async"[^>]*data-standing="not_yet"})
   end
 
+  it "shows recorded planning and exercise levels from the learner's reviewed work" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "mid_level")
+    work.daily_exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => "senior" } })
+    work.daily_exercise.problem_set["code_review"]["eased"] = true
+    work.daily_exercise.save!
+    get progress_path
+    evidence = Nokogiri::HTML(response.body).at_css(".progress-level-evidence")
+    expect(evidence["open"]).to be_nil
+    expect(evidence.text).to include("Requested level: senior", "Recorded exercise level: mid-level", "Reduced demand")
+    expect(evidence.css("a").map { |link| link["href"] }).to eq([ history_path(review: work.id) ])
+
+    user.update!(skill_level: "junior")
+    get progress_path
+    expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: senior")
+
+    work.daily_exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => "unsupported" } })
+    get progress_path
+    expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
+
+    work.daily_exercise.update!(plan_notes: {})
+    get progress_path
+    expect(Nokogiri::HTML(response.body).at_css(".progress-level-evidence").text).to include("Requested level: not recorded")
+  end
+
+  [
+    [ { "practice_adjustment" => "support" }, "extra wording support", "Format support: not recorded" ],
+    [ { "support_mode" => "guided" }, "guided", "Reduced demand" ],
+    [ { "support_mode" => "independent", "practice_adjustment" => "normal_retry" }, "without built-in guidance", "normal difficulty" ],
+    [ {}, "Format support: not recorded", "Practice adjustment: not recorded" ]
+  ].each do |stamps, *labels|
+    it "shows the saved support stamps #{stamps.inspect}" do
+      work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+      work.daily_exercise.problem_set.fetch("code_review").merge!(stamps)
+      work.daily_exercise.save!
+      get progress_path
+      evidence = Nokogiri::HTML(response.body).at_css(".progress-level-evidence")
+      expect(evidence.text).to include(*labels)
+      expect(evidence.text).not_to include("Reduced demand") if stamps["practice_adjustment"] == "support"
+    end
+  end
+
+  it "gives the standalone History links a full touch target" do
+    reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    get progress_path
+    link = Nokogiri::HTML(response.body).at_css(".progress-level-evidence a")
+    expect(link.next_sibling.text).to include("Requested level")
+    css = File.read(Rails.root.join("app/assets/stylesheets/pages/progress.css"))
+    rule = css[/\.progress-level-evidence a \{([^}]+)\}/, 1]
+    expect(rule).to include("display: flex", "min-height: 44px")
+  end
+
+  it "includes assessed Debugging work answered through frozen stages" do
+    data = FakeService::Debugging::DUPLICATE_CHARGE.deep_dup.merge("pitched_at" => "mid_level", "support_mode" => "independent")
+    exercise = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: Time.current, language: "ruby_rails",
+      section_order: %w[debugging], problem_set: { "debugging" => data }, plan_notes: { "kind_rungs" => { "debugging" => "mid_level" } })
+    work = DailyResponse.create!(user: user, daily_exercise: exercise, date: exercise.date, submitted_at: Time.current,
+      answers: { "debugging" => "" }, section_ratings: { "debugging" => "right_level" },
+      debugging_stages: { "debugging" => [ { "answer" => "Investigate retry delivery of the charge event.", "frozen_at" => Time.current.iso8601 } ] },
+      concept_tags: { "debugging" => data.fetch("concept") }, ai_review: { "debugging" => { "rating" => "solid" } })
+
+    get progress_path
+    evidence = Nokogiri::HTML(response.body).at_css(".progress-level-evidence")
+    expect(evidence).to be_present
+    expect(evidence.text).to include("Requested level: mid-level", "Recorded exercise level: mid-level")
+    expect(evidence.css("a").map { |link| link["href"] }).to eq([ history_path(review: work.id) ])
+    expect(evidence.text).not_to include("Investigate retry delivery")
+  end
+
+  it "omits unanswered work and keeps other learners' level history private" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    work.update!(answers: {})
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".progress-level-evidence")).to be_empty
+
+    other = create_user_with_key(email: "other@example.com")
+    work.update!(user: other, answers: { "code_review" => "A reviewed answer." })
+    get progress_path
+    expect(Nokogiri::HTML(response.body).css(".progress-level-evidence")).to be_empty
+  end
+
   describe "layout" do
     let(:page) do
       get progress_path

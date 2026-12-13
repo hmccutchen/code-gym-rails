@@ -5,6 +5,7 @@
 }
 .progress-legend dt { font-weight: 600; color: var(--text); }
 .progress-legend dd { margin: 0; }
+.progress-level-evidence a { display: flex; align-items: center; min-height: 44px; }
 .progress-note { font-size: .8rem; color: var(--muted); }
 .progress-buckets, .progress-groups { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .progress-bucket, .progress-family { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

@@ -136,9 +136,9 @@ RSpec.describe "Pages for an account that predates the learning track", type: :r
     expect_snapshot("history")
   end
 
-  it "renders progress unchanged" do
-    submit_set_showing(user, "n_plus_one", date: Date.current - 2, ai: "solid")
-    submit_set_showing(user, "god_object", date: Date.current - 1)
+  it "renders progress with the recorded level disclosure" do
+    submit_set_showing(user, "n_plus_one", date: Date.current - 2, ai: "solid").update!(id: 900_002)
+    submit_set_showing(user, "god_object", date: Date.current - 1).update!(id: 900_003)
     get progress_path
     expect_snapshot("progress")
   end
