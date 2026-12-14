@@ -262,6 +262,10 @@ read it before changing that area.
   stripped from provider output and from the judge. Guided steps are
   `GuidedSteps`, which any kind can extend; CG-03.3 adds them to more kinds
   ([Guided steps for more kinds](../../docs/decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033)).
+  Pattern (keyed choices) and Architecture (written steps only) have them
+  dormant since slice B: no variant offered, no Guided rung, so every new
+  section is stamped Independent, and every guided line is added only for a
+  Guided mode or section, so Independent prompts stay byte for byte.
   `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with
   `.normal?` a known `pitched_at`); no reader tests `eased` itself.

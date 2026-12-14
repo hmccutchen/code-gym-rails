@@ -29,13 +29,23 @@ are in
   through the `shuffle:` it is handed (a spec passes a fixed one), names the
   options `a`, `b`, `c` by position, and moves the best option's id and
   `why` into `answer_key.parts` under the step's id (`part_1`, `part_2`,
-  ...). It stores those entries itself, merged beside whatever the kind
-  already keeps under `answer_key`, because `.read` looks for them there;
-  a kind that wrote them elsewhere would grade every step as "(no key)".
-  A Guided section with written steps only stores an empty
-  `answer_key.parts`, and an Independent one stores none. The synthesis
-  becomes the last step, id `synthesis`. The page and the judge then see
-  only the steps and options, never which is best.
+  ...). It stores those entries itself, because `.read` looks for them
+  there; a kind that wrote them elsewhere would grade every step as
+  "(no key)". The synthesis becomes the last step, id `synthesis`. The page
+  and the judge then see only the steps and options, never which is best.
+- **A saved section matches its mode.** `.arrange!` turns the provider's
+  raw steps into the stored shape, and the stored `answer_key` holds only
+  what the server built: the kind's own entries, handed in as `key:`
+  (System Design's `reference_design` and `key_decisions`), plus
+  `answer_key.parts` for a Guided section of a kind with `choices`. A key
+  the provider sent is never kept. With nothing built, the section stores
+  no `answer_key` at all: an Independent Pattern, and Architecture in
+  either mode. A kind with choices stores `answer_key.parts` even when
+  every step it got was written. A Guided section also drops any
+  `answer_scaffold` the provider sent, since its steps take the scaffold's
+  place; an Independent section keeps its scaffold. The contract spec
+  ingests each kind's fixture in each mode with a stray scaffold and a
+  stray key and checks the stored shape.
 - **Stored steps.** `StructuredAnswer.steps` and `.options` are the shape
   checks; `.read` and `StructuredAnswer`'s answer check both use them, so
   the two never disagree about which stored list is valid.

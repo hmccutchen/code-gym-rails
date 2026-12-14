@@ -48,15 +48,20 @@ RSpec.describe RecallSafety do
     end
   end
 
-  %w[answer_key planted_ambiguities].each do |field|
-    it "rejects an architecture section carrying unexpected #{field} after ingest" do
-      provider_set = { "architecture" => section.merge(field => [ "Choose the hosted option." ]) }
-      exercise.problem_set = ProblemSetIngest.call(provider_set, language: "ruby_rails",
-        expected_keys: %w[architecture], daily: DailyKinds::DEFAULT).problem_set
+  def ingested(field)
+    provider_set = { "architecture" => section.merge(field => [ "Choose the hosted option." ]) }
+    ProblemSetIngest.call(provider_set, language: "ruby_rails", expected_keys: %w[architecture], daily: DailyKinds::DEFAULT).problem_set
+  end
 
-      expect(exercise.problem_set.fetch("architecture")).to have_key(field)
-      expect(described_class.safe?(question, exercise)).to be(false)
-    end
+  it "rejects an architecture section carrying unexpected planted_ambiguities after ingest" do
+    exercise.problem_set = ingested("planted_ambiguities")
+
+    expect(exercise.problem_set.fetch("architecture")).to have_key("planted_ambiguities")
+    expect(described_class.safe?(question, exercise)).to be(false)
+  end
+
+  it "never sees a provider-sent answer_key on an architecture section, since ingest drops it" do
+    expect(ingested("answer_key").fetch("architecture")).not_to have_key("answer_key")
   end
 
   ExerciseSection.all_answer_key_fields.product([ nil, [], {}, "Hidden reasoning" ]).each do |field, value|

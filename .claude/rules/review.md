@@ -149,7 +149,8 @@ read it before changing that area.
   "didn't pick option X", `pattern`'s forbids "isn't the named pattern",
   `ambiguity_hunt`'s gives a reason only for a planted ambiguity they missed,
   and `pseudocode_to_code`'s ties the reason to the plan, never the translated
-  code's syntax. No grader reads `answer_key.missable_requirements`.
+  code's syntax. A Guided Pattern's keyed option is the sample design's
+  choice, never the only right one, and its reason keeps the same rule. No grader reads `answer_key.missable_requirements`.
   With the switch off the prompt is byte for byte today's, pinned as for
   the approach paragraph. `ReviewPrompt` takes it as `why:`.
 

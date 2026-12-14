@@ -52,6 +52,8 @@ RSpec.describe SectionContext do
       [ "code_review", FakeService::MULTI_FILE_CODE_REVIEW, nil ],
       [ "system_design", FakeService::SystemDesign::GUIDED, "guided" ],
       [ "system_design", FakeService::SystemDesign::INDEPENDENT, "independent" ],
+      [ "pattern", FakeService::Pattern::GUIDED, "guided" ],
+      [ "architecture", FakeService::Architecture::GUIDED, "guided" ],
       [ "debugging", debugging::GUIDED, "guided" ],
       *debugging::LEVEL_CASES.values.map { |section| [ "debugging", section, "independent" ] }
     ]

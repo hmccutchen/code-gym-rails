@@ -1,5 +1,23 @@
 # Its review carries no improved_code: a design decision has no single corrected form.
 class ExerciseSection::Architecture < ExerciseSection
+  extend ExerciseSection::SupportModes
+  extend ExerciseSection::GuidedSteps::Kind
+
+  MAX_SHORT_TEXT_LENGTH = 240
+  CONSTRAINT_COUNT = (2..3).freeze
+
+  # Written steps only: an architecture decision rarely has one best option to key.
+  GUIDED_STEPS = ExerciseSection::GuidedSteps::Config.new(
+    noun: "decision", part_count: CONSTRAINT_COUNT, other_option_count: nil,
+    short_text_length: MAX_SHORT_TEXT_LENGTH, key_text_length: PlantedKey::MAX_LENGTH, choices: false,
+    step_examples: "how the options fare against one stated constraint", fit_basis: nil, miss_basis: nil
+  )
+
+  GUIDED_STEPS_LINE = %(- Write one step for each constraint the scenario states, asking how the options fare against it. ) +
+    %(No step says which option to pick. Leave out "answer_scaffold".)
+
+  SCAFFOLD_SCHEMA_FIELD = %(\n    "answer_scaffold": ["string — a labelled part of a complete answer to THIS decision", "string — another part"],)
+
   RUNG_GUIDANCE = {
     "junior" => "Choose among viable options using explicit tradeoffs against all stated constraints.",
     "mid_level" => "Choose among viable options; infer the tradeoffs from the stated constraints.",
@@ -24,6 +42,20 @@ class ExerciseSection::Architecture < ExerciseSection
     DEFAULT_SCAFFOLD
   end
 
+  def self.guided_steps = GUIDED_STEPS
+
+  def self.guided_default_rungs = []
+
+  def self.refusal_codes = %w[parts_unusable parts_unexpected]
+
+  def self.reject_unusable!(section, support_mode: nil, **) = reject_unusable_steps!(section, support_mode)
+
+  def self.arrange!(section, **) = arrange_guided_steps!(section)
+
+  def self.guided_generation_guidance = "#{super}\n#{GUIDED_STEPS_LINE}"
+
+  def self.constraint_range = "#{CONSTRAINT_COUNT.min}-#{CONSTRAINT_COUNT.max}"
+
   def self.vocabulary_key
     :architecture
   end
@@ -36,25 +68,24 @@ class ExerciseSection::Architecture < ExerciseSection
     "Choose between the presented options and justify the choice against their tradeoffs."
   end
 
-  def self.generation_guidance(vocabulary:, label:, **)
+  def self.generation_guidance(vocabulary:, label:, support_mode: nil, **)
     <<~GUIDANCE.chomp
       - The "#{key}" section is an ARCHITECTURE decision, not a coding task. Present 2-3 viable options and ask for a decision plus justification. Its reference must center on tradeoffs (plural).
-      - Keep the architecture scenario SHORT: 2-3 sentences, ~50 words maximum, and exactly 2-3 concrete constraints total. Usually the observable symptom plus one hard technical constraint is enough — pick only the constraints the decision actually turns on, and leave the rest out. Do NOT stack scale figures, team size, infrastructure detail, budget, and timeline into one scenario.
-      - Short does not mean vague: name real numbers and real systems for the 2-3 constraints you do include. Fewer constraints, not fuzzier ones.
+      - Keep the architecture scenario SHORT: 2-3 sentences, ~50 words maximum, and exactly #{constraint_range} concrete constraints total. Usually the observable symptom plus one hard technical constraint is enough — pick only the constraints the decision actually turns on, and leave the rest out. Do NOT stack scale figures, team size, infrastructure detail, budget, and timeline into one scenario.
+      - Short does not mean vague: name real numbers and real systems for the #{constraint_range} constraints you do include. Fewer constraints, not fuzzier ones.
       - The architecture question itself is one sentence — do not restate the scenario in it.
       - Choose the architecture section's concept from this SEPARATE vocabulary, exactly one: #{vocabulary.join(", ")}
-      - The architecture reference's "diagram" shows the STRUCTURE the decision is about — the services, data stores, and flows in tension — not a flowchart of how to decide.
+      - The architecture reference's "diagram" shows the STRUCTURE the decision is about — the services, data stores, and flows in tension — not a flowchart of how to decide.#{"\n#{guided_generation_guidance}" if guided_mode?(support_mode)}
     GUIDANCE
   end
 
-  def self.schema_fragment(label:, **)
+  def self.schema_fragment(label:, support_mode: nil, **)
     <<~SCHEMA.chomp
       "architecture": {
           "title":     "string — short name for the decision",
-          "scenario":  "string — 2-3 sentences, ~50 words max. Exactly 2-3 concrete constraints total, no more",
+          "scenario":  "string — 2-3 sentences, ~50 words max. Exactly #{constraint_range} concrete constraints total, no more",
           "question":  "string — ONE sentence asking for a decision + justification",
-          "options":   ["string — a viable approach", "string — another viable approach", "string — an optional third approach (omit for 2)"],
-          "answer_scaffold": ["string — a labelled part of a complete answer to THIS decision", "string — another part"],
+          "options":   ["string — a viable approach", "string — another viable approach", "string — an optional third approach (omit for 2)"],#{guided_mode?(support_mode) ? guided_schema_fields : SCAFFOLD_SCHEMA_FIELD}
           "teaching_note": "string — 1-2 sentence hint toward HOW to reason, never the answer",
           "concept": "string — exactly one concept from the architecture vocabulary",
           "reference": {
@@ -74,7 +105,7 @@ class ExerciseSection::Architecture < ExerciseSection
       "Architecture decision (#{section["title"]}): #{section["question"]}",
       "Scenario/constraints: #{section["scenario"]}",
       ("Options offered: #{Array(section["options"]).join(' | ')}" if section["options"].present?),
-      answer_lines(answer, rating)
+      review_answer_lines(section, answer, rating)
     ].compact.join("\n")
   end
 
@@ -82,7 +113,8 @@ class ExerciseSection::Architecture < ExerciseSection
     "Main point: a decision that addresses the constraints the scenario states.\n" \
     "Essential pieces: the tradeoffs between the options, weighed rather than asserted, and each constraint the scenario actually states (such as scale, team, reliability or tech debt); a constraint it never mentions is not a miss. " \
     "There is no single correct option, so a different defensible choice with sound reasoning is not a miss. " \
-    "Considering alternatives the question did not list is the kind of addition the rubric credits beyond solid."
+    "Considering alternatives the question did not list is the kind of addition the rubric credits beyond solid." \
+    "#{" #{guided_grading_sentence}" if ExerciseSection::SupportModes.guided?(section)}"
   end
 
   def self.miss_reason

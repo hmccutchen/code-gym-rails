@@ -23,7 +23,9 @@ reasoning is in
   `constraints` (2-3) and a one-sentence design objective. The field names
   are not `requirements`, which PR Review already uses for its own list.
   `answer_key` holds `reference_design`, `key_decisions` and, in a Guided
-  section, the keyed option of each choice step. It is the kind's one
+  section, the keyed option of each choice step. `.arrange!` rebuilds the
+  first two and hands them to `GuidedSteps.arrange!` as `key:`, which
+  stores them beside the step keys and nothing else the provider sent. It is the kind's one
   answer-key field, so every existing strip site hides it before review.
 - **Length.** The boundary refuses provider text past a bound, with the
   refusal code of the field it sits in. Requirements, constraints, step
@@ -38,10 +40,13 @@ reasoning is in
   `support_mode:`. An Independent section must arrive without steps; a
   Guided one must arrive with usable steps and a synthesis
   (`GuidedSteps`, with System Design's settings in `SystemDesign::Parts`). A plan that names no mode is held to the
-  Independent shape and gets no stamp.
-- **Judge.** The ordinary section judge, with task and guidance per mode
-  (`.judge_task_for`, `.judge_guidance_for`), read from the stored
-  `support_mode` stamp. It never sees the answer key.
+  Independent shape and gets no stamp. The step refusal is the shared
+  `GuidedSteps::Kind#reject_unusable_steps!`, so its codes and message
+  match Pattern's and Architecture's.
+- **Judge.** The ordinary section judge, with task and guidance per mode,
+  read from the stored `support_mode` stamp. The task comes from the
+  shared `GuidedSteps::Kind#judge_task_for`; `.judge_guidance_for` is its
+  own, wrapping the mode line in its solve-first paragraph. It never sees the answer key.
 - **Grading.** One grade per section and no new review field, so
   `RUBRIC_VERSION` is unchanged. The review context gives the reference
   design and each choice step's keyed option as hidden grading data. The

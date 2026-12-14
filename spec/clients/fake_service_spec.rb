@@ -93,6 +93,41 @@ RSpec.describe FakeService do
     end
   end
 
+  describe "stepped fixture selection from a rendered generation prompt" do
+    stepped = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+    modes = %w[guided independent]
+
+    def fixture(kind, mode) = described_class.const_get(kind.name.demodulize).const_get(mode == "guided" ? :GUIDED : :INDEPENDENT)
+
+    def stepped_reply(prompt) = JSON.parse(described_class::REPLIES.fetch("generate_exercise").call(prompt))
+
+    def expected_sections(kinds, support_modes)
+      kinds.to_h { |kind| [ kind.key, JSON.parse(fixture(kind, support_modes[kind.key]).to_json) ] }
+    end
+
+    def slot_for(kind) = kind == ExerciseSection::Pattern ? { pattern: :pattern, third: nil } : { pattern: nil, third: kind.key.to_sym }
+
+    (stepped & ExerciseSection.thirds).product(modes, modes).each do |third, pattern_mode, third_mode|
+      it "answers a Pattern (#{pattern_mode}) and #{third.key} (#{third_mode}) day with each kind's own fixture" do
+        support_modes = stepped.to_h { |kind| [ kind.key, "independent" ] }.merge("pattern" => pattern_mode, third.key => third_mode)
+        prompt = render_generation_prompt(user, "ruby_rails", pattern: :pattern, third: third.key.to_sym, fourth: nil,
+          daily_kinds: DailyKinds::DEFAULT, support_modes: support_modes.slice("pattern", third.key))
+
+        expect(stepped_reply(prompt).slice(*stepped.map(&:key))).to eq(expected_sections(stepped, support_modes))
+      end
+    end
+
+    stepped.product(modes).each do |kind, mode|
+      it "answers a prompt for #{kind.key} alone (#{mode}) with each kind's own fixture" do
+        support_modes = stepped.to_h { |other| [ other.key, "independent" ] }.merge(kind.key => mode)
+        prompt = render_generation_prompt(user, "ruby_rails", fourth: nil, **slot_for(kind), daily_kinds: DailyKinds::DEFAULT,
+          support_modes: { kind.key => mode }, only: kind)
+
+        expect(stepped_reply(prompt).slice(*stepped.map(&:key))).to eq(expected_sections(stepped, support_modes))
+      end
+    end
+  end
+
   describe "#review_sections" do
     it "returns ok: true for each requested section, independently gradable" do
       user_exercise = DailyExercise.create!(

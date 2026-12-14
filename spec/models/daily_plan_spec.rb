@@ -582,7 +582,7 @@ RSpec.describe DailyPlan do
   end
 
   describe "delivery of Authentic PR Review" do
-    let(:plan) { plan_for(code_review_mode: :application_code, code_review_files: :single) }
+    let(:plan) { plan_for(pattern: nil, code_review_mode: :application_code, code_review_files: :single) }
     let(:rungs) { { "code_review" => "mid_level" } }
 
     def choose_variant(candidate = plan, language: "ruby_rails", kind_rungs: rungs)
@@ -590,13 +590,13 @@ RSpec.describe DailyPlan do
     end
 
     it "delegates delivery selection to the kinds included in the plan" do
-      pattern = ExerciseSection::Pattern
-      candidate = plan.with(selected_kinds: [ pattern ])
+      challenge = ExerciseSection::Challenge
+      candidate = plan.with(selected_kinds: [ challenge ])
       selected = candidate.with(scenario_flavor: :everyday)
-      expect(pattern).to receive(:select_delivery_variant).with(plan: candidate, language: "ruby_rails", rung: "junior")
+      expect(challenge).to receive(:select_delivery_variant).with(plan: candidate, language: "ruby_rails", rung: "junior")
         .and_return(selected)
 
-      expect(choose_variant(candidate, kind_rungs: { "pattern" => "junior" })).to equal(selected)
+      expect(choose_variant(candidate, kind_rungs: { "challenge" => "junior" })).to equal(selected)
     end
 
     it "can select either hidden case for an eligible generated day without changing its sections or notes" do
@@ -632,7 +632,7 @@ RSpec.describe DailyPlan do
       expect(choose_variant(language: "javascript")).to equal(plan)
       [
         plan.with(code_review_mode: :schema_review), plan.with(code_review_mode: :test_file), plan.with(code_review_mode: :bug_hunt),
-        plan.with(code_review_source: RealSource::APPLICATION_CODE.first), plan.with(selected_kinds: [ ExerciseSection::Pattern ])
+        plan.with(code_review_source: RealSource::APPLICATION_CODE.first), plan.with(selected_kinds: [ ExerciseSection::Challenge ])
       ].each { |other| expect(choose_variant(other)).to equal(other) }
     end
   end

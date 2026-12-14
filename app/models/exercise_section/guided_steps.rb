@@ -37,12 +37,17 @@ module ExerciseSection::GuidedSteps
 
   def self.choice?(part) = part.key?("best_option") || part.key?("other_options")
 
-  # Moves each choice's best option into the answer key, beside the kind's own fields, under the id of the position the roll gave it.
-  def self.arrange!(section, config, shuffle:)
+  SCAFFOLD_FIELD = "answer_scaffold".freeze
+
+  # Stores only the server-built key: the kind's own entries (`key:`) and, for a kind with choices, each step's best option.
+  def self.arrange!(section, config, shuffle:, key: {})
     raw = section.delete(FIELD)
     synthesis = section.delete(SYNTHESIS_FIELD)
-    return unless raw.is_a?(Array)
+    keyed = raw.is_a?(Array) ? arrange_steps!(section, raw, synthesis, config, shuffle) : nil
+    store_key!(section, keyed && config.choices ? key.merge(KEY_FIELD => keyed) : key)
+  end
 
+  def self.arrange_steps!(section, raw, synthesis, config, shuffle)
     keyed = {}
     parts = raw.each_with_index.map do |part, index|
       id = "part_#{index + 1}"
@@ -54,15 +59,15 @@ module ExerciseSection::GuidedSteps
       keyed[id] = { "best" => options.find { |option| option["text"] == best }.fetch("id"), "why" => part["why"].strip }
       { "id" => id, "prompt" => part["prompt"].strip, "options" => options }
     end
+    section.delete(SCAFFOLD_FIELD)
     section[FIELD] = parts + [ { "id" => SYNTHESIS_ID, "prompt" => synthesis.strip } ]
-    store_keys!(section, keyed)
+    keyed
   end
 
-  def self.store_keys!(section, keyed)
-    key = section[ANSWER_KEY_FIELD]
-    section[ANSWER_KEY_FIELD] = (key.is_a?(Hash) ? key : {}).merge(KEY_FIELD => keyed)
+  def self.store_key!(section, key)
+    key.any? ? section[ANSWER_KEY_FIELD] = key : section.delete(ANSWER_KEY_FIELD)
   end
-  private_class_method :store_keys!
+  private_class_method :arrange_steps!, :store_key!
 
   Step = Data.define(:number, :id, :prompt, :options, :given, :key) do
     def choice? = options.any?

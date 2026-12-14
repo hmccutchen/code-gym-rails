@@ -90,9 +90,10 @@ RSpec.describe ExerciseSection do
     expect(counted.map(&:key)).to eq([])
   end
 
-  it "starts Guided at junior only, for each kind with support modes" do
+  it "starts Guided at junior only, for each kind with support modes, and nowhere yet for the dormant Pattern and Architecture" do
+    dormant = [ ExerciseSection::Pattern, ExerciseSection::Architecture ]
     described_class.all.select { |kind| kind.support_variants.any? }.each do |kind|
-      expect(kind.guided_default_rungs).to eq(%w[junior]), kind.key
+      expect(kind.guided_default_rungs).to eq(dormant.include?(kind) ? [] : %w[junior]), kind.key
     end
   end
 
@@ -258,6 +259,7 @@ RSpec.describe ExerciseSection do
         ExerciseSection::SecurityReview => { glossary: true, concept: true },
         ExerciseSection::DesignComparison => { glossary: true, concept: true },
         ExerciseSection::SystemDesign => { glossary: true, concept: true },
+        ExerciseSection::Pattern => { glossary: true, concept: true },
         ExerciseSection::Debugging => { glossary: false, concept: false }
       }
 
@@ -875,7 +877,7 @@ RSpec.describe ExerciseSection do
   describe ".all_answer_key_fields" do
     it "is the union of every kind's answer key" do
       expect(described_class.all_answer_key_fields).to match_array(%w[answer_key planted_ambiguities])
-      expect([ ExerciseSection::Pattern, ExerciseSection::Challenge, ExerciseSection::Architecture, ExerciseSection::ParsonsProblem ]
+      expect([ ExerciseSection::Challenge, ExerciseSection::Architecture, ExerciseSection::ParsonsProblem ]
         .map(&:answer_key_fields)).to all(eq([]))
     end
 

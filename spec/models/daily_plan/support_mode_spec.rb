@@ -13,7 +13,8 @@ RSpec.describe DailyPlan::SupportMode do
 
   def resolved(plan, rung: "mid_level")
     plan.select_delivery_variant(language: "ruby_rails",
-                                 kind_rungs: { "system_design" => rung, "code_review" => rung, "debugging" => rung }).support_modes
+                                 kind_rungs: { "system_design" => rung, "code_review" => rung, "debugging" => rung,
+                                               "pattern" => rung, "architecture" => rung }).support_modes
   end
 
   describe ".choose" do
@@ -165,6 +166,21 @@ RSpec.describe DailyPlan::SupportMode do
         .to eq("debugging" => "guided")
       expect(resolved(plan_for([ debugging ], standing_support_modes: { "debugging" => "independent" }), rung: "junior"))
         .to eq("debugging" => "independent")
+    end
+  end
+  describe "for a Pattern or Architecture section, whose Guided mode is dormant" do
+    let(:dormant) { [ ExerciseSection::Pattern, ExerciseSection::Architecture ] }
+
+    it "plans Independent at every rung, before any Guided pass" do
+      %w[junior mid_level senior principal_engineer].each do |rung|
+        expect(resolved(plan_for(dormant), rung: rung)).to eq("pattern" => "independent", "architecture" => "independent")
+      end
+    end
+
+    it "reads no stored standing choice for them, since Setup offers none" do
+      stored = { "pattern" => "pattern_guided", "architecture" => "architecture_guided", "system_design" => "system_design_guided" }
+
+      expect(described_class.standing(stored)).to eq("system_design" => "guided")
     end
   end
 end

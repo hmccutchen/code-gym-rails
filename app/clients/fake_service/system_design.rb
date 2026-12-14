@@ -63,5 +63,5 @@ module FakeService::SystemDesign
     }
   }.freeze
 
-  def self.section(prompt) = prompt.include?(%("synthesis":)) ? GUIDED : INDEPENDENT
+  def self.section(prompt) = FakeService.asks_for_steps?(prompt, "system_design") ? GUIDED : INDEPENDENT
 end

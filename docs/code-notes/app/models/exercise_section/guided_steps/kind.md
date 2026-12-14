@@ -13,12 +13,25 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   words, or the stored answer when it does not decode.
 - **Boundary.** `.guided_parts_refusal` names the refusal for a Guided
   section without usable steps (`parts_unusable`) or an Independent one
-  with steps (`parts_unexpected`), or nil. The kind raises it through its
-  own `refuse!` call with its own message, so each code still appears in
-  the kind's source, which `refusal_codes_spec` reads, and the kind lists
-  both in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
-  and stores the keyed entries under `answer_key.parts`, beside the kind's
-  own key fields, so a kind calls it after it has built its own key.
+  with steps (`parts_unexpected`), or nil. Every stepped kind, System
+  Design included, calls the private `.reject_unusable_steps!` from its
+  `.reject_unusable!`, which raises it with a message naming the kind; `refusal_codes_spec` reads this file as well as
+  the kind's own source for a kind that extends it. Each kind lists both
+  codes in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
+  and stores the keyed entries under `answer_key.parts`, beside the
+  entries the kind built itself and passes as `key:`; anything else under
+  `answer_key` is dropped. A written-only kind (`choices` false) passes no
+  key and stores no `answer_key`, so it can leave `.answer_key_fields`
+  empty and stay a recall context.
+- **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`
+  answer with the guided task and line for a section stamped Guided and
+  with the kind's own task and guidance otherwise, so an Independent
+  judge prompt is unchanged. `.scaffold_labels` is empty for a section
+  that stores steps, so a scaffolded kind's labels never fill or strip a
+  stepped answer. `.answer_partial` is `responses/answers/guided_kind`.
+  System Design keeps the shared `.judge_task_for` and overrides
+  `.judge_guidance_for` and the partial with its own, since its guidance
+  wraps the mode line in its solve-first paragraph.
 - **Shared prompt text.** `.guided_generation_guidance`,
   `.guided_schema_fields`, `.guided_judge_task`, `.guided_judge_line` and
   `.guided_grading_sentence` are the lines every stepped kind shares,
@@ -27,7 +40,9 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   every other kind's. With `choices` false they leave out every sentence
   about options. The judge never sees a key, so none of these lines asks it
   to check one.
-- **Review.** `.guided_answer_lines` is `GuidedSteps.answer_lines` with the
+- **Review.** `.review_answer_lines` gives a Guided section its steps and
+  the self-rating, and any other section the base class's `answer_lines`,
+  so an Independent review context is unchanged. `.guided_answer_lines` is `GuidedSteps.answer_lines` with the
   kind's config. It is private, since it prints answer-key text and only
   the kind's own review context calls it. It is not named `answer_lines`, which the base class uses
   for a plain answer and a self-rating.
