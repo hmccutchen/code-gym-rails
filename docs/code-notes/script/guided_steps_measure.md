@@ -22,8 +22,8 @@ Each section is one learner's section as a judged day would make it:
    for steps and ingest stamps `support_mode: "guided"`. The kind is
    locked at one rung through `ForcedConceptDrafts.rung_draft`. Rungs go
    in turn and concepts cycle through the kind's selectable vocabulary,
-   without `other`, shifted once per pass through the rungs, as
-   `KeySampleDrafts` does.
+   without `other`, shifted once per pass through the rungs, through
+   `KeySampleDrafts.rung_for` and `.concept_for`.
 2. The first draft takes `AiService#retry_section` with no cause, the
    route `KeySampleDrafts` uses, so `ProblemSetIngest` and the kind's
    `.reject_unusable!` and `.arrange!` are the production ones. The prompt

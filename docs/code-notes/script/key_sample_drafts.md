@@ -34,7 +34,8 @@ own route, and a prose edit is applied with `JudgeVerdict#apply`.
 Rungs follow the kept sections, so a rejection doesn't skip one: the first
 four kept sections cover every rung. Concepts cycle through the kind's
 selectable vocabulary, without `other`, shifted once per pass through the
-rungs so each concept meets each rung.
+rungs so each concept meets each rung. The rotation is the class methods
+`.rung_for` and `.concept_for`, which `GuidedStepsMeasure` calls too.
 
 A rejected draft, a draft whose key ingest dropped (never sent, unusable or
 too long; the `[planted_key] attempt=retry` log line says which), and a provider, verdict

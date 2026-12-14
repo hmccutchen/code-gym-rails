@@ -79,6 +79,15 @@ RSpec.describe KeySampleDrafts do
     expect(entries.map { |entry| entry.values_at("rung", "concept") }.uniq.size).to eq(8)
   end
 
+  it "shares its rung and concept rotation as class methods, for the other drafting scripts" do
+    concepts = ConceptVocabulary.selectable_for_section(kind.key, "ruby_rails", mode: nil, rung: "junior") - [ "other" ]
+    levels = KindDifficulty::LEVELS
+
+    expect((0...levels.size * 2).map { |index| described_class.rung_for(index) }).to eq(levels * 2)
+    expect(described_class.concept_for(kind, "ruby_rails", 0, "junior")).to eq(concepts.first)
+    expect(described_class.concept_for(kind, "ruby_rails", levels.size, "junior")).to eq(concepts[(levels.size + 1) % concepts.size])
+  end
+
   it "gives a rejected draft's rung to the next draft, so a rejection doesn't skip a rung" do
     verdicts.push(reject)
 

@@ -107,13 +107,9 @@ class GuidedStepsMeasure
 
   private
 
-  def rung_for(index) = KindDifficulty::LEVELS[index % KindDifficulty::LEVELS.size]
+  def rung_for(index) = KeySampleDrafts.rung_for(index)
 
-  # Offset once per pass through the rungs, so every concept meets every rung.
-  def concept_for(kind, index, rung)
-    concepts = ConceptVocabulary.selectable_for_section(kind.key, @language, mode: nil, rung: rung) - [ "other" ]
-    concepts[(index + (index / KindDifficulty::LEVELS.size)) % concepts.size]
-  end
+  def concept_for(kind, index, rung) = KeySampleDrafts.concept_for(kind, @language, index, rung)
 
   def draft_for(kind, rung)
     plan = ForcedConceptDrafts.todays_plan(@user, @language).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })

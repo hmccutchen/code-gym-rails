@@ -89,6 +89,14 @@ class KeySampleDrafts
     raise ArgumentError, "#{full} already exists"
   end
 
+  def self.rung_for(index) = KindDifficulty::LEVELS[index % KindDifficulty::LEVELS.size]
+
+  # Offset once per pass through the rungs, so every concept meets every rung.
+  def self.concept_for(kind, language, index, rung, mode: nil)
+    concepts = ConceptVocabulary.selectable_for_section(kind.key, language, mode: mode, rung: rung) - [ "other" ]
+    concepts[(index + (index / KindDifficulty::LEVELS.size)) % concepts.size]
+  end
+
   def self.gotchas_for(language, ids)
     registry = BugHuntGotchas.for_language(language)
     return registry if ids.nil?
@@ -167,14 +175,12 @@ class KeySampleDrafts
 
   def gotcha_for(kept) = @gotchas&.fetch(kept)
 
-  def rung_for(kept) = KindDifficulty::LEVELS[kept % KindDifficulty::LEVELS.size]
+  def rung_for(kept) = self.class.rung_for(kept)
 
-  # Offset once per pass through the rungs, so every concept meets every rung.
   def concept_for(attempt, rung, mode, kept: 0)
     return gotcha_for(kept).concept if @gotchas
 
-    concepts = ConceptVocabulary.selectable_for_section(@kind.key, @language, mode: mode, rung: rung) - [ "other" ]
-    concepts[(attempt + (attempt / KindDifficulty::LEVELS.size)) % concepts.size]
+    self.class.concept_for(@kind, @language, attempt, rung, mode: mode)
   end
 
   def draft_one(attempt, tally, path)
