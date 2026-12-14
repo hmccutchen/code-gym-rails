@@ -114,6 +114,7 @@ class GuidedStepsMeasure
   def call(path = nil)
     @tallies = []
     entries = []
+    write(entries, path)
     ActiveRecord::Base.while_preventing_writes do
       @kinds.each do |kind|
         @tallies << (@recorder.tally = Tally.new(kind, @usage.size))

@@ -101,8 +101,10 @@ The terminal prints counts, concept-free, per kind. It never prints a key,
 an option, a step's text or a reason. `--out` writes every section's
 kind, rung and outcome, with the section itself, keys included, only when
 it was kept, to a new file outside the repository through
-`KeySampleDrafts.reserve_out_path!`, rewritten after each section, so it is
-deleted after the read like the key sheet.
+`KeySampleDrafts.reserve_out_path!`. The file holds an empty list from the
+start of the run and is rewritten after each section, so on every exit it is
+valid JSON with every section finished so far. It is deleted after the read
+like the key sheet.
 
 ## Failures and the cap
 

@@ -258,6 +258,40 @@ RSpec.describe GuidedStepsMeasure do
     end
   end
 
+  describe "the --out file on an early exit" do
+    {
+      "a cap stop before the first section" => { cap: true, kept: 0 },
+      "a timeout on the first section" => { time_out: "judge_section", kept: 0 },
+      "Ctrl-C on the first section" => { interrupt: "judge_section", raises: Interrupt, kept: 0 },
+      "another error on the first section" => { fail_on: 1, raises: RuntimeError, kept: 0 },
+      "another error on the second section" => { fail_on: 2, raises: RuntimeError, kept: 1 }
+    }.each do |name, row|
+      context "with #{name}" do
+        let(:time_out)  { row[:time_out] }
+        let(:interrupt) { row[:interrupt] }
+        let(:service)   { described_class.service("sk-ant-test", usage, recorder, cap: (SpendCap.new(0.10, out) if row[:cap])) }
+
+        it "holds valid JSON with every section finished so far, and says where it wrote" do
+          finished = 0
+          allow_any_instance_of(described_class::Tally).to receive(:section).and_wrap_original do |original, *args, **options|
+            raise "boom" if (finished += 1) == row[:fail_on]
+
+            original.call(*args, **options)
+          end
+
+          Dir.mktmpdir do |dir|
+            path = KeySampleDrafts.reserve_out_path!(File.join(dir, "guided.json"))
+            row[:raises] ? expect { measure.run(path) }.to(raise_error(row[:raises])) : measure.run(path)
+
+            expect(JSON.parse(File.read(path))["sections"].size).to eq(row[:kept])
+            expect(JSON.parse(File.read(path))).to eq("sections" => []) if row[:kept].zero?
+            expect(out.string).to include("wrote #{path}")
+          end
+        end
+      end
+    end
+  end
+
   it "writes no day, response, usage row or suggested concept, inside a read-only transaction" do
     allow(ReviewBaselineExport).to receive(:read_only).and_call_original
 

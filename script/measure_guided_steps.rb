@@ -18,8 +18,8 @@ USAGE = <<~TEXT.freeze
   --max-cost DOLLARS  required with --run: before each section and each call, stop if its estimated worst case could
               take spending past this amount, and print the running cost after each call
   --out PATH  optional, with --run: a new file outside the repository with every section's kind, rung and outcome,
-              and each kept section in full, answer keys included, written after each section; delete it after the
-              read. The terminal shows counts only
+              and each kept section in full, answer keys included. It holds an empty list from the start and is
+              rewritten after each section; delete it after the read. The terminal shows counts only
   --language  #{LanguagePrompts::ALL.keys.join(' or ')} (default ruby_rails)
 
   Run it against a local database. It writes no day, history or usage row: writes are refused on this thread,
