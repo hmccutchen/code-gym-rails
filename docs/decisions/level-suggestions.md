@@ -175,3 +175,23 @@ This description adds context for the learner's decision. It adds no eligibility
 threshold. The existing summary and applied/dismissed event journal retain their
 fields. Counts and dates describe reviewed practice and make no independence,
 transfer or retention claim.
+
+## Contested supporting claims
+
+A matched unresolved objection in a kind's active five-result upward or
+three-result downward window withholds that kind's automatic move. The result
+keeps its position and ratings. Removing an unfavourable result could otherwise
+create an offer from older work. Other kinds remain eligible under their own
+windows. Existing rung, date, freshness and cutoff rules still delimit the
+window, so fresh clean work can restore an opportunity.
+
+A posted suggested move is checked again under the existing owner lock when
+Apply saves. An objection saved before that check makes the shown move stale
+and the whole save returns the existing conflict response. Direct manual Setup
+choices remain available. Objection recording uses the same owner lock, so a
+concurrent accepted move precedes or follows the objection as a complete
+operation. Previously applied moves, grades, mastery receipts and held-rung
+standings retain their historical evidence.
+
+This is the prospective pending-offer policy proposed for CG-04 owner review.
+It does not adjudicate objections or change the numerical advancement bar.

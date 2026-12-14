@@ -26,6 +26,20 @@ RSpec.describe LevelSuggestion do
     described_class.proposal(levels: levels, locked: locked, results: results, cutoffs: cutoffs, today: today)
   end
 
+  it "withholds an upward offer without removing the contested result from its window" do
+    entries = good(6)
+    entries[2] = entries[2].with(contested: true, ai_rating: "developing")
+    expect(propose(results: { "code_review" => entries })).to be_nil
+    expect(propose(results: { "code_review" => good(5) + [ result(6).with(contested: true) ] })).to be_present
+  end
+
+  it "withholds a downward offer on contested work while preserving other kinds" do
+    entries = [ hard(0), hard(1).with(contested: true), hard(2) ]
+    proposal = propose(levels: { "code_review" => "senior", "pattern" => "junior" },
+      results: { "code_review" => entries, "pattern" => good(5) })
+    expect(kinds_in(proposal)).to eq([ "pattern" ])
+  end
+
   describe ".breadth" do
     let(:concepts) { ConceptBucket.vocabulary_for("ruby_rails").first(3) }
     let(:proposal) { described_class::Proposal.new(basis: :own, steps: [ step("code_review", from: "junior", to: "mid_level", results: 8, favourable: 5, too_hard: 0) ]) }

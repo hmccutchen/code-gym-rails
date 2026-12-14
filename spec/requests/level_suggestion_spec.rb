@@ -56,6 +56,29 @@ RSpec.describe "Level suggestion proposals", type: :request do
 
   def kind_name(key) = I18n.t("sections.#{key}.name")
 
+  it "withholds contested offers and refuses an older Apply while retaining manual choice" do
+    user = track_user
+    reviewed_window(user, { "code_review" => "junior", "pattern" => "junior" })
+    login_as(user)
+    get root_path
+    expect(proposed_kinds).to include("code_review")
+    work = user.daily_responses.order(:date).last
+    work.update!(ai_review: work.ai_review.deep_merge("code_review" => { "missed" => [ "The query count was missed." ] }))
+    claim = ReviewObjection.claims_for(work, "code_review").sole
+    expect(ReviewObjection.record(user: user, response_id: work.id, section: "code_review", claim_token: claim.token, body: "The answer already counts queries.")).to eq(:saved)
+    get root_path
+    expect(proposed_kinds).to eq([ "pattern" ])
+    patch profile_path, params: { user: { section_kind_levels: { code_review: "mid_level", pattern: "mid_level" },
+      section_kind_preferences_version: user.reload.section_kind_preferences_version },
+      level_suggestion_steps: [ { kind: "code_review", from: "junior", to: "mid_level" }, { kind: "pattern", from: "junior", to: "mid_level" } ] }.to_json, headers: json
+    expect(response).to have_http_status(:conflict)
+    expect(user.reload.kind_rungs.fetch("code_review")).to eq("junior")
+    expect(user.reload.kind_rungs.fetch("pattern")).to eq("junior")
+    expect(user.level_suggestion_events).to be_empty
+    apply_levels(user, { code_review: "mid_level" })
+    expect(user.reload.kind_rungs.fetch("code_review")).to eq("mid_level")
+  end
+
   it "offers one rung up after five code reviews, counting the favourable ones from the evidence" do
     user = track_user
     reviewed_day(user, Date.current - 4, { "code_review" => { rung: "junior", ai: "developing" } })

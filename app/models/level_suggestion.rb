@@ -12,8 +12,8 @@ class LevelSuggestion
   FRESHNESS_DAYS = 30
   IN_PLACE_ANSWERS = 3
 
-  Result = Data.define(:date, :level, :ai_rating, :self_rating, :concept, :bucket) do
-    def initialize(concept: nil, bucket: nil, **) = super
+  Result = Data.define(:date, :level, :ai_rating, :self_rating, :concept, :bucket, :contested) do
+    def initialize(concept: nil, bucket: nil, contested: false, **) = super
 
     # The AI rating alone, unlike ReviewedSectionResults.favourable?: docs/code-notes/app/models/level_suggestion.md
     def ai_favourable? = ReviewedSectionResults.at_or_above?(ai_rating, ReviewedSectionResults::FAVOURABLE_BAR)
@@ -45,6 +45,17 @@ class LevelSuggestion
     reader = new(levels: proposal.steps.to_h { |step| [ step.kind, step.from ] }, locked: [], results: results, cutoffs: cutoffs, today: today)
     window = proposal.basis == :struggling ? STEP_BACK_WINDOW : WINDOW
     proposal.steps.to_h { |step| [ step.kind, reader.breadth(step.kind, window: window) ] }
+  end
+
+  def self.contested_steps?(user, steps)
+    return false if steps.empty?
+
+    reader = new(levels: steps.to_h { |step| [ step.kind, step.from ] }, locked: [],
+      results: Evidence.for(user).results, cutoffs: user.level_suggestion_cutoffs, today: Date.current)
+    steps.any? do |step|
+      window = LADDER.index(step.to) > LADDER.index(step.from) ? WINDOW : STEP_BACK_WINDOW
+      reader.contested_window?(step.kind, window: window)
+    end
   end
 
   def self.cutoff_date(entry, level:)
@@ -84,6 +95,10 @@ class LevelSuggestion
       oldest_on: entries.last&.date, newest_on: entries.first&.date)
   end
 
+  def contested_window?(key, window:)
+    evidence(key).first(window).any?(&:contested)
+  end
+
   private
 
   def struggling
@@ -109,6 +124,8 @@ class LevelSuggestion
     return unless fresh?(at_level)
 
     window = at_level.first(WINDOW)
+    return if contested_window?(key, window: WINDOW)
+
     too_hard = at_level.first(VETO_WINDOW).count(&:too_hard?)
     return unless window.size == WINDOW && window.count(&:ai_favourable?) >= FAVOURABLE_NEEDED && too_hard < VETO_TOO_HARD
 
@@ -121,6 +138,8 @@ class LevelSuggestion
     return if rank.zero?
 
     at_level = evidence(key)
+    return if contested_window?(key, window: STEP_BACK_WINDOW)
+
     hard = at_level.first(STEP_BACK_WINDOW).select(&:too_hard?)
     return if hard.size < STEP_BACK_TOO_HARD || hard.all?(&:ai_favourable?)
     return unless fresh?(at_level)

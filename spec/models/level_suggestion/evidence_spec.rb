@@ -27,6 +27,17 @@ RSpec.describe LevelSuggestion::Evidence do
     )
   end
 
+  it "flags only objections that still match the graded claim and rating" do
+    response = day(1)
+    response.update!(ai_review: response.ai_review.deep_merge("code_review" => { "missed" => [ "The query count was missed." ] }))
+    objection = response.review_objections.create!(section_key: "code_review", missed_index: 0,
+      graded_rating: "developing", graded_claim: "The query count was missed.", body: "The answer explains queries.")
+    expect(described_class.for(user).results.fetch("code_review").sole.contested).to be(false)
+    objection.update!(graded_rating: "solid")
+    expect(described_class.for(user).results.fetch("code_review").sole.contested).to be(true)
+    expect(response.reload.ai_review.fetch("code_review").fetch("rating")).to eq("solid")
+  end
+
   it "groups results by kind in date order, independent of insertion order" do
     day(1, { "code_review" => { rung: "senior", self: "too_hard" }, "pattern" => { rung: "junior" } })
     day(3, { "code_review" => { rung: "junior", ai: "strong" } })

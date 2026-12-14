@@ -24,3 +24,8 @@ It returns a separate read value per shown kind, with distinct validated concept
 counts, untagged result counts and the dates of the displayed window. Dashboard
 loads `Evidence` once and supplies it to both projections. `Summary` remains the
 persisted event contract.
+
+`Result.contested` records a matched objection while preserving the original
+rating and its position. `contested_steps?` reuses the same windows for an
+owner-locked Apply check. Summary fields and historical event rows keep their
+existing shape.
