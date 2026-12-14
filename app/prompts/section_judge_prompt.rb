@@ -102,9 +102,9 @@ class SectionJudgePrompt
 
     <<~TEXT.chomp
       Also assess the reasoning the public task requires against the level meaning above, independently of its level stamp.
-      Return demand with status matches, below, above, or uncertain, an artifact_quote, and a reason of at most 600 characters.
+      Return demand with status matches, below, above, or uncertain, an artifact_quote, and a reason of #{DemandJudgment::MIN_TEXT_LENGTH} to #{DemandJudgment::MAX_REASON_LENGTH} characters.
       Trace the code and explain which reasoning the learner must supply. Use only the public task and its stated constraints.
-      For matches, below or above, cite an exact unique quote of 8 to 300 characters from snippet, scenario or question.
+      For matches, below or above, cite an exact unique quote of #{DemandJudgment::MIN_TEXT_LENGTH} to #{DemandJudgment::MAX_QUOTE_LENGTH} characters from snippet, scenario or question.
       If the facts do not establish the level of reasoning required, return uncertain with an empty artifact_quote and explain why.
       This observation does not change your keep/edit/reject decision and establishes no learner mastery or independence.
     TEXT

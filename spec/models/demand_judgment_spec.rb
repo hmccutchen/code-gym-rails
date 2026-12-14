@@ -16,6 +16,22 @@ RSpec.describe DemandJudgment do
     expect(described_class.verified(saved.merge("definition" => "invented"), kind: kind, section: section, rung: "mid_level")).to be_nil
   end
 
+  it "accepts a source-backed application snippet without borrowing finding eligibility" do
+    saved = described_class.read(raw, kind: kind, section: section.merge("source" => "curated/source.rb"), rung: "mid_level")
+    expect(saved).to include("status" => "matches")
+  end
+
+  it "rejects a citation shared by public fields even when one field has a unique occurrence" do
+    repeated = section.merge("snippet" => "order.customer.name; order.customer.name", "question" => "Explain order.customer.name")
+    expect(described_class.read(raw, kind: kind, section: repeated, rung: "mid_level")).to be_nil
+  end
+
+  it "defaults unsupported kinds to no demand capability" do
+    expect(ExerciseSection::Pattern.demand_supported?(section, mode: :application_code)).to be(false)
+    expect(kind.demand_supported?(section, mode: :test_file)).to be(false)
+    expect(kind.demand_supported?(section, mode: :schema_review)).to be(false)
+  end
+
   it "abstains on unsupported or invented optional evidence" do
     [ raw.merge("status" => "mastered"), raw.merge("artifact_quote" => "invented artifact"), raw.merge("reason" => ""), raw.merge("rung" => "senior") ].each do |value|
       expect(described_class.read(value, kind: kind, section: section, rung: "mid_level")).to be_nil

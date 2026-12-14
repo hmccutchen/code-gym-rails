@@ -5,7 +5,7 @@ Tagged concept: n_plus_one
 Pitched at: mid_level
 Level meaning: one instance of the concept in a realistic scenario that does not point it out, so finding it means reading closely rather than spotting a label. Diagnose the issue by following calls or data: trace the code to explain the consequence and fix.
 Also assess the reasoning the public task requires against the level meaning above, independently of its level stamp.
-Return demand with status matches, below, above, or uncertain, an artifact_quote, and a reason of at most 600 characters.
+Return demand with status matches, below, above, or uncertain, an artifact_quote, and a reason of 8 to 600 characters.
 Trace the code and explain which reasoning the learner must supply. Use only the public task and its stated constraints.
 For matches, below or above, cite an exact unique quote of 8 to 300 characters from snippet, scenario or question.
 If the facts do not establish the level of reasoning required, return uncertain with an empty artifact_quote and explain why.

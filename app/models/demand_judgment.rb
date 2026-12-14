@@ -3,15 +3,18 @@ class DemandJudgment
   VERSION = 1
   STATUSES = %w[matches below above uncertain].freeze
   FIELDS = %w[status artifact_quote reason].freeze
+  MIN_TEXT_LENGTH = 8
+  MAX_QUOTE_LENGTH = 300
+  MAX_REASON_LENGTH = 600
 
-  def self.supported?(kind, section)
-    kind == ExerciseSection::CodeReview && section.is_a?(Hash) && kind.finding_artifact?(section)
+  def self.supported?(kind, section, mode: :application_code)
+    kind.demand_supported?(section, mode: mode)
   end
 
   def self.read(raw, kind:, section:, rung:)
     return unless supported?(kind, section) && KindDifficulty::LEVELS.include?(rung)
     return unless raw.is_a?(Hash) && raw.keys.sort == FIELDS.sort && STATUSES.include?(raw["status"])
-    return unless text?(raw["reason"], 600)
+    return unless text?(raw["reason"], MAX_REASON_LENGTH)
 
     quote = raw["artifact_quote"]
     return unless raw["status"] == "uncertain" ? quote == "" : anchored?(section, quote)
@@ -43,14 +46,14 @@ class DemandJudgment
   end
 
   def self.text?(value, limit)
-    value.is_a?(String) && value.strip == value && value.match?(/[[:alnum:]]/) && value.length.between?(8, limit)
+    value.is_a?(String) && value.strip == value && value.match?(/[[:alnum:]]/) && value.length.between?(MIN_TEXT_LENGTH, limit)
   end
 
   def self.anchored?(section, quote)
-    text?(quote, 300) && %w[snippet scenario question].any? do |field|
-      value = section[field]
-      value.is_a?(String) && value.include?(quote) && value.index(quote) == value.rindex(quote)
-    end
+    return false unless text?(quote, MAX_QUOTE_LENGTH)
+
+    fields = section.values_at("snippet", "scenario", "question").select { |value| value.is_a?(String) && value.include?(quote) }
+    fields.one? && fields.first.index(quote) == fields.first.rindex(quote)
   end
   private_class_method :definition, :digest, :text?, :anchored?
 end

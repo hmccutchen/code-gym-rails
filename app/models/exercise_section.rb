@@ -173,6 +173,8 @@ class ExerciseSection
 
     def finding_artifact?(_section) = false
 
+    def demand_supported?(_section, mode:) = false
+
     def finding_shape = {}
 
     def finding_fields = finding_shape.keys - answer_key_fields

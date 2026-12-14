@@ -317,8 +317,8 @@ class JudgedGeneration
   end
 
   def demand_enabled?(kind, section)
-    !@finding && !@draft.plan.is_a?(ImmediateFindingPlan) && @draft.plan.code_review_mode == :application_code &&
-      DemandJudgment.supported?(kind, section)
+    !@finding && !@draft.plan.is_a?(ImmediateFindingPlan) &&
+      DemandJudgment.supported?(kind, section, mode: @draft.plan.code_review_mode)
   end
 
   def own_judgment(provider, kind, section, options)

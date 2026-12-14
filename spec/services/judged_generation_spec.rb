@@ -55,6 +55,15 @@ RSpec.describe JudgedGeneration do
     end
   end
 
+  it "requests and persists grounded demand for a source-backed application snippet" do
+    drafted["code_review"].merge!("snippet" => "orders.each { |order| order.customer.name }", "source" => "curated/source.rb", "scenario" => "Review the public application snippet.")
+    verdicts["code_review"] = [ { "status" => "keep", "demand" => { "status" => "matches",
+      "artifact_quote" => "order.customer.name", "reason" => "The task requires reasoning about the stated constraint." } } ]
+    result = run
+    expect(result.plan_notes.dig("demand_judgments", "code_review")).to include("status" => "matches", "mode" => "application_code")
+    expect(demand_requests).to eq([ "code_review" ])
+  end
+
   it "omits a demand claim on an edited artifact without weakening the ordinary edit" do
     drafted["code_review"]["snippet"] = "orders.each { |order| order.customer.name }"
     verdicts["code_review"] = [ { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "question" } ],

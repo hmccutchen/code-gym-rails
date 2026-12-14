@@ -21,6 +21,15 @@ RSpec.describe SectionJudgePrompt do
         "concept" => "memoization", "teaching_note" => "hint" }, "mid_level", false ]
   }.freeze
 
+  it "renders demand validation bounds from their shared authority" do
+    stub_const("DemandJudgment::MIN_TEXT_LENGTH", 10)
+    stub_const("DemandJudgment::MAX_QUOTE_LENGTH", 200)
+    stub_const("DemandJudgment::MAX_REASON_LENGTH", 500)
+    kind, section, rung, locked = cases.fetch("code_review_application")
+    request = described_class.generate(kind: kind, section: section, rung: rung, locked: locked, assess_demand: true)
+    expect(request[:prompt]).to include("10 to 200 characters", "reason of 10 to 500 characters")
+  end
+
   # One case per branch: a locked discovery kind with server stamps, a kind with judge guidance and an answer key, a non-discovery kind.
   cases.each do |name, (kind, section, rung, locked)|
     it "renders the #{name} verdict request exactly as recorded, with no answer key or server stamp" do
