@@ -51,6 +51,35 @@ RSpec.describe ExerciseSection::GuidedSteps do
     end
   end
 
+  describe "the Guided judge guidance's edit rule" do
+    let(:limit) { ExerciseSection::MAX_TEACHING_NOTE_LENGTH }
+
+    it "tells Architecture which prose it may reword, and to keep or reject when the issue is only in a step" do
+      guided = { "support_mode" => "guided" }
+
+      expect(ExerciseSection::Architecture.judge_guidance_for(guided)).to eq(
+        "#{ExerciseSection::Architecture.guided_judge_line} When you edit, you may reword the title, scenario, question and " \
+        "teaching note, keeping the teaching note to #{limit} characters or fewer; never change a step or the synthesis. " \
+        "If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.")
+      expect(ExerciseSection::Architecture.judge_guidance_for({ "support_mode" => "independent" })).to be_nil
+    end
+
+    it "names the fields from the kind's prose fields" do
+      expect(ExerciseSection::Pattern.guided_edit_line).to start_with(
+        "When you edit, you may reword the title, why, scenario, question and teaching note, keeping")
+      expect(written_only_kind.guided_edit_line).to include("may reword the title, scenario, question and teaching note,")
+    end
+
+    it "leaves System Design's Guided judge guidance word for word as it was" do
+      expect(system_design.judge_guidance_for({ "support_mode" => "guided" })).to eq(
+        "Solve it before judging: sketch a design from the stated requirements and constraints alone. Reject as underdetermined " \
+        "if designing it means guessing at a requirement the section never states. Reject as scope_mismatch if the reasoning " \
+        "it asks for does not match the level, such as a junior task that asks about scale. #{system_design.guided_judge_line} " \
+        "When you edit, you may reword the title, scenario, question and teaching note; never change a requirement, a " \
+        "constraint or a step.")
+    end
+  end
+
   describe ".usable?" do
     let(:config) { ExerciseSection::SystemDesign::Parts::CONFIG }
     let(:written) { { "prompt" => "Say how it works." } }

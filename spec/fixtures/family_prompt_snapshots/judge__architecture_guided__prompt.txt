@@ -7,7 +7,7 @@ Level meaning: one clearly visible instance of the concept in a small scenario. 
 Prose fields you may rewrite: title, scenario, question, teaching_note
 Every other field is the artifact and must not change.
 
-Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought.
+Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought. When you edit, you may reword the title, scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
 
 The section as delivered:
 {

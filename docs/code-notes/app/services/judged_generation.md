@@ -50,9 +50,9 @@ The initial draft and each `Retry` carry their own model identity. The
 judge attaches that identity to the solve for the attempt it is judging.
 An edit check carries the same drafting model and its own judge identity.
 
-## `#fallback_detail` and `#refusal_message`
+## `#fallback_detail`, `#refusal_message` and `#truncation_message`
 
-Only a `JudgeVerdict::Invalid` message is logged, for every kind, and it is the message a `Solve` keeps as `unsolved_detail`, cut to `REFUSAL_DETAIL_LIMIT` characters in both places, since a message can echo a judge-written value through `inspect`. `JudgeVerdict`'s messages name a missing or unknown value and never quote the submitted `better` (`judge_verdict_spec` words every refusal path with several values of `better` and expects one message). Any other error class keeps its message out of the log, since a provider's error body can echo the section, the key included.
+A `JudgeVerdict::Invalid` message is logged, for every kind, and it is the message a `Solve` keeps as `unsolved_detail`, cut to `REFUSAL_DETAIL_LIMIT` characters in both places, since a message can echo a judge-written value through `inspect`. `JudgeVerdict`'s messages name a missing or unknown value and never quote the submitted `better` (`judge_verdict_spec` words every refusal path with several values of `better` and expects one message). Any other error class keeps its message out of the log, since a provider's error body can echo the section, the key included. A `ProviderError::TruncatedResponseError` message is logged too (`#truncation_message`), and only to the log: it is built by `AiService` from the output-token count alone, never the reply, so the log shows how many tokens the cut-off judge reply used. A solve keeps no detail for it.
 
 ## Solves
 
