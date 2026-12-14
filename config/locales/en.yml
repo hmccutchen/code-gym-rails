@@ -39,6 +39,23 @@ en:
   level_suggestion:
     setup_suggested: "Coding Gym suggested moving %{kinds} to %{level}. Change their difficulty below."
     card:
+      demand:
+        context: "Model observations for tasks requested at %{level}:"
+        matches:
+          one: "Matched the requested difficulty: 1 result."
+          other: "Matched the requested difficulty: %{count} results."
+        below:
+          one: "Below the requested difficulty: 1 result."
+          other: "Below the requested difficulty: %{count} results."
+        above:
+          one: "Above the requested difficulty: 1 result."
+          other: "Above the requested difficulty: %{count} results."
+        uncertain:
+          one: "Uncertain observation: 1 result."
+          other: "Uncertain observation: %{count} results."
+        unverified:
+          one: "No verified observation for this level: 1 result."
+          other: "No verified observation for this level: %{count} results."
       help:
         hint:
           one: "A hint was recorded on 1 result."
