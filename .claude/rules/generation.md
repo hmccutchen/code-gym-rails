@@ -348,3 +348,8 @@ Demand observations support captured single-snippet application, test-file and s
 Ordinary Plan Review can carry descriptive version 2 demand observations. Keep
 captured modes and public citation fields on the section-kind registry, exclude
 planted answer keys, and retain the finding/immediate exclusions. See delivered-demand-observations.md.
+
+Ordinary Coding Challenge supports descriptive version 2 demand observations
+from its existing judge, using a nonblank public question and optional starter.
+Keep captured mode and citation fields on the kind and preserve all existing
+verification, finding/immediate and fallback exclusions. See delivered-demand-observations.md.

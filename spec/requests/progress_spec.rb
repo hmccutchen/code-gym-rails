@@ -93,6 +93,33 @@ RSpec.describe "Progress", type: :request do
     end
   end
 
+  it "shows reviewed implementation evidence only with its captured mode and frozen requirements" do
+    task = { "question" => "Return unique identifiers without changing the input.", "concept" => "memoization", "pitched_at" => "mid_level" }
+    exercise = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: Time.current, language: "ruby_rails",
+      section_order: [ "challenge" ], problem_set: { "challenge" => task }, plan_notes: {})
+    work = DailyResponse.create!(user: user, daily_exercise: exercise, date: exercise.date, submitted_at: Time.current,
+      answers: { "challenge" => "records.map { |record| record[:id] }.uniq" }, section_ratings: { "challenge" => "right_level" },
+      ai_review: { "challenge" => { "rating" => "solid" } })
+    saved = DemandJudgment.read({ "status" => "matches", "artifact_quote" => "without changing the input",
+      "reason" => "The implementation must preserve caller data while deriving unique identifiers." },
+      kind: ExerciseSection::Challenge, section: task, rung: "mid_level", mode: :challenge)
+    notes = { "kind_rungs" => { "challenge" => "mid_level" }, "demand_modes" => { "challenge" => "challenge" },
+      "demand_judgments" => { "challenge" => saved } }
+    exercise.update!(plan_notes: notes)
+    get progress_path
+    details = Nokogiri::HTML(response.body).at_css(".progress-demand-evidence")
+    expect(details.text).to include(saved.fetch("reason"), saved.fetch("artifact_quote"))
+    expect(response.body).to include(history_path(review: work.id))
+    [ notes.except("demand_modes"), notes.merge("demand_modes" => { "challenge" => "application_code" }) ].each do |invalid|
+      exercise.update!(plan_notes: invalid)
+      get progress_path
+      expect(response.body).not_to include(saved.fetch("reason"))
+    end
+    exercise.update!(plan_notes: notes, problem_set: { "challenge" => task.merge("question" => "Different requirements.") })
+    get progress_path
+    expect(response.body).not_to include(saved.fetch("reason"))
+  end
+
   it "shows a verified ordinary plan observation after review and rejects a changed mode" do
     task = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
       "question" => "Evaluate the proposed sequence.", "concept" => "unflagged_behavior_change", "pitched_at" => "senior" }

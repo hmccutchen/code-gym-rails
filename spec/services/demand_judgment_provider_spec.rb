@@ -3,6 +3,23 @@ require "rails_helper"
 RSpec.describe "Optional demand evidence through the existing judge" do
   include AuthHelpers
 
+  it "judges implementation requirements in one call with public starter context" do
+    user = create_fake_provider_user
+    section = { "question" => "Return a new array of unique identifiers without changing the input.",
+      "starter_code" => "def unique_ids(records)\nend", "answer_key" => { "solution" => "PRIVATE CHALLENGE KEY" } }
+    raw = { "status" => "keep", "demand" => { "status" => "matches", "artifact_quote" => "without changing the input",
+      "reason" => "The implementation must preserve caller data while deriving unique identifiers." } }
+    allow(FakeService).to receive(:judge_verdict).and_return(raw)
+    verdict = FakeService.new("fake-key").judge_section(user, ExerciseSection::Challenge, section,
+      rung: "mid_level", locked: false, assess_demand: true, demand_mode: :challenge)
+    expect(verdict.demand_judgment).to include("mode" => "challenge", "version" => 2)
+    request = SectionJudgePrompt.generate(kind: ExerciseSection::Challenge, section: section, rung: "mid_level", locked: false,
+      assess_demand: true, demand_mode: :challenge)
+    expect(request.fetch(:prompt)).to include("starter_code", "Captured review mode: challenge", ExerciseSection::Challenge::RUNG_GUIDANCE.fetch("mid_level"))
+    expect(request.fetch(:prompt)).not_to include("PRIVATE CHALLENGE KEY")
+    expect(ApiUsage.where(user: user, purpose: "judge_section").count).to eq(1)
+  end
+
   it "judges a public plan in one call while withholding the planted key" do
     user = create_fake_provider_user
     section = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
