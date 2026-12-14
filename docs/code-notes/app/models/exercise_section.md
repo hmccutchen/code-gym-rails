@@ -175,7 +175,9 @@ A guided section (`SupportModes.guided?`, read from the server's
 `support_mode` stamp) is never mastery evidence, for any kind, so a kind
 that gains a Guided mode cannot forget to keep it out of `ConceptMastery`,
 `RungLedger` and finding sources. Every other section is evidence unless the
-kind overrides the hook, as Code Review does for a `bug_hunt` section.
+kind overrides the hook, as Code Review does for a `bug_hunt` section. An
+override calls `super` first, so the guided rule holds whichever class
+answers; a spec asks every kind about a guided section.
 Ingest stamps `support_mode` only on a kind whose `support_variants` offer
 that mode, so for every other kind the base answer is still true.
 

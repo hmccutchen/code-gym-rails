@@ -2,10 +2,6 @@
 module ExerciseSection::SystemDesign::Parts
   GuidedSteps = ExerciseSection::GuidedSteps
 
-  FIELD = GuidedSteps::FIELD
-  SYNTHESIS_FIELD = GuidedSteps::SYNTHESIS_FIELD
-  SYNTHESIS_ID = GuidedSteps::SYNTHESIS_ID
-  KEY_FIELD = GuidedSteps::KEY_FIELD
   PART_COUNT = (3..5).freeze
   OTHER_OPTION_COUNT = (1..2).freeze
 
@@ -16,10 +12,7 @@ module ExerciseSection::SystemDesign::Parts
     fit_basis: "the stated requirements", miss_basis: "a stated requirement or constraint"
   )
 
-  OPTION_IDS = CONFIG.option_ids.freeze
   MAX_WRITTEN_LENGTH = CONFIG.max_written_length
-
-  Step = GuidedSteps::Step
 
   def self.read(section, answer = nil) = GuidedSteps.read(section, answer)
 end

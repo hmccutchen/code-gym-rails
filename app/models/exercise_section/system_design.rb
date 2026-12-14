@@ -69,11 +69,10 @@ class ExerciseSection::SystemDesign < ExerciseSection
     end
 
     def arrange!(section, **)
-      keyed = arrange_guided_steps!(section)
       key = section[ANSWER_KEY_FIELD]
       decisions = PlantedKey.list(key["key_decisions"], max: KEY_DECISION_COUNT.max) { |decision| PlantedKey.text(decision) }
       section[ANSWER_KEY_FIELD] = { "reference_design" => key["reference_design"].strip, "key_decisions" => decisions }
-        .merge(keyed ? { Parts::KEY_FIELD => keyed } : {})
+      arrange_guided_steps!(section)
     end
 
     def prompt_context(section) = context_lists(section).presence
@@ -116,11 +115,9 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def usable_list?(items, count) = items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| short_text?(item) }
 
-    def short_text?(value) = bounded_text?(value, MAX_SHORT_TEXT_LENGTH)
+    def short_text?(value) = PlantedKey.text_within?(value, MAX_SHORT_TEXT_LENGTH)
 
-    def key_text?(value) = bounded_text?(value, PlantedKey::MAX_LENGTH)
-
-    def bounded_text?(value, max) = usable_text?(value) && value.strip.length <= max
+    def key_text?(value) = PlantedKey.text_within?(value, PlantedKey::MAX_LENGTH)
 
     def list_refusal(field, count) = "System design needs #{count.min}-#{count.max} usable #{field}"
 

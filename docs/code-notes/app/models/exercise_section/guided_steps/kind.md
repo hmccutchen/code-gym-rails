@@ -2,7 +2,11 @@
 
 What a kind extends to offer Guided steps. It brings in
 `StructuredAnswer::Kind`, so the kind reads `parts:` answers, and asks the
-kind for one thing, `.guided_steps`, its `GuidedSteps::Config`.
+kind for one thing, `.guided_steps`, its `GuidedSteps::Config`. The kind
+must also extend `ExerciseSection::SupportModes`: the refusal reads the
+planned mode, and only a kind whose `support_variants` offer Guided gets the
+`support_mode` stamp that the judge, grading and mastery read.
+`guided_steps_contract_spec` checks every kind that extends this module.
 
 - **Answers.** `.written_part_limit` is the config's
   `max_written_length`, and `.answer_in_words` gives prompts the steps in
@@ -13,7 +17,8 @@ kind for one thing, `.guided_steps`, its `GuidedSteps::Config`.
   own `refuse!` call with its own message, so each code still appears in
   the kind's source, which `refusal_codes_spec` reads, and the kind lists
   both in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
-  and returns the keyed entries for the kind to store under its answer key.
+  and stores the keyed entries under `answer_key.parts`, beside the kind's
+  own key fields, so a kind calls it after it has built its own key.
 - **Shared prompt text.** `.guided_generation_guidance`,
   `.guided_schema_fields`, `.guided_judge_task`, `.guided_judge_line` and
   `.guided_grading_sentence` are the lines every stepped kind shares,
@@ -23,5 +28,6 @@ kind for one thing, `.guided_steps`, its `GuidedSteps::Config`.
   about options. The judge never sees a key, so none of these lines asks it
   to check one.
 - **Review.** `.guided_answer_lines` is `GuidedSteps.answer_lines` with the
-  kind's config. It is not named `answer_lines`, which the base class uses
+  kind's config. It is private, since it prints answer-key text and only
+  the kind's own review context calls it. It is not named `answer_lines`, which the base class uses
   for a plain answer and a self-rating.

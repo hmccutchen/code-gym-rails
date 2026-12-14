@@ -11,7 +11,6 @@ requirements", "a stated requirement or constraint").
 The machinery itself (the boundary check, the option roll, the reader, the
 answer in words, the duck's context and the review lines) moved to
 `GuidedSteps` in CG-03.3.1, so other kinds can use it. This module keeps
-the constants specs and stored sections already name (`FIELD`,
-`SYNTHESIS_ID`, `KEY_FIELD`, `OPTION_IDS`, `MAX_WRITTEN_LENGTH`) and
-`.read`, which hands on to `GuidedSteps.read`. The stored shape is
-unchanged.
+`MAX_WRITTEN_LENGTH`, which the page spec reads, and `.read`, which hands on
+to `GuidedSteps.read`. The field names and option ids are `GuidedSteps`'s.
+The stored shape is unchanged.

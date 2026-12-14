@@ -44,8 +44,6 @@ module ExerciseSection::GuidedSteps::Kind
       "is a miss only when the chosen option fails #{config.miss_basis}. #{synthesis}"
   end
 
-  def guided_answer_lines(section, answer) = GuidedSteps.answer_lines(section, answer, guided_steps)
-
   def arrange_guided_steps!(section, shuffle: ->(texts) { texts.shuffle })
     GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle)
   end
@@ -57,4 +55,8 @@ module ExerciseSection::GuidedSteps::Kind
       "parts_unexpected"
     end
   end
+
+  private
+
+  def guided_answer_lines(section, answer) = GuidedSteps.answer_lines(section, answer, guided_steps)
 end

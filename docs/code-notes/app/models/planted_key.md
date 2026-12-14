@@ -20,7 +20,9 @@ key, never cuts it, since a cut field can lose the part grading needs
 dropped"). `.text` only strips, so the check sees the provider's full text.
 
 `.text` and `.list` are the one rule for trimming and capping provider
-text. Besides the keys, `ExerciseSection.usable_text?` (design comparison's
+text. `.text_within?(value, max)` is `.text` plus a length bound, the one
+check `GuidedSteps::Config`, System Design and Debugging use for a bounded
+field. Besides the keys, `ExerciseSection.usable_text?` (design comparison's
 pieces and key), `AmbiguityHunt.reject_unusable!`'s planted list and
 `ExerciseSection.normalize_scaffold` call them (#597), each keeping its own
 cap; a scaffold label is still cut at `MAX_SCAFFOLD_LABEL_LENGTH`, unlike a

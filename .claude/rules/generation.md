@@ -259,7 +259,10 @@ read it before changing that area.
   [Debugging for learners](../../docs/decisions/system-design-and-debugging.md#debugging-for-learners-cg-0114).
   A plan names a Guided or Independent mode
   in `support_modes` (decided by `DailyPlan::SupportMode`); ingest stamps `support_mode` from it, a server stamp
-  stripped from provider output and from the judge. `SectionDemand` is the
+  stripped from provider output and from the judge. Guided steps are
+  `GuidedSteps`, which any kind can extend; CG-03.3 adds them to more kinds
+  ([Guided steps for more kinds](../../docs/decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033)).
+  `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with
   `.normal?` a known `pitched_at`); no reader tests `eased` itself.
 - **Sections are named by kind, never by position**

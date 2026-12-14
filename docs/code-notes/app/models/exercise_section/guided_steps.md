@@ -5,8 +5,9 @@ another kind can offer it by adding settings to its own class. A Guided
 section breaks the task into a few steps and ends with a synthesis the
 learner writes in their own words. System Design is the only kind using it
 so far, and its prompts, pages and stored sections are unchanged by the
-move. The plan behind the move is in
-[System Design and Debugging](../../../../decisions/system-design-and-debugging.md).
+move. The plan behind the move, and the owner's answers that shaped it,
+are in
+[Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 
 - **Settings per kind.** `Config` holds what differs between kinds: the
   word for the whole task (`noun`, "design"), how many steps
@@ -16,7 +17,9 @@ move. The plan behind the move is in
   may be a choice at all (`choices`), and the phrases the shared prompt
   lines fill in (`step_examples`, `fit_basis`, `miss_basis`).
   `#option_ids` and `#max_written_length` derive from the counts, so they
-  cannot drift from them. A kind returns its `Config` from `.guided_steps`
+  cannot drift from them. `#short_text?` and `#key_text?` use
+  `PlantedKey.text_within?`, the text bound System Design's lists and
+  Debugging's case use too. A kind returns its `Config` from `.guided_steps`
   (`GuidedSteps::Kind`).
 - **From the provider.** A choice step has `prompt`, `best_option`,
   `other_options` and `why`; a written step has `prompt` alone.
@@ -26,8 +29,13 @@ move. The plan behind the move is in
   through the `shuffle:` it is handed (a spec passes a fixed one), names the
   options `a`, `b`, `c` by position, and moves the best option's id and
   `why` into `answer_key.parts` under the step's id (`part_1`, `part_2`,
-  ...). The synthesis becomes the last step, id `synthesis`. The page and
-  the judge then see only the steps and options, never which is best.
+  ...). It stores those entries itself, merged beside whatever the kind
+  already keeps under `answer_key`, because `.read` looks for them there;
+  a kind that wrote them elsewhere would grade every step as "(no key)".
+  A Guided section with written steps only stores an empty
+  `answer_key.parts`, and an Independent one stores none. The synthesis
+  becomes the last step, id `synthesis`. The page and the judge then see
+  only the steps and options, never which is best.
 - **Stored steps.** `StructuredAnswer.steps` and `.options` are the shape
   checks; `.read` and `StructuredAnswer`'s answer check both use them, so
   the two never disagree about which stored list is valid.

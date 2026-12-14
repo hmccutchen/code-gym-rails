@@ -33,12 +33,8 @@ RSpec.describe ExerciseSection::GuidedSteps do
       expect(system_design.written_part_limit).to eq(config.max_written_length)
     end
 
-    it "keeps the constants stored sections and specs already name" do
-      parts = ExerciseSection::SystemDesign::Parts
-
-      expect([ parts::FIELD, parts::SYNTHESIS_ID, parts::KEY_FIELD ]).to eq(%w[parts synthesis parts])
-      expect(parts::OPTION_IDS).to eq(config.option_ids)
-      expect(parts::MAX_WRITTEN_LENGTH).to eq(config.max_written_length)
+    it "keeps the written limit stored sections and specs already name" do
+      expect(ExerciseSection::SystemDesign::Parts::MAX_WRITTEN_LENGTH).to eq(config.max_written_length)
     end
 
     it "keeps the judge and grading lines word for word" do
@@ -90,14 +86,97 @@ RSpec.describe ExerciseSection::GuidedSteps do
   describe ".arrange!" do
     it "names options by the position the injected shuffle gives them and keys the best one" do
       raw = section([ choice_step(others: [ "First worse.", "Second worse." ]), { "prompt" => " Write it. " } ])
-      keyed = described_class.arrange!(raw, ExerciseSection::SystemDesign::Parts::CONFIG, shuffle: ->(texts) { texts.reverse })
+      described_class.arrange!(raw, ExerciseSection::SystemDesign::Parts::CONFIG, shuffle: ->(texts) { texts.reverse })
 
       expect(raw["parts"].first["options"].map { |option| option["text"] })
         .to eq([ "Second worse.", "First worse.", "The best option." ])
-      expect(keyed).to eq("part_1" => { "best" => "c", "why" => "It fits." })
+      expect(raw["answer_key"]).to eq("parts" => { "part_1" => { "best" => "c", "why" => "It fits." } })
       expect(raw["parts"].drop(1)).to eq([ { "id" => "part_2", "prompt" => "Write it." },
                                            { "id" => "synthesis", "prompt" => "Describe it all." } ])
       expect(raw).not_to include("synthesis")
+    end
+  end
+
+  describe "Kind#arrange_guided_steps!" do
+    let(:choice_kind) do
+      config = ExerciseSection::SystemDesign::Parts::CONFIG.with(noun: "plan")
+      Class.new(ExerciseSection) do
+        extend ExerciseSection::GuidedSteps::Kind
+
+        define_singleton_method(:key) { "choice_kind" }
+        define_singleton_method(:guided_steps) { config }
+      end
+    end
+
+    def guided_section
+      section([ choice_step(others: [ "First worse.", "Second worse." ]), { "prompt" => "Write it." }, choice_step ])
+        .merge("support_mode" => "guided")
+    end
+
+    it "stores each choice's key under the answer key itself, for System Design and for a kind that stores nothing" do
+      [ system_design, choice_kind ].each do |kind|
+        arranged = guided_section
+        kind.arrange_guided_steps!(arranged, shuffle: ->(texts) { texts.reverse })
+        steps = described_class.read(arranged)
+
+        expect(steps.map(&:key)).to eq([ { "best" => "c", "why" => "It fits." }, nil, { "best" => "b", "why" => "It fits." }, nil ]), kind.key
+        expect(steps.select(&:choice?).map(&:sample_text)).to eq([ "The best option." ] * 2), kind.key
+        expect(arranged[described_class::ANSWER_KEY_FIELD]).to include(described_class::KEY_FIELD => { "part_1" => steps[0].key, "part_3" => steps[2].key })
+      end
+    end
+
+    it "keeps which option is best, and why, out of the public steps" do
+      [ system_design, choice_kind ].each do |kind|
+        arranged = guided_section
+        kind.arrange_guided_steps!(arranged)
+        key = arranged[described_class::ANSWER_KEY_FIELD]
+
+        expect(key).to be_a(Hash), "#{kind.key} stored no answer key"
+        expect(key.to_json).to include("It fits.")
+        expect(arranged.except(described_class::ANSWER_KEY_FIELD).to_json).not_to include("It fits.", "\"best", "\"why")
+        expect(arranged["parts"].flat_map(&:keys).uniq).to match_array(%w[id prompt options])
+      end
+    end
+
+    it "keeps a kind's own answer key fields beside the step keys" do
+      arranged = guided_section.merge("answer_key" => { "reference_design" => "One service." })
+      choice_kind.arrange_guided_steps!(arranged)
+
+      expect(arranged["answer_key"]).to include("reference_design" => "One service.")
+      expect(arranged["answer_key"]["parts"].keys).to eq(%w[part_1 part_3])
+    end
+  end
+
+  describe "System Design's stored answer key" do
+    let(:provider_key) { { "reference_design" => " One service owns orders. ", "key_decisions" => [ " Queue the email. " ], "extra" => "dropped" } }
+
+    def arranged(fields, support_mode:)
+      fields.merge("answer_key" => provider_key.dup).tap { |data| system_design.arrange!(data, support_mode: support_mode) }
+    end
+
+    it "holds the reference, the decisions and each choice's key on a Guided section with choices" do
+      data = arranged(section([ choice_step, { "prompt" => "Write it." }, choice_step ]), support_mode: "guided")
+      best = data["parts"].select { |part| part.key?("options") }.to_h do |part|
+        [ part["id"], part["options"].find { |option| option["text"] == "The best option." }.fetch("id") ]
+      end
+
+      expect(data["answer_key"]).to eq(
+        "reference_design" => "One service owns orders.", "key_decisions" => [ "Queue the email." ],
+        "parts" => { "part_1" => { "best" => best.fetch("part_1"), "why" => "It fits." },
+                     "part_3" => { "best" => best.fetch("part_3"), "why" => "It fits." } })
+    end
+
+    it "holds an empty step key on a Guided section with written steps only" do
+      data = arranged(section([ { "prompt" => "A." } ] * 3), support_mode: "guided")
+
+      expect(data["answer_key"]).to eq("reference_design" => "One service owns orders.", "key_decisions" => [ "Queue the email." ], "parts" => {})
+    end
+
+    it "holds no step key on an Independent section" do
+      data = arranged({ "question" => "Design it." }, support_mode: "independent")
+
+      expect(data["answer_key"]).to eq("reference_design" => "One service owns orders.", "key_decisions" => [ "Queue the email." ])
+      expect(data).not_to include("parts", "synthesis")
     end
   end
 

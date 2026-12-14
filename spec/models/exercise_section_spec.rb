@@ -78,13 +78,16 @@ RSpec.describe ExerciseSection do
     end
   end
 
-  it "never counts a guided section as mastery evidence, for every kind that keeps the base rule" do
-    kept = described_class.all.select { |kind| kind.method(:mastery_evidence?).owner == described_class.singleton_class }
+  it "never counts a guided code review as mastery evidence" do
+    expect(ExerciseSection::CodeReview.mastery_evidence?({ "snippet" => "x", "support_mode" => "guided" })).to be(false)
+  end
 
-    expect(kept).to include(ExerciseSection::SystemDesign, ExerciseSection::Debugging)
-    kept.each do |kind|
-      expect(kind.mastery_evidence?({ "support_mode" => "guided" })).to be(false), kind.key
-    end
+  it "never counts a guided section as mastery evidence, for every kind, whichever class answers the hook" do
+    guided = { "snippet" => "x", "file_1_path" => "order.rb", "file_1_code" => "Order.all", "support_mode" => "guided" }
+
+    counted = described_class.all.select { |kind| kind.mastery_evidence?(guided) }
+
+    expect(counted.map(&:key)).to eq([])
   end
 
   it "starts Guided at junior only, for each kind with support modes" do

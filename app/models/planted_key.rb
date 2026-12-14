@@ -12,6 +12,11 @@ module PlantedKey
     value.strip.presence if value.is_a?(String)
   end
 
+  def self.text_within?(value, max)
+    text = text(value)
+    !text.nil? && text.length <= max
+  end
+
   # A cut key could lose the part grading needs, so a field past the limit drops the whole key.
   def self.too_long?(cleaned)
     case cleaned

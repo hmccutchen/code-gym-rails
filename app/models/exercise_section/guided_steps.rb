@@ -12,16 +12,9 @@ module ExerciseSection::GuidedSteps
 
     def max_written_length = StructuredAnswer.written_share(part_count.max + 1)
 
-    def short_text?(value) = bounded?(value, short_text_length)
+    def short_text?(value) = PlantedKey.text_within?(value, short_text_length)
 
-    def key_text?(value) = bounded?(value, key_text_length)
-
-    private
-
-    def bounded?(value, max)
-      text = PlantedKey.text(value)
-      !text.nil? && text.length <= max
-    end
+    def key_text?(value) = PlantedKey.text_within?(value, key_text_length)
   end
 
   def self.provided?(section) = section.key?(FIELD) || section.key?(SYNTHESIS_FIELD)
@@ -44,7 +37,7 @@ module ExerciseSection::GuidedSteps
 
   def self.choice?(part) = part.key?("best_option") || part.key?("other_options")
 
-  # Moves each choice's best option into the answer key under the id of the position the roll gave it.
+  # Moves each choice's best option into the answer key, beside the kind's own fields, under the id of the position the roll gave it.
   def self.arrange!(section, config, shuffle:)
     raw = section.delete(FIELD)
     synthesis = section.delete(SYNTHESIS_FIELD)
@@ -62,8 +55,14 @@ module ExerciseSection::GuidedSteps
       { "id" => id, "prompt" => part["prompt"].strip, "options" => options }
     end
     section[FIELD] = parts + [ { "id" => SYNTHESIS_ID, "prompt" => synthesis.strip } ]
-    keyed
+    store_keys!(section, keyed)
   end
+
+  def self.store_keys!(section, keyed)
+    key = section[ANSWER_KEY_FIELD]
+    section[ANSWER_KEY_FIELD] = (key.is_a?(Hash) ? key : {}).merge(KEY_FIELD => keyed)
+  end
+  private_class_method :store_keys!
 
   Step = Data.define(:number, :id, :prompt, :options, :given, :key) do
     def choice? = options.any?

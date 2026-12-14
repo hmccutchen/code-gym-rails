@@ -5,7 +5,8 @@ material that teaches the reasoning they missed, and gets ready to record
 which help they used before submitting. CG-03.1 added the link, changed
 when a follow-up hides a finding, and shipped a dormant column. CG-03.2
 records the help used in that column and names it on the finding result.
-CG-03.3, Guided mode for more kinds, is deferred.
+CG-03.3 gives more kinds a Guided mode; its plan is in
+[Guided steps for more kinds](system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 
 ## One resource for each finding
 
