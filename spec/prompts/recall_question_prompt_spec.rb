@@ -25,6 +25,20 @@ RSpec.describe RecallQuestionPrompt do
     expect(prompt).not_to include("SENTINEL", "silent_behavior_change", "build_vs_buy")
   end
 
+  it "carries no Guided Architecture reference, which recall's captured sections still hold" do
+    guided = ProblemSetIngest.call({ "architecture" => FakeService::Architecture::GUIDED.deep_dup }, language: "ruby_rails",
+      expected_keys: [ "architecture" ], daily: DailyKinds::DEFAULT, pitched_at: { "architecture" => "junior" },
+      support_modes: { "architecture" => "guided" }).problem_set.fetch("architecture")
+    captured = ExerciseSection.section_without_answer_keys(guided)
+    reference = FakeService::Architecture::GUIDED.fetch("reference")
+    prompt = described_class.generate(concept: "n_plus_one", purpose: "retention", criterion: nil, coach: "Rails",
+      sections: { "architecture" => captured })[:prompt]
+
+    expect(captured).to include("reference")
+    expect(prompt).to include(guided["parts"].first["prompt"])
+    expect(prompt).not_to include(reference["tagline"], reference["explanation"], reference["senior_lens"], *reference["tradeoffs"])
+  end
+
   it "takes only the objective's values, the coach and today's sections" do
     expect(described_class.method(:generate).parameters)
       .to eq([ [ :keyreq, :concept ], [ :keyreq, :purpose ], [ :keyreq, :criterion ], [ :keyreq, :coach ], [ :keyreq, :sections ] ])

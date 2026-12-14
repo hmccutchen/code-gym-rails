@@ -62,9 +62,16 @@ and `DailyPlan::SupportMode` plans Guided at junior by the shared rule. See
   `.reference_opens_before_answer?(section)` starts the concept reference
   closed, as System Design's does; slice D made the section a required
   argument for every kind, so no caller can ask without one and get the
-  Independent answer by default. The duck,
-  the explanation, learner item extraction and the recall question read
-  the section through `SectionContext`, which never renders `reference`.
+  Independent answer by default. `.visible` covers the page, the duck and
+  the judge. The explanation, learner item extraction and the recall
+  question read the section through `SectionContext`, which never renders
+  `reference`. Recall is the recorded exception to `.visible` (owner,
+  2026-12-14): `DailyRecallPreparation#public_sections` captures sections
+  through `ExerciseSection.section_without_answer_keys`, so a Guided
+  reference is in them, and only `SectionContext` keeps it out of the
+  recall prompts. Moving recall onto `DailyExercise#visible_section` would
+  also change Debugging's recall input. `recall_question_prompt_spec` and
+  `recall_judge_prompt_spec` pin both prompts.
   Moving it under `answer_key` would have stopped daily recall (see No
   answer key above), and it needed no change to stored data. An
   Independent section shows and judges its reference as before. The

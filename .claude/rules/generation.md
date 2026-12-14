@@ -278,7 +278,11 @@ read it before changing that area.
   `reference` is held until submission: `Architecture.visible` and
   `.judge_visible` both drop it (`.reference_held_until_submitted?`), the
   body partial reads it through `kind.visible` before submission, and it
-  stays out of `answer_key`. `.reference_opens_before_answer?` requires the
+  stays out of `answer_key`. `.visible` covers the page, the duck and the
+  judge; recall is the exception, capturing sections through
+  `.section_without_answer_keys` and relying on `SectionContext` printing
+  no `reference`, since moving it onto `visible_section` would also change
+  Debugging's recall input. `.reference_opens_before_answer?` requires the
   section for every kind.
   `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with

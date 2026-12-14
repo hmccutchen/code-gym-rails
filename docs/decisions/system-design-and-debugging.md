@@ -924,6 +924,15 @@ Architecture, as System Design and Debugging offer theirs.
   `.judge_visible`, and the body partial renders the reference from
   `submitted ? data : kind.visible(data)`, as the Debugging answer partial
   renders its stages.
+- **Recall is the recorded exception** (owner, 2026-12-14). `.visible`
+  covers the page, the duck and the judge. Daily recall still captures
+  today's sections through `ExerciseSection.section_without_answer_keys`
+  (`DailyRecallPreparation#public_sections`), so a Guided Architecture
+  section's reference is in what it captures. Recall relies on
+  `SectionContext` printing no `reference`; moving it onto
+  `DailyExercise#visible_section` would also change Debugging's recall
+  input. `recall_question_prompt_spec` and `recall_judge_prompt_spec` hold
+  that neither recall prompt carries the reference.
 - **The section is a required argument.**
   `.reference_opens_before_answer?(section)` used to default the section to
   nil, and Architecture's answer for nil was "opens", the Independent
@@ -942,11 +951,13 @@ Slice D adds no migration: the database already accepts the four variants
 
 - **Before it ships.** Production must run slice B or later on web and
   worker, and nothing is added or saved in Setup until both services finish
-  this deploy. A worker still on slice C plans a Pattern or Architecture
-  Add whose variant it does not offer, and `DailyPlan::CodeReviewFormat`
-  raises on it, so the request fails. A web service on slice C with a
-  worker on slice D is safe: slice B's readers show, answer and grade a
-  Guided Pattern or Architecture section.
+  this deploy. A worker still on slice C fails a Pattern or Architecture
+  Add whose variant it does not offer, before any planning or provider
+  call: `ExerciseAddition.available_choices` leaves the variant out, so
+  `PracticeGeneration::Addition.eligible?` is false, `capture` returns nil
+  and `GenerateAdditionalExerciseJob#execute` marks the request failed.
+  A web service on slice C with a worker on slice D is safe: slice B's
+  readers show, answer and grade a Guided Pattern or Architecture section.
 - **Rolling back to slice C.** Stored sections and standing choices stay
   readable. Slice C renders, answers and grades a Guided section of either
   kind, and holds a Guided Architecture section's reference back from the
@@ -954,10 +965,12 @@ Slice D adds no migration: the database already accepts the four variants
   Pattern or Architecture choice, since Setup there offers none, so those
   learners get Independent at every rung until slice D is back; a Setup
   save keeps the stored value. What breaks is a queued or running Add that
-  names one of the four variants: slice C raises on it and the request
-  fails. The rollback is safe when the first query below shows no queued
-  or running request. The second counts learners whose standing choice
-  slice C would ignore.
+  names one of the four variants. Slice C's
+  `ExerciseAddition.available_choices` leaves the variant out, so the job
+  marks the request failed before any planning or provider call. The
+  rollback is safe when the first query below shows no queued or running
+  request. The second counts learners whose standing choice slice C would
+  ignore.
 - **Rolling back below slice B.** Once a Guided Pattern or Architecture
   section exists, slice B is the rollback floor: earlier releases have no
   reader for its steps, so they would show the plain textarea and the
