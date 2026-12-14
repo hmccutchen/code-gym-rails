@@ -70,7 +70,7 @@ RSpec.describe StructuredAnswer do
     end
 
     it "leaves every other kind's answers alone" do
-      expect(DailyResponse.answered?("architecture", encoded("owner" => ""), section)).to be(true)
+      expect(DailyResponse.answered?("code_review", encoded("owner" => ""), section)).to be(true)
     end
   end
 

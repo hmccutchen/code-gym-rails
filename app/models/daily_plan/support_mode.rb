@@ -16,6 +16,6 @@ module DailyPlan::SupportMode
   def self.standing(stored)
     return {} unless stored.is_a?(Hash)
 
-    ExerciseSection.all.to_h { |kind| [ kind.key, kind.support_variants.find { |variant| variant.key == stored[kind.key] }&.mode ] }.compact
+    ExerciseSection.all.to_h { |kind| [ kind.key, kind.support_variants.find { |variant| variant.key == stored[kind.key] && kind.standing_variant(variant.key) }&.mode ] }.compact
   end
 end

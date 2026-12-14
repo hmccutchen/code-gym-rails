@@ -44,12 +44,20 @@ module ExerciseSection::GuidedSteps::Kind
       "is a miss only when the chosen option fails #{config.miss_basis}. #{synthesis}"
   end
 
+  def judge_task_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_task : judge_task
+
+  def judge_guidance_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_line : judge_guidance
+
+  def scaffold_labels(section_data) = StructuredAnswer.steps(section_data) ? [] : super
+
+  def answer_partial = "responses/answers/guided_kind"
+
   def arrange_guided_steps!(section, shuffle: ->(texts) { texts.shuffle })
     GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle)
   end
 
   def guided_parts_refusal(section, support_mode)
-    if support_mode == ExerciseSection::SupportModes::GUIDED
+    if guided_mode?(support_mode)
       "parts_unusable" unless GuidedSteps.usable?(section, guided_steps)
     elsif GuidedSteps.provided?(section)
       "parts_unexpected"
@@ -58,5 +66,20 @@ module ExerciseSection::GuidedSteps::Kind
 
   private
 
+  def guided_mode?(support_mode) = support_mode == ExerciseSection::SupportModes::GUIDED
+
   def guided_answer_lines(section, answer) = GuidedSteps.answer_lines(section, answer, guided_steps)
+
+  def reject_unusable_steps!(section, support_mode)
+    case guided_parts_refusal(section, support_mode)
+    when "parts_unusable" then refuse!("parts_unusable", "Guided #{key} has no usable steps and synthesis")
+    when "parts_unexpected" then refuse!("parts_unexpected", "Independent #{key} must not be broken into steps")
+    end
+  end
+
+  def review_answer_lines(section, answer, rating)
+    return answer_lines(answer, rating) unless ExerciseSection::SupportModes.guided?(section)
+
+    "#{guided_answer_lines(section, answer)}\nTheir self-rating: #{rating.presence || '(none given)'}"
+  end
 end

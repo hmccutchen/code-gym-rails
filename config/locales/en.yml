@@ -792,6 +792,7 @@ en:
       step_placeholder: "Your answer…"
       your_choice: "You chose %{option}"
       no_choice: "(no choice)"
+      sample_choice: "The sample answer chose: %{option}"
     system_design:
       name: "Design from requirements"
       placeholder: "Your design: the parts, what each one owns, and how they work together…"

@@ -28,6 +28,11 @@ module GenerationPrompt::RetryReasons
     "design_comparison.answer_key_incomplete" => "its answer_key was missing one of its fields.",
     "pseudocode_to_code.problem_statement_missing" => "it had no problem statement to plan against.",
     "ambiguity_hunt.planted_ambiguities_missing" => "it listed no planted ambiguities.",
+    "pattern.parts_unusable" => "its steps or synthesis were missing or unusable, or it had the wrong number of steps.",
+    "pattern.parts_unexpected" => "it broke the design into steps, and this section asks the engineer to do that.",
+    "architecture.parts_unusable" => "its steps or synthesis were missing or unusable, it had the wrong number of steps, " \
+                                     "or a step offered options to choose from.",
+    "architecture.parts_unexpected" => "it broke the decision into steps, and this section asks the engineer to do that.",
     "system_design.requirements_unusable" => "it did not list #{ExerciseSection::SystemDesign::REQUIREMENT_COUNT.min} to " \
                                              "#{ExerciseSection::SystemDesign::REQUIREMENT_COUNT.max} usable functional requirements.",
     "system_design.constraints_unusable" => "it did not list #{ExerciseSection::SystemDesign::CONSTRAINT_COUNT.min} to " \

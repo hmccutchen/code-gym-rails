@@ -1,0 +1,16 @@
+<%# Locals: kind (extends ExerciseSection::GuidedSteps::Kind), key, data, exercise, response, submitted. %>
+<% steps = ExerciseSection::GuidedSteps.read(data, submitted ? response.answer_for(key) : response.answers[key]) %>
+<% if steps.empty? %>
+<%= render "responses/answers/textarea", kind: kind, key: key, data: data, exercise: exercise, response: response, submitted: submitted -%>
+<% else %>
+<%= render "responses/answers/guided_steps", kind: kind, key: key, data: data, exercise: exercise, response: response, submitted: submitted, steps: steps %>
+<% samples = submitted && response.section_reviewed?(key) ? steps.select(&:sample_text) : [] %>
+<% if samples.any? %>
+  <div class="design-reference">
+    <% samples.each do |step| %>
+      <p><strong><%= t("sections.guided_steps.step", number: step.number) %>:</strong>
+        <%= t("sections.guided_steps.sample_choice", option: step.sample_text) %> <%= step.key["why"] %></p>
+    <% end %>
+  </div>
+<% end %>
+<% end %>

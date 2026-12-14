@@ -72,19 +72,7 @@ class FakeService < AiService
       },
       "concept" => "open_closed"
     },
-    "pattern" => {
-      "title" => "Service Object",
-      "why" => "Keeps a multi-step business operation out of the model and controller so it can be tested and reused on its own.",
-      "question" => "When would you reach for a service object instead of adding another method to the model?",
-      "scenario" => "checkout logic that charges a card, updates inventory, and sends a receipt email",
-      "teaching_note" => "Count how many unrelated responsibilities the operation currently touches.",
-      "concept" => "service_objects",
-      "answer_scaffold" => [
-        "Where this logic lives today:",
-        "How you would call the service object:",
-        "What you would test first:"
-      ]
-    },
+    "pattern" => Pattern::INDEPENDENT,
     "challenge" => {
       "title" => "Cache the expensive lookup",
       "question" => "Implement a method that returns a customer's lifetime order count without recalculating it on every call within the same request.",
@@ -93,28 +81,7 @@ class FakeService < AiService
       "teaching_note" => "Think about what should persist across calls within one request but not across requests.",
       "concept" => "memoization"
     },
-    "architecture" => {
-      "title" => "Synchronous or async receipt emails",
-      "scenario" => "Checkout currently emails a receipt synchronously. Traffic has grown enough that email delivery now visibly slows down the checkout response.",
-      "question" => "Would you move receipt delivery to a background job, and how would you justify that tradeoff?",
-      "options" => [ "Keep it synchronous but add a timeout", "Move it to a background job via Solid Queue" ],
-      "teaching_note" => "Weigh checkout latency against the complexity of a job retry/failure path.",
-      "concept" => "service_boundaries",
-      "answer_scaffold" => [
-        "Which option, and why:",
-        "What you would need to handle if delivery fails:"
-      ],
-      "reference" => {
-        "tagline" => "Move slow, non-critical work off the request path.",
-        "explanation" => "A background job absorbs email latency without blocking checkout, at the cost of needing to handle delivery failures asynchronously.",
-        "tradeoffs" => [
-          "Faster checkout response",
-          "Harder to guarantee the receipt was sent before the page renders"
-        ],
-        "senior_lens" => "A senior engineer asks whether the user needs to see confirmation before the response returns, not just whether the code is slow.",
-        "diagram" => ""
-      }
-    },
+    "architecture" => Architecture::INDEPENDENT,
     "security_review" => {
       "title" => "Mass assignment on profile update",
       "question" => "What security vulnerability exists here, and how would you mitigate it?",
@@ -390,10 +357,13 @@ class FakeService < AiService
     end
   end
 
+  def self.asks_for_steps?(prompt, key) = prompt[/^( *)"#{key}": \{\n.*?^\1\}/m].to_s.include?(%("synthesis":))
+
   def self.exercise_problem_set(prompt)
     return ImmediateFinding.problem_set(prompt) if prompt.match?(/\AWrite a fresh [^\n]+ application taking two to five minutes\.\n/)
 
-    sections = Debugging.with_case(EXERCISE_PROBLEM_SET.merge("system_design" => SystemDesign.section(prompt)), prompt)
+    stepped = { "system_design" => SystemDesign.section(prompt), "pattern" => Pattern.section(prompt), "architecture" => Architecture.section(prompt) }
+    sections = Debugging.with_case(EXERCISE_PROBLEM_SET.merge(stepped), prompt)
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
     return sections.merge("code_review" => PrReview.section(target)) if target
 

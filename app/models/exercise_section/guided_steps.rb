@@ -55,7 +55,7 @@ module ExerciseSection::GuidedSteps
       { "id" => id, "prompt" => part["prompt"].strip, "options" => options }
     end
     section[FIELD] = parts + [ { "id" => SYNTHESIS_ID, "prompt" => synthesis.strip } ]
-    store_keys!(section, keyed)
+    store_keys!(section, keyed) if config.choices
   end
 
   def self.store_keys!(section, keyed)

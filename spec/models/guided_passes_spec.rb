@@ -41,13 +41,21 @@ RSpec.describe GuidedPasses do
     expect(described_class.for(user)).to include("debugging" => 3, "system_design" => 0)
   end
 
+  it "counts Pattern's and Architecture's Guided sections each on their own" do
+    [ "solid", "strong" ].each_with_index { |rating, days| reviewed(rating, on: Date.new(2026, 12, 1) + days, kind: "pattern") }
+    reviewed("strong", on: Date.new(2026, 12, 4), kind: "architecture")
+    reviewed("solid", on: Date.new(2026, 12, 5), kind: "architecture", mode: "independent")
+
+    expect(described_class.for(user)).to include("pattern" => 2, "architecture" => 1, "system_design" => 0)
+  end
+
   it "counts every offered kind with support variants, with one history query for each" do
     reviewed("solid", on: Date.new(2026, 12, 1))
     reads = []
     record = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?('FROM "daily_responses"') }
     passes = ActiveSupport::Notifications.subscribed(record, "sql.active_record") { described_class.for(user) }
 
-    expect(passes.keys).to eq(%w[system_design debugging])
+    expect(passes.keys).to eq(%w[pattern architecture system_design debugging])
     expect(reads.size).to eq(passes.size)
   end
 end

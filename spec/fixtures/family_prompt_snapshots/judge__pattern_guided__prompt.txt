@@ -1,0 +1,62 @@
+Section kind: pattern
+The learner's task for this kind: Answer each step of the design, choosing an option or writing a short answer, then describe the whole design in your own words.
+Naming the concept is expected for this kind.
+Tagged concept: service_objects
+Pitched at: junior
+Level meaning: one clearly visible instance of the concept in a small scenario. Apply the named pattern to a direct need, with a workable structure and calling interface.
+Prose fields you may rewrite: title, why, scenario, question, teaching_note
+Every other field is the artifact and must not change.
+
+Each choice step must offer one option that is defensible against the stated problem and others a reasonable engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd, or if the steps add up to the whole design so the final synthesis needs no thought.
+
+The section as delivered:
+{
+  "title": "Service Object",
+  "why": "Keeps a multi-step business operation out of the model and controller so it can be tested and reused on its own.",
+  "question": "How would you move the signup steps out of the controller, and how would the controller and a background job call them?",
+  "scenario": "account signup that creates a user, starts a trial subscription and sends a welcome email",
+  "teaching_note": "Count how many callers need the same three steps, and what each needs to know afterwards.",
+  "concept": "service_objects",
+  "parts": [
+    {
+      "id": "part_1",
+      "prompt": "Where should the signup steps live?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A before_save callback on the User model."
+        },
+        {
+          "id": "b",
+          "text": "One SignupService class with a single public call method."
+        },
+        {
+          "id": "c",
+          "text": "A concern included into the controller."
+        }
+      ]
+    },
+    {
+      "id": "part_2",
+      "prompt": "What should the service hand back to its caller?",
+      "options": [
+        {
+          "id": "a",
+          "text": "A result saying whether signup worked, with the user or the errors."
+        },
+        {
+          "id": "b",
+          "text": "Nothing; it raises on any failure."
+        }
+      ]
+    },
+    {
+      "id": "part_3",
+      "prompt": "Which step would you test first, and what would the test check?"
+    },
+    {
+      "id": "synthesis",
+      "prompt": "Describe the whole design in your own words: the object, how each caller uses it, and what it returns."
+    }
+  ]
+}

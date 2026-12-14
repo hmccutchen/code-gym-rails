@@ -30,8 +30,15 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
         expect(kind.refusal_codes).to include("parts_unusable", "parts_unexpected")
       end
 
-      it "names the answer key the steps are stored under as one of its answer-key fields" do
-        expect(kind.answer_key_fields).to include(ExerciseSection::GuidedSteps::ANSWER_KEY_FIELD)
+      if kind.guided_steps.choices
+        it "names the answer key the steps are stored under as one of its answer-key fields" do
+          expect(kind.answer_key_fields).to include(ExerciseSection::GuidedSteps::ANSWER_KEY_FIELD)
+        end
+      else
+        it "keys nothing, so it names no answer-key field and stores no answer key" do
+          expect(kind.answer_key_fields).to be_empty
+          expect(ingest(kind, guided, mode: "guided").problem_set.fetch(kind.key)).not_to include(ExerciseSection::GuidedSteps::ANSWER_KEY_FIELD)
+        end
       end
 
       it "refuses malformed steps on a Guided section as parts_unusable" do
