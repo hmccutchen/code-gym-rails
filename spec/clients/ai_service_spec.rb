@@ -553,7 +553,7 @@ RSpec.describe AiService do
 
       expect {
         svc.generate_judged_exercise(user).problem_set
-      }.to raise_error(ProviderError::TruncatedResponseError, /did not finish its reply \(\d+ output tokens, thinking included\)/i)
+      }.to raise_error(ProviderError::TruncatedResponseError, /\AProvider did not finish its reply \(\d+ output tokens, thinking included\)\z/)
     end
 
     it "says the output count is unknown when the reply's token counts could not be read" do
@@ -566,7 +566,7 @@ RSpec.describe AiService do
 
       expect {
         svc.generate_judged_exercise(user).problem_set
-      }.to raise_error(ProviderError::TruncatedResponseError, /did not finish its reply \(output token count unknown\)/i)
+      }.to raise_error(ProviderError::TruncatedResponseError, /\AProvider did not finish its reply \(output token count unknown\)\z/)
     end
 
     it "records usage before raising on a prose entry point too" do

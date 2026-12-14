@@ -36,7 +36,7 @@ module ExerciseSection::GuidedSteps::Kind
   end
 
   def guided_edit_line
-    fields = prose_fields.map { |field| field.tr("_", " ") }.to_sentence(two_words_connector: " and ", last_word_connector: " and ")
+    fields = prose_fields.map { |field| field.tr("_", " ") }.to_sentence(words_connector: ", ", two_words_connector: " and ", last_word_connector: " and ")
     "When you edit, you may reword the #{fields}, keeping the teaching note to #{ExerciseSection::MAX_TEACHING_NOTE_LENGTH} " \
       "characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or " \
       "reject the section; never send an edit with empty fields."
