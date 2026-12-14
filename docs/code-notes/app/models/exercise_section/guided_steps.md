@@ -17,14 +17,23 @@ are in
   may be a choice at all (`choices`), and the phrases the shared prompt
   lines fill in (`step_examples`, `fit_basis`, `miss_basis`).
   `#option_ids` and `#max_written_length` derive from the counts, so they
-  cannot drift from them. `#short_text?` and `#key_text?` use
-  `PlantedKey.text_within?`, the text bound System Design's lists and
-  Debugging's case use too. A kind returns its `Config` from `.guided_steps`
+  cannot drift from them. A kind returns its `Config` from `.guided_steps`
   (`GuidedSteps::Kind`).
 - **From the provider.** A choice step has `prompt`, `best_option`,
   `other_options` and `why`; a written step has `prompt` alone.
-  `synthesis` is a field of its own. `.usable?` is the boundary check. With
-  `choices` false, any choice step makes the section unusable.
+  `synthesis` is a field of its own. `.unusable_reason` is the boundary
+  check and `.usable?` is true when it names nothing. With `choices` false,
+  any choice step makes the section unusable.
+- **The refusal names the check.** `.unusable_reason` returns the first
+  failed check with its measured size against the limit, such as
+  `has 5 steps, needs 3-4` or `synthesis runs 386 characters, past 240`,
+  and never any draft text. `GuidedSteps::Kind` adds it to the
+  `parts_unusable` message, so the `[unusable_section]` log line and a
+  measurement can tell a count mismatch from a length. Each text is
+  measured after `PlantedKey.text` strips it and checked with
+  `PlantedKey.text_within?`, the text bound System Design's lists and
+  Debugging's case use too. The retry line stays the same for every
+  reason.
 - **Arranged once.** `.arrange!` rolls each choice step's option order
   through the `shuffle:` it is handed (a spec passes a fixed one), names the
   options `a`, `b`, `c` by position, and moves the best option's id and

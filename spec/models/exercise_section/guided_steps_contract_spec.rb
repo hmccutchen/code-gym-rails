@@ -54,12 +54,15 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
         end
       end
 
-      it "refuses steps through the one shared refusal, with the shared wording" do
-        malformed = guided.merge("parts" => [ {} ], "synthesis" => nil)
+      it "refuses steps through the one shared refusal, naming the failed check and its size but no draft text" do
+        limit = kind.guided_steps.short_text_length
+        long = guided.merge("synthesis" => "Draft synthesis #{'x' * limit}")
         stepped = independent.merge(guided.slice("parts", "synthesis"))
 
-        expect([ refusal_message(kind, malformed, mode: "guided"), refusal_message(kind, stepped, mode: "independent") ])
-          .to eq([ "Guided #{kind.key} has no usable steps and synthesis", "Independent #{kind.key} must not be broken into steps" ])
+        expect([ refusal_message(kind, long, mode: "guided"), refusal_message(kind, stepped, mode: "independent") ])
+          .to eq([ "Guided #{kind.key} has no usable steps and synthesis: synthesis runs #{limit + 16} characters, past #{limit}",
+                   "Independent #{kind.key} must not be broken into steps" ])
+        expect(refusal_message(kind, long, mode: "guided")).not_to include("Draft synthesis")
       end
 
       it "takes its judge task choice from the shared module" do

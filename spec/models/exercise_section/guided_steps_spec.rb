@@ -83,6 +83,55 @@ RSpec.describe ExerciseSection::GuidedSteps do
     end
   end
 
+  describe ".unusable_reason" do
+    let(:config) { ExerciseSection::SystemDesign::Parts::CONFIG }
+    let(:written) { { "prompt" => "Say how it works." } }
+    let(:short) { config.short_text_length }
+    let(:counts) { "#{config.part_count.min}-#{config.part_count.max}" }
+    let(:other_counts) { "#{config.other_option_count.min}-#{config.other_option_count.max}" }
+
+    def over(limit) = "x" * (limit + 1)
+
+    it "names nothing for a usable section" do
+      expect(described_class.unusable_reason(section([ choice_step, written, written ]), config)).to be_nil
+    end
+
+    it "names the first failed check and the measured size against the limit" do
+      too_many = Array.new(config.other_option_count.max + 1) { |index| "Option #{index}." }
+      rows = {
+        { "parts" => "steps", "synthesis" => "S." } => "parts is not a list",
+        section([ written ] * (config.part_count.max + 1)) => "has #{config.part_count.max + 1} steps, needs #{counts}",
+        section([ written ] * 3, synthesis: " ") => "synthesis is missing",
+        section([ written ] * 3, synthesis: "  #{over(short)}  ") => "synthesis runs #{short + 1} characters, past #{short}",
+        section([ written, "step", written ]) => "step 2 is not an object",
+        section([ written, written, {} ]) => "step 3 prompt is missing",
+        section([ written, { "prompt" => over(short) }, written ]) => "step 2 prompt runs #{short + 1} characters, past #{short}",
+        section([ choice_step.merge("best_option" => nil), written, written ]) => "step 1 best option is missing",
+        section([ choice_step.merge("why" => over(config.key_text_length)), written, written ]) =>
+          "step 1 why runs #{config.key_text_length + 1} characters, past #{config.key_text_length}",
+        section([ choice_step.merge("other_options" => "B."), written, written ]) => "step 1 other options is not a list",
+        section([ choice_step(others: too_many), written, written ]) =>
+          "step 1 has #{too_many.size} other options, needs #{other_counts}",
+        section([ choice_step(others: [ "B.", over(short) ]), written, written ]) =>
+          "step 1 other option 2 runs #{short + 1} characters, past #{short}",
+        section([ written ] * (config.part_count.max + 1), synthesis: nil) =>
+          "has #{config.part_count.max + 1} steps, needs #{counts}",
+        section([ { "prompt" => over(short) }, choice_step(others: too_many), written ]) =>
+          "step 1 prompt runs #{short + 1} characters, past #{short}"
+      }
+
+      rows.each do |raw, reason|
+        expect(described_class.unusable_reason(raw, config)).to eq(reason)
+        expect(described_class.usable?(raw, config)).to be(false)
+      end
+    end
+
+    it "names a choice step in a kind without choices" do
+      expect(described_class.unusable_reason(section([ written, written, choice_step ]), written_only_config))
+        .to eq("step 3 offers options in a kind without choices")
+    end
+  end
+
   describe ".arrange!" do
     it "names options by the position the injected shuffle gives them and keys the best one" do
       raw = section([ choice_step(others: [ "First worse.", "Second worse." ]), { "prompt" => " Write it. " } ])
@@ -198,6 +247,25 @@ RSpec.describe ExerciseSection::GuidedSteps do
       expect(written_only_kind.guided_parts_refusal({ "question" => "Q" }, "independent")).to be_nil
       expect(written_only_kind.guided_parts_refusal(section([ choice_step, { "prompt" => "A." } ]), "guided")).to eq("parts_unusable")
       expect(written_only_kind.guided_parts_refusal(written, "guided")).to be_nil
+    end
+  end
+
+  describe "the generation guidance's length limits" do
+    [ ExerciseSection::SystemDesign, ExerciseSection::Pattern ].each do |kind|
+      it "gives #{kind.key} the limits its boundary holds each step, option, synthesis and why to" do
+        config = kind.guided_steps
+
+        expect(kind.guided_generation_guidance).to include(
+          %(- Keep "synthesis" and each step's "prompt", "best_option" and each of its "other_options" to ) +
+            %(#{config.short_text_length} characters or fewer, and each "why" to #{config.key_text_length} characters or fewer.))
+      end
+    end
+
+    it "gives a kind with written steps only the limit on each step and the synthesis" do
+      expect(ExerciseSection::Architecture.guided_generation_guidance).to include(
+        %(- Keep "synthesis" and each step's "prompt" to #{ExerciseSection::Architecture.guided_steps.short_text_length} characters or fewer.))
+      expect(written_only_kind.guided_generation_guidance).to include(
+        %(- Keep "synthesis" and each step's "prompt" to #{written_only_config.short_text_length} characters or fewer.))
     end
   end
 end

@@ -24,6 +24,28 @@ RSpec.describe GenerationPrompt::RetryReasons do
     hint_defects.each { |defect| expect(described_class::LINES.fetch("debugging.#{defect}")).to include("hint") }
   end
 
+  it "names the step length limit in each Guided kind's unusable-steps line, read from the kind's settings" do
+    guided_kinds = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+
+    expect(guided_kinds.map(&:key)).to contain_exactly("pattern", "architecture", "system_design")
+    guided_kinds.each do |kind|
+      expect(described_class::LINES.fetch("#{kind.key}.parts_unusable"))
+        .to include("ran past #{kind.guided_steps.short_text_length} characters")
+    end
+  end
+
+  it "builds each Guided unusable-steps line from whether the config allows choices" do
+    guided_configs = [ ExerciseSection::Pattern, ExerciseSection::Architecture, ExerciseSection::SystemDesign ].map(&:guided_steps)
+
+    guided_configs.flat_map { |config| [ config, config.with(choices: !config.choices) ] }.each do |config|
+      line = described_class.guided_parts_unusable(config)
+
+      expect(line.include?("an option")).to eq(config.choices)
+      expect(line.include?("offered options to choose from")).to eq(!config.choices)
+      expect(line).to include("ran past #{config.short_text_length} characters.")
+    end
+  end
+
   it "gives no reason when none was recorded, only a new section for the same concept" do
     [ nil, "not_a_recorded_cause" ].each do |cause|
       line = retry_line(cause)
