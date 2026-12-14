@@ -151,7 +151,11 @@ class ProfileUpdate
   def stale?
     posted = @user_params[:section_kind_preferences_version]
     (!posted.nil? && posted.to_s != @user.section_kind_preferences_version.to_s) ||
-      stale_track_confirmation? || moved_since_shown? || layout_moved?
+      stale_track_confirmation? || moved_since_shown? || layout_moved? || contested_shown_step?
+  end
+
+  def contested_shown_step?
+    Time.use_zone(@user.effective_time_zone) { LevelSuggestion.contested_steps?(@user, shown_steps.to_a) }
   end
 
   def moved_since_shown?

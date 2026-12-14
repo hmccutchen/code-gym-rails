@@ -95,3 +95,8 @@ See [Level suggestions](../../docs/decisions/level-suggestions.md).
 [Advancement evidence standards](../../docs/decisions/advancement-evidence-standards.md)
 is a CG-04 proposal for owner review. Continue using the implemented decisions
 until the relevant policy choices and their enforcement PR are approved.
+
+Pending automatic level offers retain contested result slots and abstain for
+that kind's active window. Apply rechecks objections under the owner lock;
+manual Setup choices remain deliberate. See level-suggestions.md, Contested
+supporting claims.
