@@ -69,7 +69,11 @@ cap is the same one. Four hooks write to the current kind's `Tally`:
   or `refusal`.
 - `judge_section` counts each verdict, its issue types and a rejection's
   principle.
-- `call_and_log` times each call by purpose.
+- `call_and_log` notes when each call starts, and `log_usage` records its
+  time by purpose when the call's usage row is written, so a declined,
+  cut-off or timed-out reply is timed and each purpose has as many latency
+  samples as usage rows. A call stopped before it is sent, by the spend cap
+  or a refused credential, writes no row and adds no sample.
 
 Each section ends in exactly one outcome from `OUTCOMES`, named by
 `.outcome_name` from the judged loop's outcome and the shipped section:

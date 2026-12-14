@@ -49,16 +49,18 @@ class GuidedStepsMeasure
         super(*args, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
       end
       define_method(:call_and_log) do |user, request, **options|
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        super(user, request, **options).tap do
-          recorder.tally&.call_time(request.purpose, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
-        end
+        @call_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        super(user, request, **options)
       rescue ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
         raise if GuidedStepsMeasure.reply_own_failure?(e)
 
         raise Stopped, "#{request.purpose} failed with #{e.class}, which isn't the reply's own failure"
       end
-      private :retry_section, :call_and_log
+      define_method(:log_usage) do |user, result, purpose:|
+        super(user, result, purpose: purpose)
+        recorder.tally&.call_time(purpose, Process.clock_gettime(Process::CLOCK_MONOTONIC) - @call_started)
+      end
+      private :retry_section, :call_and_log, :log_usage
     end.new(api_key)
   end
 
@@ -323,7 +325,12 @@ class GuidedStepsMeasure
       return "#{label} none" if seconds.empty?
 
       sorted = seconds.sort
-      "#{label} median #{format('%.1f', sorted[sorted.size / 2])}s, max #{format('%.1f', sorted.last)}s"
+      "#{label} median #{format('%.1f', median(sorted))}s, max #{format('%.1f', sorted.last)}s"
+    end
+
+    def self.median(sorted)
+      middle = sorted.size / 2
+      sorted.size.odd? ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2.0
     end
   end
 end

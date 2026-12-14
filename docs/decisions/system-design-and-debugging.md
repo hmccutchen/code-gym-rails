@@ -782,8 +782,9 @@ outcome (kept first try, kept after retry, kept unjudged, dropped, first
 draft refused, first draft failed) for the kind and per rung, boundary
 refusals by code, judge verdicts and judge failures by reason, steps,
 synthesis, how often the provider still sent `answer_scaffold`, latency
-and cost. A first draft the boundary refuses fails a one-section day in
-production, so it stays out of the kept rate; the run still gives it the
+and cost. Every call that writes a usage row is timed, a declined or
+cut-off one included. A first draft the boundary refuses fails a
+one-section day in production, so it stays out of the kept rate; the run still gives it the
 judged retries and reports how many they would have saved, which bears on
 whether production should retry there. A prompt the provider
 declines counts against its section, as production's judged loop counts

@@ -280,6 +280,59 @@ RSpec.describe GuidedStepsMeasure do
     texts.each { |text| expect(report).not_to include(text) }
   end
 
+  describe "times every call the cost line counts, and no call that was never made" do
+    refuses_calls = Class.new(SpendCap) do
+      def check!(bound, what: "call")
+        raise SpendCap::Reached, "the next call is refused" unless what == "section"
+      end
+    end
+    {
+      "a clean run" => {},
+      "a declined draft" => { stops: [ %w[retry_section refusal] ] },
+      "a cut-off draft" => { stops: [ %w[retry_section max_tokens] ] },
+      "a cut-off judge reply" => { stops: [ %w[judge_section max_tokens] ] },
+      "a timed-out judge call" => { time_out: "judge_section" },
+      "a cap that stops before the section" => { cap: ->(out) { SpendCap.new(0.10, out) } },
+      "a cap that refuses one call" => { cap: ->(out) { refuses_calls.new(1.0, out) } }
+    }.each do |name, row|
+      context "with #{name}" do
+        let(:time_out) { row[:time_out] }
+        let(:service)  { described_class.service("sk-ant-test", usage, recorder, cap: row[:cap]&.call(out)) }
+
+        before { stops.push(*row[:stops]) }
+
+        it "has as many latency samples per purpose as usage rows" do
+          run = measure(count: 1)
+          run.run
+
+          expect(tally_of(run).call_seconds.transform_values(&:size)).to eq(usage.map { |call| call[:purpose] }.tally)
+        end
+      end
+    end
+
+    it "reports a declined draft's call in the kind's latency" do
+      stops.push(%w[retry_section refusal])
+
+      measure(count: 1).run
+
+      expect(out.string).to include("=== pattern: 1 sections · 1 calls", "retry_section median")
+      expect(out.string).not_to include("no calls")
+    end
+  end
+
+  it "reports the median as the middle value, or the mean of the two middle values" do
+    {
+      [] => "x none",
+      [ 3.0 ] => "x median 3.0s, max 3.0s",
+      [ 1.0, 9.0 ] => "x median 5.0s, max 9.0s",
+      [ 9.0, 1.0, 5.0 ] => "x median 5.0s, max 9.0s",
+      [ 1.0, 2.0, 4.0, 9.0 ] => "x median 3.0s, max 9.0s",
+      (1..10).map(&:to_f) => "x median 5.5s, max 10.0s"
+    }.each do |seconds, line|
+      expect(described_class::Report.timing("x", seconds)).to eq(line), "#{seconds.inspect} should give #{line}"
+    end
+  end
+
   describe "with a spend cap" do
     let(:capped) { described_class.service("sk-ant-test", usage, recorder, cap: SpendCap.new(0.10, out)) }
 
