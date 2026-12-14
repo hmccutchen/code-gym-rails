@@ -65,7 +65,7 @@ class SectionJudgePrompt
   end
 
   def self.visible(kind, section)
-    ExerciseSection.section_without_answer_keys(section).except(*ProblemSetIngest::SERVER_STAMPS, *kind.judge_hidden_fields)
+    kind.judge_visible(section)
   end
 
   def self.generate(kind:, section:, rung:, locked:, assess_demand: false)

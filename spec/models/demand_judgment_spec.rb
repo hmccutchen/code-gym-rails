@@ -40,7 +40,10 @@ RSpec.describe DemandJudgment do
   end
 
   it "does not turn invalid optional evidence into an ordinary judge failure" do
-    verdict = JudgeVerdict.parse({ "status" => "keep", "demand" => raw.merge("artifact_quote" => "invented citation") }, kind: kind, section: section, rung: "senior")
+    valid = JudgeVerdict.parse({ "status" => "keep", "demand" => raw }, kind: kind, section: section, rung: "senior", assess_demand: true)
+    expect(valid.demand_judgment).to include("status" => "matches")
+    verdict = JudgeVerdict.parse({ "status" => "keep", "demand" => raw.merge("artifact_quote" => "invented citation") },
+      kind: kind, section: section, rung: "senior", assess_demand: true)
     expect(verdict.status).to eq(:keep)
     expect(verdict.demand_judgment).to be_nil
   end
@@ -54,6 +57,17 @@ RSpec.describe DemandJudgment do
   it "records uncertainty without a supporting claim" do
     saved = described_class.read({ "status" => "uncertain", "artifact_quote" => "", "reason" => "The stated constraint leaves the required tradeoff unclear." }, kind: kind, section: section, rung: "senior")
     expect(saved).to include("status" => "uncertain")
+  end
+
+  it "uses the judge's one public projection for artifact identity" do
+    allow(kind).to receive(:judge_hidden_fields).and_return([ "private_context" ])
+    stamps = ProblemSetIngest::SERVER_STAMPS.index_with { "SENTINEL" }
+    task = section.merge(stamps).merge("answer_key" => { "issue" => "SENTINEL" }, "private_context" => "SENTINEL")
+    public_task = kind.judge_visible(task)
+    expect(public_task).to eq(section)
+    expect(SectionJudgePrompt.visible(kind, task)).to eq(public_task)
+    saved = described_class.read(raw, kind: kind, section: task, rung: "mid_level")
+    expect(saved.fetch("artifact_digest")).to eq(FindingCriterion.digest(public_task))
   end
 
   it "keeps private key and server stamps outside the artifact identity" do

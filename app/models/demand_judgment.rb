@@ -41,8 +41,7 @@ class DemandJudgment
 
   def self.definition(kind, section, rung) = kind.difficulty_definition(rung: rung, section: section).to_s
   def self.digest(kind, section)
-    public_task = ExerciseSection.section_without_answer_keys(section).except(*ProblemSetIngest::SERVER_STAMPS, *kind.judge_hidden_fields)
-    FindingCriterion.digest(public_task)
+    FindingCriterion.digest(kind.judge_visible(section))
   end
 
   def self.text?(value, limit)
