@@ -769,3 +769,29 @@ Rolling back below slice B is safe while nothing is offered: the stamp
 as Independent, or as no mode, in every earlier reader, and no Guided
 section of either kind can exist.
 
+### Slice C: the measurement (2026-12-14)
+
+`script/measure_guided_steps.rb` drafts Guided sections of each kind with
+Guided steps that offers no Guided variant yet, read from the kind, so
+Pattern and Architecture by default; `--kinds system_design` adds System
+Design as a baseline. Sections go across the rungs, each drafted for a
+user at that rung with the kind locked there, and across the vocabulary,
+on the production retry route, and each runs through `JudgedGeneration`
+with its judged retries. It prints counts only: each section's one
+outcome (kept first try, kept after retry, kept unjudged, dropped, first
+draft refused, first draft failed) for the kind and per rung, boundary
+refusals by code, judge verdicts and judge failures by reason, steps,
+synthesis, how often the provider still sent `answer_scaffold`, latency
+and cost. Every call that writes a usage row is timed, a declined or
+cut-off one included. A first draft the boundary refuses fails a
+one-section day in production, so it stays out of the kept rate; the run still gives it the
+judged retries and reports how many they would have saved, which bears on
+whether production should retry there. A prompt the provider
+declines counts against its section, as production's judged loop counts
+it, and any failure that isn't the reply's own, such as a refused key, a
+rate limit, a timeout or the network, stops the run;
+the report prints on every exit. The draft user plans neither kind as a
+daily kind, so each section gets one judged retry; a learner whose daily
+kinds include it gets two. The run steps and what each count means are in
+`docs/code-notes/script/guided_steps_measure.md`.
+

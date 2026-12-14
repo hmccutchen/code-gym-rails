@@ -1,0 +1,65 @@
+# Measures Guided drafts before a kind offers them; never run it against production (docs/code-notes/script/guided_steps_measure.md).
+require "optparse"
+require_relative "guided_steps_measure"
+
+USAGE = <<~TEXT.freeze
+  bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] [--language LANGUAGE]
+  ANTHROPIC_API_KEY=sk-ant-... bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] --run --max-cost DOLLARS [--out PATH]
+
+  --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet:
+              #{GuidedStepsMeasure.kinds.map(&:key).join(', ')}; system_design only when named)
+  --count N   Guided sections per kind, 1 to #{GuidedStepsMeasure::COUNTS[:most]} (default #{GuidedStepsMeasure::COUNTS[:default]}),
+              with rungs in turn, each drafted for a user at that rung, and concepts spread across the kind's vocabulary
+  (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call
+  --run       draft each section on the production retry route in Guided mode and run production's judged loop
+              (judge, then the judged retries a rejection earns), billed to ANTHROPIC_API_KEY. A first draft the
+              boundary refuses is its own outcome, left out of the kept rate; its judged retries still run, to count
+              how many they would have saved
+  --max-cost DOLLARS  required with --run: before each section and each call, stop if its estimated worst case could
+              take spending past this amount, and print the running cost after each call
+  --out PATH  optional, with --run: a new file outside the repository with every section's kind, rung and outcome,
+              and each kept section in full, answer keys included. It holds an empty list from the start and is
+              rewritten after each section; delete it after the read. The terminal shows counts only
+  --language  #{LanguagePrompts::ALL.keys.join(' or ')} (default ruby_rails)
+
+  Run it against a local database. It writes no day, history or usage row: writes are refused on this thread,
+  and each provider call runs inside a read-only transaction. A reply's own failure (unreadable, cut off, or a
+  prompt the provider declined) counts against its section; any other provider failure (a refused key, a rate
+  limit, a timeout, the network) stops the run. The report prints on every exit, with what stopped it.
+TEXT
+
+options = { language: "ruby_rails", count: GuidedStepsMeasure::COUNTS[:default], run: false }
+OptionParser.new do |parser|
+  parser.on("--run") { options[:run] = true }
+  parser.on("--kinds KINDS", Array) { |keys| options[:kinds] = keys }
+  parser.on("--count N", Integer) { |count| options[:count] = count }
+  parser.on("--max-cost DOLLARS", Float) { |dollars| options[:max_cost] = dollars }
+  parser.on("--language NAME", String) { |name| options[:language] = name }
+  parser.on("--out PATH", String) { |path| options[:out] = path }
+end.parse!(ARGV)
+
+abort(USAGE) if ARGV.any?
+abort("Unknown language #{options[:language]}.\n\n#{USAGE}") unless LanguagePrompts::ALL.key?(options[:language])
+abort("--out needs --run.\n\n#{USAGE}") if options[:out] && !options[:run]
+api_key = ENV["ANTHROPIC_API_KEY"]
+abort("Set ANTHROPIC_API_KEY to a key you own before --run.") if options[:run] && api_key.blank?
+abort("Pass --max-cost DOLLARS with --run.\n\n#{USAGE}") if options[:run] && options[:max_cost].nil?
+begin
+  KeySampleDrafts.refuse_production!
+  usage    = []
+  recorder = GuidedStepsMeasure::Recorder.new
+  cap      = SpendCap.new(options[:max_cost], $stdout) if options[:max_cost]
+  service  = GuidedStepsMeasure.service(api_key.presence || "plan-only", usage, recorder, cap: cap)
+  measure  = GuidedStepsMeasure.new(kinds: GuidedStepsMeasure.kinds(options[:kinds]), language: options[:language], count: options[:count],
+                                    service: service, recorder: recorder, usage: usage, out: $stdout)
+  path     = KeySampleDrafts.reserve_out_path!(options[:out]) if options[:out]
+rescue ArgumentError => e
+  abort(e.message)
+end
+
+if options[:run]
+  measure.run(path)
+else
+  measure.plan
+  puts "with --max-cost $#{format('%.2f', options[:max_cost])}, the run stops before any section or call whose estimated worst case could pass it" if options[:max_cost]
+end

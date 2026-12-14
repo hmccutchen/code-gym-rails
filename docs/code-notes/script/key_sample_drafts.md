@@ -34,7 +34,8 @@ own route, and a prose edit is applied with `JudgeVerdict#apply`.
 Rungs follow the kept sections, so a rejection doesn't skip one: the first
 four kept sections cover every rung. Concepts cycle through the kind's
 selectable vocabulary, without `other`, shifted once per pass through the
-rungs so each concept meets each rung.
+rungs so each concept meets each rung. The rotation is the class methods
+`.rung_for` and `.concept_for`, which `GuidedStepsMeasure` calls too.
 
 A rejected draft, a draft whose key ingest dropped (never sent, unusable or
 too long; the `[planted_key] attempt=retry` log line says which), and a provider, verdict
@@ -67,6 +68,11 @@ repository, resolving symlinks in the directory. The file is rewritten after
 each kept section and once more when the run ends, even on Ctrl-C, so an
 interrupted run keeps what it paid for. It holds answer keys, so it is
 deleted after the read, like the key sheet.
+
+`.service_class` returns the class `.service` instantiates, so
+`script/guided_steps_measure.rb` can add its counting hooks on top of the
+same billed, capped routes, and `.cost_line` is a class method for the same
+reason.
 
 ## The spend cap
 

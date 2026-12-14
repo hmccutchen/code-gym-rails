@@ -1,0 +1,337 @@
+# Design notes: docs/code-notes/script/guided_steps_measure.md
+require_relative "key_sample_drafts"
+require_relative "design_comparison_replay"
+
+class GuidedStepsMeasure
+  COUNTS = { default: 10, most: 30 }.freeze
+  GUIDED = ExerciseSection::SupportModes::GUIDED
+  OUTCOMES = [ "kept first try", "kept after retry", "kept unjudged", "dropped", "first draft refused", "first draft failed" ].freeze
+  KEPT = OUTCOMES.first(3).freeze
+  Stopped = Class.new(StandardError)
+
+  def self.kinds(keys = nil)
+    guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+    return guided.reject { |kind| offers_guided?(kind) } if keys.nil?
+
+    keys.map do |key|
+      guided.find { |kind| kind.key == key } or raise ArgumentError, "#{key} has no Guided steps to measure: #{guided.map(&:key).join(', ')}"
+    end
+  end
+
+  def self.offers_guided?(kind)
+    kind.support_variants.any? { |variant| variant.mode == GUIDED && (kind.addition_variant(variant.key) || kind.standing_variant(variant.key)) }
+  end
+
+  def self.outcome_name(outcome, shipped)
+    return "first draft failed" if outcome.nil?
+    return "first draft refused" if outcome[:unusable]
+    return "dropped" if outcome[:dropped] || shipped.nil?
+    return "kept unjudged" if outcome[:fallback]
+
+    outcome[:retries].to_i.zero? ? "kept first try" : "kept after retry"
+  end
+
+  def self.reply_own_failure?(error) = DesignComparisonReplay::OWN_FAILURES.include?(AiService.judge_fallback_reason(error))
+
+  # The run's provider: KeySampleDrafts' billed, capped service, with each draft, refusal, verdict and call noted in the tally.
+  def self.service(api_key, usage, recorder, cap: nil)
+    Class.new(KeySampleDrafts.service_class(usage, cap: cap)) do
+      define_method(:generate_problem_set) do |*args, **options|
+        super(*args, **options).tap { |reply| recorder.tally&.draft(reply) }
+      end
+      define_method(:retry_section) do |*args, **options|
+        super(*args, **options)
+      rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
+        recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e))
+        raise
+      end
+      define_method(:judge_section) do |*args, **options|
+        super(*args, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
+      end
+      define_method(:call_and_log) do |user, request, **options|
+        @call_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        super(user, request, **options)
+      rescue ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
+        raise if GuidedStepsMeasure.reply_own_failure?(e)
+
+        raise Stopped, "#{request.purpose} failed with #{e.class}, which isn't the reply's own failure"
+      end
+      define_method(:log_usage) do |user, result, purpose:|
+        super(user, result, purpose: purpose)
+        recorder.tally&.call_time(purpose, Process.clock_gettime(Process::CLOCK_MONOTONIC) - @call_started)
+      end
+      private :retry_section, :call_and_log, :log_usage
+    end.new(api_key)
+  end
+
+  def self.refusal_code(error)
+    return error.code || "unnamed" if error.is_a?(ProviderError::UnusableSectionError)
+
+    AiService.failure_code_for(error)
+  end
+
+  Recorder = Struct.new(:tally)
+
+  attr_reader :tallies
+
+  def initialize(kinds:, language:, count:, service:, recorder:, usage:, out:)
+    raise ArgumentError, "--count must be 1 to #{COUNTS[:most]}" unless count.between?(1, COUNTS[:most])
+
+    @kinds    = kinds
+    @language = language
+    @count    = count
+    @service  = service
+    @recorder = recorder
+    @usage    = usage
+    @out      = out
+    @tallies  = []
+  end
+
+  def plan
+    @out.puts "=== measure_guided_steps plan: #{@kinds.map(&:key).join(', ')}, #{@language} · #{@count} Guided sections each · " \
+              "no provider call made ==="
+    @kinds.each do |kind|
+      retries = draft_for(kind, rung_for(0)).plan.judge_retries(kind)
+      @out.puts "#{kind.key}: #{@count} sections, each a draft and its judge plus up to #{retries} judged " \
+                "#{retries == 1 ? 'retry' : 'retries'}: at most #{@count * (1 + retries) * 2} calls, before the client's own retries"
+      @out.puts "  bound, with every call at its output cap and no caching: $#{format('%.2f', @count * section_bound(kind))}"
+    end
+    @out.puts "total bound: $#{format('%.2f', output_cap_cost)}"
+  end
+
+  def output_cap_cost = @kinds.sum { |kind| @count * section_bound(kind) }
+
+  def run(path = nil)
+    stopped = call(path)
+  rescue Exception => e
+    stopped = "Stopped: #{e.class}"
+    raise
+  ensure
+    @out.puts report(stopped)
+    @out.puts "wrote #{path}" if path
+  end
+
+  def call(path = nil)
+    @tallies = []
+    entries = []
+    write(entries, path)
+    ActiveRecord::Base.while_preventing_writes do
+      @kinds.each do |kind|
+        @tallies << (@recorder.tally = Tally.new(kind, @usage.size))
+        @count.times do |index|
+          entries << measure_one(kind, index)
+          write(entries, path)
+        end
+      end
+    end
+    nil
+  rescue Stopped, SpendCap::Reached => e
+    "Stopped: #{e.message}"
+  ensure
+    @recorder.tally = nil
+  end
+
+  def report(stopped = nil)
+    ends = @tallies.drop(1).map(&:first_call) + [ @usage.size ]
+    [ "=== measure_guided_steps: #{@language} · #{KeySampleDrafts.cost_line(@usage)} ===",
+      *@tallies.zip(ends).flat_map { |tally, last| Report.lines(tally, @usage[tally.first_call...last]) },
+      *([ stopped, "the section in flight at the stop: its calls are counted above, its outcome is not" ] if stopped) ]
+  end
+
+  private
+
+  def rung_for(index) = KeySampleDrafts.rung_for(index)
+
+  def concept_for(kind, index, rung) = KeySampleDrafts.concept_for(kind, @language, index, rung)
+
+  def user_at(rung) = User.new(skill_level: rung)
+
+  def draft_for(kind, rung)
+    user = user_at(rung)
+    plan = ForcedConceptDrafts.todays_plan(user, @language).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
+    ForcedConceptDrafts.rung_draft(user, @language, rung, kind: kind, plan: plan)
+  end
+
+  def measure_one(kind, index)
+    @service.check_section!(section_bound(kind)) if @service.capped?
+    rung, started = rung_for(index), Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    draft, failure = first_draft(kind, rung, concept_for(kind, index, rung))
+    judged = KeptOnEmpty.call(user: draft.user, draft: draft, providers: -> { read_only_provider }, finish: nil) if draft
+    outcome = judged&.outcomes&.fetch(kind.key)
+    section = judged&.problem_set&.dig(kind.key)
+    name = @recorder.tally.section(rung, outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, failure: failure)
+    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section }
+  end
+
+  # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.
+  def first_draft(kind, rung, concept)
+    draft = draft_for(kind, rung)
+    section = ReviewBaselineExport.read_only { @service.send(:retry_section, draft, kind, concept) }
+    [ draft.with(problem_set: { kind.key => section }), nil ]
+  rescue ProviderError::UnusableSectionError => e
+    [ draft.with(unusable_sections: [ ProblemSetIngest::Unusable.new(key: kind.key, concept: concept, reason: e.message, code: e.code) ]), nil ]
+  rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
+    [ nil, AiService.failure_code_for(e) ]
+  end
+
+  def write(entries, path)
+    File.write(path, JSON.pretty_generate("sections" => entries)) if path
+  end
+
+  def read_only_provider
+    provider = @service.send(:judged_generation_provider)
+    provider.with(judge_section: read_only(provider.judge_section), retry_section: read_only(provider.retry_section))
+  end
+
+  def read_only(call) = ->(*args, **options) { ReviewBaselineExport.read_only { call.call(*args, **options) } }
+
+  def section_bound(kind)
+    @section_bounds ||= {}
+    @section_bounds[kind.key] ||= KindDifficulty::LEVELS.map do |rung|
+      draft = draft_for(kind, rung)
+      system, prompt = retry_prompt(draft, kind, concept_for(kind, 0, rung))
+      judge = SectionJudgePrompt.generate(kind: kind, section: fake_section(kind, system, prompt), rung: rung, locked: true)
+      (1 + draft.plan.judge_retries(kind)) *
+        (purpose_bound("retry_section", system.size + prompt.size) +
+         purpose_bound("judge_section", [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size)))
+    end.max
+  end
+
+  def retry_prompt(draft, kind, concept)
+    measuring = Class.new(@service.class) do
+      define_method(:generate_problem_set) do |_user, _purpose, language, prompt, **|
+        throw :retry_prompt, [ build_system_prompt(language), prompt ]
+      end
+    end.new("plan-only")
+    catch(:retry_prompt) { measuring.send(:retry_section, draft, kind, concept) }
+  end
+
+  def fake_section(kind, system, prompt)
+    text = FakeService.new("plan-only").send(:call, AiService.request_for("retry_section", system: system, prompt: prompt))[:text]
+    JSON.parse(text).fetch(kind.key).merge("support_mode" => GUIDED)
+  end
+
+  def purpose_bound(purpose, input_chars)
+    KeySampleDrafts.bound(@service.model_for(purpose), input_chars, CallProfiles.fetch(purpose)[:max_tokens] || ClaudeService::MAX_TOKENS)
+  end
+
+  # Production's judged loop, but a dropped only section is counted here instead of ending the run.
+  class KeptOnEmpty < JudgedGeneration
+    private
+
+    def reject_empty_day!(*) = nil
+  end
+
+  class Tally
+    attr_reader :kind, :sections, :outcomes, :by_rung, :saved_by_retry, :first_draft_failures, :judge_failures, :refusals, :drafts,
+                :scaffolds, :verdicts, :issue_types, :principles, :step_counts, :choice_steps, :written_steps, :synthesis,
+                :section_seconds, :call_seconds, :first_call
+
+    def initialize(kind, first_call)
+      @kind = kind
+      @first_call = first_call
+      @lock = Mutex.new
+      @sections = @saved_by_retry = @drafts = @scaffolds = @choice_steps = @written_steps = @synthesis = 0
+      @outcomes, @first_draft_failures, @judge_failures, @refusals, @verdicts, @issue_types, @principles, @step_counts =
+        Array.new(8) { Hash.new(0) }
+      @by_rung = Hash.new { |hash, rung| hash[rung] = Hash.new(0) }
+      @section_seconds = []
+      @call_seconds = Hash.new { |hash, purpose| hash[purpose] = [] }
+    end
+
+    def draft(reply)
+      section = reply.is_a?(Hash) ? reply[@kind.key] : nil
+      @lock.synchronize do
+        @drafts += 1
+        @scaffolds += 1 if section.is_a?(Hash) && section.key?(ExerciseSection::GuidedSteps::SCAFFOLD_FIELD)
+      end
+    end
+
+    def refusal(code) = @lock.synchronize { @refusals[code.delete_prefix("#{@kind.key}.")] += 1 }
+
+    def verdict(verdict)
+      @lock.synchronize do
+        @verdicts[verdict.status.to_s] += 1
+        verdict.issues.each { |issue| @issue_types[issue[:type].to_s] += 1 }
+        @principles[verdict.principle.to_s] += 1 if verdict.reject? && verdict.principle
+      end
+    end
+
+    def call_time(purpose, seconds) = @lock.synchronize { @call_seconds[purpose] << seconds }
+
+    def section(rung, outcome, shipped, seconds, failure: nil)
+      name = GuidedStepsMeasure.outcome_name(outcome, shipped)
+      count_outcome(name, rung, outcome, shipped, failure)
+      @section_seconds << seconds
+      count_steps(shipped) if KEPT.include?(name)
+      name
+    end
+
+    def kept = KEPT.sum { |name| @outcomes[name] }
+
+    def kept_rate_sections = @sections - @outcomes["first draft refused"]
+
+    private
+
+    def count_outcome(name, rung, outcome, shipped, failure)
+      @sections += 1
+      @outcomes[name] += 1
+      @by_rung[rung][name] += 1
+      @first_draft_failures[failure] += 1 if failure
+      @judge_failures[outcome[:fallback]] += 1 if outcome&.dig(:fallback)
+      @saved_by_retry += 1 if name == "first draft refused" && !outcome[:dropped] && shipped
+    end
+
+    def count_steps(section)
+      steps = ExerciseSection::GuidedSteps.read(section)
+      asked = steps.reject { |step| step.id == ExerciseSection::GuidedSteps::SYNTHESIS_ID }
+      @synthesis += 1 if asked.size < steps.size
+      @step_counts[asked.size] += 1
+      @choice_steps += asked.count(&:choice?)
+      @written_steps += asked.count { |step| !step.choice? }
+    end
+  end
+
+  module Report
+    def self.lines(tally, usage)
+      boundary_codes = tally.kind.refusal_codes
+      [ "=== #{tally.kind.key}: #{tally.sections} sections · #{KeySampleDrafts.cost_line(usage)} ===",
+        "outcomes: #{counts(tally.outcomes, always: OUTCOMES)}",
+        "kept #{tally.kept} of #{tally.kept_rate_sections} (a first draft refused at the boundary is left out)",
+        "by rung: #{by_rung(tally)}",
+        "first draft refused #{tally.outcomes['first draft refused']}, of which a judged retry would have saved #{tally.saved_by_retry} · " \
+        "first draft failed by code: #{counts(tally.first_draft_failures)}",
+        "drafts received #{tally.drafts} · answer_scaffold sent #{tally.scaffolds} of #{tally.drafts}",
+        "refused at the boundary: #{counts(tally.refusals.slice(*boundary_codes))} · " \
+        "other draft failures: #{counts(tally.refusals.except(*boundary_codes))}",
+        "judge verdicts: #{counts(tally.verdicts, always: JudgeVerdict::STATUSES)} · judge failed: #{counts(tally.judge_failures)}",
+        "  issue types: #{counts(tally.issue_types)} · reject principles: #{counts(tally.principles)}",
+        "kept sections' steps: #{counts(tally.step_counts.transform_keys { |size| "#{size} steps" })} · choice #{tally.choice_steps}, " \
+        "written #{tally.written_steps} · synthesis #{tally.synthesis} of #{tally.kept}",
+        "latency: #{timing('section', tally.section_seconds)} · " \
+        "#{tally.call_seconds.map { |purpose, seconds| timing(purpose, seconds) }.join(' · ').presence || 'no calls'}" ]
+    end
+
+    def self.by_rung(tally)
+      rungs = KindDifficulty::LEVELS.select { |rung| tally.by_rung.key?(rung) }
+      rungs.empty? ? "none" : rungs.map { |rung| "#{rung}: #{counts(tally.by_rung[rung])}" }.join(" · ")
+    end
+
+    def self.counts(counts, always: [])
+      merged = always.index_with { 0 }.merge(counts.select { |_, count| count.positive? })
+      merged.empty? ? "none" : merged.map { |label, count| "#{label} #{count}" }.join(", ")
+    end
+
+    def self.timing(label, seconds)
+      return "#{label} none" if seconds.empty?
+
+      sorted = seconds.sort
+      "#{label} median #{format('%.1f', median(sorted))}s, max #{format('%.1f', sorted.last)}s"
+    end
+
+    def self.median(sorted)
+      middle = sorted.size / 2
+      sorted.size.odd? ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2.0
+    end
+  end
+end

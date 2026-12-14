@@ -1,0 +1,142 @@
+# `GuidedStepsMeasure`
+
+The measurement slice C of CG-03.3 calls for
+(`docs/decisions/system-design-and-debugging.md`, "Guided steps for more
+kinds"): before Guided Pattern and Guided Architecture are offered, how
+often does the real provider's Guided draft survive the production
+boundary and judge? `script/measure_guided_steps.rb` runs it.
+
+## The kinds
+
+`.kinds` reads the registry: every kind that extends
+`ExerciseSection::GuidedSteps::Kind` and offers no Guided variant yet.
+`.offers_guided?` asks the kind whether its Guided support variant is
+among its addition or standing variants, the lists Add and Setup offer
+from, so the default list changes on its own when a kind starts offering
+Guided. Today that leaves out System Design, offered since CG-01.12.
+`--kinds` names kinds from the full Guided list, so `--kinds system_design`
+measures System Design on request as a baseline for reading the other
+numbers. A kind with no Guided steps is refused.
+
+## The path
+
+Each section is one learner's section as a judged day would make it:
+
+1. The draft user is a new, unsaved `User` whose skill level is the
+   section's rung, so the prompt and the judge are told the level the
+   section is pitched at. The plan is that user's own plan with only the
+   measured kind selected and `support_modes` set to Guided for it, so
+   the prompt asks for steps and ingest stamps `support_mode: "guided"`.
+   The kind is also locked at the rung through
+   `ForcedConceptDrafts.rung_draft`, so the rung holds exactly. Rungs go
+   in turn and concepts cycle through the kind's selectable vocabulary,
+   without `other`, shifted once per pass through the rungs, through
+   `KeySampleDrafts.rung_for` and `.concept_for`.
+2. The first draft takes `AiService#retry_section` with no cause, the
+   route `KeySampleDrafts` uses, so `ProblemSetIngest` and the kind's
+   `.reject_unusable!` and `.arrange!` are the production ones. The prompt
+   is the retry prompt for one section, not a first draft of a whole day.
+3. A first draft the boundary refuses (`UnusableSectionError`) is not what
+   production does with a first draft. On a one-section day
+   `ProblemSetIngest#reject_unusable_sections!` raises, `AiService` doesn't
+   rescue around `ExerciseDraft.call`, and the generation fails with no
+   judged retry. The script still hands the refusal to the judged loop as
+   the draft's `unusable_sections` entry, so the judged retries run, but
+   the section ends as "first draft refused", outside the kept rate, and
+   the report says how many of those the retries would have saved. Any
+   other failure of the first draft that is the reply's own (unreadable,
+   cut off, or declined by the provider) ends the section as "first draft
+   failed", counted by its failure code.
+4. The draft then goes through `JudgedGeneration` itself, so the judge,
+   the number of judged retries (`DailyPlan::Result#judge_retries`), the
+   retry's cause line and the drop rule are production's.
+   `KeptOnEmpty` differs in one place: a dropped only section is counted
+   instead of raising `AllSectionsRejectedError`, which would lose its
+   outcome.
+
+## What it counts
+
+`.service` subclasses `KeySampleDrafts.service_class`, so usage stays in
+memory (`InMemoryUsage`), no suggested concept is recorded and the spend
+cap is the same one. Four hooks write to the current kind's `Tally`:
+
+- `generate_problem_set` counts each draft received and whether its reply
+  held `answer_scaffold`. A Guided schema leaves the scaffold out and the
+  boundary drops it, and the owner kept the shared prompt line as it is,
+  so this count shows whether providers follow the Guided line.
+- `retry_section` counts each draft that failed by its code: a kind's
+  refusal code, or a failure code such as `invalid_response`, `truncated`
+  or `refusal`.
+- `judge_section` counts each verdict, its issue types and a rejection's
+  principle.
+- `call_and_log` notes when each call starts, and `log_usage` records its
+  time by purpose when the call's usage row is written, so a declined,
+  cut-off or timed-out reply is timed and each purpose has as many latency
+  samples as usage rows. A call stopped before it is sent, by the spend cap
+  or a refused credential, writes no row and adds no sample.
+
+Each section ends in exactly one outcome from `OUTCOMES`, named by
+`.outcome_name` from the judged loop's outcome and the shipped section:
+kept first try, kept after retry (the judge rejected a draft and a retry
+was kept), kept unjudged (the judge failed and the kind ships unjudged
+sections), dropped, first draft refused, or first draft failed. The tally
+counts outcomes per kind and per rung. The kept rate is the kept outcomes
+over the sections less those whose first draft was refused. A judge
+failure is counted by the `fallback` reason the outcome carries
+(`invalid_output`, `truncated`, `refusal` and so on), so every kept
+unjudged section has a matching reason. A kept section's steps are read
+through `ExerciseSection::GuidedSteps.read` and counted by number, choice
+or written, and whether the synthesis is there.
+
+The report reads its lists from their owners: the verdicts from
+`JudgeVerdict::STATUSES`, and the boundary refusals from the kind's
+`.refusal_codes`, which split the refusal counts from other draft
+failures. A list shows only counts above zero, the verdicts and the
+outcomes excepted, which always show every entry. Pattern's and
+Architecture's `parts_unexpected` can't occur here, since every section is
+Guided, so showing every refusal code would print a zero that could never
+be anything else.
+
+The terminal prints counts, concept-free, per kind. It never prints a key,
+an option, a step's text or a reason. `--out` writes every section's
+kind, rung and outcome, with the section itself, keys included, only when
+it was kept, to a new file outside the repository through
+`KeySampleDrafts.reserve_out_path!`. The file holds an empty list from the
+start of the run and is rewritten after each section, so on every exit it is
+valid JSON with every section finished so far. It is deleted after the read
+like the key sheet.
+
+## Failures and the cap
+
+A failure that is the reply's own is counted against its section where
+production counts it, and the run goes on. Which failures those are is
+`DesignComparisonReplay::OWN_FAILURES`, read through
+`AiService.judge_fallback_reason`: an unreadable reply or verdict, a reply
+cut off, and a prompt the provider declined (`RefusalError`), which
+production's judged loop also counts against the section. Any other
+provider or connection failure (a refused key, a rate limit, a timeout,
+the network) raises `Stopped` from the `call_and_log` hook, which
+`JudgedGeneration` doesn't rescue, so the run stops at once. Pricing a run
+that a refused key or a rate limit has turned into a stream of failures
+would measure nothing.
+
+The tallies live on the instance, and `#run` prints the report from
+`ensure`, so it prints on every exit: a `Stopped` or spend cap stop with
+its message, anything else (Ctrl-C included) with the error's class, which
+then goes on. After a stop, the calls of the section in flight are in the
+counts, but its outcome is not, and the report says so.
+
+Before each section the cap checks `#section_bound`: the draft and its
+judge, once more for each judged retry, at the largest rung's prompt. The
+judge's input is measured over `FakeService`'s Guided section for the
+prompt. Every call is checked again against its own bound, as in
+`KeySampleDrafts`.
+
+## Writes
+
+`#call` runs under `ActiveRecord::Base.while_preventing_writes`, which
+covers the main thread. `JudgedGeneration` runs the judge and retry
+callables on their own threads and connections, so `#read_only_provider`
+wraps each one, and the first draft's call, in
+`ReviewBaselineExport.read_only`. The draft user is unsaved, and
+`KeySampleDrafts.refuse_production!` stops the runner in production.

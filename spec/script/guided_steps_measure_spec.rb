@@ -1,0 +1,382 @@
+require "rails_helper"
+require Rails.root.join("script/guided_steps_measure")
+
+RSpec.describe GuidedStepsMeasure do
+  let(:out)      { StringIO.new }
+  let(:usage)    { [] }
+  let(:recorder) { described_class::Recorder.new }
+  let(:kind)     { ExerciseSection::Pattern }
+  let(:prompts)  { [] }
+  let(:verdicts) { [] }
+  let(:drafted)  { [] }
+  let(:stops)    { [] }
+  let(:concepts) { [] }
+  let(:time_out) { nil }
+  let(:interrupt) { nil }
+  let(:service)  { described_class.service("sk-ant-test", usage, recorder) }
+
+  def measure(count: 2, kinds: [ kind ], with: service)
+    described_class.new(kinds: kinds, language: "ruby_rails", count: count, service: with, recorder: recorder, usage: usage, out: out)
+  end
+
+  def reject = { "status" => "reject", "principle" => "reasoning_failure", "evidence" => "e", "reason" => "r" }
+
+  def fixture = FakeService::Pattern::GUIDED
+
+  def tally_of(run) = run.tallies.sole
+
+  # Each draft takes the next change queued in `drafted`, then carries the concept it was asked for; `stops` ends a reply early.
+  before do
+    seen, queued, changes, timing_out, stopping, asked, interrupting = prompts, verdicts, drafted, time_out, stops, concepts, interrupt
+    connection = Faraday.new do |f|
+      f.adapter :test do |stub|
+        stub.post(ClaudeService::API_URL) do |env|
+          body    = JSON.parse(env.body)
+          system  = body["system"].is_a?(Array) ? body["system"].first["text"] : body["system"]
+          prompt  = body["messages"].last["content"]
+          concept = prompt[/concept must be exactly `([^`]+)`/, 1]
+          purpose = concept ? "retry_section" : purpose_for(system)
+          seen << purpose
+          asked << concept if concept
+          raise Faraday::TimeoutError, "read timeout" if purpose == timing_out
+          raise Interrupt if purpose == interrupting
+          text = FakeService.new("unused").send(:call, AiService.request_for(purpose, system: system, prompt: prompt))[:text]
+          if concept
+            key = JSON.parse(text).keys.find { |candidate| prompt.include?(%("#{candidate}": {)) }
+            section = JSON.parse(text).fetch(key).merge("concept" => concept)
+            text = { key => (changes.shift || ->(drafted_section) { drafted_section }).call(section) }.to_json
+          elsif purpose == "judge_section" && queued.any?
+            text = queued.shift.to_json
+          end
+          stop = stopping.first&.first == purpose ? stopping.shift.last : "end_turn"
+          [ 200, {}, { "content" => [ { "type" => "text", "text" => text } ], "stop_reason" => stop,
+                       "usage" => { "input_tokens" => 70, "output_tokens" => 30 } }.to_json ]
+        end
+      end
+    end
+    allow_any_instance_of(ClaudeService).to receive(:build_connection).and_return(connection)
+  end
+
+  it "measures every kind with Guided steps that offers no Guided variant yet, unless --kinds names some" do
+    expect(described_class.kinds).to eq([ ExerciseSection::Pattern, ExerciseSection::Architecture ])
+    expect(described_class.kinds(%w[architecture])).to eq([ ExerciseSection::Architecture ])
+    expect(described_class.kinds(%w[system_design])).to eq([ ExerciseSection::SystemDesign ])
+    expect { described_class.kinds(%w[challenge]) }.to raise_error(ArgumentError, /challenge has no Guided steps to measure/)
+  end
+
+  it "reads whether a kind offers its Guided variant from the kind" do
+    allow(ExerciseSection::Pattern).to receive(:addition_variants).and_return(ExerciseSection::Pattern.support_variants)
+
+    expect(described_class.kinds).to eq([ ExerciseSection::Architecture ])
+  end
+
+  it "names every section's end from one fixed list" do
+    kept = { status: :keep, retries: 0, dropped: false, fallback: nil }
+    {
+      [ kept, {} ] => "kept first try",
+      [ kept.merge(status: :edit), {} ] => "kept first try",
+      [ kept.merge(retries: 1), {} ] => "kept after retry",
+      [ kept.merge(fallback: "truncated"), {} ] => "kept unjudged",
+      [ kept.merge(retries: 1, fallback: "invalid_output"), {} ] => "kept unjudged",
+      [ kept.merge(status: :reject, retries: 1, dropped: true), nil ] => "dropped",
+      [ kept.merge(fallback: "invalid_output", dropped: true), nil ] => "dropped",
+      [ kept.merge(status: :reject, unusable: true, dropped: true), nil ] => "first draft refused",
+      [ kept.merge(retries: 1, unusable: true), {} ] => "first draft refused",
+      [ nil, nil ] => "first draft failed"
+    }.each do |(outcome, shipped), name|
+      expect(described_class.outcome_name(outcome, shipped)).to eq(name), "#{outcome.inspect} should be #{name}"
+      expect(described_class::OUTCOMES).to include(name)
+    end
+  end
+
+  it "prints a plan with each kind's most calls and a cost bound, and makes no call" do
+    measure(count: 3, kinds: described_class.kinds).plan
+
+    expect(prompts).to be_empty
+    expect(out.string).to include("pattern: 3 sections", "architecture: 3 sections", "at most 12 calls", "total bound: $")
+  end
+
+  it "refuses a count outside its range" do
+    expect { measure(count: 0) }.to raise_error(ArgumentError, /--count must be 1 to 30/)
+  end
+
+  it "drafts Guided sections on the retry route, judges them, and counts the steps a learner would see" do
+    run = measure
+    stopped = run.call
+
+    tally = tally_of(run)
+    expect(stopped).to be_nil
+    expect(prompts).to eq(%w[retry_section judge_section retry_section judge_section])
+    expect([ tally.sections, tally.outcomes ]).to eq([ 2, { "kept first try" => 2 } ])
+    expect(tally.verdicts).to eq("keep" => 2)
+    expect(tally.step_counts).to eq(3 => 2)
+    expect([ tally.choice_steps, tally.written_steps, tally.synthesis ]).to eq([ 4, 2, 2 ])
+    expect([ tally.drafts, tally.scaffolds ]).to eq([ 2, 0 ])
+  end
+
+  it "pitches the sections at each rung in turn, for a user at that rung, and spreads the concepts across the vocabulary" do
+    seen = []
+    allow(ForcedConceptDrafts).to receive(:rung_draft).and_wrap_original do |original, *args, **options|
+      seen << [ args[0].skill_level, args[2] ]
+      original.call(*args, **options)
+    end
+    levels = KindDifficulty::LEVELS
+
+    run = measure(count: levels.size)
+    run.call
+
+    expect(seen.last(levels.size)).to eq(levels.map { |rung| [ rung, rung ] })
+    expect(concepts).to eq(levels.each_with_index.map { |rung, index| KeySampleDrafts.concept_for(kind, "ruby_rails", index, rung) })
+    expect(concepts.uniq.size).to eq(levels.size)
+    expect(tally_of(run).by_rung).to eq(levels.index_with { { "kept first try" => 1 } })
+  end
+
+  it "asks for Guided mode in the prompt and stamps it on the section" do
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1).call("ignored")
+
+    expect(kept.last["sections"].sole["section"]).to include("support_mode" => "guided")
+  end
+
+  it "writes a dropped section to --out with its rung and outcome and no section" do
+    verdicts.push(reject, reject)
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1).call("ignored")
+
+    expect(kept.last["sections"]).to eq([ { "kind" => "pattern", "rung" => KindDifficulty::LEVELS.first, "outcome" => "dropped", "section" => nil } ])
+  end
+
+  it "names a first draft the boundary refuses as its own outcome, left out of the kept rate, and counts what a retry would save" do
+    drafted.push(->(section) { section.except("parts") })
+
+    run = measure(count: 1)
+    run.call
+    tally = tally_of(run)
+
+    expect(tally.refusals).to eq("parts_unusable" => 1)
+    expect([ tally.outcomes, tally.saved_by_retry, tally.kept, tally.kept_rate_sections ]).to eq([ { "first draft refused" => 1 }, 1, 0, 0 ])
+    expect(prompts).to eq(%w[retry_section retry_section judge_section])
+  end
+
+  it "counts a first draft the provider declines against its section, with its reason, and goes on to the next" do
+    stops.push(%w[retry_section refusal])
+
+    run = measure(count: 2)
+    stopped = run.call
+    tally = tally_of(run)
+
+    expect(stopped).to be_nil
+    expect(tally.outcomes).to eq("first draft failed" => 1, "kept first try" => 1)
+    expect([ tally.first_draft_failures, tally.refusals ]).to eq([ { "refusal" => 1 }, { "refusal" => 1 } ])
+  end
+
+  it "counts a judge reply that ends early by its fallback reason, beside the section it left unjudged" do
+    stops.push(%w[judge_section max_tokens])
+
+    run = measure(count: 1)
+    run.call
+    tally = tally_of(run)
+
+    expect([ tally.outcomes, tally.judge_failures ]).to eq([ { "kept unjudged" => 1 }, { "truncated" => 1 } ])
+  end
+
+  it "keeps a rejected draft's retry and counts the reject principle" do
+    verdicts.push(reject)
+
+    run = measure(count: 1)
+    run.call
+    tally = tally_of(run)
+
+    expect(tally.verdicts).to eq("reject" => 1, "keep" => 1)
+    expect(tally.principles).to eq("reasoning_failure" => 1)
+    expect(tally.outcomes).to eq("kept after retry" => 1)
+  end
+
+  it "drops a section rejected on every try, and goes on to the next" do
+    verdicts.push(reject, reject)
+
+    run = measure(count: 2)
+    run.call
+
+    expect(tally_of(run).outcomes).to eq("dropped" => 1, "kept first try" => 1)
+  end
+
+  it "counts an answer_scaffold the provider sent, which the boundary drops" do
+    drafted.push(->(section) { section.merge("answer_scaffold" => [ "Your approach:" ]) })
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    run = measure(count: 1)
+    run.call("ignored")
+    tally = tally_of(run)
+
+    expect([ tally.drafts, tally.scaffolds ]).to eq([ 1, 1 ])
+    expect(kept.last["sections"].sole["section"]).not_to have_key("answer_scaffold")
+  end
+
+  it "counts written steps only on Architecture" do
+    run = measure(count: 1, kinds: [ ExerciseSection::Architecture ])
+    run.call
+    tally = tally_of(run)
+
+    expect(tally.outcomes).to eq("kept first try" => 1)
+    expect(tally.choice_steps).to eq(0)
+    expect(tally.written_steps).to be_positive
+  end
+
+  context "when a call fails for a reason that isn't the reply's own" do
+    let(:time_out) { "judge_section" }
+
+    it "stops the run and says why" do
+      run = measure
+      stopped = run.call
+
+      expect(stopped).to eq("Stopped: judge_section failed with ProviderError::TimeoutError, which isn't the reply's own failure")
+      expect(tally_of(run).sections).to eq(0)
+      expect(prompts.count("retry_section")).to eq(1)
+    end
+
+    it "prints the report with the stop, and says the section in flight has calls but no outcome" do
+      measure.run
+
+      expect(out.string).to include("=== pattern: 0 sections · 2 calls", "Stopped: judge_section failed",
+                                    "its calls are counted above, its outcome is not")
+    end
+  end
+
+  context "when the run is interrupted" do
+    let(:interrupt) { "judge_section" }
+
+    it "prints the report on that exit too, naming the error, and lets the error go on" do
+      expect { measure.run }.to raise_error(Interrupt)
+      expect(out.string).to include("=== measure_guided_steps: ruby_rails · 1 calls", "=== pattern: 0 sections · 1 calls",
+                                    "drafts received 1", "Stopped: Interrupt", "its outcome is not")
+    end
+  end
+
+  describe "the --out file on an early exit" do
+    {
+      "a cap stop before the first section" => { cap: true, kept: 0 },
+      "a timeout on the first section" => { time_out: "judge_section", kept: 0 },
+      "Ctrl-C on the first section" => { interrupt: "judge_section", raises: Interrupt, kept: 0 },
+      "another error on the first section" => { fail_on: 1, raises: RuntimeError, kept: 0 },
+      "another error on the second section" => { fail_on: 2, raises: RuntimeError, kept: 1 }
+    }.each do |name, row|
+      context "with #{name}" do
+        let(:time_out)  { row[:time_out] }
+        let(:interrupt) { row[:interrupt] }
+        let(:service)   { described_class.service("sk-ant-test", usage, recorder, cap: (SpendCap.new(0.10, out) if row[:cap])) }
+
+        it "holds valid JSON with every section finished so far, and says where it wrote" do
+          finished = 0
+          allow_any_instance_of(described_class::Tally).to receive(:section).and_wrap_original do |original, *args, **options|
+            raise "boom" if (finished += 1) == row[:fail_on]
+
+            original.call(*args, **options)
+          end
+
+          Dir.mktmpdir do |dir|
+            path = KeySampleDrafts.reserve_out_path!(File.join(dir, "guided.json"))
+            row[:raises] ? expect { measure.run(path) }.to(raise_error(row[:raises])) : measure.run(path)
+
+            expect(JSON.parse(File.read(path))["sections"].size).to eq(row[:kept])
+            expect(JSON.parse(File.read(path))).to eq("sections" => []) if row[:kept].zero?
+            expect(out.string).to include("wrote #{path}")
+          end
+        end
+      end
+    end
+  end
+
+  it "writes no day, response, usage row or suggested concept, inside a read-only transaction" do
+    allow(ReviewBaselineExport).to receive(:read_only).and_call_original
+
+    expect { measure.call }.not_to change { [ DailyExercise.count, DailyResponse.count, ApiUsage.count, SuggestedConcept.count ] }
+    expect(ReviewBaselineExport).to have_received(:read_only).at_least(:once)
+    expect(usage.size).to eq(4)
+  end
+
+  it "reports counts per kind and never a key, an option or a step's text" do
+    run = measure(count: 1, kinds: described_class.kinds)
+    report = run.report(run.call).join("\n")
+
+    expect(report).to include("=== measure_guided_steps: ruby_rails · 4 calls", "=== pattern: 1 sections · 2 calls",
+                              "=== architecture: 1 sections · 2 calls", "outcomes: kept first try 1",
+                              "kept 1 of 1", "by rung: junior: kept first try 1", "first draft refused 0, of which a judged retry would have saved 0",
+                              "refused at the boundary: none", "keep 1, edit 0, reject 0 · judge failed: none",
+                              "answer_scaffold sent 0 of 1", "3 steps 1", "synthesis 1 of 1", "retry_section median")
+    expect(report).not_to include("parts_unexpected", "Stopped")
+    texts = fixture["parts"].flat_map { |part| [ part["prompt"], part["best_option"], part["why"], *part["other_options"] ] }.compact
+    texts.each { |text| expect(report).not_to include(text) }
+  end
+
+  describe "times every call the cost line counts, and no call that was never made" do
+    refuses_calls = Class.new(SpendCap) do
+      def check!(bound, what: "call")
+        raise SpendCap::Reached, "the next call is refused" unless what == "section"
+      end
+    end
+    {
+      "a clean run" => {},
+      "a declined draft" => { stops: [ %w[retry_section refusal] ] },
+      "a cut-off draft" => { stops: [ %w[retry_section max_tokens] ] },
+      "a cut-off judge reply" => { stops: [ %w[judge_section max_tokens] ] },
+      "a timed-out judge call" => { time_out: "judge_section" },
+      "a cap that stops before the section" => { cap: ->(out) { SpendCap.new(0.10, out) } },
+      "a cap that refuses one call" => { cap: ->(out) { refuses_calls.new(1.0, out) } }
+    }.each do |name, row|
+      context "with #{name}" do
+        let(:time_out) { row[:time_out] }
+        let(:service)  { described_class.service("sk-ant-test", usage, recorder, cap: row[:cap]&.call(out)) }
+
+        before { stops.push(*row[:stops]) }
+
+        it "has as many latency samples per purpose as usage rows" do
+          run = measure(count: 1)
+          run.run
+
+          expect(tally_of(run).call_seconds.transform_values(&:size)).to eq(usage.map { |call| call[:purpose] }.tally)
+        end
+      end
+    end
+
+    it "reports a declined draft's call in the kind's latency" do
+      stops.push(%w[retry_section refusal])
+
+      measure(count: 1).run
+
+      expect(out.string).to include("=== pattern: 1 sections · 1 calls", "retry_section median")
+      expect(out.string).not_to include("no calls")
+    end
+  end
+
+  it "reports the median as the middle value, or the mean of the two middle values" do
+    {
+      [] => "x none",
+      [ 3.0 ] => "x median 3.0s, max 3.0s",
+      [ 1.0, 9.0 ] => "x median 5.0s, max 9.0s",
+      [ 9.0, 1.0, 5.0 ] => "x median 5.0s, max 9.0s",
+      [ 1.0, 2.0, 4.0, 9.0 ] => "x median 3.0s, max 9.0s",
+      (1..10).map(&:to_f) => "x median 5.5s, max 10.0s"
+    }.each do |seconds, line|
+      expect(described_class::Report.timing("x", seconds)).to eq(line), "#{seconds.inspect} should give #{line}"
+    end
+  end
+
+  describe "with a spend cap" do
+    let(:capped) { described_class.service("sk-ant-test", usage, recorder, cap: SpendCap.new(0.10, out)) }
+
+    it "stops before a section whose worst case could pass it, with no call made" do
+      run = measure(with: capped)
+      stopped = run.call
+
+      expect(prompts).to be_empty
+      expect(tally_of(run).sections).to eq(0)
+      expect(stopped).to match(/next section could cost up to \$\d+\.\d\d.*\$0\.10 cap/)
+    end
+  end
+end

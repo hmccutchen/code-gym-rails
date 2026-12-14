@@ -16,6 +16,10 @@ class KeySampleDrafts
   Tally = Struct.new(:entries, :rejected, :keyless, :failed, :stopped)
 
   def self.service(api_key, usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil)
+    service_class(usage, solver_model: solver_model, cap: cap).new(api_key)
+  end
+
+  def self.service_class(usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil)
     unless KeyTriage::SOLVER_MODELS.include?(solver_model)
       raise ArgumentError, "#{solver_model} isn't a solver model: #{KeyTriage::SOLVER_MODELS.join(', ')}"
     end
@@ -42,7 +46,7 @@ class KeySampleDrafts
         KeyTriage.reply(parse_json_object(result[:text], subject: "#{kind.key} solve", log_raw: false))
       end
       private :route_for, :call_and_log
-    end.new(api_key)
+    end
   end
 
   def self.worst_case_label(purpose, result)
@@ -83,6 +87,14 @@ class KeySampleDrafts
     raise ArgumentError, "No directory for #{path}"
   rescue Errno::EEXIST
     raise ArgumentError, "#{full} already exists"
+  end
+
+  def self.rung_for(index) = KindDifficulty::LEVELS[index % KindDifficulty::LEVELS.size]
+
+  # Offset once per pass through the rungs, so every concept meets every rung.
+  def self.concept_for(kind, language, index, rung, mode: nil)
+    concepts = ConceptVocabulary.selectable_for_section(kind.key, language, mode: mode, rung: rung) - [ "other" ]
+    concepts[(index + (index / KindDifficulty::LEVELS.size)) % concepts.size]
   end
 
   def self.gotchas_for(language, ids)
@@ -139,7 +151,9 @@ class KeySampleDrafts
 
   def summary(tally) = @triage ? KeyTriage.summary(tally.entries) : []
 
-  def cost_line(usage)
+  def cost_line(usage) = self.class.cost_line(usage)
+
+  def self.cost_line(usage)
     return "no calls made" if usage.empty?
 
     costs = usage.map { |call| call[:cost] }
@@ -161,14 +175,12 @@ class KeySampleDrafts
 
   def gotcha_for(kept) = @gotchas&.fetch(kept)
 
-  def rung_for(kept) = KindDifficulty::LEVELS[kept % KindDifficulty::LEVELS.size]
+  def rung_for(kept) = self.class.rung_for(kept)
 
-  # Offset once per pass through the rungs, so every concept meets every rung.
   def concept_for(attempt, rung, mode, kept: 0)
     return gotcha_for(kept).concept if @gotchas
 
-    concepts = ConceptVocabulary.selectable_for_section(@kind.key, @language, mode: mode, rung: rung) - [ "other" ]
-    concepts[(attempt + (attempt / KindDifficulty::LEVELS.size)) % concepts.size]
+    self.class.concept_for(@kind, @language, attempt, rung, mode: mode)
   end
 
   def draft_one(attempt, tally, path)
