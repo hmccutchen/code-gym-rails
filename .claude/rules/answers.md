@@ -60,6 +60,8 @@ read it before changing that area.
   an untouched scaffold counts as blank, in the stage freeze and in
   `answer_starting_value`, so a stage of labels alone cannot be frozen.
   Labels are stripped only to decide presence; `answer_for` keeps them.
+  A section that stores Guided steps has no scaffold
+  (`GuidedSteps::Kind#scaffold_labels`): its steps take the labels' place.
 - **One finish action** (`docs/decisions/one-finish-action.md`): Today has one
   Submit button in normal flow. `DailyResponse#submit_blocker` owns validity.
   Answer or rating edits disable Submit immediately. It enables only when

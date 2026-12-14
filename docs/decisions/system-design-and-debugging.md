@@ -698,3 +698,64 @@ The owner's answers to the first review of slice A (2026-12-14):
 - One text bound, `PlantedKey.text_within?`, serves `GuidedSteps::Config`,
   System Design and Debugging.
 - `SystemDesign::Parts` drops the aliases nothing read.
+
+### Slice B: Pattern and Architecture, dormant (2026-12-14)
+
+Slice B builds both kinds' Guided readers and boundary and ships the Add
+migration, with nothing offered. Both kinds extend
+`ExerciseSection::SupportModes` and `GuidedSteps::Kind`, but their
+`addition_variants` and `standing_variants` stay empty and
+`guided_default_rungs` returns `[]`, so `DailyPlan::SupportMode` plans
+Independent at every rung and every new Pattern or Architecture section is
+stamped `support_mode: "independent"`. `DailyPlan::SupportMode.standing`
+now reads a stored standing choice only when the kind offers it in Setup,
+so no stored value can make one Guided either.
+
+- **Pattern's steps.** 3 or 4 steps, each a choice or a short written
+  answer, then a synthesis. A choice's keyed option is the sample design's
+  choice: a different one is a miss only when it fails a caller, change or
+  case the stated problem describes, and the miss reason still forbids "it
+  isn't the named pattern". The guidance keeps the one findable issue its
+  concept calls for and forbids a step that names it, so the meta-skill
+  rule holds in Guided sections too.
+- **Architecture's steps.** Written only (`choices: false`): one step for
+  each constraint the scenario states, 2 or 3, asking how the options fare
+  against it, then a synthesis that states the decision. The section keeps
+  its `options`. Written steps key nothing, so the shared arrange step
+  stores no `answer_key` when a kind's config has `choices` false, and
+  Architecture declares no answer-key field. `RecallSafety` refuses a kind
+  that declares one, and Architecture is the only recall context, so
+  declaring it would have ended daily recall on every day.
+- **Both.** A Guided schema replaces `answer_scaffold` with the steps, and
+  `.scaffold_labels` is empty on a section with steps. The judge task and
+  line, review lines and grading sentence come from `GuidedSteps::Kind`
+  and appear only for a Guided section, so every Independent prompt and
+  page stays byte for byte, and a plan with no mode renders what an
+  Independent plan renders. Ingest refuses steps on an Independent section
+  (`parts_unexpected`) and unusable steps on a Guided one
+  (`parts_unusable`), each with its own `RetryReasons` line. A Guided
+  section of either kind is not mastery evidence, holds no rung, feeds no
+  level suggestion and starts no finding; `GuidedPasses` counts each kind
+  on its own.
+- **Page.** Both kinds render `responses/answers/_guided_kind`, the shared
+  steps partial plus, once reviewed, each keyed option as the sample's
+  choice. Without steps it is the plain textarea, as before.
+- **Visible change.** The Independent stamp makes Progress's "Recent
+  exercise levels" show "without built-in guidance" for a new Pattern or
+  Architecture section, where it showed "not recorded" before.
+
+#### Deployment (slice B)
+
+`AllowPatternAndArchitectureSupportVariants` widens
+`exercise_additions_requested_variant` to accept `pattern_guided` and
+`pattern_independent` only with `pattern`, and `architecture_guided` and
+`architecture_independent` only with `architecture`. It ships a release
+ahead of the code that writes them (slice D): nothing in slice B can
+write them, since `ExerciseAddition` accepts only offered variants. Its
+`down` refuses once a request names one of them.
+
+Rolling back below slice B is safe while nothing is offered: the stamp
+`support_mode: "independent"` on a Pattern or Architecture section reads
+as Independent, or as no mode, in every earlier reader, and no Guided
+section of either kind can exist.
+

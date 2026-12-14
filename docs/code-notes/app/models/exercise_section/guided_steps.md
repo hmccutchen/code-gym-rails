@@ -32,8 +32,9 @@ are in
   ...). It stores those entries itself, merged beside whatever the kind
   already keeps under `answer_key`, because `.read` looks for them there;
   a kind that wrote them elsewhere would grade every step as "(no key)".
-  A Guided section with written steps only stores an empty
-  `answer_key.parts`, and an Independent one stores none. The synthesis
+  A kind whose config has `choices` false stores no `answer_key` at all,
+  and neither does an Independent section. A kind with choices stores
+  `answer_key.parts` even when every step it got was written. The synthesis
   becomes the last step, id `synthesis`. The page and the judge then see
   only the steps and options, never which is best.
 - **Stored steps.** `StructuredAnswer.steps` and `.options` are the shape
