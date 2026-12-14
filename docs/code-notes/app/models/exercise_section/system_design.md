@@ -23,7 +23,9 @@ reasoning is in
   `constraints` (2-3) and a one-sentence design objective. The field names
   are not `requirements`, which PR Review already uses for its own list.
   `answer_key` holds `reference_design`, `key_decisions` and, in a Guided
-  section, the keyed option of each choice step. It is the kind's one
+  section, the keyed option of each choice step. `.arrange!` rebuilds the
+  first two and hands them to `GuidedSteps.arrange!` as `key:`, which
+  stores them beside the step keys and nothing else the provider sent. It is the kind's one
   answer-key field, so every existing strip site hides it before review.
 - **Length.** The boundary refuses provider text past a bound, with the
   refusal code of the field it sits in. Requirements, constraints, step

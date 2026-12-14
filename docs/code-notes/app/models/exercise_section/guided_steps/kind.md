@@ -19,10 +19,11 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   message naming the kind; `refusal_codes_spec` reads this file as well as
   the kind's own source for a kind that extends it. Each kind lists both
   codes in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
-  and stores the keyed entries under `answer_key.parts`, beside the kind's
-  own key fields, so a kind calls it after it has built its own key. A
-  written-only kind (`choices` false) stores no `answer_key`, so it can
-  leave `.answer_key_fields` empty and stay a recall context.
+  and stores the keyed entries under `answer_key.parts`, beside the
+  entries the kind built itself and passes as `key:`; anything else under
+  `answer_key` is dropped. A written-only kind (`choices` false) passes no
+  key and stores no `answer_key`, so it can leave `.answer_key_fields`
+  empty and stay a recall context.
 - **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`
   answer with the guided task and line for a section stamped Guided and
   with the kind's own task and guidance otherwise, so an Independent

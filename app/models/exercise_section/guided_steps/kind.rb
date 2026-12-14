@@ -52,8 +52,8 @@ module ExerciseSection::GuidedSteps::Kind
 
   def answer_partial = "responses/answers/guided_kind"
 
-  def arrange_guided_steps!(section, shuffle: ->(texts) { texts.shuffle })
-    GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle)
+  def arrange_guided_steps!(section, key: {}, shuffle: ->(texts) { texts.shuffle })
+    GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle, key: key)
   end
 
   def guided_parts_refusal(section, support_mode)

@@ -22,7 +22,8 @@ the mode and sets the junior default; the reasoning is in
   The meta-skill rule itself stays in
   `GenerationPrompt::ConceptGuidance#meta_skill_framing_guidance`, stated
   once for every host.
-- **No scaffold.** A Guided schema leaves out `answer_scaffold`, and
+- **No scaffold.** A Guided schema leaves out `answer_scaffold`,
+  `GuidedSteps.arrange!` drops one a provider sends anyway, and
   `.scaffold_labels` is empty on a section with steps, so the steps take
   the scaffold's place. The Guided grading note names the steps where the
   Independent one names the scaffold labels.
@@ -32,5 +33,6 @@ the mode and sets the junior default; the reasoning is in
   the same prompt as an Independent one, and an Independent section is
   refused if it holds steps (`parts_unexpected`).
 - **Answer key.** `.answer_key_fields` is `answer_key`, which only a Guided
-  section has, holding `answer_key.parts`. An Independent row has none, so
-  the strip sites remove nothing from it.
+  section has, holding `answer_key.parts`. Pattern builds no key entries of
+  its own, so `GuidedSteps.arrange!` drops any `answer_key` the provider
+  sends, and an Independent row has none.

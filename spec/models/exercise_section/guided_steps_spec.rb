@@ -138,10 +138,11 @@ RSpec.describe ExerciseSection::GuidedSteps do
       end
     end
 
-    it "keeps a kind's own answer key fields beside the step keys" do
-      arranged = guided_section.merge("answer_key" => { "reference_design" => "One service." })
-      choice_kind.arrange_guided_steps!(arranged)
+    it "stores the kind's own built key entries beside the step keys, and nothing the provider sent" do
+      arranged = guided_section.merge("answer_key" => { "planted" => "By the provider." })
+      choice_kind.arrange_guided_steps!(arranged, key: { "reference_design" => "One service." })
 
+      expect(arranged["answer_key"].keys).to eq(%w[reference_design parts])
       expect(arranged["answer_key"]).to include("reference_design" => "One service.")
       expect(arranged["answer_key"]["parts"].keys).to eq(%w[part_1 part_3])
     end

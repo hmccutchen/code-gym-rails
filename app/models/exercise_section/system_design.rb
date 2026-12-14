@@ -71,8 +71,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
     def arrange!(section, **)
       key = section[ANSWER_KEY_FIELD]
       decisions = PlantedKey.list(key["key_decisions"], max: KEY_DECISION_COUNT.max) { |decision| PlantedKey.text(decision) }
-      section[ANSWER_KEY_FIELD] = { "reference_design" => key["reference_design"].strip, "key_decisions" => decisions }
-      arrange_guided_steps!(section)
+      arrange_guided_steps!(section, key: { "reference_design" => key["reference_design"].strip, "key_decisions" => decisions })
     end
 
     def prompt_context(section) = context_lists(section).presence

@@ -740,6 +740,14 @@ so no stored value can make one Guided either.
 - **Page.** Both kinds render `responses/answers/_guided_kind`, the shared
   steps partial plus, once reviewed, each keyed option as the sample's
   choice. Without steps it is the plain textarea, as before.
+- **A saved section matches its mode** (owner, review of slice B,
+  2026-12-14). `GuidedSteps.arrange!` turns the provider's raw steps into
+  the stored Guided shape: the steps, no `answer_scaffold`, and an
+  `answer_key` holding only what the server built. No kind keeps an
+  `answer_key` the provider sent, so an Independent Pattern or
+  Architecture stores none; System Design hands its rebuilt entries in, so
+  its stored result is unchanged. The shared prompt line that leaves out
+  the scaffold stays as it is.
 - **Visible change.** The Independent stamp makes Progress's "Recent
   exercise levels" show "without built-in guidance" for a new Pattern or
   Architecture section, where it showed "not recorded" before.

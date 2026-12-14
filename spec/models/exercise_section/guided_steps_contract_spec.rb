@@ -17,8 +17,14 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
     error.code
   end
 
+  let(:server_built_key) { { "system_design" => %w[reference_design key_decisions], "pattern" => [], "architecture" => [] } }
+
   it "is extended by System Design at least" do
     expect(kinds).to include(ExerciseSection::SystemDesign)
+  end
+
+  it "names the answer-key entries the server builds for every kind it is extended by" do
+    expect(server_built_key.keys).to match_array(kinds.map(&:key))
   end
 
   kinds.each do |kind|
@@ -51,6 +57,28 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
         stepped = independent.merge(guided.slice("parts", "synthesis"))
 
         expect(refusal(kind, stepped, mode: "independent")).to eq("#{kind.key}.parts_unexpected")
+      end
+
+      %w[guided independent].each do |mode|
+        it "stores a #{mode} section in its mode's shape, dropping a stray scaffold and provider answer key" do
+          raw = mode == "guided" ? guided : independent
+          stray_key = (raw["answer_key"] || {}).merge("stray" => "planted by the provider",
+            "parts" => { "part_1" => { "best" => "z", "why" => "planted by the provider" } })
+          section = ingest(kind, raw.merge("answer_scaffold" => [ "Planted label:" ], "answer_key" => stray_key), mode: mode)
+            .problem_set.fetch(kind.key)
+          steps = ExerciseSection::GuidedSteps.read(section)
+          keyed_steps = steps.select(&:choice?).to_h { |step| [ step.id, step.options.map { |option| option["id"] } ] }
+          built = server_built_key.fetch(kind.key) + (mode == "guided" && kind.guided_steps.choices ? [ "parts" ] : [])
+
+          expect(steps.any?).to eq(mode == "guided")
+          expect(section.key?("answer_scaffold")).to eq(mode == "independent" && kind.scaffolded?)
+          expect(section.fetch("answer_key", {}).keys).to match_array(built)
+          expect(section.dig("answer_key", "parts")&.keys).to eq(built.include?("parts") ? keyed_steps.keys : nil)
+          section.dig("answer_key", "parts")&.each do |id, entry|
+            expect(keyed_steps.fetch(id)).to include(entry["best"])
+            expect(entry["why"]).not_to eq("planted by the provider")
+          end
+        end
       end
 
       it "stamps a stored section Guided exactly when it holds steps" do
