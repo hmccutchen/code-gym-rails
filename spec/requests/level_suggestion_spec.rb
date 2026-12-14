@@ -117,8 +117,8 @@ RSpec.describe "Level suggestion proposals", type: :request do
     code = page.at_css('#level-suggestion [data-kind="code_review"] .level-suggestion-help')
     pattern = page.at_css('#level-suggestion [data-kind="pattern"] .level-suggestion-help')
     expect(code.text).to include("A hint was recorded on 1 result.", "A reference was recorded on 1 result.",
-      "Duck use was recorded on 1 result.", "No in-app help was recorded on 1 result.", "Help use was not recorded for 2 results.")
-    expect(pattern.text).to include("Duck use was recorded on 1 result.", "No in-app help was recorded on 2 results.", "Help use was not recorded for 2 results.")
+      "Use of the thinking partner was recorded on 1 result.", "No in-app help was recorded on 1 result.", "Help use was not recorded for 2 results.")
+    expect(pattern.text).to include("Use of the thinking partner was recorded on 1 result.", "No in-app help was recorded on 2 results.", "Help use was not recorded for 2 results.")
     expect(pattern.text).not_to include("A hint", "A reference")
     expect(proposed_kinds).to contain_exactly("code_review", "pattern")
     expect(proposal_text).not_to include("independently", "unassisted")

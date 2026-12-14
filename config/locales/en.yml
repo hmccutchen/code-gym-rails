@@ -47,8 +47,8 @@ en:
           one: "A reference was recorded on 1 result."
           other: "References were recorded on %{count} results."
         duck:
-          one: "Duck use was recorded on 1 result."
-          other: "Duck use was recorded on %{count} results."
+          one: "Use of the thinking partner was recorded on 1 result."
+          other: "Use of the thinking partner was recorded on %{count} results."
         none:
           one: "No in-app help was recorded on 1 result."
           other: "No in-app help was recorded on %{count} results."
