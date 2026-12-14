@@ -4,7 +4,7 @@
 
 One fixed line per recorded cause of a turned-down section (#610): the four judge principles from `JudgeVerdict::PRINCIPLES`, one `debugging.<defect>` line for each of the Debugging judge's six defects (`ExerciseSection::Debugging::Judgment::DEFECTS`, CG-01.14), and every `<kind>.<check>` code a kind's `.reject_unusable!` refuses with (`ExerciseSection.refusal_codes`). The owner asked for a fixed line only, so a line never carries the judge's free-text `reason` or `evidence`, or any part of the rejected draft.
 
-The judge lines restate the principle for the writer rather than copying `SectionJudgePrompt`'s definitions, which tell the judge when to reject. The Debugging defect lines do the same for `DebuggingPrompt::DEFECT_GUIDANCE`: they describe, in the past tense, what was wrong with the case the writer is replacing. The cap lines read their numbers from the kind's constant, so a cap change moves the line with it.
+The judge lines restate the principle for the writer rather than copying `SectionJudgePrompt`'s definitions, which tell the judge when to reject. The Debugging defect lines do the same for `DebuggingPrompt::DEFECT_GUIDANCE`: they describe, in the past tense, what was wrong with the case the writer is replacing. The cap lines read their numbers from the kind's constant, so a cap change moves the line with it. Each Guided kind's `parts_unusable` line names its `GuidedSteps::Config#short_text_length` the same way.
 
 `generation_prompt_retry_reasons_spec` holds the keys to exactly the principles, the Debugging defects and the refusal codes, so a new check or principle without a line fails, and keeps one snapshot per line in `spec/fixtures/retry_reason_snapshots/`.
 

@@ -200,4 +200,23 @@ RSpec.describe ExerciseSection::GuidedSteps do
       expect(written_only_kind.guided_parts_refusal(written, "guided")).to be_nil
     end
   end
+
+  describe "the generation guidance's length limits" do
+    [ ExerciseSection::SystemDesign, ExerciseSection::Pattern ].each do |kind|
+      it "gives #{kind.key} the limits its boundary holds each step, option, synthesis and why to" do
+        config = kind.guided_steps
+
+        expect(kind.guided_generation_guidance).to include(
+          %(- Keep each step's "prompt", "best_option", each of "other_options" and "synthesis" to ) +
+            %(#{config.short_text_length} characters or fewer, and "why" to #{config.key_text_length} characters or fewer.))
+      end
+    end
+
+    it "gives a kind with written steps only the limit on each step and the synthesis" do
+      expect(ExerciseSection::Architecture.guided_generation_guidance).to include(
+        %(- Keep each step's "prompt" and "synthesis" to #{ExerciseSection::Architecture.guided_steps.short_text_length} characters or fewer.))
+      expect(written_only_kind.guided_generation_guidance).to include(
+        %(- Keep each step's "prompt" and "synthesis" to #{written_only_config.short_text_length} characters or fewer.))
+    end
+  end
 end
