@@ -808,3 +808,36 @@ choices the `key_text_length` limit on the hidden "why". Both numbers come
 from the kind's `GuidedSteps::Config`, so the prompt and the boundary
 cannot disagree. Each Guided kind's `parts_unusable` retry line now names
 the same limit, and every Independent prompt stays byte for byte.
+
+A $2.27 re-measure on 2026-12-14 ran 10 sections of each kind. Pattern
+kept 9 of 10 on the first try; the boundary refused the tenth for a
+synthesis of 255 characters against the 240 the prompt stated. Architecture
+had no boundary refusals and kept 9 of 10, but its judge kept 5, edited 1
+and rejected 6, all as `reasoning_failure`, and failed 3 times: two
+replies were invalid (an edit whose `fields` was not a non-empty object,
+and an edit whose only rewrite was a teaching note past its limit) and one
+was cut off. The causes: the prompt stated the length limit exactly, so a
+draft that ran a little long was refused; each Architecture step asked how
+the options fared against one constraint, so the steps filled in the whole
+decision, which the shared guidance and the judge line forbid; the Guided
+Architecture judge had no guidance on what it may edit; and the
+Architecture `reference`, which answers the steps, reached the judge and
+the unsubmitted page. The owner decided four changes:
+
+- The Guided prompt asks for `GuidedSteps::Config#short_text_target`, 40
+  characters under the limit, while the boundary and the retry line keep
+  the limit itself. This changes the live Guided System Design prompt too.
+- Each Architecture step asks what one stated constraint requires or rules
+  out, without walking through the options, and the synthesis is where the
+  learner weighs the options against all the constraints. The step count
+  still follows the constraint count.
+- A Guided section's judge guidance ends with
+  `GuidedSteps::Kind#guided_edit_line`: the prose fields it may reword, the
+  teaching note limit, and keep or reject when the issue lies only in a
+  step or the synthesis. System Design keeps its own edit sentence, so its
+  live judge text is unchanged. The `[judge_fallback]` line now logs a cut-off
+  reply's output-token count.
+- A Guided Architecture section's `reference` is held until submission: off
+  the unsubmitted page, out of the judge's view, and with the concept
+  reference starting closed. It stays where it is stored, since moving it
+  under `answer_key` would stop daily recall (`RecallSafety`).
