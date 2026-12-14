@@ -4,10 +4,11 @@ class ExerciseSection::Architecture < ExerciseSection
   extend ExerciseSection::GuidedSteps::Kind
 
   MAX_SHORT_TEXT_LENGTH = 240
+  CONSTRAINT_COUNT = (2..3).freeze
 
   # Written steps only: an architecture decision rarely has one best option to key.
   GUIDED_STEPS = ExerciseSection::GuidedSteps::Config.new(
-    noun: "decision", part_count: (2..3), other_option_count: nil,
+    noun: "decision", part_count: CONSTRAINT_COUNT, other_option_count: nil,
     short_text_length: MAX_SHORT_TEXT_LENGTH, key_text_length: PlantedKey::MAX_LENGTH, choices: false,
     step_examples: "how the options fare against one stated constraint", fit_basis: nil, miss_basis: nil
   )
@@ -53,6 +54,8 @@ class ExerciseSection::Architecture < ExerciseSection
 
   def self.guided_generation_guidance = "#{super}\n#{GUIDED_STEPS_LINE}"
 
+  def self.constraint_range = "#{CONSTRAINT_COUNT.min}-#{CONSTRAINT_COUNT.max}"
+
   def self.vocabulary_key
     :architecture
   end
@@ -68,8 +71,8 @@ class ExerciseSection::Architecture < ExerciseSection
   def self.generation_guidance(vocabulary:, label:, support_mode: nil, **)
     <<~GUIDANCE.chomp
       - The "#{key}" section is an ARCHITECTURE decision, not a coding task. Present 2-3 viable options and ask for a decision plus justification. Its reference must center on tradeoffs (plural).
-      - Keep the architecture scenario SHORT: 2-3 sentences, ~50 words maximum, and exactly 2-3 concrete constraints total. Usually the observable symptom plus one hard technical constraint is enough — pick only the constraints the decision actually turns on, and leave the rest out. Do NOT stack scale figures, team size, infrastructure detail, budget, and timeline into one scenario.
-      - Short does not mean vague: name real numbers and real systems for the 2-3 constraints you do include. Fewer constraints, not fuzzier ones.
+      - Keep the architecture scenario SHORT: 2-3 sentences, ~50 words maximum, and exactly #{constraint_range} concrete constraints total. Usually the observable symptom plus one hard technical constraint is enough — pick only the constraints the decision actually turns on, and leave the rest out. Do NOT stack scale figures, team size, infrastructure detail, budget, and timeline into one scenario.
+      - Short does not mean vague: name real numbers and real systems for the #{constraint_range} constraints you do include. Fewer constraints, not fuzzier ones.
       - The architecture question itself is one sentence — do not restate the scenario in it.
       - Choose the architecture section's concept from this SEPARATE vocabulary, exactly one: #{vocabulary.join(", ")}
       - The architecture reference's "diagram" shows the STRUCTURE the decision is about — the services, data stores, and flows in tension — not a flowchart of how to decide.#{"\n#{guided_generation_guidance}" if guided_mode?(support_mode)}
@@ -80,7 +83,7 @@ class ExerciseSection::Architecture < ExerciseSection
     <<~SCHEMA.chomp
       "architecture": {
           "title":     "string — short name for the decision",
-          "scenario":  "string — 2-3 sentences, ~50 words max. Exactly 2-3 concrete constraints total, no more",
+          "scenario":  "string — 2-3 sentences, ~50 words max. Exactly #{constraint_range} concrete constraints total, no more",
           "question":  "string — ONE sentence asking for a decision + justification",
           "options":   ["string — a viable approach", "string — another viable approach", "string — an optional third approach (omit for 2)"],#{guided_mode?(support_mode) ? guided_schema_fields : SCAFFOLD_SCHEMA_FIELD}
           "teaching_note": "string — 1-2 sentence hint toward HOW to reason, never the answer",

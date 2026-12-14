@@ -14,7 +14,10 @@ Architecture extends `ExerciseSection::SupportModes` and
 `ExerciseSection::GuidedSteps::Kind` with written steps only
 (`GUIDED_STEPS`, `choices: false`): one step for each constraint the
 scenario states, 2 or 3 of them, asking how the options fare against it,
-then a synthesis that states the decision. An architecture question rarely
+then a synthesis that states the decision. `CONSTRAINT_COUNT` is that range:
+the config's `part_count` and the "2-3 concrete constraints" in the
+generation guidance and schema all read it, so the step count and the
+scenario's constraint count cannot drift apart. An architecture question rarely
 has one best option, so no step is a keyed choice. Nobody can get a
 Guided Architecture yet: Add and Setup offer no variant and
 `.guided_default_rungs` is empty, so every new section is stamped

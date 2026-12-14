@@ -216,6 +216,16 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
     let(:guided) { FakeService::Architecture::GUIDED.deep_dup }
     let(:stored) { delivered(architecture, guided, mode: "guided") }
 
+    it "takes one step per constraint, from the one constraint count the scenario prose reads" do
+      expect(architecture.guided_steps.part_count).to eq(architecture::CONSTRAINT_COUNT)
+
+      stub_const("ExerciseSection::Architecture::CONSTRAINT_COUNT", (3..5))
+      texts = [ architecture.generation_guidance(vocabulary: [ "x" ], label: "x"), architecture.schema_fragment(label: "x") ]
+
+      expect(texts).to all(include("3-5 concrete constraints"))
+      expect(texts.join).not_to include("2-3 concrete constraints", "2-3 constraints")
+    end
+
     it "takes written steps only, refusing a step that offers a choice" do
       choice = { "prompt" => "Pick one.", "best_option" => "A job.", "other_options" => [ "Inline." ], "why" => "Retries." }
 
