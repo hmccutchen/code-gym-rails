@@ -10,7 +10,7 @@ RSpec.describe "Debugging in progression and completion" do
 
   before { travel_to(Time.utc(2026, 10, 14, 12)) }
 
-  def debugging_day(days_ago, mode:, rung: "junior", ai: "solid", self_rating: "right_level")
+  def debugging_day(days_ago, mode:, rung: "junior", ai: "solid", self_rating: "right_level", concept: self.concept)
     date = today - days_ago
     exercise = DailyExercise.create!(user: user, date: date, generated_at: Time.current, language: "ruby_rails",
       section_order: %w[debugging],
@@ -51,7 +51,7 @@ RSpec.describe "Debugging in progression and completion" do
     end
 
     it "lets five favourable Independent days propose a step up and Guided days add nothing" do
-      (1..5).each { |days_ago| debugging_day(days_ago, mode: "independent") }
+      (1..5).each { |days_ago| debugging_day(days_ago, mode: "independent", concept: ConceptVocabulary::DEBUGGING_CONCEPTS[days_ago % 2]) }
       (6..9).each { |days_ago| debugging_day(days_ago, mode: "guided") }
       results = described_class.for(user).results
 
