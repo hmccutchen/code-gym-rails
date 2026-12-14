@@ -62,7 +62,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
     def reject_unusable!(section, support_mode: nil, **)
       refuse!("requirements_unusable", list_refusal(REQUIREMENTS_FIELD, REQUIREMENT_COUNT)) unless usable_list?(section[REQUIREMENTS_FIELD], REQUIREMENT_COUNT)
       refuse!("constraints_unusable", list_refusal(CONSTRAINTS_FIELD, CONSTRAINT_COUNT)) unless usable_list?(section[CONSTRAINTS_FIELD], CONSTRAINT_COUNT)
-      reject_unusable_parts!(section, support_mode)
+      reject_unusable_steps!(section, support_mode)
       return if section[ANSWER_KEY_FIELD].is_a?(Hash) && key_text?(section.dig(ANSWER_KEY_FIELD, "reference_design"))
 
       refuse!("answer_key_incomplete", "System design answer key has no usable reference_design")
@@ -77,12 +77,6 @@ class ExerciseSection::SystemDesign < ExerciseSection
     def prompt_context(section) = context_lists(section).presence
 
     def judge_task = "Design a small system that meets the stated requirements within the stated constraints."
-
-    def judge_task_for(section)
-      return judge_task unless ExerciseSection::SupportModes.guided?(section)
-
-      guided_judge_task
-    end
 
     def judge_guidance = judge_guidance_with(INDEPENDENT_JUDGE_LINE)
 
@@ -125,13 +119,6 @@ class ExerciseSection::SystemDesign < ExerciseSection
         "if designing it means guessing at a requirement the section never states. Reject as scope_mismatch if the reasoning " \
         "it asks for does not match the level, such as a junior task that asks about scale. #{mode_line} When you edit, you " \
         "may reword the title, scenario, question and teaching note; never change a requirement, a constraint or a step."
-    end
-
-    def reject_unusable_parts!(section, support_mode)
-      case guided_parts_refusal(section, support_mode)
-      when "parts_unusable" then refuse!("parts_unusable", "Guided system design has no usable parts and synthesis")
-      when "parts_unexpected" then refuse!("parts_unexpected", "Independent system design must not break the design into parts")
-      end
     end
 
     def list_context(label, items)

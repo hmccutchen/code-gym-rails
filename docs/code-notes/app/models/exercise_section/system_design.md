@@ -40,10 +40,13 @@ reasoning is in
   `support_mode:`. An Independent section must arrive without steps; a
   Guided one must arrive with usable steps and a synthesis
   (`GuidedSteps`, with System Design's settings in `SystemDesign::Parts`). A plan that names no mode is held to the
-  Independent shape and gets no stamp.
-- **Judge.** The ordinary section judge, with task and guidance per mode
-  (`.judge_task_for`, `.judge_guidance_for`), read from the stored
-  `support_mode` stamp. It never sees the answer key.
+  Independent shape and gets no stamp. The step refusal is the shared
+  `GuidedSteps::Kind#reject_unusable_steps!`, so its codes and message
+  match Pattern's and Architecture's.
+- **Judge.** The ordinary section judge, with task and guidance per mode,
+  read from the stored `support_mode` stamp. The task comes from the
+  shared `GuidedSteps::Kind#judge_task_for`; `.judge_guidance_for` is its
+  own, wrapping the mode line in its solve-first paragraph. It never sees the answer key.
 - **Grading.** One grade per section and no new review field, so
   `RUBRIC_VERSION` is unchanged. The review context gives the reference
   design and each choice step's keyed option as hidden grading data. The

@@ -17,6 +17,13 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
     error.code
   end
 
+  def refusal_message(kind, section, mode:)
+    kind.reject_unusable!(section, support_mode: mode)
+    nil
+  rescue ProviderError::UnusableSectionError => error
+    error.message
+  end
+
   let(:server_built_key) { { "system_design" => %w[reference_design key_decisions], "pattern" => [], "architecture" => [] } }
 
   it "is extended by System Design at least" do
@@ -45,6 +52,18 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
           expect(kind.answer_key_fields).to be_empty
           expect(ingest(kind, guided, mode: "guided").problem_set.fetch(kind.key)).not_to include(ExerciseSection::GuidedSteps::ANSWER_KEY_FIELD)
         end
+      end
+
+      it "refuses steps through the one shared refusal, with the shared wording" do
+        malformed = guided.merge("parts" => [ {} ], "synthesis" => nil)
+        stepped = independent.merge(guided.slice("parts", "synthesis"))
+
+        expect([ refusal_message(kind, malformed, mode: "guided"), refusal_message(kind, stepped, mode: "independent") ])
+          .to eq([ "Guided #{kind.key} has no usable steps and synthesis", "Independent #{kind.key} must not be broken into steps" ])
+      end
+
+      it "takes its judge task choice from the shared module" do
+        expect(kind.method(:judge_task_for).owner).to eq(described_class)
       end
 
       it "refuses malformed steps on a Guided section as parts_unusable" do

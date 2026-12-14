@@ -13,10 +13,9 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   words, or the stored answer when it does not decode.
 - **Boundary.** `.guided_parts_refusal` names the refusal for a Guided
   section without usable steps (`parts_unusable`) or an Independent one
-  with steps (`parts_unexpected`), or nil. System Design raises it through
-  its own `refuse!` call with its own message. Pattern and Architecture
-  call the private `.reject_unusable_steps!`, which raises it with a
-  message naming the kind; `refusal_codes_spec` reads this file as well as
+  with steps (`parts_unexpected`), or nil. Every stepped kind, System
+  Design included, calls the private `.reject_unusable_steps!` from its
+  `.reject_unusable!`, which raises it with a message naming the kind; `refusal_codes_spec` reads this file as well as
   the kind's own source for a kind that extends it. Each kind lists both
   codes in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
   and stores the keyed entries under `answer_key.parts`, beside the
@@ -30,7 +29,9 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   judge prompt is unchanged. `.scaffold_labels` is empty for a section
   that stores steps, so a scaffolded kind's labels never fill or strip a
   stepped answer. `.answer_partial` is `responses/answers/guided_kind`.
-  System Design overrides the judge hooks and the partial with its own.
+  System Design keeps the shared `.judge_task_for` and overrides
+  `.judge_guidance_for` and the partial with its own, since its guidance
+  wraps the mode line in its solve-first paragraph.
 - **Shared prompt text.** `.guided_generation_guidance`,
   `.guided_schema_fields`, `.guided_judge_task`, `.guided_judge_line` and
   `.guided_grading_sentence` are the lines every stepped kind shares,
