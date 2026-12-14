@@ -243,3 +243,5 @@ Progress’s Recent exercise levels disclosure compares saved plan levels with
 recorded artifact levels through `PracticeLevelEvidence`. Missing history stays
 unrecorded. These stamps describe intended demand and add no progression credit.
 See [Progress standings](../../docs/decisions/the-progress-page-shows-the-rung-each-concept-is-held-at.md).
+
+Progress shows demand-observation explanations and public citations only through the owner’s submitted, answered, assessed work and a current verified `DemandJudgment` envelope. Escape both fields; uncertain observations have no citation. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
