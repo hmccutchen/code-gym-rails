@@ -29,10 +29,10 @@ module ExerciseSection::GuidedSteps::Generation
 
   def self.length_line(config)
     short = "#{config.short_text_length} characters or fewer"
-    return %(- Keep each step's "prompt" and "synthesis" to #{short}.) unless config.choices
+    return %(- Keep "synthesis" and each step's "prompt" to #{short}.) unless config.choices
 
-    %(- Keep each step's "prompt", "best_option", each of "other_options" and "synthesis" to #{short}, ) +
-      %(and "why" to #{config.key_text_length} characters or fewer.)
+    %(- Keep "synthesis" and each step's "prompt", "best_option" and each of its "other_options" to #{short}, ) +
+      %(and each "why" to #{config.key_text_length} characters or fewer.)
   end
 
   def self.range(count) = "#{count.min}-#{count.max}"

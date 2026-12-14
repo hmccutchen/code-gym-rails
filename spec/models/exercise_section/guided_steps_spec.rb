@@ -207,16 +207,16 @@ RSpec.describe ExerciseSection::GuidedSteps do
         config = kind.guided_steps
 
         expect(kind.guided_generation_guidance).to include(
-          %(- Keep each step's "prompt", "best_option", each of "other_options" and "synthesis" to ) +
-            %(#{config.short_text_length} characters or fewer, and "why" to #{config.key_text_length} characters or fewer.))
+          %(- Keep "synthesis" and each step's "prompt", "best_option" and each of its "other_options" to ) +
+            %(#{config.short_text_length} characters or fewer, and each "why" to #{config.key_text_length} characters or fewer.))
       end
     end
 
     it "gives a kind with written steps only the limit on each step and the synthesis" do
       expect(ExerciseSection::Architecture.guided_generation_guidance).to include(
-        %(- Keep each step's "prompt" and "synthesis" to #{ExerciseSection::Architecture.guided_steps.short_text_length} characters or fewer.))
+        %(- Keep "synthesis" and each step's "prompt" to #{ExerciseSection::Architecture.guided_steps.short_text_length} characters or fewer.))
       expect(written_only_kind.guided_generation_guidance).to include(
-        %(- Keep each step's "prompt" and "synthesis" to #{written_only_config.short_text_length} characters or fewer.))
+        %(- Keep "synthesis" and each step's "prompt" to #{written_only_config.short_text_length} characters or fewer.))
     end
   end
 end
