@@ -12,9 +12,12 @@ prompt does not change.
 - **Length limits from the config.** One line states the limits
   `GuidedSteps.usable?` holds: `short_text_length` for each step's prompt,
   each option and the synthesis, and, for a kind with choices,
-  `key_text_length` for the hidden "why". Without it, every Pattern draft
-  in the first slice C run wrote a synthesis past 240 characters and was
-  refused as `parts_unusable`.
+  `key_text_length` for the hidden "why". The first slice C run refused
+  all 20 Pattern drafts as `parts_unusable`, and the 4 Pattern drafts a
+  $0.31 diagnostic inspected each had a synthesis of 316 to 386
+  characters. The 4 Architecture refusals were not inspected; its step
+  count follows its constraint count, so a count mismatch is as likely as
+  length.
 - **Schema indentation.** `.schema_fields` returns lines indented to sit
   inside a kind's schema fragment, with fields at 4 spaces, as
   `ExerciseSection.schema_fragment` requires.

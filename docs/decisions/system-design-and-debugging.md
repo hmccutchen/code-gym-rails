@@ -795,13 +795,14 @@ daily kind, so each section gets one judged retry; a learner whose daily
 kinds include it gets two. The run steps and what each count means are in
 `docs/code-notes/script/guided_steps_measure.md`.
 
-
-The first slice C run found every Pattern draft refused: 20 of 20 failed
-the boundary as `parts_unusable`. A $0.31 diagnostic run showed why. Each
-draft's synthesis ran 316 to 386 characters, and the boundary holds a
-step's prompt, each option and the synthesis to the kind's
-`short_text_length`, 240 characters. The step and option counts already
-matched. The Guided guidance never stated the limit, so
+The first slice C run refused all 20 Pattern drafts as `parts_unusable`;
+the run recorded only the counts. A $0.31 diagnostic run then drew 4
+Pattern drafts, and each had a synthesis of 316 to 386 characters, past
+the 240-character `short_text_length` the boundary holds a step's prompt,
+each option and the synthesis to. Their step and option counts matched.
+The same run's 4 Architecture refusals were not inspected. Architecture's
+step count follows its constraint count, so a count mismatch is as likely
+a cause there as length. The Guided guidance never stated the limit, so
 `GuidedSteps::Generation` now adds one line naming it, and for a kind with
 choices the `key_text_length` limit on the hidden "why". Both numbers come
 from the kind's `GuidedSteps::Config`, so the prompt and the boundary

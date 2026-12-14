@@ -35,6 +35,6 @@ module ExerciseSection::GuidedSteps::Generation
       %(and each "why" to #{config.key_text_length} characters or fewer.)
   end
 
-  def self.range(count) = "#{count.min}-#{count.max}"
+  def self.range(count) = ExerciseSection::GuidedSteps.range(count)
   private_class_method :step_shape_line, :length_line, :range
 end

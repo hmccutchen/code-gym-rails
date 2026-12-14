@@ -11,29 +11,56 @@ module ExerciseSection::GuidedSteps
     def option_ids = ("a"..).first(other_option_count.max + 1)
 
     def max_written_length = StructuredAnswer.written_share(part_count.max + 1)
-
-    def short_text?(value) = PlantedKey.text_within?(value, short_text_length)
-
-    def key_text?(value) = PlantedKey.text_within?(value, key_text_length)
   end
 
   def self.provided?(section) = section.key?(FIELD) || section.key?(SYNTHESIS_FIELD)
 
-  def self.usable?(section, config)
+  def self.usable?(section, config) = unusable_reason(section, config).nil?
+
+  def self.unusable_reason(section, config)
     parts = section[FIELD]
-    parts.is_a?(Array) && config.part_count.cover?(parts.size) && config.short_text?(section[SYNTHESIS_FIELD]) &&
-      parts.all? { |part| usable_part?(part, config) }
+    return "parts is not a list" unless parts.is_a?(Array)
+    return "has #{counted(parts, 'step')}, needs #{range(config.part_count)}" unless config.part_count.cover?(parts.size)
+
+    text_reason("synthesis", section[SYNTHESIS_FIELD], config.short_text_length) ||
+      parts.each_with_index.lazy.filter_map { |part, index| part_reason(part, "step #{index + 1}", config) }.first
   end
 
-  def self.usable_part?(part, config)
-    return false unless part.is_a?(Hash) && config.short_text?(part["prompt"])
-    return true unless choice?(part)
+  def self.part_reason(part, step, config)
+    return "#{step} is not an object" unless part.is_a?(Hash)
 
-    others = part["other_options"]
-    config.choices && config.short_text?(part["best_option"]) && config.key_text?(part["why"]) &&
-      others.is_a?(Array) && config.other_option_count.cover?(others.size) && others.all? { |option| config.short_text?(option) }
+    text_reason("#{step} prompt", part["prompt"], config.short_text_length) || (choice_reason(part, step, config) if choice?(part))
   end
-  private_class_method :usable_part?
+
+  def self.choice_reason(part, step, config)
+    return "#{step} offers options in a kind without choices" unless config.choices
+
+    text_reason("#{step} best option", part["best_option"], config.short_text_length) ||
+      text_reason("#{step} why", part["why"], config.key_text_length) || other_options_reason(part["other_options"], step, config)
+  end
+
+  def self.other_options_reason(others, step, config)
+    return "#{step} other options is not a list" unless others.is_a?(Array)
+    unless config.other_option_count.cover?(others.size)
+      return "#{step} has #{counted(others, 'other option')}, needs #{range(config.other_option_count)}"
+    end
+
+    others.each_with_index.lazy.filter_map do |option, index|
+      text_reason("#{step} other option #{index + 1}", option, config.short_text_length)
+    end.first
+  end
+
+  def self.text_reason(label, value, max)
+    return if PlantedKey.text_within?(value, max)
+
+    text = PlantedKey.text(value)
+    text ? "#{label} runs #{text.length} characters, past #{max}" : "#{label} is missing"
+  end
+
+  def self.counted(list, noun) = "#{list.size} #{noun.pluralize(list.size)}"
+
+  def self.range(count) = "#{count.min}-#{count.max}"
+  private_class_method :part_reason, :choice_reason, :other_options_reason, :text_reason, :counted
 
   def self.choice?(part) = part.key?("best_option") || part.key?("other_options")
 
