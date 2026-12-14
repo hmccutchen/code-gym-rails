@@ -12,8 +12,8 @@ class LevelSuggestion
   FRESHNESS_DAYS = 30
   IN_PLACE_ANSWERS = 3
 
-  Result = Data.define(:date, :level, :ai_rating, :self_rating, :concept, :bucket, :contested, :aids) do
-    def initialize(concept: nil, bucket: nil, contested: false, aids: nil, **) = super
+  Result = Data.define(:date, :level, :ai_rating, :self_rating, :concept, :bucket, :contested, :aids, :demand_status) do
+    def initialize(concept: nil, bucket: nil, contested: false, aids: nil, demand_status: nil, **) = super
 
     # The AI rating alone, unlike ReviewedSectionResults.favourable?: docs/code-notes/app/models/level_suggestion.md
     def ai_favourable? = ReviewedSectionResults.at_or_above?(ai_rating, ReviewedSectionResults::FAVOURABLE_BAR)
@@ -25,7 +25,7 @@ class LevelSuggestion
   Summary = Data.define(:window_size, :favourable, :too_hard_latest3, :newest_result_on)
 
   Help = Data.define(:hint, :reference, :duck, :none, :unknown)
-  Breadth = Data.define(:results, :concepts, :untagged, :oldest_on, :newest_on, :help)
+  Breadth = Data.define(:results, :concepts, :untagged, :oldest_on, :newest_on, :help, :demand)
 
   def self.for(user, evidence: Evidence.for(user))
     Time.use_zone(user.effective_time_zone) do
@@ -93,7 +93,7 @@ class LevelSuggestion
       [ entry.bucket, entry.concept ] if ConceptBucket.valid_kind_identity?(kind: key, concept: entry.concept, bucket: entry.bucket)
     end
     Breadth.new(results: entries.size, concepts: identities.uniq.size, untagged: entries.size - identities.size,
-      oldest_on: entries.last&.date, newest_on: entries.first&.date, help: help_for(entries))
+      oldest_on: entries.last&.date, newest_on: entries.first&.date, help: help_for(entries), demand: demand_for(entries))
   end
 
   def contested_window?(key, window:)
@@ -101,6 +101,11 @@ class LevelSuggestion
   end
 
   private
+
+  def demand_for(entries)
+    counts = DemandJudgment::STATUSES.index_with { |status| entries.count { |entry| entry.demand_status == status } }
+    counts.merge("unverified" => entries.size - counts.values.sum)
+  end
 
   def help_for(entries)
     known = entries.filter_map(&:aids).select(&:recorded)

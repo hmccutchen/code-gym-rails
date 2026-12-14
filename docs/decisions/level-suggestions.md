@@ -218,3 +218,14 @@ proposal eligibility, contested-window checks, event summaries, generation,
 grading, mastery and retention policy with their existing authorities. No
 historical help is backfilled. The display is an evidence context for a
 deliberate choice.
+
+## Demand observations in suggestion explanations
+
+Difficulty-offer explanations also count verified model demand observations in
+the same active window. Only an observation bound to the frozen public artifact,
+its captured mode and the result’s recorded level contributes a status. A saved
+requested level that differs from the recorded level supplies no verified
+observation for that result. Missing, stale, malformed and unsupported evidence
+stays explicit without removing results or changing eligibility, events or
+existing applied moves. These counts describe model observations, not calibrated
+difficulty or independent work. No new provider call or historical backfill occurs.

@@ -35,3 +35,7 @@ The existing `Breadth` value includes a separate `Help` count summary from those
 same window entries. Unknown recordings remain distinct from completed
 recordings with no observed in-app aid. Neither value enters proposal
 eligibility or the persisted `Summary` event contract.
+
+The breadth read includes demand-status counts over exactly the same selected
+results as dates and help. Optional missing statuses remain unverified. This
+projection never changes proposal or strict event-summary calculations.
