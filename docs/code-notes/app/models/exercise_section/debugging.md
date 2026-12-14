@@ -103,3 +103,5 @@ explains.
   `.finding_shape`, which only that short task reads.
 - **Hidden before submission.** The concept, glossary and reference stay
   closed until submission, since the concept names the cause.
+  `.reference_opens_before_answer?` takes the section, as the base hook
+  does, and ignores it.

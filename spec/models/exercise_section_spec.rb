@@ -984,7 +984,7 @@ RSpec.describe ExerciseSection do
 
   describe ".reference_opens_before_answer?" do
     it "is false only for design_comparison, system_design and debugging, whose reference would give the reason, the design or the cause away" do
-      expect(described_class.all.reject(&:reference_opens_before_answer?))
+      expect(described_class.all.reject { |kind| kind.reference_opens_before_answer?({}) })
         .to eq([ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign, ExerciseSection::Debugging ])
     end
   end

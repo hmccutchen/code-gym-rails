@@ -38,7 +38,7 @@ class ExerciseSection::Debugging < ExerciseSection
 
     def glossary_shown_before_submission? = false
 
-    def reference_opens_before_answer?(_section = nil) = false
+    def reference_opens_before_answer?(_section) = false
 
     def ships_unjudged?(_section) = false
 

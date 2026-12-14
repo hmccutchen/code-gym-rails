@@ -37,7 +37,7 @@ RSpec.describe ExerciseSection::Debugging do
     it "hides its concept and glossary before submission, since the concept names the cause" do
       expect(described_class.concept_shown_before_submission?(case_file)).to be(false)
       expect(described_class.glossary_shown_before_submission?).to be(false)
-      expect(described_class.reference_opens_before_answer?).to be(false)
+      expect(described_class.reference_opens_before_answer?(case_file)).to be(false)
     end
 
     it "uses no parts field, so SectionContext never reads a case as System Design steps" do

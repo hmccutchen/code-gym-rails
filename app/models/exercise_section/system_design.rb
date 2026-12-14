@@ -49,7 +49,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def answer_partial = "responses/answers/system_design"
 
-    def reference_opens_before_answer?(_section = nil) = false
+    def reference_opens_before_answer?(_section) = false
 
     def generation_guidance(vocabulary:, support_mode: nil, **)
       Generation.guidance(vocabulary: vocabulary, support_mode: support_mode)

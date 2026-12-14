@@ -66,7 +66,7 @@ class ExerciseSection::DesignComparison < ExerciseSection
       "responses/answers/design_comparison"
     end
 
-    def reference_opens_before_answer?(_section = nil)
+    def reference_opens_before_answer?(_section)
       false
     end
 

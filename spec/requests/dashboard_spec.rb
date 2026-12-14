@@ -843,6 +843,18 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
       expect(reference_body).to be_nil
     end
 
+    it "holds a Guided section's reference until the day is submitted, then shows it" do
+      exercise = DailyExercise.last
+      exercise.problem_set["architecture"]["support_mode"] = "guided"
+      exercise.save!
+
+      expect(reference_body).to be_nil
+
+      create_response(exercise)
+
+      expect(reference_body).to be_present
+    end
+
     it "escapes markup in a wrapped reference field" do
       exercise = DailyExercise.last
       exercise.problem_set["architecture"]["reference"]["explanation"] = "Use <b>raw</b> closure"

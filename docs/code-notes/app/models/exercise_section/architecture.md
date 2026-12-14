@@ -48,11 +48,21 @@ Independent. See
 - **A Guided section's reference waits for submission.** The reference's
   explanation, per-option tradeoffs and senior lens answer the steps, so
   for a Guided section (`.reference_held_until_submitted?`) the owner chose
-  on 2026-12-14 to hold it back until the learner submits: the body
-  partial leaves it out of the unsubmitted page and shows it on the
-  submitted dashboard and in History, `.judge_visible` drops it from what
-  the section judge sees, and `.reference_opens_before_answer?(section)`
-  starts the concept reference closed, as System Design's does. The duck,
+  on 2026-12-14 to hold it back until the learner submits. One rule,
+  `.without_held_reference`, drops `REFERENCE_FIELD` from both views of an
+  unsubmitted section: `.visible`, what the learner may see, and
+  `.judge_visible`, what the section judge sees. Slice D moved the rule
+  into `.visible` (owner, 2026-12-14). Before that only the body partial
+  and `.judge_visible` checked it, so `DailyExercise#visible_section`, which
+  the duck reads, still returned the reference; `SectionContext` never
+  renders it, so nothing leaked, but the rule lived in two places that
+  could disagree. The body partial now renders
+  `submitted ? data : kind.visible(data)`, as the Debugging answer partial
+  does, and shows the reference on the submitted dashboard and in History.
+  `.reference_opens_before_answer?(section)` starts the concept reference
+  closed, as System Design's does; slice D made the section a required
+  argument for every kind, so no caller can ask without one and get the
+  Independent answer by default. The duck,
   the explanation, learner item extraction and the recall question read
   the section through `SectionContext`, which never renders `reference`.
   Moving it under `answer_key` would have stopped daily recall (see No

@@ -8,8 +8,8 @@ stored ordering, independently of the visible heading.
 
 The concept reference opens on first exposure only when
 `kind.reference_opens_before_answer?(data)` says so. The kind gets the
-stored section, so a Guided Architecture section can start it closed while
-an Independent one opens it as before.
+stored section, which every kind requires, so a Guided Architecture section
+can start it closed while an Independent one opens it as before.
 
 Rating buttons keep their pressed state and shared delegated action. Clicking
 the selected draft rating clears it through the answer form controller;

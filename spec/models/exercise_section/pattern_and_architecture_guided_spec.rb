@@ -262,7 +262,22 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       it "keeps the concept reference closed before the answer only for a Guided section" do
         expect(architecture.reference_opens_before_answer?(stored)).to be(false)
         expect(architecture.reference_opens_before_answer?(independent)).to be(true)
-        expect(architecture.reference_opens_before_answer?).to be(true)
+      end
+
+      it "asks for the section before it says whether the concept reference opens" do
+        expect { architecture.reference_opens_before_answer? }.to raise_error(ArgumentError)
+      end
+
+      it "leaves a Guided section's reference out of what the learner may see, and keeps an Independent one's" do
+        expect(architecture.visible(stored)).not_to include("reference")
+        expect(architecture.visible(stored)).to include("options" => stored["options"], "parts" => stored["parts"])
+        expect(architecture.visible(independent)).to include("reference" => independent["reference"])
+      end
+
+      it "hides from the judge exactly what it hides from the learner, plus the server stamps" do
+        [ stored, independent ].each do |section|
+          expect(architecture.judge_visible(section)).to eq(architecture.visible(section).except(*ProblemSetIngest::SERVER_STAMPS))
+        end
       end
 
       it "gives the duck and the other pre-submission contexts no reference in either mode" do
