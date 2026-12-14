@@ -276,19 +276,24 @@ captured `kind_rungs`, so `DailyPlan` still reads no `KindDifficulty`. A
 plain Code Review Add follows the standing choice. See
 [Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).
 
-A System Design section is Guided or Independent, and
-`DailyPlan::SupportMode` is the one authority for which: an Add request,
+A System Design, Debugging, Pattern or Architecture section is Guided or
+Independent, and `DailyPlan::SupportMode` is the one authority for which: an Add request,
 then Independent for a section the plan targets (`Result#targets?`: an
 assignment, a finding, or a reinforcement or retention entry on its track,
 matched by kind when the entry names one), then the standing
 choice from the captured settings, then the rung's default from the
 captured `kind_rungs` (Guided at junior, until the captured
 `guided_passes` shows `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
-sections in a row; `GuidedPasses`). `Result#select_delivery_variant`
+sections of that kind in a row; `GuidedPasses`). `GUIDED_RUNGS` holds
+for every kind; no kind overrides it (slice D of CG-03.3 removed the
+hook). `Result#select_delivery_variant`
 applies it before its early return for a resolved Code Review type, so a
 chosen Code Review type never skips it. `CodeReviewFormat` only carries
 the Add request through. See
 [Which mode a section gets](../../docs/decisions/system-design-and-debugging.md#which-mode-a-section-gets).
+Pattern and Architecture offer both modes in Add and Setup since CG-03.3
+slice D, through their `addition_variants` and `standing_variants`; see
+[Slice D](../../docs/decisions/system-design-and-debugging.md#slice-d-pattern-and-architecture-offered-2026-12-14).
 An Independent System Design section can start, host and resolve a
 finding; a Guided one can do none of these, since it is not mastery
 evidence. `.finding_host?` never reads the support mode: the planted
