@@ -159,7 +159,9 @@ backfilled.
 
 **D1 holds.** `FindingReviewEvidence.for` adds the aids to the evidence for
 display. `effect`, `record!`, grading, mastery, planning and prompts never
-read them (`section_aids_isolation_spec`).
+read them (`section_aids_isolation_spec`). The level-suggestion evidence
+projection also reads normalized help for its card’s descriptive window counts.
+Help does not affect proposal eligibility or persisted suggestion summaries.
 
 **Known under-recording.** There is no save on toggle (Q6). A help opened
 after the last save is lost if the learner reloads, closes the tab or

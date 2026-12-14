@@ -30,6 +30,7 @@
         first: l(breadth.oldest_on, format: :long), last: l(breadth.newest_on, format: :long)) %>
         <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
       </span>
+      <%= render "dashboard/level_suggestion_help", help: breadth.help %>
     </p>
   <% else %>
     <p><%= t("level_suggestion.card.own_heading", level: level_name.call(proposal.steps.first.to)) %></p>
@@ -47,6 +48,7 @@
             first: l(breadth.oldest_on, format: :long), last: l(breadth.newest_on, format: :long)) %>
             <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
           </span>
+          <%= render "dashboard/level_suggestion_help", help: breadth.help %>
         </li>
       <% end %>
     </ul>

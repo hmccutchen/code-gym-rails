@@ -38,6 +38,24 @@ RSpec.describe LevelSuggestion::Evidence do
     expect(response.reload.ai_review.fetch("code_review").fetch("rating")).to eq("solid")
   end
 
+  it "projects each section's normalized help from owned reviewed work" do
+    response = day(1, { "code_review" => { rung: "junior" }, "pattern" => { rung: "junior" } },
+      section_aids: { "sections" => { "code_review" => { "hint" => true, "duck_cleared" => 1, "raw_message" => "private" } }, "recorded" => true })
+    day(2, owner: create_user_with_key(email: "other-help@example.com"),
+      section_aids: { "sections" => { "code_review" => { "reference" => true } }, "recorded" => true })
+    evidence = described_class.for(user)
+    expect(evidence.results.fetch("code_review").sole.aids).to eq(response.section_aids_record.section("code_review"))
+    expect(evidence.results.fetch("pattern").sole.aids).to have_attributes(recorded: true, hint: false, reference: false, duck_turns: 0)
+    expect(evidence.results.fetch("code_review").sole.aids.to_h).not_to have_key("raw_message")
+  end
+
+  [ {}, { "recorded" => true }, { "sections" => [], "recorded" => true } ].each do |stored|
+    it "keeps malformed or missing help history unknown: #{stored.inspect}" do
+      day(1, section_aids: stored)
+      expect(described_class.for(user).results.fetch("code_review").sole.aids.recorded).to be(false)
+    end
+  end
+
   it "groups results by kind in date order, independent of insertion order" do
     day(1, { "code_review" => { rung: "senior", self: "too_hard" }, "pattern" => { rung: "junior" } })
     day(3, { "code_review" => { rung: "junior", ai: "strong" } })

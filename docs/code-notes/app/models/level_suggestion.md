@@ -29,3 +29,9 @@ persisted event contract.
 rating and its position. `contested_steps?` reuses the same windows for an
 owner-locked Apply check. Summary fields and historical event rows keep their
 existing shape.
+
+`Result.aids` carries the section’s normalized observed-help value for display.
+The existing `Breadth` value includes a separate `Help` count summary from those
+same window entries. Unknown recordings remain distinct from completed
+recordings with no observed in-app aid. Neither value enters proposal
+eligibility or the persisted `Summary` event contract.

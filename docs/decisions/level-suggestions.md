@@ -195,3 +195,26 @@ standings retain their historical evidence.
 
 This is the prospective pending-offer policy proposed for CG-04 owner review.
 It does not adjudicate objections or change the numerical advancement bar.
+
+## Recorded help in suggestion explanations
+
+The same active window that describes concept breadth also describes observed
+in-app help. Each retained result carries its section’s normalized
+`SectionAids` value from the existing history read. The card counts results with
+a recorded hint, reference or duck use, including a cleared duck thread. One
+result may appear in several aid counts.
+
+A completed recording with no observed aid is described as “No in-app help was
+recorded.” It supplies no evidence about external help or missed client events.
+Missing or incomplete recordings contribute to the unknown count. Existing
+`SectionAids` normalization remains authoritative, including its treatment of
+invalid individual flags. The summary uses completely recorded rows for its
+observed-aid and no-help-recorded counts; an incomplete row stays unknown even
+when it retains a draft hint flag.
+
+The help explanation sits within the same step target as its move and breadth.
+Keeping one kind removes its entire explanation. This read projection leaves
+proposal eligibility, contested-window checks, event summaries, generation,
+grading, mastery and retention policy with their existing authorities. No
+historical help is backfilled. The display is an evidence context for a
+deliberate choice.

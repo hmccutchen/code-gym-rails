@@ -12,8 +12,8 @@ class LevelSuggestion
   FRESHNESS_DAYS = 30
   IN_PLACE_ANSWERS = 3
 
-  Result = Data.define(:date, :level, :ai_rating, :self_rating, :concept, :bucket, :contested) do
-    def initialize(concept: nil, bucket: nil, contested: false, **) = super
+  Result = Data.define(:date, :level, :ai_rating, :self_rating, :concept, :bucket, :contested, :aids) do
+    def initialize(concept: nil, bucket: nil, contested: false, aids: nil, **) = super
 
     # The AI rating alone, unlike ReviewedSectionResults.favourable?: docs/code-notes/app/models/level_suggestion.md
     def ai_favourable? = ReviewedSectionResults.at_or_above?(ai_rating, ReviewedSectionResults::FAVOURABLE_BAR)
@@ -24,7 +24,8 @@ class LevelSuggestion
   Proposal = Data.define(:basis, :steps)
   Summary = Data.define(:window_size, :favourable, :too_hard_latest3, :newest_result_on)
 
-  Breadth = Data.define(:results, :concepts, :untagged, :oldest_on, :newest_on)
+  Help = Data.define(:hint, :reference, :duck, :none, :unknown)
+  Breadth = Data.define(:results, :concepts, :untagged, :oldest_on, :newest_on, :help)
 
   def self.for(user, evidence: Evidence.for(user))
     Time.use_zone(user.effective_time_zone) do
@@ -92,7 +93,7 @@ class LevelSuggestion
       [ entry.bucket, entry.concept ] if ConceptBucket.valid_kind_identity?(kind: key, concept: entry.concept, bucket: entry.bucket)
     end
     Breadth.new(results: entries.size, concepts: identities.uniq.size, untagged: entries.size - identities.size,
-      oldest_on: entries.last&.date, newest_on: entries.first&.date)
+      oldest_on: entries.last&.date, newest_on: entries.first&.date, help: help_for(entries))
   end
 
   def contested_window?(key, window:)
@@ -100,6 +101,12 @@ class LevelSuggestion
   end
 
   private
+
+  def help_for(entries)
+    known = entries.filter_map(&:aids).select(&:recorded)
+    Help.new(hint: known.count(&:hint?), reference: known.count(&:reference?), duck: known.count(&:duck?),
+      none: known.count { |aids| [ aids.hint?, aids.reference?, aids.duck? ].none? }, unknown: entries.size - known.size)
+  end
 
   def struggling
     step = candidates.lazy.filter_map { |key| back_step(key) }.first
