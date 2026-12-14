@@ -12,6 +12,14 @@ class ExerciseSection::Challenge < ExerciseSection
 
   def self.finding_artifact?(section) = section["question"].is_a?(String)
 
+  def self.demand_mode(_plan) = :challenge
+
+  def self.demand_quote_fields = %w[question scenario starter_code]
+
+  def self.demand_supported?(section, mode:)
+    mode.to_s == key && section.is_a?(Hash) && section["question"].is_a?(String) && section["question"].present?
+  end
+
   def self.historical_finding_citation(**evidence) = FindingSource::InputMutation.citation(**evidence)
 
   def self.diagrammable?

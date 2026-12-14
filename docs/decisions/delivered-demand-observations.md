@@ -2,13 +2,13 @@
 
 The first delivered-demand observation uses the existing ordinary single-snippet Code Review judge. The captured application, test-file or schema-review plan explicitly opts into that contract. The section-kind registry owns eligibility, with no demand support by default. Code Review permits source-backed and generated application snippets under its own mode and artifact checks. Application Code, Test File and Schema Review can share the same snippet shape. The captured plan mode authorizes the observation and is stated in the judge request. Direct judge callers default to opting out. It compares the reasoning required by the public task with the captured kind-level definition and returns matches, below, above or uncertain. The observation is descriptive and changes neither generation acceptance nor learner progression.
 
-The optional result requires a bounded explanation and, except for uncertainty, one exact unique quote from exactly one public snippet, scenario or question field. A quote shared by fields is ambiguous. The prompt and validator share one set of text bounds. Missing or malformed evidence contributes no observation and never invalidates an otherwise valid ordinary verdict. A server envelope binds the result to its version, captured review mode, requested rung, actual definition text and a digest of the public task. Legacy version 1 records application mode; version 2 requires the separate captured-mode identity described below. The kind’s `judge_visible` projection is the one source for both prompt content and artifact identity. It strips private keys, server stamps and kind-hidden fields. A quote proves where the explanation refers; it does not mechanically establish the correctness of the model's difficulty judgment.
+The optional result requires a bounded explanation and, except for uncertainty, one exact unique quote from exactly one kind-owned public citation field. A quote shared by fields is ambiguous. The prompt and validator share one set of text bounds. Missing or malformed evidence contributes no observation and never invalidates an otherwise valid ordinary verdict. A server envelope binds the result to its version, captured review mode, requested rung, actual definition text and a digest of the public task. Legacy version 1 records application mode; version 2 requires the separate captured-mode identity described below. The kind’s `judge_visible` projection is the one source for both prompt content and artifact identity. It strips private keys, server stamps and kind-hidden fields. A quote proves where the explanation refers; it does not mechanically establish the correctness of the model's difficulty judgment.
 
 Only a kept, unedited final artifact receives an observation. Rejected, dropped, edited, provider-fallback and unsupported artifacts contribute no claim. No extra provider call or retry is added. Fresh generation replaces the private plan notes; additions merge only their own kind's observation while retaining other kinds. The sidecar lives under `plan_notes.demand_judgments`, outside exercise content and the practice-schedule envelope.
 
 Progress reads observations only for the learner's own answered, assessed work and rechecks their envelope against the frozen task and saved requested rung. Older tasks and invalidated evidence simply have no observation. The existing Recent exercise levels disclosure shows the verified status and bounded explanation, with its cited public task text when present. Uncertain observations show their explanation without a citation. Rails escapes the explanation and quoted text. These details appear only for the owner’s submitted, answered and assessed work; an invalid or stale envelope supplies no details. No historical backfill occurs.
 
-Coverage includes single-snippet Application Code, Test File and Schema Review, including supported source languages. Multi-file Code Review, Bug Hunt, Authentic PR Review, finding-specific judging, immediate practice, other unsupported exercise kinds and edited tasks remain unverified by this contract. A later contract can add coverage while preserving explicit uncertainty. This milestone does not change mastery, retention, held-rung evidence, difficulty suggestions or promotion thresholds.
+Coverage includes single-snippet Application Code, Test File and Schema Review, ordinary Plan Review and Coding Challenge, including supported source languages. Multi-file Code Review, Bug Hunt, Authentic PR Review, finding-specific judging, immediate practice, other unsupported exercise kinds and edited tasks remain unverified by this contract. A later contract can add coverage while preserving explicit uncertainty. This milestone does not change mastery, retention, held-rung evidence, difficulty suggestions or promotion thresholds.
 
 Simpler or Guided work does not become normal-demand merely because a judgment matches the requested definition. Existing `SectionDemand` and assistance readers keep their own authority. An observation can be inaccurate despite grounded citations, and must not serve as an automatic promotion gate.
 
@@ -41,3 +41,24 @@ existing readers. Plan Review requires its own captured version 2 mode and canno
 be introduced through the legacy application fallback. Local prose fixtures and
 fake-provider call accounting establish contract coverage, with no billed calls
 or claim of calibrated judgment accuracy.
+
+## Ordinary Coding Challenge
+
+Coding Challenge supplies its captured `challenge` mode through the registry.
+The public requirements in `question` must be nonblank. Starter code is optional;
+a missing or empty starter does not prevent an observation when the question
+states the implementation task. Public citations can refer to `question`,
+`scenario` or `starter_code`, with the existing unique-citation rule.
+
+The existing ordinary judge receives the public implementation task and the
+requested Challenge level definition. The shared projection strips answer keys.
+Version 2 observations bind to the final task and separately captured mode;
+legacy application observations cannot authorize Challenge evidence. Kept,
+unedited tasks alone receive observations. Add preserves other kinds while
+replacing or clearing its generated kind's observation and capture together.
+Progress reuses its existing ownership and assessed-answer checks.
+
+Representative local requirement and starter fixtures, a fake-provider call count,
+and mixed-kind pipeline cases verify this contract. They do not calibrate the
+model's difficulty judgments. Generation, grading and advancement retain their
+existing behavior, including finding/immediate and provider-fallback exclusions.

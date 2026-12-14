@@ -37,8 +37,47 @@ RSpec.describe JudgedGeneration do
     result = run
     expect(result.plan_notes.dig("demand_judgments", "code_review")).to include("status" => "matches", "rung" => "senior")
     expect(judged_calls.size).to eq(kinds.size)
-    expect(demand_requests).to eq([ "code_review" ])
+    expect(demand_requests).to contain_exactly("code_review", "challenge")
     expect(result.problem_set.to_json).not_to include("artifact_digest", "demand_judgments")
+  end
+
+  it "captures an implementation task beside independently bound code-review evidence" do
+    drafted["challenge"] = { "question" => "Return unique identifiers without changing the input.",
+      "starter_code" => "def unique_ids(records)\nend", "concept" => "memoization", "answer_key" => { "solution" => "PRIVATE CHALLENGE KEY" } }
+    drafted["code_review"]["snippet"] = "orders.each { |order| order.customer.name }"
+    verdicts["challenge"] = [ { "status" => "keep", "demand" => { "status" => "matches", "artifact_quote" => "without changing the input",
+      "reason" => "The implementation must preserve caller data while deriving unique identifiers." } } ]
+    verdicts["code_review"] = [ { "status" => "keep", "demand" => { "status" => "below", "artifact_quote" => "order.customer.name",
+      "reason" => "The public task requires a local association trace." } } ]
+    result = run
+    expect(result.plan_notes.fetch("demand_modes")).to eq("challenge" => "challenge", "code_review" => "application_code")
+    section = result.problem_set.fetch("challenge")
+    saved = result.plan_notes.fetch("demand_judgments").fetch("challenge")
+    expect(DemandJudgment.verified(saved, kind: ExerciseSection::Challenge, section: section, rung: "senior", notes: result.plan_notes)).to eq(saved)
+    expect(DemandJudgment.verified(saved, kind: ExerciseSection::Challenge, section: section.merge("question" => "Different requirements."), rung: "senior", notes: result.plan_notes)).to be_nil
+    expect(judged_calls.size).to eq(kinds.size)
+  end
+
+  it "keeps an ordinary challenge edit without attaching its earlier demand observation" do
+    drafted["challenge"]["question"] = "Return unique identifiers without changing the input."
+    verdicts["challenge"] = [ { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "question" } ],
+      "fields" => { "question" => "Return unique identifiers while preserving the caller's input." },
+      "demand" => { "status" => "matches", "artifact_quote" => "unique identifiers",
+        "reason" => "The implementation must preserve caller data while deriving unique identifiers." } } ]
+    result = run
+    expect(result.problem_set.dig("challenge", "question")).to eq("Return unique identifiers while preserving the caller's input.")
+    expect(result.plan_notes.fetch("demand_judgments", {})).not_to have_key("challenge")
+    expect(result.plan_notes.fetch("demand_modes", {})).not_to have_key("challenge")
+  end
+
+  it "keeps the existing challenge fallback without a demand observation" do
+    verdicts["challenge"] = [ ProviderError::TimeoutError.new("slow") ]
+    allow(Rails.logger).to receive(:warn)
+    result = run
+    expect(result.problem_set.fetch("challenge")).to eq(drafted.fetch("challenge"))
+    expect(result.outcomes.fetch("challenge")).to include(fallback: "timeout", dropped: false)
+    expect(result.plan_notes.fetch("demand_judgments", {})).not_to have_key("challenge")
+    expect(result.plan_notes.fetch("demand_modes", {})).not_to have_key("challenge")
   end
 
   context "with an ordinary plan review alongside code review" do
@@ -68,7 +107,7 @@ RSpec.describe JudgedGeneration do
         result = run
         expect(result.plan_notes.dig("demand_judgments", "code_review", "mode")).to eq(mode.to_s)
         expect(result.plan_notes.dig("demand_modes", "code_review")).to eq(mode.to_s)
-        expect(demand_requests).to eq([ "code_review" ])
+        expect(demand_requests).to contain_exactly("code_review", "challenge")
       end
     end
   end
@@ -79,7 +118,7 @@ RSpec.describe JudgedGeneration do
       "artifact_quote" => "order.customer.name", "reason" => "The task requires reasoning about the stated constraint." } } ]
     result = run
     expect(result.plan_notes.dig("demand_judgments", "code_review")).to include("status" => "matches", "mode" => "application_code")
-    expect(demand_requests).to eq([ "code_review" ])
+    expect(demand_requests).to contain_exactly("code_review", "challenge")
   end
 
   it "omits a demand claim on an edited artifact without weakening the ordinary edit" do

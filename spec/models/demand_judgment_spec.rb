@@ -5,6 +5,43 @@ RSpec.describe DemandJudgment do
   let(:section) { { "snippet" => "orders.each { |order| order.customer.name }", "question" => "Explain the consequence and a fix.", "concept" => "n_plus_one" } }
   let(:raw) { { "status" => "matches", "artifact_quote" => "order.customer.name", "reason" => "Following each association access is required to explain the repeated queries." } }
 
+  context "with an ordinary Coding Challenge" do
+    let(:challenge_kind) { ExerciseSection::Challenge }
+    let(:task) do
+      { "question" => "Return a new array of unique identifiers without changing the input.",
+        "starter_code" => "def unique_ids(records)\nend", "scenario" => "Import incoming records.",
+        "answer_key" => { "solution" => "PRIVATE CHALLENGE KEY" } }
+    end
+    let(:result) { raw.merge("artifact_quote" => "without changing the input", "reason" => "The implementation must preserve caller data while deriving unique identifiers.") }
+    let(:notes) { { "demand_modes" => { "challenge" => "challenge" } } }
+
+    it "binds public requirements to its captured mode and final artifact" do
+      saved = described_class.read(result, kind: challenge_kind, section: task, rung: "mid_level", mode: :challenge)
+      expect(saved).to include("mode" => "challenge", "version" => 2)
+      expect(described_class.verified(saved, kind: challenge_kind, section: task, rung: "mid_level", notes: notes)).to eq(saved)
+      expect(described_class.verified(saved, kind: challenge_kind, section: task.merge("question" => "A different requirement."), rung: "mid_level", notes: notes)).to be_nil
+      expect(described_class.verified(saved, kind: challenge_kind, section: task, rung: "mid_level")).to be_nil
+      expect(described_class.verified(saved, kind: challenge_kind, section: task, rung: "mid_level", notes: { "demand_modes" => { "challenge" => "plan_review" } })).to be_nil
+      expect(described_class.read(result, kind: challenge_kind, section: task, rung: "mid_level")).to be_nil
+    end
+
+    it "supports a requirements-only task and a public starter citation" do
+      [ task.except("starter_code"), task.merge("starter_code" => "") ].each do |public_task|
+        expect(described_class.read(result, kind: challenge_kind, section: public_task, rung: "mid_level", mode: :challenge)).to be_present
+      end
+      expect(described_class.read(result.merge("artifact_quote" => "unique_ids(records)"), kind: challenge_kind, section: task, rung: "mid_level", mode: :challenge)).to be_present
+      [ nil, "", "  ", 42 ].each do |question|
+        expect(challenge_kind.demand_supported?(task.merge("question" => question), mode: :challenge)).to be(false)
+      end
+    end
+
+    it "rejects private and ambiguous citations" do
+      expect(described_class.read(result.merge("artifact_quote" => "PRIVATE CHALLENGE KEY"), kind: challenge_kind, section: task, rung: "mid_level", mode: :challenge)).to be_nil
+      expect(described_class.read(result, kind: challenge_kind, section: task.merge("scenario" => "Import records without changing the input"), rung: "mid_level", mode: :challenge)).to be_nil
+      expect(challenge_kind.judge_visible(task).to_json).not_to include("PRIVATE CHALLENGE KEY")
+    end
+  end
+
   it "binds ordinary plan reasoning without exposing its planted key" do
     plan = { "plan_excerpt" => "Copy customer records into the public reporting database before removing private fields.",
       "question" => "Evaluate this plan against the privacy requirement.", "answer_key" => { "flaws" => [ { "flaw" => "PRIVATE KEY" } ] } }
