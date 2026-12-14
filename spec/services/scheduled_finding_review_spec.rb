@@ -120,13 +120,16 @@ RSpec.describe "Scheduled finding review" do
     expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
   end
 
-  it "records a guided success and keeps the acceptance scheduled for an unguided retry" do
-    section["support_mode"] = "guided"
-    run_review
-    expect(practice.reload.status).to eq("scheduled")
-    expect(FindingReviewEvidence.for(response.reload, kind))
-      .to have_attributes(assistance: "guided", effect: "normal_retry", normal_retry?: true, resolved?: false)
-    expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to eq([ practice.finding_key ])
+  context "with a guided attempt" do
+    let(:review_options) { { finding_target: target } }
+
+    it "records no finding effect on an addressed guided attempt and keeps the finding scheduled for an Independent section" do
+      section["support_mode"] = "guided"
+      run_review
+      expect(practice.reload.status).to eq("scheduled")
+      expect(FindingReviewEvidence.for(response.reload, kind)).to be_nil
+      expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
+    end
   end
 
   it "keeps the dated eased success in History and Progress after deferring and restoring the finding" do
@@ -187,13 +190,13 @@ RSpec.describe "Scheduled finding review" do
 
   context "with a missed result on a guided attempt" do
     let(:outcome) { "missed" }
+    let(:review_options) { { finding_target: target } }
 
-    it "keeps the attempt pending and the finding scheduled" do
+    it "records no finding effect and keeps the finding scheduled" do
       section["support_mode"] = "guided"
       run_review
       expect(practice.reload.status).to eq("scheduled")
-      expect(FindingReviewEvidence.for(response.reload, kind))
-        .to have_attributes(assistance: "guided", effect: "pending", normal_retry?: false, resolved?: false)
+      expect(FindingReviewEvidence.for(response.reload, kind)).to be_nil
       expect(FindingReviewEvidence.normal_retry_keys(user, [ practice ])).to be_empty
     end
   end
