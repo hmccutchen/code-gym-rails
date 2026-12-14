@@ -6,20 +6,26 @@ USAGE = <<~TEXT.freeze
   bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] [--language LANGUAGE]
   ANTHROPIC_API_KEY=sk-ant-... bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] --run --max-cost DOLLARS [--out PATH]
 
-  --kinds     the kinds to measure (default every kind with Guided steps but system_design: #{GuidedStepsMeasure.kinds.map(&:key).join(', ')})
+  --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet:
+              #{GuidedStepsMeasure.kinds.map(&:key).join(', ')}; system_design only when named)
   --count N   Guided sections per kind, 1 to #{GuidedStepsMeasure::COUNTS[:most]} (default #{GuidedStepsMeasure::COUNTS[:default]}),
-              with rungs in turn and concepts spread across the kind's vocabulary
+              with rungs in turn, each drafted for a user at that rung, and concepts spread across the kind's vocabulary
   (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call
   --run       draft each section on the production retry route in Guided mode and run production's judged loop
-              (judge, then the judged retries a rejection or a refused draft earns), billed to ANTHROPIC_API_KEY
+              (judge, then the judged retries a rejection earns), billed to ANTHROPIC_API_KEY. A first draft the
+              boundary refuses is its own outcome, left out of the kept rate; its judged retries still run, to count
+              how many they would have saved
   --max-cost DOLLARS  required with --run: before each section and each call, stop if its estimated worst case could
               take spending past this amount, and print the running cost after each call
-  --out PATH  optional, with --run: a new file outside the repository for the kept sections, answer keys included,
-              written after each section; delete it after the read. The terminal shows counts only
+  --out PATH  optional, with --run: a new file outside the repository with every section's kind, rung and outcome,
+              and each kept section in full, answer keys included, written after each section; delete it after the
+              read. The terminal shows counts only
   --language  #{LanguagePrompts::ALL.keys.join(' or ')} (default ruby_rails)
 
-  Run it against a local database, inside a read-only transaction: it writes no day, history or usage row.
-  A provider failure that isn't the reply's own (a refused key, a rate limit, a timeout) stops the run.
+  Run it against a local database. It writes no day, history or usage row: writes are refused on this thread,
+  and each provider call runs inside a read-only transaction. A reply's own failure (unreadable, cut off, or a
+  prompt the provider declined) counts against its section; any other provider failure (a refused key, a rate
+  limit, a timeout, the network) stops the run. The report prints on every exit, with what stopped it.
 TEXT
 
 options = { language: "ruby_rails", count: GuidedStepsMeasure::COUNTS[:default], run: false }
@@ -52,11 +58,7 @@ rescue ArgumentError => e
 end
 
 if options[:run]
-  tallies, stopped = measure.call(path)
-  puts "=== measure_guided_steps: #{options[:language]} · #{KeySampleDrafts.cost_line(usage)} ==="
-  puts measure.report(tallies)
-  puts stopped if stopped
-  puts "wrote #{path}" if path
+  measure.run(path)
 else
   measure.plan
   puts "with --max-cost $#{format('%.2f', options[:max_cost])}, the run stops before any section or call whose estimated worst case could pass it" if options[:max_cost]

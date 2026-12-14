@@ -9,7 +9,10 @@ RSpec.describe GuidedStepsMeasure do
   let(:prompts)  { [] }
   let(:verdicts) { [] }
   let(:drafted)  { [] }
+  let(:stops)    { [] }
+  let(:concepts) { [] }
   let(:time_out) { nil }
+  let(:interrupt) { nil }
   let(:service)  { described_class.service("sk-ant-test", usage, recorder) }
 
   def measure(count: 2, kinds: [ kind ], with: service)
@@ -20,9 +23,11 @@ RSpec.describe GuidedStepsMeasure do
 
   def fixture = FakeService::Pattern::GUIDED
 
-  # Each draft takes the next change queued in `drafted`, then carries the concept it was asked for.
+  def tally_of(run) = run.tallies.sole
+
+  # Each draft takes the next change queued in `drafted`, then carries the concept it was asked for; `stops` ends a reply early.
   before do
-    seen, queued, changes, timing_out = prompts, verdicts, drafted, time_out
+    seen, queued, changes, timing_out, stopping, asked, interrupting = prompts, verdicts, drafted, time_out, stops, concepts, interrupt
     connection = Faraday.new do |f|
       f.adapter :test do |stub|
         stub.post(ClaudeService::API_URL) do |env|
@@ -32,7 +37,9 @@ RSpec.describe GuidedStepsMeasure do
           concept = prompt[/concept must be exactly `([^`]+)`/, 1]
           purpose = concept ? "retry_section" : purpose_for(system)
           seen << purpose
+          asked << concept if concept
           raise Faraday::TimeoutError, "read timeout" if purpose == timing_out
+          raise Interrupt if purpose == interrupting
           text = FakeService.new("unused").send(:call, AiService.request_for(purpose, system: system, prompt: prompt))[:text]
           if concept
             key = JSON.parse(text).keys.find { |candidate| prompt.include?(%("#{candidate}": {)) }
@@ -41,18 +48,45 @@ RSpec.describe GuidedStepsMeasure do
           elsif purpose == "judge_section" && queued.any?
             text = queued.shift.to_json
           end
-          [ 200, {}, { "content" => [ { "type" => "text", "text" => text } ], "usage" => { "input_tokens" => 70, "output_tokens" => 30 } }.to_json ]
+          stop = stopping.first&.first == purpose ? stopping.shift.last : "end_turn"
+          [ 200, {}, { "content" => [ { "type" => "text", "text" => text } ], "stop_reason" => stop,
+                       "usage" => { "input_tokens" => 70, "output_tokens" => 30 } }.to_json ]
         end
       end
     end
     allow_any_instance_of(ClaudeService).to receive(:build_connection).and_return(connection)
   end
 
-  it "measures every kind with Guided steps but System Design, unless --kinds names some" do
+  it "measures every kind with Guided steps that offers no Guided variant yet, unless --kinds names some" do
     expect(described_class.kinds).to eq([ ExerciseSection::Pattern, ExerciseSection::Architecture ])
     expect(described_class.kinds(%w[architecture])).to eq([ ExerciseSection::Architecture ])
-    expect { described_class.kinds(%w[system_design]) }.to raise_error(ArgumentError, /system_design isn't measured/)
-    expect { described_class.kinds(%w[challenge]) }.to raise_error(ArgumentError, /challenge isn't measured/)
+    expect(described_class.kinds(%w[system_design])).to eq([ ExerciseSection::SystemDesign ])
+    expect { described_class.kinds(%w[challenge]) }.to raise_error(ArgumentError, /challenge has no Guided steps to measure/)
+  end
+
+  it "reads whether a kind offers its Guided variant from the kind" do
+    allow(ExerciseSection::Pattern).to receive(:addition_variants).and_return(ExerciseSection::Pattern.support_variants)
+
+    expect(described_class.kinds).to eq([ ExerciseSection::Architecture ])
+  end
+
+  it "names every section's end from one fixed list" do
+    kept = { status: :keep, retries: 0, dropped: false, fallback: nil }
+    {
+      [ kept, {} ] => "kept first try",
+      [ kept.merge(status: :edit), {} ] => "kept first try",
+      [ kept.merge(retries: 1), {} ] => "kept after retry",
+      [ kept.merge(fallback: "truncated"), {} ] => "kept unjudged",
+      [ kept.merge(retries: 1, fallback: "invalid_output"), {} ] => "kept unjudged",
+      [ kept.merge(status: :reject, retries: 1, dropped: true), nil ] => "dropped",
+      [ kept.merge(fallback: "invalid_output", dropped: true), nil ] => "dropped",
+      [ kept.merge(status: :reject, unusable: true, dropped: true), nil ] => "first draft refused",
+      [ kept.merge(retries: 1, unusable: true), {} ] => "first draft refused",
+      [ nil, nil ] => "first draft failed"
+    }.each do |(outcome, shipped), name|
+      expect(described_class.outcome_name(outcome, shipped)).to eq(name), "#{outcome.inspect} should be #{name}"
+      expect(described_class::OUTCOMES).to include(name)
+    end
   end
 
   it "prints a plan with each kind's most calls and a cost bound, and makes no call" do
@@ -67,28 +101,34 @@ RSpec.describe GuidedStepsMeasure do
   end
 
   it "drafts Guided sections on the retry route, judges them, and counts the steps a learner would see" do
-    tallies, stopped = measure.call
+    run = measure
+    stopped = run.call
 
-    tally = tallies.sole
+    tally = tally_of(run)
     expect(stopped).to be_nil
     expect(prompts).to eq(%w[retry_section judge_section retry_section judge_section])
-    expect([ tally.sections, tally.kept_first, tally.kept_after_retry, tally.dropped ]).to eq([ 2, 2, 0, 0 ])
+    expect([ tally.sections, tally.outcomes ]).to eq([ 2, { "kept first try" => 2 } ])
     expect(tally.verdicts).to eq("keep" => 2)
     expect(tally.step_counts).to eq(3 => 2)
     expect([ tally.choice_steps, tally.written_steps, tally.synthesis ]).to eq([ 4, 2, 2 ])
     expect([ tally.drafts, tally.scaffolds ]).to eq([ 2, 0 ])
   end
 
-  it "pitches the sections at each rung in turn and spreads the concepts across the vocabulary" do
+  it "pitches the sections at each rung in turn, for a user at that rung, and spreads the concepts across the vocabulary" do
     seen = []
     allow(ForcedConceptDrafts).to receive(:rung_draft).and_wrap_original do |original, *args, **options|
-      seen << args[2]
+      seen << [ args[0].skill_level, args[2] ]
       original.call(*args, **options)
     end
+    levels = KindDifficulty::LEVELS
 
-    measure(count: 4).call
+    run = measure(count: levels.size)
+    run.call
 
-    expect(seen.last(4)).to eq(KindDifficulty::LEVELS)
+    expect(seen.last(levels.size)).to eq(levels.map { |rung| [ rung, rung ] })
+    expect(concepts).to eq(levels.each_with_index.map { |rung, index| KeySampleDrafts.concept_for(kind, "ruby_rails", index, rung) })
+    expect(concepts.uniq.size).to eq(levels.size)
+    expect(tally_of(run).by_rung).to eq(levels.index_with { { "kept first try" => 1 } })
   end
 
   it "asks for Guided mode in the prompt and stamps it on the section" do
@@ -100,38 +140,69 @@ RSpec.describe GuidedStepsMeasure do
     expect(kept.last["sections"].sole["section"]).to include("support_mode" => "guided")
   end
 
-  it "counts a draft the boundary refuses, and keeps the judged retry production's loop makes" do
+  it "writes a dropped section to --out with its rung and outcome and no section" do
+    verdicts.push(reject, reject)
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1).call("ignored")
+
+    expect(kept.last["sections"]).to eq([ { "kind" => "pattern", "rung" => KindDifficulty::LEVELS.first, "outcome" => "dropped", "section" => nil } ])
+  end
+
+  it "names a first draft the boundary refuses as its own outcome, left out of the kept rate, and counts what a retry would save" do
     drafted.push(->(section) { section.except("parts") })
 
-    tally = measure(count: 1).call.first.sole
+    run = measure(count: 1)
+    run.call
+    tally = tally_of(run)
 
     expect(tally.refusals).to eq("parts_unusable" => 1)
-    expect([ tally.kept_first, tally.kept_after_retry ]).to eq([ 0, 1 ])
+    expect([ tally.outcomes, tally.saved_by_retry, tally.kept, tally.kept_rate_sections ]).to eq([ { "first draft refused" => 1 }, 1, 0, 0 ])
     expect(prompts).to eq(%w[retry_section retry_section judge_section])
   end
 
-  it "counts steps on a section that is to be Independent as parts_unexpected" do
-    allow(ExerciseSection::Pattern).to receive(:guided_parts_refusal).and_return("parts_unexpected", nil)
+  it "counts a first draft the provider declines against its section, with its reason, and goes on to the next" do
+    stops.push(%w[retry_section refusal])
 
-    expect(measure(count: 1).call.first.sole.refusals).to eq("parts_unexpected" => 1)
+    run = measure(count: 2)
+    stopped = run.call
+    tally = tally_of(run)
+
+    expect(stopped).to be_nil
+    expect(tally.outcomes).to eq("first draft failed" => 1, "kept first try" => 1)
+    expect([ tally.first_draft_failures, tally.refusals ]).to eq([ { "refusal" => 1 }, { "refusal" => 1 } ])
+  end
+
+  it "counts a judge reply that ends early by its fallback reason, beside the section it left unjudged" do
+    stops.push(%w[judge_section max_tokens])
+
+    run = measure(count: 1)
+    run.call
+    tally = tally_of(run)
+
+    expect([ tally.outcomes, tally.judge_failures ]).to eq([ { "kept unjudged" => 1 }, { "truncated" => 1 } ])
   end
 
   it "keeps a rejected draft's retry and counts the reject principle" do
     verdicts.push(reject)
 
-    tally = measure(count: 1).call.first.sole
+    run = measure(count: 1)
+    run.call
+    tally = tally_of(run)
 
     expect(tally.verdicts).to eq("reject" => 1, "keep" => 1)
     expect(tally.principles).to eq("reasoning_failure" => 1)
-    expect(tally.kept_after_retry).to eq(1)
+    expect(tally.outcomes).to eq("kept after retry" => 1)
   end
 
   it "drops a section rejected on every try, and goes on to the next" do
     verdicts.push(reject, reject)
 
-    tally = measure(count: 2).call.first.sole
+    run = measure(count: 2)
+    run.call
 
-    expect([ tally.dropped, tally.kept_first ]).to eq([ 1, 1 ])
+    expect(tally_of(run).outcomes).to eq("dropped" => 1, "kept first try" => 1)
   end
 
   it "counts an answer_scaffold the provider sent, which the boundary drops" do
@@ -139,16 +210,20 @@ RSpec.describe GuidedStepsMeasure do
     kept = []
     allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
 
-    tally = measure(count: 1).call("ignored").first.sole
+    run = measure(count: 1)
+    run.call("ignored")
+    tally = tally_of(run)
 
     expect([ tally.drafts, tally.scaffolds ]).to eq([ 1, 1 ])
     expect(kept.last["sections"].sole["section"]).not_to have_key("answer_scaffold")
   end
 
   it "counts written steps only on Architecture" do
-    tally = measure(count: 1, kinds: [ ExerciseSection::Architecture ]).call.first.sole
+    run = measure(count: 1, kinds: [ ExerciseSection::Architecture ])
+    run.call
+    tally = tally_of(run)
 
-    expect(tally.kept_first).to eq(1)
+    expect(tally.outcomes).to eq("kept first try" => 1)
     expect(tally.choice_steps).to eq(0)
     expect(tally.written_steps).to be_positive
   end
@@ -157,11 +232,29 @@ RSpec.describe GuidedStepsMeasure do
     let(:time_out) { "judge_section" }
 
     it "stops the run and says why" do
-      tallies, stopped = measure.call
+      run = measure
+      stopped = run.call
 
       expect(stopped).to eq("Stopped: judge_section failed with ProviderError::TimeoutError, which isn't the reply's own failure")
-      expect(tallies.sole.sections).to eq(0)
+      expect(tally_of(run).sections).to eq(0)
       expect(prompts.count("retry_section")).to eq(1)
+    end
+
+    it "prints the report with the stop, and says the section in flight has calls but no outcome" do
+      measure.run
+
+      expect(out.string).to include("=== pattern: 0 sections · 2 calls", "Stopped: judge_section failed",
+                                    "its calls are counted above, its outcome is not")
+    end
+  end
+
+  context "when the run is interrupted" do
+    let(:interrupt) { "judge_section" }
+
+    it "prints the report on that exit too, naming the error, and lets the error go on" do
+      expect { measure.run }.to raise_error(Interrupt)
+      expect(out.string).to include("=== measure_guided_steps: ruby_rails · 1 calls", "=== pattern: 0 sections · 1 calls",
+                                    "drafts received 1", "Stopped: Interrupt", "its outcome is not")
     end
   end
 
@@ -175,11 +268,14 @@ RSpec.describe GuidedStepsMeasure do
 
   it "reports counts per kind and never a key, an option or a step's text" do
     run = measure(count: 1, kinds: described_class.kinds)
-    report = run.report(run.call.first).join("\n")
+    report = run.report(run.call).join("\n")
 
-    expect(report).to include("=== pattern: 1 sections · 2 calls", "=== architecture: 1 sections · 2 calls",
-                              "kept first try 1", "parts_unusable 0, parts_unexpected 0", "keep 1, edit 0, reject 0",
+    expect(report).to include("=== measure_guided_steps: ruby_rails · 4 calls", "=== pattern: 1 sections · 2 calls",
+                              "=== architecture: 1 sections · 2 calls", "outcomes: kept first try 1",
+                              "kept 1 of 1", "by rung: junior: kept first try 1", "first draft refused 0, of which a judged retry would have saved 0",
+                              "refused at the boundary: none", "keep 1, edit 0, reject 0 · judge failed: none",
                               "answer_scaffold sent 0 of 1", "3 steps 1", "synthesis 1 of 1", "retry_section median")
+    expect(report).not_to include("parts_unexpected", "Stopped")
     texts = fixture["parts"].flat_map { |part| [ part["prompt"], part["best_option"], part["why"], *part["other_options"] ] }.compact
     texts.each { |text| expect(report).not_to include(text) }
   end
@@ -188,10 +284,11 @@ RSpec.describe GuidedStepsMeasure do
     let(:capped) { described_class.service("sk-ant-test", usage, recorder, cap: SpendCap.new(0.10, out)) }
 
     it "stops before a section whose worst case could pass it, with no call made" do
-      tallies, stopped = measure(with: capped).call
+      run = measure(with: capped)
+      stopped = run.call
 
       expect(prompts).to be_empty
-      expect(tallies.sole.sections).to eq(0)
+      expect(tally_of(run).sections).to eq(0)
       expect(stopped).to match(/next section could cost up to \$\d+\.\d\d.*\$0\.10 cap/)
     end
   end

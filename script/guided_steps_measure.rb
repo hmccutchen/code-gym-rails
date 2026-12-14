@@ -1,19 +1,37 @@
 # Design notes: docs/code-notes/script/guided_steps_measure.md
 require_relative "key_sample_drafts"
+require_relative "design_comparison_replay"
 
 class GuidedStepsMeasure
   COUNTS = { default: 10, most: 30 }.freeze
   GUIDED = ExerciseSection::SupportModes::GUIDED
-  STEP_FIELD = ExerciseSection::GuidedSteps::FIELD
+  OUTCOMES = [ "kept first try", "kept after retry", "kept unjudged", "dropped", "first draft refused", "first draft failed" ].freeze
+  KEPT = OUTCOMES.first(3).freeze
   Stopped = Class.new(StandardError)
 
   def self.kinds(keys = nil)
-    guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) } -
-             [ ExerciseSection::SystemDesign ]
-    return guided if keys.nil?
+    guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+    return guided.reject { |kind| offers_guided?(kind) } if keys.nil?
 
-    keys.map { |key| guided.find { |kind| kind.key == key } or raise ArgumentError, "#{key} isn't measured: #{guided.map(&:key).join(', ')}" }
+    keys.map do |key|
+      guided.find { |kind| kind.key == key } or raise ArgumentError, "#{key} has no Guided steps to measure: #{guided.map(&:key).join(', ')}"
+    end
   end
+
+  def self.offers_guided?(kind)
+    kind.support_variants.any? { |variant| variant.mode == GUIDED && (kind.addition_variant(variant.key) || kind.standing_variant(variant.key)) }
+  end
+
+  def self.outcome_name(outcome, shipped)
+    return "first draft failed" if outcome.nil?
+    return "first draft refused" if outcome[:unusable]
+    return "dropped" if outcome[:dropped] || shipped.nil?
+    return "kept unjudged" if outcome[:fallback]
+
+    outcome[:retries].to_i.zero? ? "kept first try" : "kept after retry"
+  end
+
+  def self.reply_own_failure?(error) = DesignComparisonReplay::OWN_FAILURES.include?(AiService.judge_fallback_reason(error))
 
   # The run's provider: KeySampleDrafts' billed, capped service, with each draft, refusal, verdict and call noted in the tally.
   def self.service(api_key, usage, recorder, cap: nil)
@@ -23,24 +41,21 @@ class GuidedStepsMeasure
       end
       define_method(:retry_section) do |*args, **options|
         super(*args, **options)
-      rescue ProviderError::InvalidResponseError => e
+      rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
         recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e))
         raise
       end
       define_method(:judge_section) do |*args, **options|
         super(*args, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
-      rescue JudgeVerdict::Invalid
-        recorder.tally&.judge_unreadable
-        raise
       end
       define_method(:call_and_log) do |user, request, **options|
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         super(user, request, **options).tap do
           recorder.tally&.call_time(request.purpose, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
         end
-      rescue ProviderError::InvalidResponseError
-        raise
       rescue ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
+        raise if GuidedStepsMeasure.reply_own_failure?(e)
+
         raise Stopped, "#{request.purpose} failed with #{e.class}, which isn't the reply's own failure"
       end
       private :retry_section, :call_and_log
@@ -55,6 +70,8 @@ class GuidedStepsMeasure
 
   Recorder = Struct.new(:tally)
 
+  attr_reader :tallies
+
   def initialize(kinds:, language:, count:, service:, recorder:, usage:, out:)
     raise ArgumentError, "--count must be 1 to #{COUNTS[:most]}" unless count.between?(1, COUNTS[:most])
 
@@ -65,7 +82,7 @@ class GuidedStepsMeasure
     @recorder = recorder
     @usage    = usage
     @out      = out
-    @user     = User.new(skill_level: KindDifficulty::LEVELS.last)
+    @tallies  = []
   end
 
   def plan
@@ -82,27 +99,40 @@ class GuidedStepsMeasure
 
   def output_cap_cost = @kinds.sum { |kind| @count * section_bound(kind) }
 
+  def run(path = nil)
+    stopped = call(path)
+  rescue Exception => e
+    stopped = "Stopped: #{e.class}"
+    raise
+  ensure
+    @out.puts report(stopped)
+    @out.puts "wrote #{path}" if path
+  end
+
   def call(path = nil)
-    tallies, kept = [], []
+    @tallies = []
+    entries = []
     ActiveRecord::Base.while_preventing_writes do
       @kinds.each do |kind|
-        tallies << (@recorder.tally = Tally.new(kind.key, @usage.size))
+        @tallies << (@recorder.tally = Tally.new(kind, @usage.size))
         @count.times do |index|
-          kept << measure_one(kind, index)
-          write(kept, path)
+          entries << measure_one(kind, index)
+          write(entries, path)
         end
       end
     end
-    [ tallies, nil ]
+    nil
   rescue Stopped, SpendCap::Reached => e
-    [ tallies, "Stopped: #{e.message}" ]
+    "Stopped: #{e.message}"
   ensure
     @recorder.tally = nil
   end
 
-  def report(tallies)
-    ends = tallies.drop(1).map(&:first_call) + [ @usage.size ]
-    tallies.zip(ends).flat_map { |tally, last| Report.lines(tally, @usage[tally.first_call...last]) }
+  def report(stopped = nil)
+    ends = @tallies.drop(1).map(&:first_call) + [ @usage.size ]
+    [ "=== measure_guided_steps: #{@language} · #{KeySampleDrafts.cost_line(@usage)} ===",
+      *@tallies.zip(ends).flat_map { |tally, last| Report.lines(tally, @usage[tally.first_call...last]) },
+      *([ stopped, "the section in flight at the stop: its calls are counted above, its outcome is not" ] if stopped) ]
   end
 
   private
@@ -111,35 +141,38 @@ class GuidedStepsMeasure
 
   def concept_for(kind, index, rung) = KeySampleDrafts.concept_for(kind, @language, index, rung)
 
+  def user_at(rung) = User.new(skill_level: rung)
+
   def draft_for(kind, rung)
-    plan = ForcedConceptDrafts.todays_plan(@user, @language).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
-    ForcedConceptDrafts.rung_draft(@user, @language, rung, kind: kind, plan: plan)
+    user = user_at(rung)
+    plan = ForcedConceptDrafts.todays_plan(user, @language).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
+    ForcedConceptDrafts.rung_draft(user, @language, rung, kind: kind, plan: plan)
   end
 
   def measure_one(kind, index)
     @service.check_section!(section_bound(kind)) if @service.capped?
     rung, started = rung_for(index), Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    draft = first_draft(kind, rung, concept_for(kind, index, rung))
-    judged = KeptOnEmpty.call(user: @user, draft: draft, providers: -> { read_only_provider }, finish: nil) if draft
+    draft, failure = first_draft(kind, rung, concept_for(kind, index, rung))
+    judged = KeptOnEmpty.call(user: draft.user, draft: draft, providers: -> { read_only_provider }, finish: nil) if draft
     outcome = judged&.outcomes&.fetch(kind.key)
     section = judged&.problem_set&.dig(kind.key)
-    @recorder.tally.section(outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
-    { "kind" => kind.key, "rung" => rung, "outcome" => outcome&.slice(:status, :retries, :dropped)&.transform_values(&:to_s), "section" => section }
+    name = @recorder.tally.section(rung, outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, failure: failure)
+    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section }
   end
 
-  # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refusal reaches the judged loop as ExerciseDraft.call hands one in.
+  # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.
   def first_draft(kind, rung, concept)
     draft = draft_for(kind, rung)
     section = ReviewBaselineExport.read_only { @service.send(:retry_section, draft, kind, concept) }
-    draft.with(problem_set: { kind.key => section })
+    [ draft.with(problem_set: { kind.key => section }), nil ]
   rescue ProviderError::UnusableSectionError => e
-    draft.with(unusable_sections: [ ProblemSetIngest::Unusable.new(key: kind.key, concept: concept, reason: e.message, code: e.code) ])
-  rescue ProviderError::InvalidResponseError
-    nil
+    [ draft.with(unusable_sections: [ ProblemSetIngest::Unusable.new(key: kind.key, concept: concept, reason: e.message, code: e.code) ]), nil ]
+  rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
+    [ nil, AiService.failure_code_for(e) ]
   end
 
-  def write(kept, path)
-    File.write(path, JSON.pretty_generate("sections" => kept.compact)) if path
+  def write(entries, path)
+    File.write(path, JSON.pretty_generate("sections" => entries)) if path
   end
 
   def read_only_provider
@@ -187,30 +220,31 @@ class GuidedStepsMeasure
   end
 
   class Tally
-    attr_reader :kind_key, :sections, :kept_first, :kept_after_retry, :kept_unjudged, :dropped, :refusals, :drafts, :scaffolds,
-                :verdicts, :issue_types, :principles, :unreadable_verdicts, :step_counts, :choice_steps, :written_steps,
-                :synthesis, :section_seconds, :call_seconds, :first_call
+    attr_reader :kind, :sections, :outcomes, :by_rung, :saved_by_retry, :first_draft_failures, :judge_failures, :refusals, :drafts,
+                :scaffolds, :verdicts, :issue_types, :principles, :step_counts, :choice_steps, :written_steps, :synthesis,
+                :section_seconds, :call_seconds, :first_call
 
-    def initialize(kind_key, first_call)
-      @kind_key = kind_key
+    def initialize(kind, first_call)
+      @kind = kind
       @first_call = first_call
       @lock = Mutex.new
-      @sections = @kept_first = @kept_after_retry = @kept_unjudged = @dropped = 0
-      @drafts = @scaffolds = @unreadable_verdicts = @choice_steps = @written_steps = @synthesis = 0
-      @refusals, @verdicts, @issue_types, @principles, @step_counts = Array.new(5) { Hash.new(0) }
+      @sections = @saved_by_retry = @drafts = @scaffolds = @choice_steps = @written_steps = @synthesis = 0
+      @outcomes, @first_draft_failures, @judge_failures, @refusals, @verdicts, @issue_types, @principles, @step_counts =
+        Array.new(8) { Hash.new(0) }
+      @by_rung = Hash.new { |hash, rung| hash[rung] = Hash.new(0) }
       @section_seconds = []
       @call_seconds = Hash.new { |hash, purpose| hash[purpose] = [] }
     end
 
     def draft(reply)
-      section = reply.is_a?(Hash) ? reply[@kind_key] : nil
+      section = reply.is_a?(Hash) ? reply[@kind.key] : nil
       @lock.synchronize do
         @drafts += 1
         @scaffolds += 1 if section.is_a?(Hash) && section.key?(ExerciseSection::GuidedSteps::SCAFFOLD_FIELD)
       end
     end
 
-    def refusal(code) = @lock.synchronize { @refusals[code.delete_prefix("#{@kind_key}.")] += 1 }
+    def refusal(code) = @lock.synchronize { @refusals[code.delete_prefix("#{@kind.key}.")] += 1 }
 
     def verdict(verdict)
       @lock.synchronize do
@@ -220,48 +254,54 @@ class GuidedStepsMeasure
       end
     end
 
-    def judge_unreadable = @lock.synchronize { @unreadable_verdicts += 1 }
-
     def call_time(purpose, seconds) = @lock.synchronize { @call_seconds[purpose] << seconds }
 
-    def section(outcome, shipped, seconds)
-      @sections += 1
+    def section(rung, outcome, shipped, seconds, failure: nil)
+      name = GuidedStepsMeasure.outcome_name(outcome, shipped)
+      count_outcome(name, rung, outcome, shipped, failure)
       @section_seconds << seconds
-      return @dropped += 1 if outcome.nil? || outcome[:dropped] || shipped.nil?
-
-      count_kept(outcome)
-      count_steps(shipped)
+      count_steps(shipped) if KEPT.include?(name)
+      name
     end
 
-    def kept = @kept_first + @kept_after_retry + @kept_unjudged
+    def kept = KEPT.sum { |name| @outcomes[name] }
+
+    def kept_rate_sections = @sections - @outcomes["first draft refused"]
 
     private
 
-    def count_kept(outcome)
-      if outcome[:fallback] then @kept_unjudged += 1
-      elsif outcome[:retries].to_i.zero? && !outcome[:unusable] then @kept_first += 1
-      else @kept_after_retry += 1
-      end
+    def count_outcome(name, rung, outcome, shipped, failure)
+      @sections += 1
+      @outcomes[name] += 1
+      @by_rung[rung][name] += 1
+      @first_draft_failures[failure] += 1 if failure
+      @judge_failures[outcome[:fallback]] += 1 if outcome&.dig(:fallback)
+      @saved_by_retry += 1 if name == "first draft refused" && !outcome[:dropped] && shipped
     end
 
     def count_steps(section)
-      steps = Array(section[STEP_FIELD]).select { |part| part.is_a?(Hash) }
-      asked = steps.reject { |part| part["id"] == ExerciseSection::GuidedSteps::SYNTHESIS_ID }
+      steps = ExerciseSection::GuidedSteps.read(section)
+      asked = steps.reject { |step| step.id == ExerciseSection::GuidedSteps::SYNTHESIS_ID }
       @synthesis += 1 if asked.size < steps.size
       @step_counts[asked.size] += 1
-      @choice_steps += asked.count { |part| part["options"].present? }
-      @written_steps += asked.count { |part| part["options"].blank? }
+      @choice_steps += asked.count(&:choice?)
+      @written_steps += asked.count { |step| !step.choice? }
     end
   end
 
   module Report
     def self.lines(tally, usage)
-      [ "=== #{tally.kind_key}: #{tally.sections} sections · #{KeySampleDrafts.cost_line(usage)} ===",
-        "kept first try #{tally.kept_first} · kept after retry #{tally.kept_after_retry} · kept unjudged (judge failed) " \
-        "#{tally.kept_unjudged} · dropped #{tally.dropped}",
+      boundary_codes = tally.kind.refusal_codes
+      [ "=== #{tally.kind.key}: #{tally.sections} sections · #{KeySampleDrafts.cost_line(usage)} ===",
+        "outcomes: #{counts(tally.outcomes, always: OUTCOMES)}",
+        "kept #{tally.kept} of #{tally.kept_rate_sections} (a first draft refused at the boundary is left out)",
+        "by rung: #{by_rung(tally)}",
+        "first draft refused #{tally.outcomes['first draft refused']}, of which a judged retry would have saved #{tally.saved_by_retry} · " \
+        "first draft failed by code: #{counts(tally.first_draft_failures)}",
         "drafts received #{tally.drafts} · answer_scaffold sent #{tally.scaffolds} of #{tally.drafts}",
-        "refused at the boundary: #{counts(tally.refusals, always: %w[parts_unusable parts_unexpected])}",
-        "judge verdicts: #{counts(tally.verdicts, always: %w[keep edit reject])} · unreadable #{tally.unreadable_verdicts}",
+        "refused at the boundary: #{counts(tally.refusals.slice(*boundary_codes))} · " \
+        "other draft failures: #{counts(tally.refusals.except(*boundary_codes))}",
+        "judge verdicts: #{counts(tally.verdicts, always: JudgeVerdict::STATUSES)} · judge failed: #{counts(tally.judge_failures)}",
         "  issue types: #{counts(tally.issue_types)} · reject principles: #{counts(tally.principles)}",
         "kept sections' steps: #{counts(tally.step_counts.transform_keys { |size| "#{size} steps" })} · choice #{tally.choice_steps}, " \
         "written #{tally.written_steps} · synthesis #{tally.synthesis} of #{tally.kept}",
@@ -269,8 +309,13 @@ class GuidedStepsMeasure
         "#{tally.call_seconds.map { |purpose, seconds| timing(purpose, seconds) }.join(' · ').presence || 'no calls'}" ]
     end
 
+    def self.by_rung(tally)
+      rungs = KindDifficulty::LEVELS.select { |rung| tally.by_rung.key?(rung) }
+      rungs.empty? ? "none" : rungs.map { |rung| "#{rung}: #{counts(tally.by_rung[rung])}" }.join(" · ")
+    end
+
     def self.counts(counts, always: [])
-      merged = always.index_with { 0 }.merge(counts)
+      merged = always.index_with { 0 }.merge(counts.select { |_, count| count.positive? })
       merged.empty? ? "none" : merged.map { |label, count| "#{label} #{count}" }.join(", ")
     end
 
