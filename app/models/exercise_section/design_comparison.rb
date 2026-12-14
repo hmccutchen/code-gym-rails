@@ -37,6 +37,14 @@ class ExerciseSection::DesignComparison < ExerciseSection
   def self.family = ExerciseSection::Families::ENGINEERING_JUDGMENT
 
   class << self
+    def demand_mode(_plan) = :design_comparison
+
+    def demand_quote_fields = %w[scenario question piece_a piece_b]
+
+    def demand_supported?(section, mode:)
+      mode.to_s == key && section.is_a?(Hash) && %w[question piece_a piece_b].all? { |field| section[field].is_a?(String) && section[field].present? }
+    end
+
     def default_daily?
       true
     end

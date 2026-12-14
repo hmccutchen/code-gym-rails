@@ -19,3 +19,11 @@ The line keeps a design comparison from restating the code review's defect when 
 ## `.answered?`
 
 A valid pick or a non-blank reason counts as an answer, so a half answer is graded like any other. `.review_context` tells the grader which half is missing.
+
+## `.demand_supported?`
+
+The descriptive demand capability requires the captured `design_comparison`
+mode, a public question and both arranged A/B pieces. Its citation fields name
+only the public scenario, question and pieces. The existing blind solve supplies
+corroboration in `JudgedGeneration`; the hidden answer key never enters this
+public capability or the judge prompt.

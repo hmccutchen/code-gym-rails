@@ -67,3 +67,13 @@ Each judge pass on a kind with `judge_solve_options` becomes a `JudgedGeneration
 `#call` tells each chain whether its kind is in `dropped`, the list that becomes `dropped_sections`, and `SolveChain#solves` turns the settled attempt and that fact into the two columns: see its own note.
 
 The chains are built per planned kind in `#initialize`, before any thread starts, so each thread only touches its own kind's chain and the hash is never written concurrently.
+
+## `#record_pass` and demand capture
+
+The original or retry pass captures optional demand evidence only for a keep.
+`DemandJudgment.from_pass` owns the kept-pass evidence policy. Kinds with a blind
+solve also require the existing matched result to be true.
+Every pass clears the earlier capture before this check. Edit checks record
+solves through their separate path and never populate demand evidence, so an
+accepted edit or a restored original has no observation. Ordinary acceptance,
+solve recording, retries and call budgets retain their existing behavior.

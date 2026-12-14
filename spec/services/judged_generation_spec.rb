@@ -984,6 +984,82 @@ RSpec.describe JudgedGeneration do
       { "status" => status, "better" => better }
     end
 
+    context "with descriptive demand evidence" do
+      let(:demand) { { "status" => "matches", "artifact_quote" => "new pricing policy", "reason" => "The task requires connecting the stated change constraint to the extension boundary." } }
+
+      before do
+        drafted["design_comparison"].merge!("scenario" => "Each customer supplies a new pricing policy every month. Orders currently use the shown discount policy.",
+          "piece_a" => "module Pricing\n  def self.calculate(order) = order.total * 0.9\nend\ndef price(order) = Pricing.calculate(order)", "piece_b" => "class DiscountPolicy\n  def price(order) = order.total * 0.9\nend\ndef price(order) = order.policy.price(order)")
+      end
+
+      it "captures only a corroborated kept A/B task without changing the solve receipt or call count" do
+        verdicts["design_comparison"] = [ solve("keep", "b").merge("demand" => demand) ]
+        result = run
+        saved = result.plan_notes.dig("demand_judgments", "design_comparison")
+        expect(saved).to include("mode" => "design_comparison", "version" => 2)
+        expect(DemandJudgment.verified(saved, kind: ExerciseSection::DesignComparison, section: result.problem_set.fetch("design_comparison"), rung: "senior", notes: result.plan_notes)).to eq(saved)
+        expect(result.outcomes.fetch("design_comparison")).to include(status: :keep, solve_matched: [ true ])
+        expect(result.solves.sole).to have_attributes(matched: true, shipped: true)
+        expect(judged_calls.size).to eq(kinds.size)
+        expect(result.problem_set.to_json).not_to include("artifact_digest", "demand_judgments")
+      end
+
+      [ "senior", "principal_engineer" ].each do |rung|
+        it "preserves ordinary #{rung} mismatch acceptance without an observation" do
+          draft.kind_rungs["design_comparison"] = rung
+          verdicts["design_comparison"] = [ solve("keep", "a").merge("demand" => demand) ]
+          result = run
+          expect(result.outcomes.fetch("design_comparison")).to include(status: :keep, solve_matched: [ false ], retries: 0)
+          expect(result.plan_notes.fetch("demand_judgments", {})).not_to have_key("design_comparison")
+          expect(result.solves.sole).to have_attributes(matched: false, shipped: true)
+          expect(judged_calls.size).to eq(kinds.size)
+        end
+      end
+
+      it "keeps the ordinary missing-solve fallback without an observation" do
+        verdicts["design_comparison"] = [ { "status" => "keep", "demand" => demand } ]
+        result = run
+        expect(result.outcomes.fetch("design_comparison")).to include(fallback: "invalid_output")
+        expect(result.plan_notes.fetch("demand_judgments", {})).not_to have_key("design_comparison")
+      end
+
+      it "binds a replacement observation after rejection and preserves the blind solve chain" do
+        original = drafted.fetch("design_comparison").deep_dup
+        replacement = original.merge("scenario" => "Each customer supplies a different tax policy every week.")
+        verdicts["design_comparison"] = [ solve("reject", "b").merge("principle" => "underdetermined", "evidence" => "stated constraint", "reason" => "Missing facts", "demand" => demand),
+          solve("keep", "b").merge("demand" => demand.merge("artifact_quote" => "different tax policy")) ]
+        retried_sections["design_comparison"] = replacement
+        result = run
+        saved = result.plan_notes.dig("demand_judgments", "design_comparison")
+        expect(saved).to include("artifact_quote" => "different tax policy")
+        expect(DemandJudgment.verified(saved, kind: ExerciseSection::DesignComparison, section: original, rung: "senior", notes: result.plan_notes)).to be_nil
+        expect(result.solves.map { |receipt| [ receipt.attempt, receipt.shipped, receipt.never_shown_reason ] }).to eq([ [ 0, false, "replaced_by_retry" ], [ 1, true, nil ] ])
+        expect(judged_calls.size).to eq(kinds.size + 1)
+      end
+
+      it "keeps the ordinary provider fallback without a capture" do
+        verdicts["design_comparison"] = [ ProviderError::TimeoutError.new("slow") ]
+        result = run
+        expect(result.outcomes.fetch("design_comparison")).to include(status: :keep, fallback: "timeout")
+        expect(result.plan_notes.fetch("demand_judgments", {})).not_to have_key("design_comparison")
+        expect(result.solves.sole).to have_attributes(shipped: true, unsolved_reason: "timeout")
+      end
+
+      [ "b", "a" ].each do |recheck_solve|
+        it "omits evidence after an edit recheck solving #{recheck_solve}, including restored originals" do
+          verdicts["design_comparison"] = [ { "status" => "edit", "better" => "b", "issues" => [ { "type" => "padding", "evidence" => "question" } ],
+            "fields" => { "question" => "Which design fits the stated changing policy requirement?" }, "demand" => demand },
+            solve("keep", recheck_solve).merge("demand" => demand) ]
+          result = run
+          expect(result.plan_notes.fetch("demand_judgments", {})).not_to have_key("design_comparison")
+          expect(result.plan_notes.fetch("demand_modes", {})).not_to have_key("design_comparison")
+          expect(result.outcomes.fetch("design_comparison")).to include(status: :edit, edit_reverted: recheck_solve == "a")
+          expect(result.solves.size).to eq(2)
+          expect(judged_calls.size).to eq(kinds.size + 1)
+        end
+      end
+    end
+
     it "records an agreeing solve without logging a mismatch" do
       verdicts["design_comparison"] = [ solve("keep", "b") ]
 

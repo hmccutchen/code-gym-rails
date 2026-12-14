@@ -12,19 +12,21 @@ RSpec.describe "Demand observation notes on an addition" do
     expect(saved.dig("demand_judgments", "code_review")).to eq("old" => true)
   end
 
-  it "appends and clears challenge capture without changing another kind's evidence" do
-    original = { "demand_modes" => { "code_review" => "application_code" }, "demand_judgments" => { "code_review" => { "kept" => true } } }
-    exercise = Struct.new(:plan_notes).new(original)
-    addition = PracticeGeneration::Addition.allocate
-    addition.instance_variable_set(:@judged, Struct.new(:plan_notes).new({ "demand_modes" => { "challenge" => "challenge" },
-      "demand_judgments" => { "challenge" => { "fresh" => true } } }))
-    appended = addition.send(:appended_notes, exercise, "challenge", nil)
-    expect(appended.fetch("demand_modes")).to eq("code_review" => "application_code", "challenge" => "challenge")
-    expect(appended.fetch("demand_judgments")).to eq("code_review" => { "kept" => true }, "challenge" => { "fresh" => true })
-    exercise.plan_notes = appended
-    addition.instance_variable_set(:@judged, Struct.new(:plan_notes).new({}))
-    expect(addition.send(:appended_notes, exercise, "challenge", nil)).to eq(original.merge("kind_rungs" => {}))
-    expect(original.fetch("demand_judgments")).not_to have_key("challenge")
+  %w[challenge design_comparison].each do |kind|
+    it "appends and clears #{kind} capture without changing another kind's evidence" do
+      original = { "demand_modes" => { "code_review" => "application_code" }, "demand_judgments" => { "code_review" => { "kept" => true } } }
+      exercise = Struct.new(:plan_notes).new(original)
+      addition = PracticeGeneration::Addition.allocate
+      addition.instance_variable_set(:@judged, Struct.new(:plan_notes).new({ "demand_modes" => { kind => kind },
+        "demand_judgments" => { kind => { "fresh" => true } } }))
+      appended = addition.send(:appended_notes, exercise, kind, nil)
+      expect(appended.fetch("demand_modes")).to eq("code_review" => "application_code", kind => kind)
+      expect(appended.fetch("demand_judgments")).to eq("code_review" => { "kept" => true }, kind => { "fresh" => true })
+      exercise.plan_notes = appended
+      addition.instance_variable_set(:@judged, Struct.new(:plan_notes).new({}))
+      expect(addition.send(:appended_notes, exercise, kind, nil)).to eq(original.merge("kind_rungs" => {}))
+      expect(original.fetch("demand_judgments")).not_to have_key(kind)
+    end
   end
 
   it "clears a replaced kind's observation when the new generation has none" do

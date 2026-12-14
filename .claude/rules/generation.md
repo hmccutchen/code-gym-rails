@@ -364,3 +364,9 @@ Ordinary Coding Challenge supports descriptive version 2 demand observations
 from its existing judge, using a nonblank public question and optional starter.
 Keep captured mode and citation fields on the kind and preserve all existing
 verification, finding/immediate and fallback exclusions. See delivered-demand-observations.md.
+
+Ordinary Design Comparison supports captured version 2 demand observations on
+arranged public A/B tasks. Capture only unchanged keeps with an agreeing blind
+solve. Edit checks, including restored originals, contribute no observations.
+Preserve ordinary solve-mismatch acceptance and private solve receipts. See
+[Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
