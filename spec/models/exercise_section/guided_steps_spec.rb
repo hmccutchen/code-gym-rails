@@ -1,0 +1,202 @@
+require "rails_helper"
+
+RSpec.describe ExerciseSection::GuidedSteps do
+  let(:system_design) { ExerciseSection::SystemDesign }
+  let(:written_only_config) do
+    ExerciseSection::SystemDesign::Parts::CONFIG.with(noun: "plan", part_count: (2..3), choices: false,
+                                                      fit_basis: "the constraints", miss_basis: "a stated constraint")
+  end
+  let(:written_only_kind) do
+    config = written_only_config
+    Class.new(ExerciseSection) do
+      extend ExerciseSection::GuidedSteps::Kind
+
+      define_singleton_method(:key) { "written_kind" }
+      define_singleton_method(:guided_steps) { config }
+    end
+  end
+
+  def choice_step(others: [ "A worse option." ])
+    { "prompt" => "Pick one.", "best_option" => "The best option.", "other_options" => others, "why" => "It fits." }
+  end
+
+  def section(parts, synthesis: "Describe it all.")
+    { "parts" => parts, "synthesis" => synthesis }
+  end
+
+  describe "System Design's settings" do
+    let(:config) { ExerciseSection::SystemDesign::Parts::CONFIG }
+
+    it "derives the option ids and the written limit from its counts" do
+      expect(config.option_ids).to eq(%w[a b c])
+      expect(config.max_written_length).to eq(StructuredAnswer.written_share(config.part_count.max + 1))
+      expect(system_design.written_part_limit).to eq(config.max_written_length)
+    end
+
+    it "keeps the written limit stored sections and specs already name" do
+      expect(ExerciseSection::SystemDesign::Parts::MAX_WRITTEN_LENGTH).to eq(config.max_written_length)
+    end
+
+    it "keeps the judge and grading lines word for word" do
+      expect(system_design.guided_judge_task).to eq(
+        "Answer each step of the design, choosing an option or writing a short answer, then describe the whole design in your own words.")
+      expect(system_design.guided_judge_line).to eq(
+        "Each choice step must offer one option that is defensible against the stated requirements and others a reasonable " \
+        "engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd, or if the " \
+        "steps add up to the whole design so the final synthesis needs no thought.")
+      expect(system_design.guided_grading_sentence).to eq(
+        "In a guided section, each keyed option is the sample design's choice, not the only right answer: a different choice " \
+        "is a miss only when the chosen option fails a stated requirement or constraint. The synthesis must describe the " \
+        "whole design in their own words.")
+    end
+  end
+
+  describe ".usable?" do
+    let(:config) { ExerciseSection::SystemDesign::Parts::CONFIG }
+    let(:written) { { "prompt" => "Say how it works." } }
+
+    it "holds the step count to the kind's range" do
+      expect(described_class.usable?(section([ written ] * config.part_count.min), config)).to be(true)
+      expect(described_class.usable?(section([ written ] * (config.part_count.min - 1)), config)).to be(false)
+      expect(described_class.usable?(section([ written ] * (config.part_count.max + 1)), config)).to be(false)
+    end
+
+    it "holds a choice step's other options to the kind's range" do
+      too_many = Array.new(config.other_option_count.max + 1) { |index| "Option #{index}." }
+
+      expect(described_class.usable?(section([ choice_step, written, written ]), config)).to be(true)
+      expect(described_class.usable?(section([ choice_step(others: too_many), written, written ]), config)).to be(false)
+    end
+
+    it "holds prompts to the kind's short text bound" do
+      long = { "prompt" => "x" * (config.short_text_length + 1) }
+
+      expect(described_class.usable?(section([ written, written, long ]), config)).to be(false)
+      expect(described_class.usable?(section([ written ] * 3, synthesis: " "), config)).to be(false)
+    end
+
+    it "refuses any choice step when the kind allows only written steps" do
+      written_only = section([ written, written ])
+
+      expect(described_class.usable?(written_only, written_only_config)).to be(true)
+      expect(described_class.usable?(section([ choice_step, written ]), written_only_config)).to be(false)
+    end
+  end
+
+  describe ".arrange!" do
+    it "names options by the position the injected shuffle gives them and keys the best one" do
+      raw = section([ choice_step(others: [ "First worse.", "Second worse." ]), { "prompt" => " Write it. " } ])
+      described_class.arrange!(raw, ExerciseSection::SystemDesign::Parts::CONFIG, shuffle: ->(texts) { texts.reverse })
+
+      expect(raw["parts"].first["options"].map { |option| option["text"] })
+        .to eq([ "Second worse.", "First worse.", "The best option." ])
+      expect(raw["answer_key"]).to eq("parts" => { "part_1" => { "best" => "c", "why" => "It fits." } })
+      expect(raw["parts"].drop(1)).to eq([ { "id" => "part_2", "prompt" => "Write it." },
+                                           { "id" => "synthesis", "prompt" => "Describe it all." } ])
+      expect(raw).not_to include("synthesis")
+    end
+  end
+
+  describe "Kind#arrange_guided_steps!" do
+    let(:choice_kind) do
+      config = ExerciseSection::SystemDesign::Parts::CONFIG.with(noun: "plan")
+      Class.new(ExerciseSection) do
+        extend ExerciseSection::GuidedSteps::Kind
+
+        define_singleton_method(:key) { "choice_kind" }
+        define_singleton_method(:guided_steps) { config }
+      end
+    end
+
+    def guided_section
+      section([ choice_step(others: [ "First worse.", "Second worse." ]), { "prompt" => "Write it." }, choice_step ])
+        .merge("support_mode" => "guided")
+    end
+
+    it "stores each choice's key under the answer key itself, for System Design and for a kind that stores nothing" do
+      [ system_design, choice_kind ].each do |kind|
+        arranged = guided_section
+        kind.arrange_guided_steps!(arranged, shuffle: ->(texts) { texts.reverse })
+        steps = described_class.read(arranged)
+
+        expect(steps.map(&:key)).to eq([ { "best" => "c", "why" => "It fits." }, nil, { "best" => "b", "why" => "It fits." }, nil ]), kind.key
+        expect(steps.select(&:choice?).map(&:sample_text)).to eq([ "The best option." ] * 2), kind.key
+        expect(arranged[described_class::ANSWER_KEY_FIELD]).to include(described_class::KEY_FIELD => { "part_1" => steps[0].key, "part_3" => steps[2].key })
+      end
+    end
+
+    it "keeps which option is best, and why, out of the public steps" do
+      [ system_design, choice_kind ].each do |kind|
+        arranged = guided_section
+        kind.arrange_guided_steps!(arranged)
+        key = arranged[described_class::ANSWER_KEY_FIELD]
+
+        expect(key).to be_a(Hash), "#{kind.key} stored no answer key"
+        expect(key.to_json).to include("It fits.")
+        expect(arranged.except(described_class::ANSWER_KEY_FIELD).to_json).not_to include("It fits.", "\"best", "\"why")
+        expect(arranged["parts"].flat_map(&:keys).uniq).to match_array(%w[id prompt options])
+      end
+    end
+
+    it "keeps a kind's own answer key fields beside the step keys" do
+      arranged = guided_section.merge("answer_key" => { "reference_design" => "One service." })
+      choice_kind.arrange_guided_steps!(arranged)
+
+      expect(arranged["answer_key"]).to include("reference_design" => "One service.")
+      expect(arranged["answer_key"]["parts"].keys).to eq(%w[part_1 part_3])
+    end
+  end
+
+  describe "System Design's stored answer key" do
+    let(:provider_key) { { "reference_design" => " One service owns orders. ", "key_decisions" => [ " Queue the email. " ], "extra" => "dropped" } }
+
+    def arranged(fields, support_mode:)
+      fields.merge("answer_key" => provider_key.dup).tap { |data| system_design.arrange!(data, support_mode: support_mode) }
+    end
+
+    it "holds the reference, the decisions and each choice's key on a Guided section with choices" do
+      data = arranged(section([ choice_step, { "prompt" => "Write it." }, choice_step ]), support_mode: "guided")
+      best = data["parts"].select { |part| part.key?("options") }.to_h do |part|
+        [ part["id"], part["options"].find { |option| option["text"] == "The best option." }.fetch("id") ]
+      end
+
+      expect(data["answer_key"]).to eq(
+        "reference_design" => "One service owns orders.", "key_decisions" => [ "Queue the email." ],
+        "parts" => { "part_1" => { "best" => best.fetch("part_1"), "why" => "It fits." },
+                     "part_3" => { "best" => best.fetch("part_3"), "why" => "It fits." } })
+    end
+
+    it "holds an empty step key on a Guided section with written steps only" do
+      data = arranged(section([ { "prompt" => "A." } ] * 3), support_mode: "guided")
+
+      expect(data["answer_key"]).to eq("reference_design" => "One service owns orders.", "key_decisions" => [ "Queue the email." ], "parts" => {})
+    end
+
+    it "holds no step key on an Independent section" do
+      data = arranged({ "question" => "Design it." }, support_mode: "independent")
+
+      expect(data["answer_key"]).to eq("reference_design" => "One service owns orders.", "key_decisions" => [ "Queue the email." ])
+      expect(data).not_to include("parts", "synthesis")
+    end
+  end
+
+  describe "a kind with written steps only" do
+    it "leaves every line about options out of its prompt text" do
+      texts = [ written_only_kind.guided_generation_guidance, written_only_kind.guided_schema_fields,
+                written_only_kind.guided_judge_task, written_only_kind.guided_judge_line, written_only_kind.guided_grading_sentence ]
+
+      expect(texts.join("\n")).not_to match(/option|choice/i)
+      expect(written_only_kind.guided_generation_guidance).to include("This written_kind section is GUIDED", "into 2-3 steps")
+      expect(written_only_kind.guided_grading_sentence).to eq("The synthesis must describe the whole plan in their own words.")
+    end
+
+    it "names the refusal for steps on an Independent section and for unusable steps on a Guided one" do
+      written = section([ { "prompt" => "A." } ] * 2)
+
+      expect(written_only_kind.guided_parts_refusal(written, "independent")).to eq("parts_unexpected")
+      expect(written_only_kind.guided_parts_refusal({ "question" => "Q" }, "independent")).to be_nil
+      expect(written_only_kind.guided_parts_refusal(section([ choice_step, { "prompt" => "A." } ]), "guided")).to eq("parts_unusable")
+      expect(written_only_kind.guided_parts_refusal(written, "guided")).to be_nil
+    end
+  end
+end

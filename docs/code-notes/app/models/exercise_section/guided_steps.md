@@ -1,0 +1,60 @@
+# app/models/exercise_section/guided_steps.rb
+
+The Guided "steps" format, taken out of System Design in CG-03.3.1 so
+another kind can offer it by adding settings to its own class. A Guided
+section breaks the task into a few steps and ends with a synthesis the
+learner writes in their own words. System Design is the only kind using it
+so far, and its prompts, pages and stored sections are unchanged by the
+move. The plan behind the move, and the owner's answers that shaped it,
+are in
+[Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
+
+- **Settings per kind.** `Config` holds what differs between kinds: the
+  word for the whole task (`noun`, "design"), how many steps
+  (`part_count`), how many weaker options a choice step has
+  (`other_option_count`), the bounds for prompts and options
+  (`short_text_length`) and for `why` (`key_text_length`), whether a step
+  may be a choice at all (`choices`), and the phrases the shared prompt
+  lines fill in (`step_examples`, `fit_basis`, `miss_basis`).
+  `#option_ids` and `#max_written_length` derive from the counts, so they
+  cannot drift from them. `#short_text?` and `#key_text?` use
+  `PlantedKey.text_within?`, the text bound System Design's lists and
+  Debugging's case use too. A kind returns its `Config` from `.guided_steps`
+  (`GuidedSteps::Kind`).
+- **From the provider.** A choice step has `prompt`, `best_option`,
+  `other_options` and `why`; a written step has `prompt` alone.
+  `synthesis` is a field of its own. `.usable?` is the boundary check. With
+  `choices` false, any choice step makes the section unusable.
+- **Arranged once.** `.arrange!` rolls each choice step's option order
+  through the `shuffle:` it is handed (a spec passes a fixed one), names the
+  options `a`, `b`, `c` by position, and moves the best option's id and
+  `why` into `answer_key.parts` under the step's id (`part_1`, `part_2`,
+  ...). It stores those entries itself, merged beside whatever the kind
+  already keeps under `answer_key`, because `.read` looks for them there;
+  a kind that wrote them elsewhere would grade every step as "(no key)".
+  A Guided section with written steps only stores an empty
+  `answer_key.parts`, and an Independent one stores none. The synthesis
+  becomes the last step, id `synthesis`. The page and the judge then see
+  only the steps and options, never which is best.
+- **Stored steps.** `StructuredAnswer.steps` and `.options` are the shape
+  checks; `.read` and `StructuredAnswer`'s answer check both use them, so
+  the two never disagree about which stored list is valid.
+- **Written length.** `Config#max_written_length` is
+  `StructuredAnswer.written_share` for the most steps a section can have
+  (`part_count.max` plus the synthesis), so a full Guided answer always
+  fits `UserText::MAX_ANSWER_LENGTH`.
+- **One reader.** `.read(section, answer)` returns a `Step` per stored
+  step: its number, prompt and options, what the learner gave, and its key
+  entry. The page, `.answer_lines` (grading) and `.context` read through
+  it. `Step#sample_text` is nil when the keyed id names no option.
+- **In words.** `.in_words` turns a Guided answer into "Step N: prompt"
+  and the chosen option's text or the written text, with no key. It
+  returns nil for an answer that does not decode.
+- **Before review.** `.context` gives `SectionContext` the steps and
+  options for the duck and the other pre-submission contexts, never a
+  step's key. It reads only the `parts` list, so `SectionContext` calls it
+  once for any section rather than through each kind.
+- **Grading.** `.answer_lines` is the review context's support line and
+  the learner's steps, with each choice step's keyed option labelled as the
+  sample's choice. An Independent section gets one line saying no
+  breakdown was given.

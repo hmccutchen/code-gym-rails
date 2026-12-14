@@ -37,7 +37,7 @@ reasoning is in
   generation as `support_mode:` and ingest as the boundary check's
   `support_mode:`. An Independent section must arrive without steps; a
   Guided one must arrive with usable steps and a synthesis
-  (`SystemDesign::Parts`). A plan that names no mode is held to the
+  (`GuidedSteps`, with System Design's settings in `SystemDesign::Parts`). A plan that names no mode is held to the
   Independent shape and gets no stamp.
 - **Judge.** The ordinary section judge, with task and guidance per mode
   (`.judge_task_for`, `.judge_guidance_for`), read from the stored
@@ -53,15 +53,15 @@ reasoning is in
   chose", only once the section is reviewed.
 - **Answers.** An Independent answer is the textarea. A Guided answer is
   `parts:` JSON, read through `StructuredAnswer::Kind` and written by the
-  `system-design-answer` controller. `answer_for` keeps that stored string,
+  `guided-steps` controller. `answer_for` keeps that stored string,
   since `review_context` decodes it and `FindingTargetGrade` compares it;
   `.answer_in_words` gives prompts the steps and chosen options in words
-  (`Parts.in_words`).
+  (`GuidedSteps.in_words`, through `GuidedSteps::Kind`).
 - **Variants.** `system_design_guided` and `system_design_independent` are
   its Add and Setup choices. Setup's Automatic leaves the mode to the rung's
   default.
 - **Evidence.** A guided section counts toward completion and workload but
-  is not mastery evidence (`.mastery_evidence?` from `SupportModes`).
+  is not mastery evidence (`.mastery_evidence?`, the base rule in `ExerciseSection`).
 - **Findings.** `.finding_host?` is true without reading the mode, and
   `.finding_artifact?` checks only that both lists are lists; Guided work is
   kept out through `.mastery_evidence?`. `.finding_shape` names the fields a

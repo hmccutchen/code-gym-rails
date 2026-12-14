@@ -121,7 +121,7 @@ RSpec.describe ExerciseSection::SystemDesign do
     it "has an option id for the best option and every other option" do
       parts = ExerciseSection::SystemDesign::Parts
 
-      expect(parts::OPTION_IDS.size).to eq(parts::OTHER_OPTION_COUNT.max + 1)
+      expect(parts::CONFIG.option_ids.size).to eq(parts::OTHER_OPTION_COUNT.max + 1)
     end
 
     it "rolls the option order" do
@@ -144,7 +144,7 @@ RSpec.describe ExerciseSection::SystemDesign do
     def parts = ExerciseSection::SystemDesign::Parts
 
     let(:written_steps) do
-      ids = Array.new(parts::PART_COUNT.max) { |index| "part_#{index + 1}" } + [ parts::SYNTHESIS_ID ]
+      ids = Array.new(parts::PART_COUNT.max) { |index| "part_#{index + 1}" } + [ ExerciseSection::GuidedSteps::SYNTHESIS_ID ]
       { "support_mode" => "guided", "parts" => ids.map { |id| { "id" => id, "prompt" => "Say how #{id} works." } } }
     end
     let(:exercise) { instance_double(DailyExercise, problem_set: { "system_design" => written_steps }) }

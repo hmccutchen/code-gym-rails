@@ -18,7 +18,7 @@ module ExerciseSection::CodeReview::BugHunt::KindHooks
 
   def planning_host?(mode:) = mastery_evidence_mode?(mode)
 
-  def mastery_evidence?(section) = mastery_evidence_mode?(bug_hunt?(section) ? BugHunt::MODE : nil)
+  def mastery_evidence?(section) = super && mastery_evidence_mode?(bug_hunt?(section) ? BugHunt::MODE : nil)
 
   def mastery_evidence_mode?(mode) = !BugHunt.mode?(mode)
 

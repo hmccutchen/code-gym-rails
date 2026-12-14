@@ -89,7 +89,7 @@ class ExerciseSection::Debugging < ExerciseSection
       end.join("\n\n")
     end
 
-    def context(section)
+    def prompt_context(section)
       return unless section.is_a?(Hash)
 
       symptom = section[Stages::SYMPTOM_FIELD]
@@ -109,7 +109,7 @@ class ExerciseSection::Debugging < ExerciseSection
     def refusal_codes = %w[symptom_unusable stages_unusable answer_key_incomplete]
 
     def reject_unusable!(section, support_mode: nil, **)
-      refuse!("symptom_unusable", "Debugging needs a usable symptom") unless bounded?(section[Stages::SYMPTOM_FIELD], MAX_EVIDENCE_LENGTH)
+      refuse!("symptom_unusable", "Debugging needs a usable symptom") unless PlantedKey.text_within?(section[Stages::SYMPTOM_FIELD], MAX_EVIDENCE_LENGTH)
       key = section[ANSWER_KEY_FIELD]
       unless usable_stages?(key) && Stages::COUNT.cover?(Stages.count(section)) && hints_usable?(section, support_mode)
         refuse!("stages_unusable", "Debugging needs a stage 1 question and #{Stages::HIDDEN_COUNT.min}-#{Stages::HIDDEN_COUNT.max} usable later stages, " \
@@ -165,19 +165,17 @@ class ExerciseSection::Debugging < ExerciseSection
       "Stage #{number} hint: #{hint}" if hint
     end
 
-    def bounded?(value, max) = usable_text?(value) && value.strip.length <= max
-
     def usable_stages?(key)
       stages = key.is_a?(Hash) ? key[Stages::KEY_FIELD] : nil
       stages.is_a?(Array) && Stages::HIDDEN_COUNT.cover?(stages.size) && stages.all? do |stage|
-        stage.is_a?(Hash) && bounded?(stage["evidence"], MAX_EVIDENCE_LENGTH) && bounded?(stage["prompt"], MAX_SHORT_TEXT_LENGTH)
+        stage.is_a?(Hash) && PlantedKey.text_within?(stage["evidence"], MAX_EVIDENCE_LENGTH) && PlantedKey.text_within?(stage["prompt"], MAX_SHORT_TEXT_LENGTH)
       end
     end
 
     def key_lists_usable?(key)
       KEY_LIST_COUNTS.all? do |field, count|
         items = key[field]
-        items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| bounded?(item, MAX_SHORT_TEXT_LENGTH) }
+        items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| PlantedKey.text_within?(item, MAX_SHORT_TEXT_LENGTH) }
       end
     end
 

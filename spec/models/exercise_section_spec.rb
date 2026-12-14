@@ -78,6 +78,24 @@ RSpec.describe ExerciseSection do
     end
   end
 
+  it "never counts a guided code review as mastery evidence" do
+    expect(ExerciseSection::CodeReview.mastery_evidence?({ "snippet" => "x", "support_mode" => "guided" })).to be(false)
+  end
+
+  it "never counts a guided section as mastery evidence, for every kind, whichever class answers the hook" do
+    guided = { "snippet" => "x", "file_1_path" => "order.rb", "file_1_code" => "Order.all", "support_mode" => "guided" }
+
+    counted = described_class.all.select { |kind| kind.mastery_evidence?(guided) }
+
+    expect(counted.map(&:key)).to eq([])
+  end
+
+  it "starts Guided at junior only, for each kind with support modes" do
+    described_class.all.select { |kind| kind.support_variants.any? }.each do |kind|
+      expect(kind.guided_default_rungs).to eq(%w[junior]), kind.key
+    end
+  end
+
   it "says a kind fixes its rating exactly when it overrides the fixed_rating hook" do
     described_class.all.each do |kind|
       expect(kind.rating_fixed?).to eq(kind.method(:fixed_rating).owner != described_class.singleton_class), kind.key

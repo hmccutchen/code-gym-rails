@@ -96,7 +96,7 @@ grader judges against the stated requirements and the rung, accepts any
 defensible design, and never marks down what the task did not ask for. The
 reference design and the keyed options appear only after the section is
 reviewed, each keyed option labelled as the sample design's choice.
-`SystemDesign::Parts.read` is the one reader of a stored Guided section,
+`GuidedSteps.read` is the one reader of a stored Guided section,
 using `StructuredAnswer`'s shape check: the steps, the learner's answer to
 each, and the key. The page and grading read it, and the explanation,
 follow-up and learner item prompts get the answer in words through the
@@ -138,7 +138,7 @@ none of these, as plan §6 states.
   the facts a design is graded on, and the reference design is answer-key
   data that must not reach the judge or the page before review.
 - **Guided work.** A Guided section is not mastery evidence
-  (`SupportModes#mastery_evidence?`). `FindingSource.eligible_section?` now
+  (`ExerciseSection.mastery_evidence?`). `FindingSource.eligible_section?` now
   asks that hook, so Guided work starts no finding, and `mastery_tag` is
   nil for it, so `FindingTargetGrade` binds nothing and no finding effect is
   recorded. The finding stays scheduled and comes back on an Independent
@@ -587,7 +587,7 @@ completion and workload, but not toward `ConceptMastery`, `RungLedger`,
 (a known rung and not reduced). Every reader that tested `eased` now reads it.
 Readers that never required a rung stamp read `.reduced?`, so their answer
 for older sections without `pitched_at` does not change. A guided section is
-also not mastery evidence for either kind (`SupportModes#mastery_evidence?`),
+also not mastery evidence for either kind (`ExerciseSection.mastery_evidence?`),
 and a guided section that addresses a finding records the adjustment
 `guided` with the effect `normal_retry`. No System Design section reaches
 that path, since a Guided one carries no mastery tag to bind a target to
@@ -650,3 +650,51 @@ SELECT count(*) AS sets, count(*) FILTER (WHERE r.submitted_at IS NULL OR EXISTS
 SELECT status, count(*) FROM exercise_additions WHERE kind IN ('system_design','debugging') GROUP BY status;
 SELECT count(*) FROM users WHERE section_kind_levels ?| array['system_design','debugging'] OR locked_section_kinds ?| array['system_design','debugging'];
 ```
+
+## Guided steps for more kinds (CG-03.3)
+
+CG-03.3 gives more kinds the Guided mode System Design has: a few steps,
+some of them choices, then a synthesis in the learner's own words. The
+owner's answers of 2026-12-13 set the plan:
+
+- Pattern gets Guided steps first, then Architecture, whose steps are
+  written only, since an architecture question rarely has one best option.
+  Code Review is deferred: its Add request already carries a review type,
+  and its bug hunt keeps its own mastery rule.
+- A new kind defaults like System Design: Guided at junior, per kind, until
+  `GUIDED_PASSES_TO_INDEPENDENT` passing Guided sections in a row.
+- Learners reach the new modes through Add and Setup, which needs a
+  reversible migration widening `exercise_additions_requested_variant`.
+- Each kind gets one paid measurement run of its Guided prompts before it
+  is offered.
+
+The work comes in slices:
+
+- **A (CG-03.3.1).** Move System Design's machinery into
+  `ExerciseSection::GuidedSteps` and `GuidedSteps::Kind`, with no change in
+  behavior. Every prompt snapshot stays byte for byte.
+- **B.** Pattern and Architecture get Guided readers and a boundary,
+  dormant, with the Add migration.
+- **C.** A measurement script and one paid run per kind.
+- **D.** Offer both kinds' Guided modes, with Guided at junior by default.
+
+The owner's answers to the first review of slice A (2026-12-14):
+
+- `GuidedSteps.arrange!` stores each choice's key under
+  `answer_key.parts` itself, beside the kind's own key fields, so the module
+  that reads the key also writes it. A contract spec
+  (`guided_steps_contract_spec`) runs over every kind that extends
+  `GuidedSteps::Kind`: both step refusals are its own codes, `answer_key` is
+  one of its answer-key fields, ingest refuses malformed steps and steps on
+  an Independent section, and a stored section is stamped Guided exactly
+  when it holds steps.
+- Code Review's bug hunt hook calls `super`, so no kind counts a guided
+  section as mastery evidence, whichever class answers the hook.
+- `SupportModes#guided_default_rungs` stays as a temporary hook. It lets a
+  slice B kind return `[]` while it is built and measured; slice D sets
+  junior and removes the hook.
+- The written-only branch (`Config#choices` false) ships now, ahead of
+  Architecture.
+- One text bound, `PlantedKey.text_within?`, serves `GuidedSteps::Config`,
+  System Design and Debugging.
+- `SystemDesign::Parts` drops the aliases nothing read.

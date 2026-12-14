@@ -46,6 +46,36 @@ RSpec.describe SectionContext do
     end
   end
 
+  describe "every section the fake provider writes, as written and as stored" do
+    debugging = FakeService::Debugging
+    written = FakeService::EXERCISE_PROBLEM_SET.map { |key, section| [ key, section, nil ] } + [
+      [ "code_review", FakeService::MULTI_FILE_CODE_REVIEW, nil ],
+      [ "system_design", FakeService::SystemDesign::GUIDED, "guided" ],
+      [ "system_design", FakeService::SystemDesign::INDEPENDENT, "independent" ],
+      [ "debugging", debugging::GUIDED, "guided" ],
+      *debugging::LEVEL_CASES.values.map { |section| [ "debugging", section, "independent" ] }
+    ]
+    stored = written.map do |key, section, mode|
+      [ key, section.deep_dup.tap { |copy| ExerciseSection.for(key).arrange!(copy, support_mode: mode) }, mode ]
+    end
+    sections = written + stored
+
+    it "renders each the same with its answer keys removed" do
+      sections.each do |key, section, mode|
+        expect(described_class.render(section)).to eq(described_class.render(ExerciseSection.section_without_answer_keys(section))),
+          "#{key} (#{mode || 'no mode'})"
+      end
+    end
+
+    it "gets no context lines from a kind other than its own" do
+      sections.each do |key, section, mode|
+        (ExerciseSection.all - [ ExerciseSection.for(key) ]).each do |kind|
+          expect(kind.prompt_context(section)).to be_nil, "#{kind.key} described a #{key} section (#{mode || 'no mode'})"
+        end
+      end
+    end
+  end
+
   it "describes a missing or empty section as nothing" do
     expect(described_class.render(nil)).to eq("")
     expect(described_class.render({})).to eq("")
