@@ -91,3 +91,7 @@ The level-suggestion card shows concept breadth and dates for the exact current
 suggestion window through `LevelSuggestion.breadth`. Keep this read value separate
 from the strict event summary and preserve existing eligibility thresholds.
 See [Level suggestions](../../docs/decisions/level-suggestions.md).
+
+[Advancement evidence standards](../../docs/decisions/advancement-evidence-standards.md)
+is a CG-04 proposal for owner review. Continue using the implemented decisions
+until the relevant policy choices and their enforcement PR are approved.
