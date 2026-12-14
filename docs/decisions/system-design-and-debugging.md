@@ -715,9 +715,11 @@ so no stored value can make one Guided either.
   answer, then a synthesis. A choice's keyed option is the sample design's
   choice: a different one is a miss only when it fails a caller, change or
   case the stated problem describes, and the miss reason still forbids "it
-  isn't the named pattern". The guidance keeps the one findable issue its
-  concept calls for and forbids a step that names it, so the meta-skill
-  rule holds in Guided sections too.
+  isn't the named pattern". When the concept calls for one findable
+  issue, as a meta-skill concept does, the guidance forbids a step that
+  names it or points at it, so the meta-skill rule holds in Guided
+  sections too. The line makes no claim that every Pattern section holds
+  such an issue, since a concept that only asks for a design plants none.
 - **Architecture's steps.** Written only (`choices: false`): one step for
   each constraint the scenario states, 2 or 3, asking how the options fare
   against it, then a synthesis that states the decision. The section keeps

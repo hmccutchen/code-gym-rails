@@ -12,7 +12,7 @@ class ExerciseSection::Pattern < ExerciseSection
     fit_basis: "the stated problem", miss_basis: "a caller, change or case the stated problem describes"
   )
 
-  GUIDED_STEPS_LINE = %(- The section still holds the one findable issue its concept calls for, and no step names it or points at it. ) +
+  GUIDED_STEPS_LINE = %(- When the concept calls for one findable issue, no step names it or points at it. ) +
     %(Leave out "answer_scaffold".)
 
   SCAFFOLD_SCHEMA_FIELD = %(\n    "answer_scaffold": ["string — a labelled part of a complete answer to THIS question", "string — another part"],)

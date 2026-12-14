@@ -17,8 +17,10 @@ the mode and sets the junior default; the reasoning is in
   choice as a miss only when it fails a caller, change or case the stated
   problem describes, and `.miss_reason` still forbids "it isn't the named
   pattern".
-- **One findable issue.** `GUIDED_STEPS_LINE` keeps the section holding
-  the one issue its concept calls for and forbids a step that names it.
+- **One findable issue.** When the concept calls for one findable issue,
+  `GUIDED_STEPS_LINE` forbids a step that names it or points at it. It
+  makes no claim that every Pattern section holds one, since a concept
+  that only asks for a design plants none.
   The meta-skill rule itself stays in
   `GenerationPrompt::ConceptGuidance#meta_skill_framing_guidance`, stated
   once for every host.

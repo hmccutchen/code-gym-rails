@@ -204,10 +204,11 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       expect(pattern.miss_reason).to include("Never give 'it isn't the named pattern' as the reason")
     end
 
-    it "asks the steps to leave the one issue for the learner to find" do
+    it "asks the steps to leave the one issue for the learner to find, only when the concept calls for one" do
       guidance = pattern.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: "guided")
 
-      expect(guidance).to include("3-4 steps", "no step names it or points at it")
+      expect(guidance).to include("3-4 steps", "When the concept calls for one findable issue, no step names it or points at it.")
+      expect(guidance).not_to include("The section still holds the one findable issue")
     end
   end
 
