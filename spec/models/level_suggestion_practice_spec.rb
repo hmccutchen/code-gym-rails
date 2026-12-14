@@ -14,9 +14,9 @@ RSpec.describe LevelSuggestion do
   end
 
   it "retains age 179 but excludes 180, and requires own-kind freshness at 29 not 30" do
-    expect(offer([ 0, 40, 80, 120, 179 ].map { |age| result(age) })).to be_present
-    expect(offer([ 0, 40, 80, 120, 180 ].map { |age| result(age) })).to be_nil
-    entries = [ 29, 40, 80, 120, 179 ].map { |age| result(age) }
+    expect(offer([ 0, 40, 80, 120, 179 ].map.with_index { |age, i| result(age, concept: i.even? ? "memoization" : "n_plus_one") })).to be_present
+    expect(offer([ 0, 40, 80, 120, 180 ].map.with_index { |age, i| result(age, concept: i.even? ? "memoization" : "n_plus_one") })).to be_nil
+    entries = [ 29, 40, 80, 120, 179 ].map.with_index { |age, i| result(age, concept: i.even? ? "memoization" : "n_plus_one") }
     expect(offer(entries)).to be_present
     expect(offer(entries, on: today + 1)).to be_nil
   end
@@ -36,7 +36,7 @@ RSpec.describe LevelSuggestion do
   end
 
   it "never creates an offer from elapsed time" do
-    entries = [ 0, 1, 2, 60 ].map { |age| result(age) }
+    entries = [ 0, 1, 2, 60 ].map.with_index { |age, i| result(age, concept: i.even? ? "memoization" : "n_plus_one") }
     181.times { |offset| expect(offer(entries, on: today + offset)).to be_nil }
   end
 end

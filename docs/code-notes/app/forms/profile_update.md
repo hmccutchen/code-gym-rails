@@ -144,3 +144,8 @@ of answering 422. A failed
 validation leaves the user object holding the unsaved values; a request
 discards it, but a caller that reuses the object must reload it before the
 next save, since `with_lock` refuses a record with unsaved changes.
+
+Shown upward steps use `LevelSuggestion.stale_steps?` to recheck successful
+breadth in the same active window under this lock. Insufficient breadth returns
+409 for the entire save. Manual changes without shown steps remain deliberate;
+stored events and accepted changes are never replayed or reversed by this read.

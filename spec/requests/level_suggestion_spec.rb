@@ -146,17 +146,18 @@ RSpec.describe "Level suggestion proposals", type: :request do
     expect(proposed_kinds).to contain_exactly("code_review", "pattern")
   end
 
-  it "reports repeated and unrecorded concepts without changing the offered level" do
+  it "reports repeated and unrecorded concepts within a qualifying varied window" do
     user = track_user
     reviewed_window(user, { "code_review" => "junior" })
     concept = ConceptBucket.vocabulary_for("ruby_rails").first
     user.daily_responses.each { |day| day.update!(concept_tags: { "code_review" => concept }) }
     user.daily_responses.order(:date).first.update!(concept_tags: {})
+    user.daily_responses.order(:date).last.update!(concept_tags: { "code_review" => ConceptBucket.vocabulary_for("ruby_rails").second })
     login_as(user)
 
     get root_path
 
-    expect(proposal_text).to include("1 distinct concept", "1 result has no recorded concept")
+    expect(proposal_text).to include("2 distinct concepts", "1 result has no recorded concept")
     expect(proposed_kinds).to eq([ "code_review" ])
   end
 

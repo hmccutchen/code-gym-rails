@@ -28,8 +28,46 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
     post level_suggestion_dismissal_path, params: { kinds: kinds, reason: reason, steps: steps }.to_json, headers: json
   end
 
+  it "rejects a shown increase after successful breadth changes, with no partial writes" do
+    reviewed_level_days(user, "code_review", "junior", 5)
+    expect(LevelSuggestion.for(user)).to be_present
+    concept = ConceptBucket.vocabulary_for("ruby_rails").first
+    user.daily_responses.each { |day| day.update!(concept_tags: { "code_review" => concept }) }
+    before = user.reload.attributes
+    apply({ "code_review" => "mid_level", "pattern" => "senior" }, [ step("code_review", "junior", "mid_level") ])
+    expect(response).to have_http_status(:conflict)
+    expect(user.reload.attributes).to eq(before)
+    expect(user.level_suggestion_events).to be_empty
+  end
+
+  it "preserves accepted moves and stored evidence when later breadth is insufficient" do
+    reviewed_level_days(user, "code_review", "junior", 5)
+    version = user.reload.section_kind_preferences_version
+    apply({ "code_review" => "mid_level" }, [ step("code_review", "junior", "mid_level") ], version: version)
+    expect(response).to have_http_status(:ok)
+    event = user.level_suggestion_events.sole.attributes
+    original = user.daily_responses.order(:id).map { |day| day.attributes.slice("answers", "ai_review", "mastery_application") }
+    user.daily_responses.each { |day| day.update!(concept_tags: {}) }
+    expect(LevelSuggestion.for(user.reload)).to be_nil
+    apply({ "code_review" => "mid_level" }, [ step("code_review", "junior", "mid_level") ], version: version)
+    expect(response).to have_http_status(:conflict)
+    expect(user.reload.section_kind_levels).to eq("code_review" => "mid_level")
+    expect(user.level_suggestion_events.sole.attributes).to eq(event)
+    expect(user.daily_responses.order(:id).map { |day| day.attributes.slice("answers", "ai_review", "mastery_application") }).to eq(original)
+  end
+
+  it "cannot use another owner's varied concepts for a shown increase" do
+    other = create_user_with_key(email: "breadth-other@example.com")
+    reviewed_level_days(other, "code_review", "junior", 5)
+    apply({ "code_review" => "mid_level" }, [ step("code_review", "junior", "mid_level") ])
+    expect(response).to have_http_status(:conflict)
+    expect(user.reload.section_kind_levels).to eq({})
+    expect(user.level_suggestion_events).to be_empty
+  end
+
   describe "Apply" do
     it "writes one target on an account without targets and leaves the skill level alone" do
+      reviewed_level_days(user, "code_review", "junior", 5)
       apply({ "code_review" => "mid_level" }, [ step("code_review", "junior", "mid_level") ])
 
       expect(response).to have_http_status(:ok)
@@ -71,6 +109,7 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
     end
 
     it "refuses a step the request does not save" do
+      reviewed_level_days(user, "code_review", "junior", 5)
       apply({ "code_review" => "senior" }, [ step("code_review", "junior", "mid_level") ])
 
       expect(response).to have_http_status(:unprocessable_content)

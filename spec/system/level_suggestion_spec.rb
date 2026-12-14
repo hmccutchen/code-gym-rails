@@ -9,6 +9,10 @@ RSpec.describe "Learning track proposal saves", type: :system do
     exercise = DailyExercise.create!(user: user, date: date, generated_at: Time.current,
       problem_set: kinds.index_with { { "question" => "Find the issue", "snippet" => "def a; end", "pitched_at" => "junior" } })
     DailyResponse.create!(user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      concept_tags: kinds.to_h do |kind|
+        concepts = ConceptBucket.vocabulary_for(ConceptBucket.for(kind, "ruby_rails"))
+        [ kind, concepts[date.jd % concepts.size] ]
+      end,
       answers: kinds.index_with { "An answer with sufficient detail" }, section_ratings: kinds.index_with { "right_level" },
       ai_review: kinds.index_with { { "rating" => "solid", "correct" => "Correct", "rubric" => ReviewedSectionResults::RUBRIC_VERSION } })
   end

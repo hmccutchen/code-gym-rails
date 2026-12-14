@@ -86,7 +86,7 @@ acceptance and respect current targets, locks, exclusions and opt-out settings.
 
 | Authority | Current behavior | Gap before stronger advancement claims |
 |---|---|---|
-| `LevelSuggestion` and `Evidence` | Current-rung, current-rubric, normal-demand results use user-local date windows, per-date selection, freshness and cutoffs. `LevelSuggestion.breadth` describes the exact suggestion window. Existing constants own all numeric limits. A matching objection in an active window withholds that kind’s offer, and Apply rechecks shown windows under the owner lock. | Upward offers have no distinct-concept threshold. Observed help and verified demand-status counts describe the exact offer window without qualifying eligibility. Their enforcement policies remain prospective choices. |
+| `LevelSuggestion` and `Evidence` | Current-rung, current-rubric, normal-demand results use user-local date windows, per-date selection, freshness and cutoffs. `LevelSuggestion.breadth` describes the exact suggestion window. Existing constants own all numeric limits. A matching objection in an active window withholds that kind’s offer, and Apply rechecks shown windows under the owner lock. | Upward offers require two distinct kind-valid identities among AI-favourable results in their five-slot window (owner approval 2026-12-14). Apply rechecks this prospective breadth policy. Observed help and verified demand-status counts describe the exact offer window without qualifying eligibility. Their enforcement policies remain prospective choices. |
 | `RungLedger` | Groups each response’s eligible sections by concept, bucket and rung. Every section in that group needs co-favourable ratings. The latest observed day for each identity and rung determines its verdict. | It has its own historical semantics and does not apply the suggestion rubric, calendar window, recorded-help or objection policies. It does not establish retained understanding. |
 | `ConceptMastery` | Reconciles daily evidence through existing receipts and owns retention policy. | A new advancement policy must specify its own use of those records while preserving reconciliation and existing receipts. |
 | `CompetencyGate` | Combines kind-result, effort, completion and safety evidence for Automatic workload capacity. | Capacity is a separate decision from a difficulty or track-change offer. Its thresholds do not define a graduation standard. |
@@ -100,8 +100,10 @@ The owner decisions below govern any replacement count, interval or threshold.
 
 ## Owner decisions required for enforcement
 
-1. Define the breadth required for each upward kind move and any overall
-   track-change offer, including which concepts and capability families count.
+1. Per-kind upward breadth was approved on 2026-12-14: two kind-valid
+   identities among AI-favourable results in the existing five-slot window,
+   rechecked on Apply, preserving stored effects. See [Level suggestions](level-suggestions.md).
+   Breadth for any overall track-change offer remains undecided.
 2. Define how much qualifying work, over which window, with what freshness and
    later reapplication, supports an offer. Choose how same-day results and
    repeated scenarios contribute.

@@ -17,6 +17,10 @@ RSpec.describe LevelSuggestion::Evidence do
     )
     DailyResponse.create!(
       user: owner, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      concept_tags: sections.keys.to_h do |kind|
+        concepts = ConceptBucket.vocabulary_for(ConceptBucket.for(kind, "ruby_rails"))
+        [ kind, concepts[date.jd % concepts.size] ]
+      end,
       answers: sections.transform_values { |section| section.fetch(:answered, true) ? "a" * 20 : "" },
       section_ratings: sections.transform_values { |section| section.fetch(:self, "right_level") }.compact,
       ai_review: sections.reject { |_, section| section[:unreviewed] }.transform_values do |section|
@@ -274,7 +278,7 @@ RSpec.describe LevelSuggestion::Evidence do
   end
 
   it "projects mixed weekend completion over core even with a pending bug answer" do
-    row = day(0, { "code_review" => { rung: "junior", unreviewed: true }, "pattern" => { rung: "junior" } })
+    row = day(0, { "code_review" => { rung: "junior", unreviewed: true }, "pattern" => { rung: "junior" } }, concept_tags: {})
     row.daily_exercise.update!(problem_set: row.daily_exercise.problem_set.deep_merge("code_review" => { "purpose" => "Find the trap" }))
     expect(user.recent_performance.sole).to include(
       sections: [ { key: "pattern", self_rating: "right_level", ai_rating: "solid" } ],

@@ -16,6 +16,10 @@ RSpec.describe "Learning track suggestion controls", type: :request do
       exercise = DailyExercise.create!(user: user, date: date, generated_at: Time.current,
         problem_set: sections.transform_values { |rung| { "question" => "q", "snippet" => "s", "pitched_at" => rung } })
       DailyResponse.create!(user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      concept_tags: sections.keys.to_h do |kind|
+        concepts = ConceptBucket.vocabulary_for(ConceptBucket.for(kind, "ruby_rails"))
+        [ kind, concepts[date.jd % concepts.size] ]
+      end,
         answers: sections.transform_values { "a" * 20 }, section_ratings: sections.transform_values { "right_level" },
         ai_review: sections.transform_values { { "rating" => "solid", "correct" => "c", "rubric" => ReviewedSectionResults::RUBRIC_VERSION } })
     end
