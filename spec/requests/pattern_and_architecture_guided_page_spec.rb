@@ -47,6 +47,18 @@ RSpec.describe "A Guided Pattern or Architecture section on the page", type: :re
         "The sample answer chose: #{CGI.escapeHTML(raw["parts"].first["best_option"])}", CGI.escapeHTML(raw["parts"].first["why"]))
       expect(response.body.scan("The sample answer chose:").size).to eq(2)
     end
+
+    it "shows no sample choice and no reason after submission while the section has no review" do
+      best = section.dig("answer_key", "parts", "part_1", "best")
+      exercise = todays_set("pattern", section, submitted: true,
+        answer: StructuredAnswer.encode({ "part_1" => best, "synthesis" => "One service, a result object." }, section))
+      exercise.daily_response.update!(ai_review: {})
+
+      get root_path
+
+      expect(response.body).to include("One service, a result object.")
+      expect(response.body).not_to include("The sample answer chose", *raw["parts"].filter_map { |part| part["why"] }.map { |why| CGI.escapeHTML(why) })
+    end
   end
 
   describe "Architecture" do
