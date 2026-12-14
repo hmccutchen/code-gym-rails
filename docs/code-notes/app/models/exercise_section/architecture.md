@@ -44,7 +44,22 @@ Independent. See
   section that holds one, and Architecture is the only recall context, so
   declaring `answer_key` here would end daily recall for every day.
   Recall stays safe beside an Independent or a Guided section. The
-  `reference` block is not an answer key and is shown as it always was.
+  `reference` block is not an answer key, so it stays where it is stored.
+- **A Guided section's reference waits for submission.** The reference's
+  explanation, per-option tradeoffs and senior lens answer the steps, so
+  for a Guided section (`.reference_held_until_submitted?`) the owner chose
+  on 2026-12-14 to hold it back until the learner submits: the body
+  partial leaves it out of the unsubmitted page and shows it on the
+  submitted dashboard and in History, `.judge_visible` drops it from what
+  the section judge sees, and `.reference_opens_before_answer?(section)`
+  starts the concept reference closed, as System Design's does. The duck,
+  the explanation, learner item extraction and the recall question read
+  the section through `SectionContext`, which never renders `reference`.
+  Moving it under `answer_key` would have stopped daily recall (see No
+  answer key above), and it needed no change to stored data. An
+  Independent section shows and judges its reference as before. The
+  generation-time `[difficulty_diagnostics]` log still carries it, as it
+  carries every delivered section.
 - **Independent stays as it was.** The guided guidance, schema fields,
   judge task and line, review lines and grading sentence are added only
   when the mode or the stored section is Guided; a Guided schema leaves

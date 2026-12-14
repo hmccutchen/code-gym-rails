@@ -4,6 +4,7 @@ class ExerciseSection::Architecture < ExerciseSection
   extend ExerciseSection::GuidedSteps::Kind
 
   MAX_SHORT_TEXT_LENGTH = 240
+  REFERENCE_FIELD = "reference".freeze
   CONSTRAINT_COUNT = (2..3).freeze
 
   # Written steps only: an architecture decision rarely has one best option to key.
@@ -54,6 +55,12 @@ class ExerciseSection::Architecture < ExerciseSection
   def self.arrange!(section, **) = arrange_guided_steps!(section)
 
   def self.guided_generation_guidance = "#{super}\n#{GUIDED_STEPS_LINE}"
+
+  def self.reference_held_until_submitted?(section) = ExerciseSection::SupportModes.guided?(section)
+
+  def self.reference_opens_before_answer?(section = nil) = !reference_held_until_submitted?(section)
+
+  def self.judge_visible(section) = reference_held_until_submitted?(section) ? super.except(REFERENCE_FIELD) : super
 
   def self.constraint_range = "#{CONSTRAINT_COUNT.min}-#{CONSTRAINT_COUNT.max}"
 

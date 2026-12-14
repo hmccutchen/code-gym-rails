@@ -20,15 +20,6 @@ The section as delivered:
   ],
   "teaching_note": "Ask what each option does in the hour the mail provider is down.",
   "concept": "service_boundaries",
-  "reference": {
-    "tagline": "Move slow, non-critical work off the request path.",
-    "explanation": "A background job keeps checkout fast and retries delivery until the provider is back, at the cost of a failure path to watch.",
-    "tradeoffs": [
-      "Checkout no longer waits on the mail provider",
-      "A failed delivery needs retries and an alert instead of an error page"
-    ],
-    "senior_lens": "A senior engineer asks what the customer must see before the response returns, and what can safely happen a minute later."
-  },
   "parts": [
     {
       "id": "part_1",

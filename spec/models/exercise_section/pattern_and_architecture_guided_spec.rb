@@ -245,6 +245,32 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       end
     end
 
+    describe "the reference, held until the learner submits in Guided mode" do
+      let(:independent) { delivered(architecture, FakeService::Architecture::INDEPENDENT.deep_dup, mode: "independent") }
+      let(:tagline) { guided.dig("reference", "tagline") }
+
+      def judge_prompt(section) = SectionJudgePrompt.generate(kind: ExerciseSection::Architecture, section: section, rung: "junior", locked: false)[:prompt]
+
+      it "keeps a Guided section's reference from the judge, and shows an Independent one's as before" do
+        expect(stored["reference"]).to be_present
+        expect(judge_prompt(stored)).not_to include(tagline, '"reference"')
+        expect(judge_prompt(independent)).to include(independent.dig("reference", "tagline"))
+        expect(architecture.judge_visible(independent)).to eq(ExerciseSection.section_without_answer_keys(independent)
+          .except(*ProblemSetIngest::SERVER_STAMPS))
+      end
+
+      it "keeps the concept reference closed before the answer only for a Guided section" do
+        expect(architecture.reference_opens_before_answer?(stored)).to be(false)
+        expect(architecture.reference_opens_before_answer?(independent)).to be(true)
+        expect(architecture.reference_opens_before_answer?).to be(true)
+      end
+
+      it "gives the duck and the other pre-submission contexts no reference in either mode" do
+        expect(SectionContext.render(stored)).not_to include(tagline)
+        expect(SectionContext.render(independent)).not_to include(independent.dig("reference", "tagline"))
+      end
+    end
+
     it "asks for one written step per stated constraint" do
       guidance = architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: "guided")
 

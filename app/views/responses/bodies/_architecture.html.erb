@@ -4,7 +4,7 @@
     <% data["options"].each do |opt| %><li><%= section_glossary_wrap(opt, kind: kind, submitted: submitted) %></li><% end %>
   </ul>
 <% end %>
-<% if data["reference"].is_a?(Hash) && data["reference"].present? %>
+<% if data["reference"].is_a?(Hash) && data["reference"].present? && (submitted || !kind.reference_held_until_submitted?(data)) %>
   <details class="ref">
     <summary><%= t("sections.architecture.reference_summary", title: data["title"]) %></summary>
     <div class="ref-body">

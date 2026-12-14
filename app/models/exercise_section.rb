@@ -362,7 +362,7 @@ class ExerciseSection
       "answer"
     end
 
-    def reference_opens_before_answer?
+    def reference_opens_before_answer?(_section = nil)
       true
     end
 
