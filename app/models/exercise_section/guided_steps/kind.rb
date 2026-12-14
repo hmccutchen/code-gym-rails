@@ -35,6 +35,13 @@ module ExerciseSection::GuidedSteps::Kind
       "reasonable engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd, or if #{synthesis}"
   end
 
+  def guided_edit_line
+    fields = prose_fields.map { |field| field.tr("_", " ") }.to_sentence(words_connector: ", ", two_words_connector: " and ", last_word_connector: " and ")
+    "When you edit, you may reword the #{fields}, keeping the teaching note to #{ExerciseSection::MAX_TEACHING_NOTE_LENGTH} " \
+      "characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or " \
+      "reject the section; never send an edit with empty fields."
+  end
+
   def guided_grading_sentence
     config = guided_steps
     synthesis = "The synthesis must describe the whole #{config.noun} in their own words."
@@ -46,7 +53,7 @@ module ExerciseSection::GuidedSteps::Kind
 
   def judge_task_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_task : judge_task
 
-  def judge_guidance_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_line : judge_guidance
+  def judge_guidance_for(section) = ExerciseSection::SupportModes.guided?(section) ? "#{guided_judge_line} #{guided_edit_line}" : judge_guidance
 
   def scaffold_labels(section_data) = StructuredAnswer.steps(section_data) ? [] : super
 

@@ -49,7 +49,7 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def answer_partial = "responses/answers/system_design"
 
-    def reference_opens_before_answer? = false
+    def reference_opens_before_answer?(_section = nil) = false
 
     def generation_guidance(vocabulary:, support_mode: nil, **)
       Generation.guidance(vocabulary: vocabulary, support_mode: support_mode)
@@ -60,12 +60,13 @@ class ExerciseSection::SystemDesign < ExerciseSection
     def refusal_codes = %w[requirements_unusable constraints_unusable parts_unusable parts_unexpected answer_key_incomplete]
 
     def reject_unusable!(section, support_mode: nil, **)
-      refuse!("requirements_unusable", list_refusal(REQUIREMENTS_FIELD, REQUIREMENT_COUNT)) unless usable_list?(section[REQUIREMENTS_FIELD], REQUIREMENT_COUNT)
-      refuse!("constraints_unusable", list_refusal(CONSTRAINTS_FIELD, CONSTRAINT_COUNT)) unless usable_list?(section[CONSTRAINTS_FIELD], CONSTRAINT_COUNT)
+      requirements = list_refusal(section, REQUIREMENTS_FIELD, "functional requirement", REQUIREMENT_COUNT)
+      refuse!("requirements_unusable", requirements) if requirements
+      constraints = list_refusal(section, CONSTRAINTS_FIELD, "constraint", CONSTRAINT_COUNT)
+      refuse!("constraints_unusable", constraints) if constraints
       reject_unusable_steps!(section, support_mode)
-      return if section[ANSWER_KEY_FIELD].is_a?(Hash) && key_text?(section.dig(ANSWER_KEY_FIELD, "reference_design"))
-
-      refuse!("answer_key_incomplete", "System design answer key has no usable reference_design")
+      reason = key_reason(section[ANSWER_KEY_FIELD])
+      refuse!("answer_key_incomplete", "System design answer key has no usable reference_design: #{reason}") if reason
     end
 
     def arrange!(section, **)
@@ -106,13 +107,27 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     private
 
-    def usable_list?(items, count) = items.is_a?(Array) && count.cover?(items.size) && items.all? { |item| short_text?(item) }
+    def list_refusal(section, field, noun, count)
+      reason = list_reason(section[field], field, noun, count)
+      "System design has no usable #{field}: #{reason}" if reason
+    end
 
-    def short_text?(value) = PlantedKey.text_within?(value, MAX_SHORT_TEXT_LENGTH)
+    def list_reason(items, field, noun, count)
+      return "#{field} is not a list" unless items.is_a?(Array)
+      unless count.cover?(items.size)
+        return "has #{ExerciseSection::GuidedSteps.counted(items, noun)}, needs #{ExerciseSection::GuidedSteps.range(count)}"
+      end
 
-    def key_text?(value) = PlantedKey.text_within?(value, PlantedKey::MAX_LENGTH)
+      items.each_with_index.lazy.filter_map do |item, index|
+        ExerciseSection::GuidedSteps.text_reason("#{noun} #{index + 1}", item, MAX_SHORT_TEXT_LENGTH)
+      end.first
+    end
 
-    def list_refusal(field, count) = "System design needs #{count.min}-#{count.max} usable #{field}"
+    def key_reason(key)
+      return "#{ANSWER_KEY_FIELD} is not an object" unless key.is_a?(Hash)
+
+      ExerciseSection::GuidedSteps.text_reason("reference_design", key["reference_design"], PlantedKey::MAX_LENGTH)
+    end
 
     def judge_guidance_with(mode_line)
       "Solve it before judging: sketch a design from the stated requirements and constraints alone. Reject as underdetermined " \

@@ -51,6 +51,35 @@ RSpec.describe ExerciseSection::GuidedSteps do
     end
   end
 
+  describe "the Guided judge guidance's edit rule" do
+    let(:limit) { ExerciseSection::MAX_TEACHING_NOTE_LENGTH }
+
+    it "tells Architecture which prose it may reword, and to keep or reject when the issue is only in a step" do
+      guided = { "support_mode" => "guided" }
+
+      expect(ExerciseSection::Architecture.judge_guidance_for(guided)).to eq(
+        "#{ExerciseSection::Architecture.guided_judge_line} When you edit, you may reword the title, scenario, question and " \
+        "teaching note, keeping the teaching note to #{limit} characters or fewer; never change a step or the synthesis. " \
+        "If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.")
+      expect(ExerciseSection::Architecture.judge_guidance_for({ "support_mode" => "independent" })).to be_nil
+    end
+
+    it "names the fields from the kind's prose fields" do
+      expect(ExerciseSection::Pattern.guided_edit_line).to start_with(
+        "When you edit, you may reword the title, why, scenario, question and teaching note, keeping")
+      expect(written_only_kind.guided_edit_line).to include("may reword the title, scenario, question and teaching note,")
+    end
+
+    it "leaves System Design's Guided judge guidance word for word as it was" do
+      expect(system_design.judge_guidance_for({ "support_mode" => "guided" })).to eq(
+        "Solve it before judging: sketch a design from the stated requirements and constraints alone. Reject as underdetermined " \
+        "if designing it means guessing at a requirement the section never states. Reject as scope_mismatch if the reasoning " \
+        "it asks for does not match the level, such as a junior task that asks about scale. #{system_design.guided_judge_line} " \
+        "When you edit, you may reword the title, scenario, question and teaching note; never change a requirement, a " \
+        "constraint or a step.")
+    end
+  end
+
   describe ".usable?" do
     let(:config) { ExerciseSection::SystemDesign::Parts::CONFIG }
     let(:written) { { "prompt" => "Say how it works." } }
@@ -251,21 +280,37 @@ RSpec.describe ExerciseSection::GuidedSteps do
   end
 
   describe "the generation guidance's length limits" do
+    guided_kinds = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+
     [ ExerciseSection::SystemDesign, ExerciseSection::Pattern ].each do |kind|
-      it "gives #{kind.key} the limits its boundary holds each step, option, synthesis and why to" do
+      it "asks #{kind.key} for each step, option and synthesis at its target length, and each why at its limit" do
         config = kind.guided_steps
 
         expect(kind.guided_generation_guidance).to include(
           %(- Keep "synthesis" and each step's "prompt", "best_option" and each of its "other_options" to ) +
-            %(#{config.short_text_length} characters or fewer, and each "why" to #{config.key_text_length} characters or fewer.))
+            %(#{config.short_text_target} characters or fewer, and each "why" to #{config.key_text_length} characters or fewer.))
       end
     end
 
-    it "gives a kind with written steps only the limit on each step and the synthesis" do
+    it "asks a kind with written steps only for each step and the synthesis at its target length" do
       expect(ExerciseSection::Architecture.guided_generation_guidance).to include(
-        %(- Keep "synthesis" and each step's "prompt" to #{ExerciseSection::Architecture.guided_steps.short_text_length} characters or fewer.))
+        %(- Keep "synthesis" and each step's "prompt" to #{ExerciseSection::Architecture.guided_steps.short_text_target} characters or fewer.))
       expect(written_only_kind.guided_generation_guidance).to include(
-        %(- Keep "synthesis" and each step's "prompt" to #{written_only_config.short_text_length} characters or fewer.))
+        %(- Keep "synthesis" and each step's "prompt" to #{written_only_config.short_text_target} characters or fewer.))
+    end
+
+    it "asks every Guided kind for a target below the limit its boundary still allows" do
+      expect(guided_kinds.map(&:key)).to contain_exactly("pattern", "architecture", "system_design")
+
+      guided_kinds.each do |kind|
+        config = kind.guided_steps
+        steps = [ { "prompt" => "Say how it works." } ] * config.part_count.min
+
+        expect(config.short_text_target).to be < config.short_text_length
+        expect(kind.guided_generation_guidance).not_to include("#{config.short_text_length} characters")
+        expect(described_class.usable?(section(steps, synthesis: "x" * config.short_text_length), config)).to be(true)
+        expect(described_class.usable?(section(steps, synthesis: "x" * (config.short_text_length + 1)), config)).to be(false)
+      end
     end
   end
 end

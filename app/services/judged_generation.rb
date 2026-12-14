@@ -341,9 +341,11 @@ class JudgedGeneration
   end
 
   def fallback_detail(error)
-    message = refusal_message(error)
+    message = refusal_message(error) || truncation_message(error)
     message ? ": #{message}" : ""
   end
+
+  def truncation_message(error) = (error.message if error.is_a?(ProviderError::TruncatedResponseError))
 
   def refusal_message(error)
     error.message.truncate(REFUSAL_DETAIL_LIMIT) if error.is_a?(JudgeVerdict::Invalid)

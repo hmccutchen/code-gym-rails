@@ -9,6 +9,15 @@ module ExerciseSection::SystemDesign::Generation
     ExerciseSection::SupportModes::GUIDED => SystemDesign.guided_generation_guidance
   }.freeze
 
+  REFERENCE_DESIGN_SHARE = 0.8
+  REFERENCE_DESIGN_TARGET = (PlantedKey::MAX_LENGTH * REFERENCE_DESIGN_SHARE).floor
+
+  LENGTH_LINE = %(- Keep each functional requirement and each constraint to #{SystemDesign.guided_steps.short_text_target} characters or fewer, ) +
+                %(and "reference_design" to #{REFERENCE_DESIGN_TARGET} characters or fewer.)
+
+  CONSTRAINT_COUNT_LINE = "- Write exactly #{SystemDesign::CONSTRAINT_COUNT.to_a.to_sentence(two_words_connector: ' or ', last_word_connector: ', or ')} " \
+                          "constraints, never more; fold any further limit into one of them or into the scenario."
+
   def self.guidance(vocabulary:, support_mode:)
     <<~GUIDANCE.chomp
       - The "system_design" section is a DESIGN FROM REQUIREMENTS task, not a coding task. Write a short realistic scenario (2-4 sentences), #{range(SystemDesign::REQUIREMENT_COUNT)} functional requirements (each one thing the system must do) and #{range(SystemDesign::CONSTRAINT_COUNT)} constraints that shape the design (each with a real number or a real limit). The question states one open design objective in one sentence.
@@ -16,6 +25,8 @@ module ExerciseSection::SystemDesign::Generation
       - Ask only for the reasoning the level calls for. A junior task never asks about scale, replication or sharding.
       #{MODE_GUIDANCE.fetch(support_mode || ExerciseSection::SupportModes::INDEPENDENT)}
       - "answer_key" is HIDDEN grading data. "reference_design" is one viable design in 4-8 sentences: the parts, what each one owns, how they interact, and how it meets each constraint. "key_decisions" lists #{range(SystemDesign::KEY_DECISION_COUNT)} decisions it turns on, each tied to the requirement or constraint that drives it. Never restate or hint at either in "title", "scenario", "question", "teaching_note" or any step.
+      #{CONSTRAINT_COUNT_LINE}
+      #{LENGTH_LINE}
       - Choose the system_design concept from this vocabulary, exactly one: #{vocabulary.join(", ")}
     GUIDANCE
   end

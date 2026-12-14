@@ -59,7 +59,9 @@ boundary check's `support_mode:`, and ingest stamps it on the section.
 
 - Both modes get a short scenario, 2-5 functional requirements, 2-3
   constraints and one open design objective. The hidden `answer_key` holds
-  one viable reference design and the decisions it turns on.
+  one viable reference design and the decisions it turns on. The prompt
+  states the length limits for the lists and the reference design (see the
+  end of [Guided steps for more kinds](#guided-steps-for-more-kinds-cg-033)).
 - An Independent section gives no breakdown, and ingest refuses one that
   arrives with steps.
 - A Guided section adds 3 to 5 steps chosen for the exercise and a closing
@@ -808,3 +810,79 @@ choices the `key_text_length` limit on the hidden "why". Both numbers come
 from the kind's `GuidedSteps::Config`, so the prompt and the boundary
 cannot disagree. Each Guided kind's `parts_unusable` retry line now names
 the same limit, and every Independent prompt stays byte for byte.
+
+A $2.27 re-measure on 2026-12-14 ran 10 sections of each kind. Pattern
+kept 9 of 10 on the first try; the boundary refused the tenth for a
+synthesis of 255 characters against the 240 the prompt stated. Architecture
+had no boundary refusals and kept 9 of 10, but its judge kept 5, edited 1
+and rejected 6, all as `reasoning_failure`, and failed 3 times: two
+replies were invalid (an edit whose `fields` was not a non-empty object,
+and an edit whose only rewrite was a teaching note past its limit) and one
+was cut off. The causes: the prompt stated the length limit exactly, so a
+draft that ran a little long was refused; each Architecture step asked how
+the options fared against one constraint, so the steps filled in the whole
+decision, which the shared guidance and the judge line forbid; the Guided
+Architecture judge had no guidance on what it may edit; and the
+Architecture `reference`, which answers the steps, reached the judge and
+the unsubmitted page. The owner decided four changes:
+
+- The Guided prompt asks for `GuidedSteps::Config#short_text_target`, 40
+  characters under the limit, while the boundary and the retry line keep
+  the limit itself. This changes the live Guided System Design prompt too.
+- Each Architecture step asks what one stated constraint requires or rules
+  out, without walking through the options, and the synthesis is where the
+  learner weighs the options against all the constraints. The step count
+  still follows the constraint count.
+- A Guided section's judge guidance ends with
+  `GuidedSteps::Kind#guided_edit_line`: the prose fields it may reword, the
+  teaching note limit, and keep or reject when the issue lies only in a
+  step or the synthesis. System Design keeps its own edit sentence, so its
+  live judge text is unchanged. The `[judge_fallback]` line now logs a cut-off
+  reply's output-token count.
+- A Guided Architecture section's `reference` is held until submission: off
+  the unsubmitted page, out of the judge's view, and with the concept
+  reference starting closed. It stays where it is stored, since moving it
+  under `answer_key` would stop daily recall (`RecallSafety`).
+
+The same re-measure refused Guided System Design at the senior and
+principal rungs in all 4 sections, on the first draft and on the retry: 6
+refusals as `answer_key_incomplete` and 2 as `constraints_unusable`. The
+boundary holds each requirement and each constraint to
+`SystemDesign::MAX_SHORT_TEXT_LENGTH` and `reference_design` to
+`PlantedKey::MAX_LENGTH`, and the prompt stated neither, the same gap the
+Guided steps had. The refusals recorded no cause, so whether a reference
+design was too long or missing is not known. Three changes follow:
+
+- System Design's shared generation guidance, read by both modes, asks for
+  each requirement and constraint within the kind's
+  `guided_steps.short_text_target`, the same 40 characters under the
+  boundary that a Guided step gets, and for `reference_design` within
+  `PlantedKey::MAX_LENGTH`. The reference design gets the limit itself, as
+  a step's hidden `why` does: 40 characters is no margin on 1500, and the
+  prompt already asks for 4 to 8 sentences. This changes the live
+  Independent prompt by that one line.
+- Each refusal message names its cause with sizes and never draft text,
+  as `GuidedSteps.unusable_reason` does, through the same
+  `GuidedSteps.text_reason`, `.counted` and `.range`: for example
+  `reference_design runs 1712 characters, past 1500`,
+  `has 4 constraints, needs 2-3` or `constraint 2 is missing`. The codes
+  are unchanged.
+- The `requirements_unusable`, `constraints_unusable` and
+  `answer_key_incomplete` retry lines name the limit the boundary holds.
+
+A paid run with the limits stated (PR #988) still refused System Design
+drafts: `reference_design` at 1616 and 1503 characters against 1500, and 3
+drafts with `has 4 constraints, needs 2-3`. The owner approved two more
+prompt changes, each in both modes:
+
+- `reference_design` is asked for at `REFERENCE_DESIGN_TARGET`, 80% of
+  `PlantedKey::MAX_LENGTH` (1200 of 1500). The boundary and the
+  `answer_key_incomplete` retry line keep 1500. This replaces the earlier
+  choice to ask for the limit itself.
+- A firm line built from `CONSTRAINT_COUNT`: "Write exactly 2 or 3
+  constraints, never more; fold any further limit into one of them or into
+  the scenario." Requirements keep the range alone.
+
+`script/measure_guided_steps.rb` now prints each boundary refusal's message
+beside its code, for first drafts and retries, so the next run shows the
+measured cause without reading draft text.

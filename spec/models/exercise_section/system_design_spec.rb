@@ -17,6 +17,12 @@ RSpec.describe ExerciseSection::SystemDesign do
     error.code
   end
 
+  def refusal_message(section, mode:)
+    ingest(section, mode: mode)
+  rescue ProviderError::UnusableSectionError => error
+    error.message
+  end
+
   describe "registration" do
     it "is offered in the third slot, appended so stored layouts keep their order" do
       expect(described_class.offered?).to be(true)
@@ -31,6 +37,34 @@ RSpec.describe ExerciseSection::SystemDesign do
     it "keeps the list of answer-key fields at two entries" do
       expect(described_class.answer_key_fields).to eq([ "answer_key" ])
       expect(ExerciseSection.all_answer_key_fields.size).to eq(2)
+    end
+  end
+
+  describe "generation guidance" do
+    it "states the requirement, constraint and reference design limits in both modes, under the boundary's own" do
+      target = described_class.guided_steps.short_text_target
+      reference_target = described_class::Generation::REFERENCE_DESIGN_TARGET
+      line = %(- Keep each functional requirement and each constraint to #{target} characters or fewer, ) +
+        %(and "reference_design" to #{reference_target} characters or fewer.)
+
+      expect(described_class.guided_steps.short_text_length).to eq(described_class::MAX_SHORT_TEXT_LENGTH)
+      expect(target).to be < described_class::MAX_SHORT_TEXT_LENGTH
+      expect(reference_target).to eq((PlantedKey::MAX_LENGTH * described_class::Generation::REFERENCE_DESIGN_SHARE).floor)
+      expect(reference_target).to be < PlantedKey::MAX_LENGTH
+      %w[independent guided].each do |mode|
+        expect(described_class.generation_guidance(vocabulary: [], support_mode: mode)).to include(line)
+      end
+    end
+
+    it "states the constraint count as a firm rule in both modes, from the boundary's own range" do
+      counts = described_class::CONSTRAINT_COUNT
+      line = "- Write exactly #{counts.min} or #{counts.max} constraints, never more; " \
+             "fold any further limit into one of them or into the scenario."
+
+      expect(counts.size).to eq(2)
+      %w[independent guided].each do |mode|
+        expect(described_class.generation_guidance(vocabulary: [], support_mode: mode)).to include(line)
+      end
     end
   end
 
@@ -67,6 +101,37 @@ RSpec.describe ExerciseSection::SystemDesign do
       expect(refusal(independent.merge("functional_requirements" => [ "One" ]), mode: "independent")).to eq("system_design.requirements_unusable")
       expect(refusal(independent.merge("constraints" => %w[a b c d]), mode: "independent")).to eq("system_design.constraints_unusable")
       expect(refusal(independent.merge("answer_key" => { "key_decisions" => [] }), mode: "independent")).to eq("system_design.answer_key_incomplete")
+    end
+
+    describe "naming the cause of a refusal without the draft's text" do
+      short_limit = described_class::MAX_SHORT_TEXT_LENGTH
+      key_limit = PlantedKey::MAX_LENGTH
+      {
+        "too few requirements" => [ ->(section) { section["functional_requirements"] = [ "One" ] },
+          "System design has no usable functional_requirements: has 1 functional requirement, needs " \
+          "#{described_class::REQUIREMENT_COUNT.min}-#{described_class::REQUIREMENT_COUNT.max}" ],
+        "a requirement past the limit" => [ ->(section) { section["functional_requirements"][1] = "r" * (short_limit + 20) },
+          "System design has no usable functional_requirements: functional requirement 2 runs #{short_limit + 20} characters, past #{short_limit}" ],
+        "too many constraints" => [ ->(section) { section["constraints"] = %w[a b c d] },
+          "System design has no usable constraints: has 4 constraints, needs " \
+          "#{described_class::CONSTRAINT_COUNT.min}-#{described_class::CONSTRAINT_COUNT.max}" ],
+        "constraints that are not a list" => [ ->(section) { section["constraints"] = "a, b" },
+          "System design has no usable constraints: constraints is not a list" ],
+        "a constraint past the limit" => [ ->(section) { section["constraints"][0] = "c" * (short_limit + 20) },
+          "System design has no usable constraints: constraint 1 runs #{short_limit + 20} characters, past #{short_limit}" ],
+        "a blank constraint" => [ ->(section) { section["constraints"][1] = "  " },
+          "System design has no usable constraints: constraint 2 is missing" ],
+        "a reference design past the limit" => [ ->(section) { section["answer_key"]["reference_design"] = "d" * (key_limit + 212) },
+          "System design answer key has no usable reference_design: reference_design runs #{key_limit + 212} characters, past #{key_limit}" ],
+        "a missing reference design" => [ ->(section) { section["answer_key"].delete("reference_design") },
+          "System design answer key has no usable reference_design: reference_design is missing" ],
+        "an answer key that is not an object" => [ ->(section) { section["answer_key"] = "a design" },
+          "System design answer key has no usable reference_design: answer_key is not an object" ]
+      }.each do |cause, (change, message)|
+        it "names #{cause}" do
+          expect(refusal_message(independent.tap { |raw| change.call(raw) }, mode: "independent")).to end_with(": #{message}")
+        end
+      end
     end
 
     short = "x" * (described_class::MAX_SHORT_TEXT_LENGTH + 1)

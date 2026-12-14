@@ -4,17 +4,19 @@ class ExerciseSection::Architecture < ExerciseSection
   extend ExerciseSection::GuidedSteps::Kind
 
   MAX_SHORT_TEXT_LENGTH = 240
+  REFERENCE_FIELD = "reference".freeze
   CONSTRAINT_COUNT = (2..3).freeze
 
   # Written steps only: an architecture decision rarely has one best option to key.
   GUIDED_STEPS = ExerciseSection::GuidedSteps::Config.new(
     noun: "decision", part_count: CONSTRAINT_COUNT, other_option_count: nil,
     short_text_length: MAX_SHORT_TEXT_LENGTH, key_text_length: PlantedKey::MAX_LENGTH, choices: false,
-    step_examples: "how the options fare against one stated constraint", fit_basis: nil, miss_basis: nil
+    step_examples: "what one stated constraint requires or rules out", fit_basis: nil, miss_basis: nil
   )
 
-  GUIDED_STEPS_LINE = %(- Write one step for each constraint the scenario states, asking how the options fare against it. ) +
-    %(No step says which option to pick. Leave out "answer_scaffold".)
+  GUIDED_STEPS_LINE = %(- Write one step for each constraint the scenario states, asking what that constraint requires or rules out, ) +
+    %(without walking through the options. No step says which option to pick. The synthesis is where the learner ) +
+    %(weighs the options against all the constraints. Leave out "answer_scaffold".)
 
   SCAFFOLD_SCHEMA_FIELD = %(\n    "answer_scaffold": ["string — a labelled part of a complete answer to THIS decision", "string — another part"],)
 
@@ -53,6 +55,12 @@ class ExerciseSection::Architecture < ExerciseSection
   def self.arrange!(section, **) = arrange_guided_steps!(section)
 
   def self.guided_generation_guidance = "#{super}\n#{GUIDED_STEPS_LINE}"
+
+  def self.reference_held_until_submitted?(section) = ExerciseSection::SupportModes.guided?(section)
+
+  def self.reference_opens_before_answer?(section = nil) = !reference_held_until_submitted?(section)
+
+  def self.judge_visible(section) = reference_held_until_submitted?(section) ? super.except(REFERENCE_FIELD) : super
 
   def self.constraint_range = "#{CONSTRAINT_COUNT.min}-#{CONSTRAINT_COUNT.max}"
 

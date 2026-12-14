@@ -13,8 +13,10 @@ its exclusions before launch. See the [daily recall decision](../../../../decisi
 Architecture extends `ExerciseSection::SupportModes` and
 `ExerciseSection::GuidedSteps::Kind` with written steps only
 (`GUIDED_STEPS`, `choices: false`): one step for each constraint the
-scenario states, 2 or 3 of them, asking how the options fare against it,
-then a synthesis that states the decision. `CONSTRAINT_COUNT` is that range:
+scenario states, 2 or 3 of them, asking what that constraint requires or
+rules out without walking through the options, then a synthesis where the
+learner weighs the options against all the constraints and states the
+decision. `CONSTRAINT_COUNT` is that range:
 the config's `part_count` and the "2-3 concrete constraints" in the
 generation guidance and schema all read it, so the step count and the
 scenario's constraint count cannot drift apart. An architecture question rarely
@@ -24,8 +26,16 @@ Guided Architecture yet: Add and Setup offer no variant and
 Independent. See
 [Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 
-- **Options stay.** A Guided section keeps its `options`, so the steps
-  have something to weigh and `.recall_context?` still holds.
+- **Options stay.** A Guided section keeps its `options`, so the
+  synthesis has something to weigh and `.recall_context?` still holds.
+- **Steps stop short of the decision.** Slice B's steps asked how the
+  options fared against each constraint, which filled in the whole
+  options-against-constraints table: the steps then added up to the
+  decision, against the shared guidance and the Guided judge line, and the
+  judge rejected 6 of 12 sections as `reasoning_failure` in the re-measure.
+  The owner chose on 2026-12-14 that each step asks only what one
+  constraint requires or rules out (`GUIDED_STEPS_LINE`, `step_examples`),
+  and the weighing happens in the synthesis.
 - **No answer key.** Written steps key nothing, so `GuidedSteps.arrange!`
   stores no `answer_key` for a kind whose config has `choices` false,
   drops one the provider sends in either mode, and
@@ -34,7 +44,22 @@ Independent. See
   section that holds one, and Architecture is the only recall context, so
   declaring `answer_key` here would end daily recall for every day.
   Recall stays safe beside an Independent or a Guided section. The
-  `reference` block is not an answer key and is shown as it always was.
+  `reference` block is not an answer key, so it stays where it is stored.
+- **A Guided section's reference waits for submission.** The reference's
+  explanation, per-option tradeoffs and senior lens answer the steps, so
+  for a Guided section (`.reference_held_until_submitted?`) the owner chose
+  on 2026-12-14 to hold it back until the learner submits: the body
+  partial leaves it out of the unsubmitted page and shows it on the
+  submitted dashboard and in History, `.judge_visible` drops it from what
+  the section judge sees, and `.reference_opens_before_answer?(section)`
+  starts the concept reference closed, as System Design's does. The duck,
+  the explanation, learner item extraction and the recall question read
+  the section through `SectionContext`, which never renders `reference`.
+  Moving it under `answer_key` would have stopped daily recall (see No
+  answer key above), and it needed no change to stored data. An
+  Independent section shows and judges its reference as before. The
+  generation-time `[difficulty_diagnostics]` log still carries it, as it
+  carries every delivered section.
 - **Independent stays as it was.** The guided guidance, schema fields,
   judge task and line, review lines and grading sentence are added only
   when the mode or the stored section is Guided; a Guided schema leaves

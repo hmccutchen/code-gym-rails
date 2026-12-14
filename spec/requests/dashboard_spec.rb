@@ -1357,6 +1357,68 @@ RSpec.describe "Dashboard feedback and review display", type: :request do
     end
   end
 
+  describe "a Guided architecture section's own reference" do
+    def architecture_section(mode)
+      section = {
+        "title" => "Receipt delivery", "scenario" => "Checkout must answer within 300 ms.", "question" => "Which approach?",
+        "options" => [ "Send inline", "Send from a job" ], "concept" => "scaling_bottlenecks", "support_mode" => mode,
+        "reference" => { "tagline" => "REFERENCE-TAGLINE-#{mode}", "explanation" => "REFERENCE-EXPLANATION-#{mode}",
+                         "tradeoffs" => [ "REFERENCE-TRADEOFF-#{mode}" ], "senior_lens" => "REFERENCE-LENS-#{mode}" }
+      }
+      return section unless mode == "guided"
+
+      section.merge("parts" => [ { "id" => "part_1", "prompt" => "What does the 300 ms rule rule out?" },
+                                 { "id" => "part_2", "prompt" => "What does an hour-long outage require?" },
+                                 { "id" => "synthesis", "prompt" => "Weigh the options against both constraints." } ])
+    end
+
+    def exercise_with(mode)
+      problem_set = base_problem_set.except("challenge").merge("architecture" => architecture_section(mode))
+      exercise = create_exercise(problem_set: problem_set)
+      exercise.update!(language: "ruby_rails")
+      ConceptReference.create!(user: user, concept: "scaling_bottlenecks", language: "architecture",
+                               tagline: "Find the bottleneck", explanation: "e", code_example: "c", senior_lens: "l")
+      exercise
+    end
+
+    def submit(exercise)
+      section = exercise.problem_set["architecture"]
+      answer = section["parts"] ? StructuredAnswer.encode({ "synthesis" => "A job that retries." }, section) : "A job that retries."
+      DailyResponse.create!(user: user, daily_exercise: exercise, date: Date.current, submitted_at: Time.current,
+                            answers: { "code_review" => "a" * 20, "pattern" => "b" * 20, "architecture" => answer })
+    end
+
+    def reference_text(mode) = %W[REFERENCE-TAGLINE-#{mode} REFERENCE-EXPLANATION-#{mode} REFERENCE-TRADEOFF-#{mode} REFERENCE-LENS-#{mode}]
+
+    it "is not on the page before submission, and the concept reference starts closed" do
+      exercise_with("guided")
+
+      get root_path
+
+      reference_text("guided").each { |text| expect(response.body).not_to include(text) }
+      expect(response.body).not_to include("Reference — Receipt delivery: tradeoffs")
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference">\s*<summary>Reference — Scaling bottlenecks: how it works/)
+    end
+
+    it "shows once the day is submitted, on the dashboard and in History" do
+      submit(exercise_with("guided"))
+
+      [ root_path, history_path ].each do |path|
+        get path
+        expect(response.body).to include("Reference — Receipt delivery: tradeoffs", *reference_text("guided"))
+      end
+    end
+
+    it "shows an Independent section's reference before submission and opens its concept reference, as before" do
+      exercise_with("independent")
+
+      get root_path
+
+      expect(response.body).to include("Reference — Receipt delivery: tradeoffs", *reference_text("independent"))
+      expect(response.body).to match(/<details class="ref" data-section-aid="reference" open data-section-aid-opened-by-page>\s*<summary>Reference — Scaling bottlenecks: how it works/)
+    end
+  end
+
   describe "fourth-slot rendering" do
     it "renders no fourth section at all when the exercise has neither fourth-slot key" do
       create_exercise(problem_set: base_problem_set)

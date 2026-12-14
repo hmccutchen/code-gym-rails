@@ -66,7 +66,11 @@ cap is the same one. Four hooks write to the current kind's `Tally`:
   so this count shows whether providers follow the Guided line.
 - `retry_section` counts each draft that failed by its code: a kind's
   refusal code, or a failure code such as `invalid_response`, `truncated`
-  or `refusal`.
+  or `refusal`. A boundary refusal (`UnusableSectionError`) also records
+  its message, for the first draft and for each retry alike, through
+  `.boundary_message`, which reads the error class and so needs no branch
+  per kind. The other failures record no message, since a parse error's
+  text can quote the reply.
 - `judge_section` counts each verdict, its issue types and a rejection's
   principle.
 - `call_and_log` notes when each call starts, and `log_usage` records its
@@ -98,9 +102,13 @@ Guided, so showing every refusal code would print a zero that could never
 be anything else.
 
 The terminal prints counts, concept-free, per kind. It never prints a key,
-an option, a step's text or a reason. `--out` writes every section's
-kind, rung and outcome, with the section itself, keys included, only when
-it was kept, to a new file outside the repository through
+an option or a step's text. It does print each boundary refusal's message
+beside its code, with how many times it came: those messages hold only
+field names, sizes and counts, such as `reference_design runs 1616
+characters, past 1500`, never draft text. `--out` writes every section's
+kind, rung, outcome and the boundary refusals it met (code and message,
+in order, empty when none), with the section itself, keys included, only
+when it was kept, to a new file outside the repository through
 `KeySampleDrafts.reserve_out_path!`. The file holds an empty list from the
 start of the run and is rewritten after each section, so on every exit it is
 valid JSON with every section finished so far. It is deleted after the read

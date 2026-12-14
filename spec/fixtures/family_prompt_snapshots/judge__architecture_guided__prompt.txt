@@ -7,7 +7,7 @@ Level meaning: one clearly visible instance of the concept in a small scenario. 
 Prose fields you may rewrite: title, scenario, question, teaching_note
 Every other field is the artifact and must not change.
 
-Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought.
+Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought. When you edit, you may reword the title, scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
 
 The section as delivered:
 {
@@ -20,27 +20,18 @@ The section as delivered:
   ],
   "teaching_note": "Ask what each option does in the hour the mail provider is down.",
   "concept": "service_boundaries",
-  "reference": {
-    "tagline": "Move slow, non-critical work off the request path.",
-    "explanation": "A background job keeps checkout fast and retries delivery until the provider is back, at the cost of a failure path to watch.",
-    "tradeoffs": [
-      "Checkout no longer waits on the mail provider",
-      "A failed delivery needs retries and an alert instead of an error page"
-    ],
-    "senior_lens": "A senior engineer asks what the customer must see before the response returns, and what can safely happen a minute later."
-  },
   "parts": [
     {
       "id": "part_1",
-      "prompt": "Checkout must answer within 300 ms at peak. How does each option fare against that?"
+      "prompt": "Checkout must answer within 300 ms at peak. What does that rule out for the request path?"
     },
     {
       "id": "part_2",
-      "prompt": "Every paid order must get its receipt, even when the provider is down for an hour. How does each option fare against that?"
+      "prompt": "Every paid order must get its receipt, even when the provider is down for an hour. What does that require?"
     },
     {
       "id": "synthesis",
-      "prompt": "State your decision in your own words and justify it against both constraints."
+      "prompt": "Weigh the two options against both constraints and state your decision in your own words."
     }
   ]
 }

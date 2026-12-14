@@ -5,12 +5,15 @@ module ExerciseSection::GuidedSteps
   SYNTHESIS_ID = "synthesis".freeze
   KEY_FIELD = "parts".freeze
   ANSWER_KEY_FIELD = "answer_key".freeze
+  SHORT_TEXT_HEADROOM = 40 # The prompt asks for less than the boundary allows, since a provider overshoots a stated length.
 
   Config = Data.define(:noun, :part_count, :other_option_count, :short_text_length, :key_text_length, :choices,
                        :step_examples, :fit_basis, :miss_basis) do
     def option_ids = ("a"..).first(other_option_count.max + 1)
 
     def max_written_length = StructuredAnswer.written_share(part_count.max + 1)
+
+    def short_text_target = short_text_length - SHORT_TEXT_HEADROOM
   end
 
   def self.provided?(section) = section.key?(FIELD) || section.key?(SYNTHESIS_FIELD)
@@ -60,7 +63,7 @@ module ExerciseSection::GuidedSteps
   def self.counted(list, noun) = "#{list.size} #{noun.pluralize(list.size)}"
 
   def self.range(count) = "#{count.min}-#{count.max}"
-  private_class_method :part_reason, :choice_reason, :other_options_reason, :text_reason, :counted
+  private_class_method :part_reason, :choice_reason, :other_options_reason
 
   def self.choice?(part) = part.key?("best_option") || part.key?("other_options")
 

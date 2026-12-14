@@ -966,6 +966,18 @@ RSpec.describe JudgedGeneration do
       )
     end
 
+    it "logs a cut-off judge reply's message, which names only its output-token count" do
+      verdicts["design_comparison"] = [ solve("keep", "b") ]
+      verdicts["code_review"] = [ ProviderError::TruncatedResponseError.new("Provider did not finish its reply (2048 output tokens, thinking included)") ]
+
+      judged = run
+
+      expect(judged.outcomes["code_review"]).to include(fallback: "truncated")
+      expect(logged.grep(/judge_fallback/)).to contain_exactly(
+        "[judge_fallback] user=42 section=code_review reason=truncated: Provider did not finish its reply (2048 output tokens, thinking included)"
+      )
+    end
+
     it "logs a mismatch with the rung only, and lets the verdict stand while rejection is off" do
       verdicts["design_comparison"] = [ solve("keep", "a") ]
 

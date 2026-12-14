@@ -147,7 +147,24 @@ RSpec.describe GuidedStepsMeasure do
 
     measure(count: 1).call("ignored")
 
-    expect(kept.last["sections"]).to eq([ { "kind" => "pattern", "rung" => KindDifficulty::LEVELS.first, "outcome" => "dropped", "section" => nil } ])
+    expect(kept.last["sections"]).to eq([ { "kind" => "pattern", "rung" => KindDifficulty::LEVELS.first, "outcome" => "dropped", "section" => nil,
+                                             "refusals" => [] } ])
+  end
+
+  it "reports each boundary refusal's message beside its code, for first drafts and retries, in the report and in --out" do
+    drafted.push(->(section) { section.except("parts") }, ->(section) { section.merge("parts" => section["parts"].first(1)) })
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    run = measure(count: 1)
+    report = run.report(run.call("ignored")).join("\n")
+
+    first = "No usable section left: Guided pattern has no usable steps and synthesis: parts is not a list"
+    retried = "No usable section left: Guided pattern has no usable steps and synthesis: has 1 step, needs 3-4"
+    expect(tally_of(run).refusal_messages).to eq("parts_unusable: #{first}" => 1, "parts_unusable: #{retried}" => 1)
+    expect(report).to include("boundary messages: parts_unusable: #{first} (1); parts_unusable: #{retried} (1)")
+    expect(kept.last["sections"].sole["refusals"]).to eq([ { "code" => "parts_unusable", "message" => first },
+                                                           { "code" => "parts_unusable", "message" => retried } ])
   end
 
   it "names a first draft the boundary refuses as its own outcome, left out of the kept rate, and counts what a retry would save" do
@@ -307,7 +324,7 @@ RSpec.describe GuidedStepsMeasure do
     expect(report).to include("=== measure_guided_steps: ruby_rails · 4 calls", "=== pattern: 1 sections · 2 calls",
                               "=== architecture: 1 sections · 2 calls", "outcomes: kept first try 1",
                               "kept 1 of 1", "by rung: junior: kept first try 1", "first draft refused 0, of which a judged retry would have saved 0",
-                              "refused at the boundary: none", "keep 1, edit 0, reject 0 · judge failed: none",
+                              "refused at the boundary: none", "boundary messages: none", "keep 1, edit 0, reject 0 · judge failed: none",
                               "answer_scaffold sent 0 of 1", "3 steps 1", "synthesis 1 of 1", "retry_section median")
     expect(report).not_to include("parts_unexpected", "Stopped")
     texts = fixture["parts"].flat_map { |part| [ part["prompt"], part["best_option"], part["why"], *part["other_options"] ] }.compact

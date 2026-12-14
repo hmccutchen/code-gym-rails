@@ -24,14 +24,24 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   key and stores no `answer_key`, so it can leave `.answer_key_fields`
   empty and stay a recall context.
 - **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`
-  answer with the guided task and line for a section stamped Guided and
-  with the kind's own task and guidance otherwise, so an Independent
-  judge prompt is unchanged. `.scaffold_labels` is empty for a section
+  answer with the guided task, and the guided line followed by
+  `.guided_edit_line`, for a section stamped Guided, and with the kind's
+  own task and guidance otherwise, so an Independent judge prompt is
+  unchanged. `.guided_edit_line` says which prose the judge may reword,
+  named from the kind's `.prose_fields`, keeps a rewritten teaching note
+  within `ExerciseSection::MAX_TEACHING_NOTE_LENGTH`, and sends an issue
+  that lies only in a step or the synthesis to keep or reject. In the
+  2026-12-14 re-measure, Guided Architecture had no judge guidance of its
+  own, and two judge replies were refused at `JudgeVerdict`'s boundary: an
+  edit with empty `fields` for an issue in a step it may not rewrite, and
+  an edit whose only rewrite was a teaching note past the limit. `.scaffold_labels` is empty for a section
   that stores steps, so a scaffolded kind's labels never fill or strip a
   stepped answer. `.answer_partial` is `responses/answers/guided_kind`.
   System Design keeps the shared `.judge_task_for` and overrides
   `.judge_guidance_for` and the partial with its own, since its guidance
-  wraps the mode line in its solve-first paragraph.
+  wraps the mode line in its solve-first paragraph. Its override ends with
+  its own edit sentence and does not use `.guided_edit_line`, so its live
+  judge text stays word for word; `guided_steps_spec` pins it.
 - **Shared prompt text.** `.guided_generation_guidance`,
   `.guided_schema_fields`, `.guided_judge_task`, `.guided_judge_line` and
   `.guided_grading_sentence` are the lines every stepped kind shares,
