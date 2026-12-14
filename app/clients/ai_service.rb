@@ -326,18 +326,18 @@ class AiService
     end
   end
 
-  def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE, prior_finding_artifact: nil, immediate: false)
+  def judge_section(user, kind, section, rung:, locked:, deadline: GenerationDeadline::NONE, prior_finding_artifact: nil, immediate: false, assess_demand: false)
     prompt = if prior_finding_artifact
       SectionJudgePrompt.for_finding(kind, section, rung: rung, locked: locked, prior_artifact: prior_finding_artifact, immediate: immediate)
     else
-      SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked)
+      SectionJudgePrompt.generate(kind: kind, section: section, rung: rung, locked: locked, assess_demand: assess_demand)
     end
     request = AiService.request_for("judge_section", **prompt)
     request = SensitiveRequest.new(**request.to_h) if prior_finding_artifact
     call_and_read(user, request, deadline: deadline) do |result|
       log_raw = !prior_finding_artifact && kind.judge_solve_options.nil? && kind.judge_variant(section).nil?
       raw = parse_json_object(result[:text], subject: "#{kind.key} verdict", log_raw: log_raw)
-      prior_finding_artifact ? FindingJudgment.parse(raw, section) : JudgeVerdict.parse(raw, kind: kind, section: section, rung: rung)
+      prior_finding_artifact ? FindingJudgment.parse(raw, section) : JudgeVerdict.parse(raw, kind: kind, section: section, rung: rung, assess_demand: assess_demand && prior_finding_artifact.nil?)
     end
   end
 

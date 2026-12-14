@@ -24,6 +24,7 @@ RSpec.describe JudgedGeneration do
   let(:finished) { [] }
   let(:finish) { ->(set, **logs) { finished << [ set, logs ] } }
   let(:judged_calls) { [] }
+  let(:demand_requests) { [] }
   let(:retry_calls) { [] }
   let(:retry_causes) { [] }
   let(:verdicts) { Hash.new { |hash, key| hash[key] = [ { "status" => "keep" } ] } }
@@ -36,7 +37,22 @@ RSpec.describe JudgedGeneration do
     result = run
     expect(result.plan_notes.dig("demand_judgments", "code_review")).to include("status" => "matches", "rung" => "senior")
     expect(judged_calls.size).to eq(kinds.size)
+    expect(demand_requests).to eq([ "code_review" ])
     expect(result.problem_set.to_json).not_to include("artifact_digest", "demand_judgments")
+  end
+
+  %i[test_file schema_review].each do |mode|
+    context "when the captured review mode is #{mode}" do
+      let(:plan) { super().with(code_review_mode: mode) }
+
+      it "does not persist application demand evidence for the same snippet shape" do
+        drafted["code_review"]["snippet"] = "orders.each { |order| order.customer.name }"
+        verdicts["code_review"] = [ { "status" => "keep", "demand" => { "status" => "matches",
+          "artifact_quote" => "order.customer.name", "reason" => "The task requires reasoning about the stated constraint." } } ]
+        expect(run.plan_notes).not_to have_key("demand_judgments")
+        expect(demand_requests).to be_empty
+      end
+    end
   end
 
   it "omits a demand claim on an edited artifact without weakening the ordinary edit" do
@@ -65,12 +81,13 @@ RSpec.describe JudgedGeneration do
   let(:providers) do
     lambda do
       JudgedGeneration::Provider.new(
-        judge_section: lambda { |judged_user, kind, section, rung:, locked:|
+        judge_section: lambda { |judged_user, kind, section, rung:, locked:, assess_demand: false|
           judged_calls << [ judged_user, kind.key, section, rung, locked ]
+          demand_requests << kind.key if assess_demand
           reply = verdicts[kind.key].length > 1 ? verdicts[kind.key].shift : verdicts[kind.key].first
           raise reply if reply.is_a?(Exception)
 
-          JudgeVerdict.parse(reply, kind: kind, section: section, rung: rung)
+          JudgeVerdict.parse(reply, kind: kind, section: section, rung: rung, assess_demand: assess_demand)
         },
         retry_section: lambda { |retry_draft, kind, concept, cause|
           retry_calls << [ retry_draft, kind.key, concept ]

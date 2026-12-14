@@ -59,6 +59,8 @@ class JudgedGeneration
     notes = @draft.plan.notes(kind_rungs: @draft.kind_rungs)
     evidence = set.filter_map do |key, section|
       kind = ExerciseSection.for(key)
+      next unless demand_enabled?(kind, section)
+
       saved = DemandJudgment.verified(@demand_judgments[key], kind: kind, section: section, rung: rung_for(kind))
       [ key, saved ] if saved
     end.to_h
@@ -314,6 +316,11 @@ class JudgedGeneration
     [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
   end
 
+  def demand_enabled?(kind, section)
+    !@finding && !@draft.plan.is_a?(ImmediateFindingPlan) && @draft.plan.code_review_mode == :application_code &&
+      DemandJudgment.supported?(kind, section)
+  end
+
   def own_judgment(provider, kind, section, options)
     provider.judge_section.call(@user, kind, section, **options) if @finding && kind.judge_variant(section)
   end
@@ -321,6 +328,7 @@ class JudgedGeneration
   def section_judgment(provider, kind, section, options)
     options = options.merge(prior_finding_artifact: @finding.prior_artifact) if @finding
     options = options.merge(immediate: true) if @draft.plan.is_a?(ImmediateFindingPlan)
+    options = options.merge(assess_demand: true) if demand_enabled?(kind, section)
     verdict = provider.judge_section.call(@user, kind, section, **options)
     @finding ? verified_finding(section, verdict) : verdict
   end

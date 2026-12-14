@@ -68,7 +68,7 @@ class SectionJudgePrompt
     ExerciseSection.section_without_answer_keys(section).except(*ProblemSetIngest::SERVER_STAMPS, *kind.judge_hidden_fields)
   end
 
-  def self.generate(kind:, section:, rung:, locked:)
+  def self.generate(kind:, section:, rung:, locked:, assess_demand: false)
     variant = kind.judge_variant(section)
     if variant
       return VariantPrompts.for(variant).judge(section: section, attachment: attachment_block(kind, section), rung: rung)
@@ -77,7 +77,7 @@ class SectionJudgePrompt
     shown = visible(kind, section)
 
     schema = JudgeVerdict.schema_for(kind)
-    if DemandJudgment.supported?(kind, section)
+    if assess_demand && DemandJudgment.supported?(kind, section)
       schema["anyOf"].each do |variant|
         variant["properties"]["demand"] = DemandJudgment.schema
         variant["required"] << "demand"
@@ -88,7 +88,7 @@ class SectionJudgePrompt
       The learner's task for this kind: #{kind.judge_task_for(section)}
       #{kind.discovery? ? "This is a discovery task: wording that names where the issue is defeats it." : "Naming the concept is expected for this kind."}
       Tagged concept: #{shown["concept"]}
-      #{[ level_guidance(kind, section, rung: rung, locked: locked), demand_guidance(kind, section) ].compact.join("\n")}
+      #{[ level_guidance(kind, section, rung: rung, locked: locked), (demand_guidance(kind, section) if assess_demand) ].compact.join("\n")}
       Prose fields you may rewrite: #{kind.prose_fields.join(', ')}
       Every other field is the artifact and must not change.
       #{guidance_block(kind, section)}

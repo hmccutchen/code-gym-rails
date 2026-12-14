@@ -16,7 +16,7 @@ class DemandJudgment
     quote = raw["artifact_quote"]
     return unless raw["status"] == "uncertain" ? quote == "" : anchored?(section, quote)
 
-    raw.merge("version" => VERSION, "rung" => rung, "definition" => definition(kind, section, rung), "artifact_digest" => digest(kind, section))
+    raw.merge("mode" => "application_code", "version" => VERSION, "rung" => rung, "definition" => definition(kind, section, rung), "artifact_digest" => digest(kind, section))
   end
 
   def self.verified(saved, kind:, section:, rung:)

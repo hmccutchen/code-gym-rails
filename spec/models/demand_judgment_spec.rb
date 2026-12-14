@@ -11,6 +11,7 @@ RSpec.describe DemandJudgment do
     expect(described_class.verified(saved, kind: kind, section: section, rung: "mid_level")).to eq(saved)
     expect(described_class.verified(saved, kind: kind, section: section.merge("question" => "Where is the repeated query?"), rung: "mid_level")).to be_nil
     expect(described_class.verified(saved, kind: kind, section: section, rung: "senior")).to be_nil
+    expect(described_class.verified(saved.merge("mode" => "test_file"), kind: kind, section: section, rung: "mid_level")).to be_nil
     expect(described_class.verified(saved.merge("version" => 999), kind: kind, section: section, rung: "mid_level")).to be_nil
     expect(described_class.verified(saved.merge("definition" => "invented"), kind: kind, section: section, rung: "mid_level")).to be_nil
   end

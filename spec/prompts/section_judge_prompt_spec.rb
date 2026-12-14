@@ -24,7 +24,7 @@ RSpec.describe SectionJudgePrompt do
   # One case per branch: a locked discovery kind with server stamps, a kind with judge guidance and an answer key, a non-discovery kind.
   cases.each do |name, (kind, section, rung, locked)|
     it "renders the #{name} verdict request exactly as recorded, with no answer key or server stamp" do
-      request = described_class.generate(kind: kind, section: section, rung: rung, locked: locked)
+      request = described_class.generate(kind: kind, section: section, rung: rung, locked: locked, assess_demand: name == "code_review_application")
 
       expect(request.keys).to eq(%i[response_schema system prompt])
       expect_prompt_snapshot("judge__#{name}__system", request[:system])
@@ -141,7 +141,7 @@ RSpec.describe SectionJudgePrompt do
 
   it "sees one section and nothing about the day, the engineer or their history" do
     expect(described_class.method(:generate).parameters)
-      .to eq([ [ :keyreq, :kind ], [ :keyreq, :section ], [ :keyreq, :rung ], [ :keyreq, :locked ] ])
+      .to eq([ [ :keyreq, :kind ], [ :keyreq, :section ], [ :keyreq, :rung ], [ :keyreq, :locked ], [ :key, :assess_demand ] ])
   end
 
   it "asks for the checks to be worked through internally and the reply to be only the JSON verdict" do
