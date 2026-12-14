@@ -769,3 +769,16 @@ Rolling back below slice B is safe while nothing is offered: the stamp
 as Independent, or as no mode, in every earlier reader, and no Guided
 section of either kind can exist.
 
+### Slice C: the measurement (2026-12-14)
+
+`script/measure_guided_steps.rb` drafts Guided sections of each kind with
+Guided steps but System Design, across the rungs and the vocabulary, on
+the production retry route, and runs each through `JudgedGeneration`
+with its judged retries. It prints counts only: kept first try or after a
+retry, dropped, boundary refusals by code, judge verdicts, steps, synthesis,
+how often the provider still sent `answer_scaffold`, latency and cost. The
+draft user plans neither kind as a daily kind, so each section gets one
+judged retry; a learner whose daily kinds include it gets two. The run
+steps and what each count means are in
+`docs/code-notes/script/guided_steps_measure.md`.
+

@@ -68,6 +68,11 @@ each kept section and once more when the run ends, even on Ctrl-C, so an
 interrupted run keeps what it paid for. It holds answer keys, so it is
 deleted after the read, like the key sheet.
 
+`.service_class` returns the class `.service` instantiates, so
+`script/guided_steps_measure.rb` can add its counting hooks on top of the
+same billed, capped routes, and `.cost_line` is a class method for the same
+reason.
+
 ## The spend cap
 
 `--max-cost DOLLARS` is required with `--run`, and builds a `SpendCap`

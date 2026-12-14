@@ -16,6 +16,10 @@ class KeySampleDrafts
   Tally = Struct.new(:entries, :rejected, :keyless, :failed, :stopped)
 
   def self.service(api_key, usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil)
+    service_class(usage, solver_model: solver_model, cap: cap).new(api_key)
+  end
+
+  def self.service_class(usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil)
     unless KeyTriage::SOLVER_MODELS.include?(solver_model)
       raise ArgumentError, "#{solver_model} isn't a solver model: #{KeyTriage::SOLVER_MODELS.join(', ')}"
     end
@@ -42,7 +46,7 @@ class KeySampleDrafts
         KeyTriage.reply(parse_json_object(result[:text], subject: "#{kind.key} solve", log_raw: false))
       end
       private :route_for, :call_and_log
-    end.new(api_key)
+    end
   end
 
   def self.worst_case_label(purpose, result)
@@ -139,7 +143,9 @@ class KeySampleDrafts
 
   def summary(tally) = @triage ? KeyTriage.summary(tally.entries) : []
 
-  def cost_line(usage)
+  def cost_line(usage) = self.class.cost_line(usage)
+
+  def self.cost_line(usage)
     return "no calls made" if usage.empty?
 
     costs = usage.map { |call| call[:cost] }
