@@ -10,12 +10,6 @@ class ExerciseSection
   # Its own fact rather than the slot count: a second daily kind adds a slot without making a day longer.
   MAX_SECTIONS = 4
 
-  DifficultyDefinition = Data.define(:rung, :expectation) do
-    def standard = KindDifficulty::LEVEL_DEFINITIONS.fetch(rung)
-
-    def to_s = "#{standard} #{expectation}"
-  end
-
   def self.usable_teaching_note?(note)
     note.is_a?(String) && note.length <= MAX_TEACHING_NOTE_LENGTH
   end
@@ -172,6 +166,10 @@ class ExerciseSection
     def finding_host?(_plan, files:) = false
 
     def finding_artifact?(_section) = false
+
+    def demand_mode(_plan) = nil
+
+    def demand_quote_fields = []
 
     def demand_supported?(_section, mode:) = false
 

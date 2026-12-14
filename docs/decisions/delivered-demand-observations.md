@@ -8,7 +8,7 @@ Only a kept, unedited final artifact receives an observation. Rejected, dropped,
 
 Progress reads observations only for the learner's own answered, assessed work and rechecks their envelope against the frozen task and saved requested rung. Older tasks and invalidated evidence simply have no observation. The existing Recent exercise levels disclosure shows the verified status and bounded explanation, with its cited public task text when present. Uncertain observations show their explanation without a citation. Rails escapes the explanation and quoted text. These details appear only for the owner’s submitted, answered and assessed work; an invalid or stale envelope supplies no details. No historical backfill occurs.
 
-Coverage includes single-snippet Application Code, Test File and Schema Review, including supported source languages. Multi-file Code Review, Bug Hunt, Authentic PR Review, finding-specific judging, immediate practice, other exercise kinds and edited tasks remain unverified by this contract. A later contract can add coverage while preserving explicit uncertainty. This milestone does not change mastery, retention, held-rung evidence, difficulty suggestions or promotion thresholds.
+Coverage includes single-snippet Application Code, Test File and Schema Review, including supported source languages. Multi-file Code Review, Bug Hunt, Authentic PR Review, finding-specific judging, immediate practice, other unsupported exercise kinds and edited tasks remain unverified by this contract. A later contract can add coverage while preserving explicit uncertainty. This milestone does not change mastery, retention, held-rung evidence, difficulty suggestions or promotion thresholds.
 
 Simpler or Guided work does not become normal-demand merely because a judgment matches the requested definition. Existing `SectionDemand` and assistance readers keep their own authority. An observation can be inaccurate despite grounded citations, and must not serve as an automatic promotion gate.
 
@@ -19,3 +19,25 @@ New observations use version 2. The judge receives the server-captured review mo
 Version 1 application observations remain readable without a new mode capture. A version 1 envelope paired with a new capture is rejected, so changing a new envelope's version cannot bypass its binding. No historical records are backfilled. Add replaces only its generated kind's observation and mode capture together; regeneration replaces both with the new final artifact's evidence. Existing application opt-in callers retain their version 1 contract when no explicit mode is supplied.
 
 Mode coverage remains descriptive. The new formats add no calls, retries, grading effects or advancement requirements.
+
+## Ordinary Plan Review
+
+Ordinary Plan Review participates through the same existing judge call and
+version 2 envelope. Its registry capability supplies the captured `plan_review`
+mode and public citation fields (`plan_excerpt`, `scenario`, `question`). Code
+Review retains its own captured review mode and citation fields. Shared generation
+asks each kind for this context and stores each kind’s independent mode capture.
+
+The judge sees the public plan and requested Plan Review level definition.
+Planted flaws and pushback keys remain stripped by the shared `judge_visible`
+projection. A uniquely cited public plan span can ground an observation; a hidden
+key citation cannot. Finding-specific and immediate judges, edits, dropped tasks
+and provider fallbacks contribute no observation. Progress uses its existing
+owned, submitted, answered and assessed readers and rejects a missing or changed
+mode capture. These observations remain descriptive and do not change promotion.
+
+Legacy Code Review version 1 and captured Code Review version 2 records keep their
+existing readers. Plan Review requires its own captured version 2 mode and cannot
+be introduced through the legacy application fallback. Local prose fixtures and
+fake-provider call accounting establish contract coverage, with no billed calls
+or claim of calibrated judgment accuracy.

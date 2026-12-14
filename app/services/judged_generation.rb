@@ -61,10 +61,10 @@ class JudgedGeneration
       kind = ExerciseSection.for(key)
       next unless demand_enabled?(kind, section)
 
-      saved = DemandJudgment.verified(@demand_judgments[key], kind: kind, section: section, rung: rung_for(kind), notes: { DemandJudgment::MODES_FIELD => { key => @draft.plan.code_review_mode.to_s } })
+      saved = DemandJudgment.verified(@demand_judgments[key], kind: kind, section: section, rung: rung_for(kind), notes: { DemandJudgment::MODES_FIELD => { key => kind.demand_mode(@draft.plan).to_s } })
       [ key, saved ] if saved
     end.to_h
-    evidence.empty? ? notes : notes.merge(DemandJudgment::FIELD => evidence, DemandJudgment::MODES_FIELD => evidence.keys.index_with { @draft.plan.code_review_mode.to_s })
+    evidence.empty? ? notes : notes.merge(DemandJudgment::FIELD => evidence, DemandJudgment::MODES_FIELD => evidence.keys.index_with { |key| ExerciseSection.for(key).demand_mode(@draft.plan).to_s })
   end
 
   def unusable_outcomes
@@ -318,7 +318,7 @@ class JudgedGeneration
 
   def demand_enabled?(kind, section)
     !@finding && !@draft.plan.is_a?(ImmediateFindingPlan) &&
-      DemandJudgment.supported?(kind, section, mode: @draft.plan.code_review_mode)
+      DemandJudgment.supported?(kind, section, mode: kind.demand_mode(@draft.plan))
   end
 
   def own_judgment(provider, kind, section, options)
@@ -328,7 +328,7 @@ class JudgedGeneration
   def section_judgment(provider, kind, section, options)
     options = options.merge(prior_finding_artifact: @finding.prior_artifact) if @finding
     options = options.merge(immediate: true) if @draft.plan.is_a?(ImmediateFindingPlan)
-    options = options.merge(assess_demand: true, demand_mode: @draft.plan.code_review_mode) if demand_enabled?(kind, section)
+    options = options.merge(assess_demand: true, demand_mode: kind.demand_mode(@draft.plan)) if demand_enabled?(kind, section)
     verdict = provider.judge_section.call(@user, kind, section, **options)
     @finding ? verified_finding(section, verdict) : verdict
   end

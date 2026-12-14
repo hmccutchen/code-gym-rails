@@ -41,6 +41,22 @@ RSpec.describe JudgedGeneration do
     expect(result.problem_set.to_json).not_to include("artifact_digest", "demand_judgments")
   end
 
+  context "with an ordinary plan review alongside code review" do
+    let(:kinds) { super() + [ ExerciseSection::PlanReview ] }
+
+    it "captures each kind's own mode and public evidence in the final set" do
+      drafted["plan_review"] = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
+        "question" => "Evaluate the proposed sequence.", "concept" => "unflagged_behavior_change", "answer_key" => { "flaws" => [ { "flaw" => "PRIVATE KEY" } ] } }
+      verdicts["plan_review"] = [ { "status" => "keep", "demand" => { "status" => "matches", "artifact_quote" => "public database",
+        "reason" => "The task requires tracing the privacy consequence of the proposed sequence." } } ]
+      result = run
+      saved = result.plan_notes.fetch("demand_judgments").fetch("plan_review")
+      expect(result.plan_notes.fetch("demand_modes")).to eq("plan_review" => "plan_review")
+      expect(DemandJudgment.verified(saved, kind: ExerciseSection::PlanReview, section: result.problem_set.fetch("plan_review"), rung: "senior", notes: result.plan_notes)).to eq(saved)
+      expect(judged_calls.size).to eq(kinds.size)
+    end
+  end
+
   %i[test_file schema_review].each do |mode|
     context "when the captured review mode is #{mode}" do
       let(:plan) { super().with(code_review_mode: mode) }

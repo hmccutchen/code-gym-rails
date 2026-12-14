@@ -186,3 +186,5 @@ that mode, so for every other kind the base answer is still true.
 A kind's own lines for `SectionContext`, nil by default. `SectionContext`
 asks every kind, so a hook reads only fields its own kind writes and returns
 nil for any other section.
+
+The nested `DifficultyDefinition` value lives in `exercise_section/difficulty_definition.rb` and keeps its existing constructor and text rendering. Demand mode and public citation fields are registry capabilities; ordinary Plan Review supplies its own mode and plan excerpt fields.

@@ -19,7 +19,7 @@ class DemandJudgment
     return unless text?(raw["reason"], MAX_REASON_LENGTH)
 
     quote = raw["artifact_quote"]
-    return unless raw["status"] == "uncertain" ? quote == "" : anchored?(section, quote)
+    return unless raw["status"] == "uncertain" ? quote == "" : anchored?(kind, section, quote)
 
     raw.merge("mode" => (mode || :application_code).to_s, "version" => (mode ? CAPTURED_VERSION : VERSION), "rung" => rung, "definition" => definition(kind, section, rung, mode), "artifact_digest" => digest(kind, section))
   end
@@ -60,10 +60,10 @@ class DemandJudgment
     value.is_a?(String) && value.strip == value && value.match?(/[[:alnum:]]/) && value.length.between?(MIN_TEXT_LENGTH, limit)
   end
 
-  def self.anchored?(section, quote)
+  def self.anchored?(kind, section, quote)
     return false unless text?(quote, MAX_QUOTE_LENGTH)
 
-    fields = section.values_at("snippet", "scenario", "question").select { |value| value.is_a?(String) && value.include?(quote) }
+    fields = section.values_at(*kind.demand_quote_fields).select { |value| value.is_a?(String) && value.include?(quote) }
     fields.one? && fields.first.index(quote) == fields.first.rindex(quote)
   end
   private_class_method :definition, :digest, :text?, :anchored?

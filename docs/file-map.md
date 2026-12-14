@@ -656,4 +656,6 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 
 - `app/models/immediate_finding_grade.rb` — revalidates the claimed immediate attempt, frozen answer and judged artifact against the owned source, then produces feedback from the grounded criterion verdict.
 
-- `app/models/demand_judgment.rb` — validates optional reasoning-demand observations using kind-owned eligibility and shared text bounds, against unambiguous public task quotes, the captured requested level and final artifact identity; private plan notes preserve them for reviewed Progress reads of the status, explanation and cited task text. Version 2 observations also bind to the per-kind captured mode in `plan_notes.demand_modes`.
+- `app/models/demand_judgment.rb` — validates optional reasoning-demand observations using kind-owned eligibility and shared text bounds, against unambiguous public task quotes, the captured requested level and final artifact identity; private plan notes preserve them for reviewed Progress reads of the status, explanation and cited task text. Code Review and ordinary Plan Review version 2 observations bind to kind-owned public citation fields and the per-kind captured mode in `plan_notes.demand_modes`.
+
+- `app/models/exercise_section/difficulty_definition.rb` — the existing registry level standard and kind-specific expectation value, kept under its original nested constant.

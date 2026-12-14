@@ -5,6 +5,21 @@ RSpec.describe DemandJudgment do
   let(:section) { { "snippet" => "orders.each { |order| order.customer.name }", "question" => "Explain the consequence and a fix.", "concept" => "n_plus_one" } }
   let(:raw) { { "status" => "matches", "artifact_quote" => "order.customer.name", "reason" => "Following each association access is required to explain the repeated queries." } }
 
+  it "binds ordinary plan reasoning without exposing its planted key" do
+    plan = { "plan_excerpt" => "Copy customer records into the public reporting database before removing private fields.",
+      "question" => "Evaluate this plan against the privacy requirement.", "answer_key" => { "flaws" => [ { "flaw" => "PRIVATE KEY" } ] } }
+    result = raw.merge("artifact_quote" => "public reporting database")
+    saved = described_class.read(result, kind: ExerciseSection::PlanReview, section: plan, rung: "senior", mode: :plan_review)
+    expect(saved).to include("mode" => "plan_review", "version" => 2)
+    notes = { "demand_modes" => { "plan_review" => "plan_review" } }
+    expect(described_class.verified(saved, kind: ExerciseSection::PlanReview, section: plan, rung: "senior", notes: notes)).to eq(saved)
+    expect(described_class.verified(saved, kind: ExerciseSection::PlanReview, section: plan, rung: "senior")).to be_nil
+    expect(described_class.read(result, kind: ExerciseSection::PlanReview, section: plan, rung: "senior")).to be_nil
+    expect(described_class.read(result.merge("artifact_quote" => "PRIVATE KEY"), kind: ExerciseSection::PlanReview, section: plan, rung: "senior", mode: :plan_review)).to be_nil
+    expect(described_class.read(result, kind: ExerciseSection::PlanReview, section: plan.merge("question" => "Evaluate the public reporting database"), rung: "senior", mode: :plan_review)).to be_nil
+    expect(ExerciseSection::PlanReview.judge_visible(plan).to_json).not_to include("PRIVATE KEY")
+  end
+
   %i[application_code test_file schema_review].each do |mode|
     it "binds #{mode} to independent captured notes while preserving legacy application records" do
       saved = described_class.read(raw, kind: kind, section: section, rung: "mid_level", mode: mode)
