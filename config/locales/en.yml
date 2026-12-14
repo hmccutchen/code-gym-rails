@@ -561,6 +561,7 @@ en:
         below: "Judge observation: the required reasoning falls below the requested level."
         above: "Judge observation: the required reasoning exceeds the requested level."
         uncertain: "Judge observation: the required reasoning level is uncertain."
+      demand_quote: "Cited task text"
       title: "Recent exercise levels"
       explanation: "These levels come from the saved plan and exercise. They describe the intended demand; an optional judge observation describes the reasoning required where available. Open a review to inspect the task and your answer."
       requested: "Requested level: %{level}"

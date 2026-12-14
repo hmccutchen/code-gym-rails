@@ -16,20 +16,84 @@ RSpec.describe "Progress", type: :request do
                           concept_tags: { section => concept }, ai_review: { section => { "rating" => ai_rating } })
   end
 
-  it "shows only a grounded observation for the frozen reviewed task" do
-    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+  def saved_demand(work, status: "below", reason: "The local task requires tracing an association without a stated system constraint.", quote: "order.customer.name")
     exercise = work.daily_exercise
     section = exercise.problem_set.fetch("code_review").merge("snippet" => "orders.each { |order| order.customer.name }")
-    saved = DemandJudgment.read({ "status" => "below", "artifact_quote" => "order.customer.name",
-      "reason" => "The local task requires tracing an association without a stated system constraint." },
+    saved = DemandJudgment.read({ "status" => status, "artifact_quote" => quote, "reason" => reason },
+      kind: ExerciseSection::CodeReview, section: section, rung: "senior")
+    exercise.update!(problem_set: { "code_review" => section }, plan_notes: { "kind_rungs" => { "code_review" => "senior" },
+      "demand_judgments" => { "code_review" => saved } })
+    saved
+  end
+
+  it "shows the verified explanation and cited public text for the frozen reviewed task" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    saved = saved_demand(work)
+    get progress_path
+    details = Nokogiri::HTML(response.body).at_css(".progress-demand-evidence")
+    expect(details.text).to include("required reasoning falls below", saved.fetch("reason"))
+    expect(details.at_css("q").text).to eq(saved.fetch("artifact_quote"))
+
+    work.daily_exercise.update!(problem_set: { "code_review" => work.section_data("code_review").merge("question" => "A different question.") })
+    get progress_path
+    expect(response.body).not_to include(saved.fetch("reason"), "required reasoning falls below")
+  end
+
+  it "shows an uncertain observation's reason without inventing a citation" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    saved = saved_demand(work, status: "uncertain", quote: "")
+    get progress_path
+    details = Nokogiri::HTML(response.body).at_css(".progress-demand-evidence")
+    expect(details.text).to include("reasoning level is uncertain", saved.fetch("reason"))
+    expect(details.css("q")).to be_empty
+  end
+
+  it "escapes the judge's explanation and the cited artifact" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    reason = "The task includes <script>alert('reason')</script> as public task text."
+    quote = "<img src=x onerror=alert('quote')>"
+    exercise = work.daily_exercise
+    section = exercise.problem_set.fetch("code_review").merge("snippet" => quote)
+    saved = DemandJudgment.read({ "status" => "matches", "artifact_quote" => quote, "reason" => reason },
       kind: ExerciseSection::CodeReview, section: section, rung: "senior")
     exercise.update!(problem_set: { "code_review" => section }, plan_notes: { "kind_rungs" => { "code_review" => "senior" },
       "demand_judgments" => { "code_review" => saved } })
     get progress_path
-    expect(response.body).to include("required reasoning falls below")
-    exercise.update!(problem_set: { "code_review" => section.merge("question" => "A different question.") })
+    details = Nokogiri::HTML(response.body).at_css(".progress-demand-evidence")
+    expect(details.text).to include(reason, quote)
+    expect(details.css("script, img")).to be_empty
+  end
+
+  it "withholds invalid or tampered observations" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    saved = saved_demand(work)
+    [ saved.merge("artifact_quote" => "Invented public citation"), saved.merge("rung" => "junior"),
+      saved.merge("status" => "unsupported"), "malformed", nil ].each do |invalid|
+      work.daily_exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => "senior" }, "demand_judgments" => { "code_review" => invalid } })
+      get progress_path
+      expect(Nokogiri::HTML(response.body).css(".progress-demand-evidence")).to be_empty
+      expect(response.body).not_to include(saved.fetch("reason"))
+    end
+  end
+
+  it "withholds demand details for unanswered, unreviewed and other learners' work" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    saved = saved_demand(work)
+    original_review = work.ai_review
+    work.update!(answers: { "code_review" => "" })
     get progress_path
-    expect(response.body).not_to include("required reasoning falls below")
+    expect(response.body).not_to include(saved.fetch("reason"))
+    work.update!(answers: { "code_review" => "Answer restored for review." }, ai_review: {})
+    get progress_path
+    expect(response.body).not_to include(saved.fetch("reason"))
+    work.update!(ai_review: original_review)
+    work.update_column(:submitted_at, nil)
+    get progress_path
+    expect(response.body).not_to include(saved.fetch("reason"))
+    work.update_column(:submitted_at, Time.current)
+    login_as(create_user_with_key(email: "other@example.com"))
+    get progress_path
+    expect(response.body).not_to include(saved.fetch("reason"), saved.fetch("artifact_quote"))
   end
 
   it "groups concepts exactly as the Learn tab does and links each to its Learn page" do
