@@ -39,12 +39,15 @@ module GenerationPrompt::RetryReasons
     "architecture.parts_unusable" => guided_parts_unusable(ExerciseSection::Architecture.guided_steps),
     "architecture.parts_unexpected" => "it broke the decision into steps, and this section asks the engineer to do that.",
     "system_design.requirements_unusable" => "it did not list #{ExerciseSection::SystemDesign::REQUIREMENT_COUNT.min} to " \
-                                             "#{ExerciseSection::SystemDesign::REQUIREMENT_COUNT.max} usable functional requirements.",
+                                             "#{ExerciseSection::SystemDesign::REQUIREMENT_COUNT.max} usable functional requirements, or one " \
+                                             "ran past #{ExerciseSection::SystemDesign::MAX_SHORT_TEXT_LENGTH} characters.",
     "system_design.constraints_unusable" => "it did not list #{ExerciseSection::SystemDesign::CONSTRAINT_COUNT.min} to " \
-                                            "#{ExerciseSection::SystemDesign::CONSTRAINT_COUNT.max} usable constraints.",
+                                            "#{ExerciseSection::SystemDesign::CONSTRAINT_COUNT.max} usable constraints, or one " \
+                                            "ran past #{ExerciseSection::SystemDesign::MAX_SHORT_TEXT_LENGTH} characters.",
     "system_design.parts_unusable" => guided_parts_unusable(ExerciseSection::SystemDesign.guided_steps),
     "system_design.parts_unexpected" => "it broke the design into steps, and this section asks the engineer to do that.",
-    "system_design.answer_key_incomplete" => "its answer_key had no usable reference design.",
+    "system_design.answer_key_incomplete" => "its answer_key had no usable reference design, or its reference design " \
+                                             "ran past #{PlantedKey::MAX_LENGTH} characters.",
     "debugging.symptom_unusable" => "it had no usable symptom, or its symptom ran past " \
                                     "#{ExerciseSection::Debugging::MAX_EVIDENCE_LENGTH} characters.",
     "debugging.stages_unusable" => "it had no usable stage 1 question, or it did not have #{ExerciseSection::Debugging::Stages::HIDDEN_COUNT.min} to " \

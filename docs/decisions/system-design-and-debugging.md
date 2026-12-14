@@ -59,7 +59,9 @@ boundary check's `support_mode:`, and ingest stamps it on the section.
 
 - Both modes get a short scenario, 2-5 functional requirements, 2-3
   constraints and one open design objective. The hidden `answer_key` holds
-  one viable reference design and the decisions it turns on.
+  one viable reference design and the decisions it turns on. The prompt
+  states the length limits for the lists and the reference design (see the
+  end of [Guided steps for more kinds](#guided-steps-for-more-kinds-cg-033)).
 - An Independent section gives no breakdown, and ingest refuses one that
   arrives with steps.
 - A Guided section adds 3 to 5 steps chosen for the exercise and a closing
@@ -841,3 +843,29 @@ the unsubmitted page. The owner decided four changes:
   the unsubmitted page, out of the judge's view, and with the concept
   reference starting closed. It stays where it is stored, since moving it
   under `answer_key` would stop daily recall (`RecallSafety`).
+
+The same re-measure refused Guided System Design at the senior and
+principal rungs in all 4 sections, on the first draft and on the retry: 6
+refusals as `answer_key_incomplete` and 2 as `constraints_unusable`. The
+boundary holds each requirement and each constraint to
+`SystemDesign::MAX_SHORT_TEXT_LENGTH` and `reference_design` to
+`PlantedKey::MAX_LENGTH`, and the prompt stated neither, the same gap the
+Guided steps had. The refusals recorded no cause, so whether a reference
+design was too long or missing is not known. Three changes follow:
+
+- System Design's shared generation guidance, read by both modes, asks for
+  each requirement and constraint within the kind's
+  `guided_steps.short_text_target`, the same 40 characters under the
+  boundary that a Guided step gets, and for `reference_design` within
+  `PlantedKey::MAX_LENGTH`. The reference design gets the limit itself, as
+  a step's hidden `why` does: 40 characters is no margin on 1500, and the
+  prompt already asks for 4 to 8 sentences. This changes the live
+  Independent prompt by that one line.
+- Each refusal message names its cause with sizes and never draft text,
+  as `GuidedSteps.unusable_reason` does, through the same
+  `GuidedSteps.text_reason`, `.counted` and `.range`: for example
+  `reference_design runs 1712 characters, past 1500`,
+  `has 4 constraints, needs 2-3` or `constraint 2 is missing`. The codes
+  are unchanged.
+- The `requirements_unusable`, `constraints_unusable` and
+  `answer_key_incomplete` retry lines name the limit the boundary holds.

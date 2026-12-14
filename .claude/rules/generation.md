@@ -267,8 +267,11 @@ read it before changing that area.
   section is stamped Independent, and every guided line is added only for a
   Guided mode or section, so Independent prompts stay byte for byte.
   A Guided prompt asks for `Config#short_text_target`, below the
-  `short_text_length` the boundary and the retry line name. A Guided
-  section's judge guidance ends with `GuidedSteps::Kind#guided_edit_line`
+  `short_text_length` the boundary and the retry line name. System
+  Design's prompt, in both modes, asks for the same target on each
+  requirement and constraint and for `PlantedKey::MAX_LENGTH` on
+  `reference_design`, and its refusal messages name the measured cause.
+  A Guided section's judge guidance ends with `GuidedSteps::Kind#guided_edit_line`
   (System Design keeps its own). A Guided Architecture section's
   `reference` is held until submission, from the page and the judge
   (`.reference_held_until_submitted?`), and stays out of `answer_key`.

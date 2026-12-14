@@ -37,7 +37,8 @@ are in
   measured after `PlantedKey.text` strips it and checked with
   `PlantedKey.text_within?`, the text bound System Design's lists and
   Debugging's case use too. The retry line stays the same for every
-  reason.
+  reason. `.text_reason`, `.counted` and `.range` are public because System
+  Design's list and key refusals word their causes the same way.
 - **Arranged once.** `.arrange!` rolls each choice step's option order
   through the `shuffle:` it is handed (a spec passes a fixed one), names the
   options `a`, `b`, `c` by position, and moves the best option's id and

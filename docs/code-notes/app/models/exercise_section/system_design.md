@@ -35,6 +35,14 @@ reasoning is in
   label bound of 80 would refuse lines the fake provider already writes.
   `reference_design` and each step's `why` are grading data and take
   `PlantedKey::MAX_LENGTH`, as other answer keys do.
+- **The refusal names the cause.** A list refusal names its field and the
+  first failed check, such as `has 4 constraints, needs 2-3` or
+  `constraint 1 runs 260 characters, past 240`; the key refusal names
+  `reference_design runs 1712 characters, past 1500`, that it is missing,
+  or that `answer_key` is not an object. Each measures with the shared
+  `GuidedSteps.text_reason`, `.counted` and `.range`, so its wording matches
+  a `parts_unusable` reason, and none carries draft text. Each `refuse!`
+  names its code in a literal, which `refusal_codes_spec` scans for.
 - **Modes.** The planned support mode (`DailyPlan::SupportMode`) reaches
   generation as `support_mode:` and ingest as the boundary check's
   `support_mode:`. An Independent section must arrive without steps; a

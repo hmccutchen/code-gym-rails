@@ -35,6 +35,14 @@ RSpec.describe GenerationPrompt::RetryReasons do
     end
   end
 
+  it "names the boundary's own length limit in System Design's list and reference design lines" do
+    short = ExerciseSection::SystemDesign::MAX_SHORT_TEXT_LENGTH
+
+    expect(described_class::LINES.fetch("system_design.requirements_unusable")).to include("ran past #{short} characters")
+    expect(described_class::LINES.fetch("system_design.constraints_unusable")).to include("ran past #{short} characters")
+    expect(described_class::LINES.fetch("system_design.answer_key_incomplete")).to include("ran past #{PlantedKey::MAX_LENGTH} characters")
+  end
+
   it "builds each Guided unusable-steps line from whether the config allows choices" do
     guided_configs = [ ExerciseSection::Pattern, ExerciseSection::Architecture, ExerciseSection::SystemDesign ].map(&:guided_steps)
 
