@@ -76,3 +76,5 @@ It stays closed until the learner opens it.
 
 The saved support mode and practice adjustment have separate labels. Reduced
 demand uses `SectionDemand` and does not substitute for either recorded stamp.
+
+A reviewed task can show an optional judge observation about its required reasoning. `DemandJudgment` revalidates the public task, captured level and definition before Progress shows the status. Missing historical observations produce no additional line.

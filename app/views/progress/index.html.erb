@@ -35,6 +35,7 @@
         <%= t("progress.level_evidence.recorded", level: practice_level_label(entry.recorded_level)) %>
         <br><%= t("progress.level_evidence.format_support", support: t("progress.level_evidence.support_modes.#{entry.support_mode || 'unknown'}")) %>
         <br><%= t("progress.level_evidence.adjustment", adjustment: entry.practice_adjustment ? t("finding_practices.adjustments.#{entry.practice_adjustment}") : t("progress.level_evidence.not_recorded")) %>
+        <% if entry.demand_status %><br><%= t("progress.level_evidence.demand.#{entry.demand_status}") %><% end %>
         <% if entry.reduced %><br><%= t("progress.level_evidence.reduced") %><% end %>
       </p>
     <% end %>

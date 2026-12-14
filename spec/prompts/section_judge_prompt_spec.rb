@@ -2,6 +2,9 @@ require "rails_helper"
 
 RSpec.describe SectionJudgePrompt do
   cases = {
+    "code_review_application" => [ ExerciseSection::CodeReview,
+      { "question" => "Explain the consequence and a fix.", "snippet" => "orders.each { |order| order.customer.name }",
+        "concept" => "n_plus_one", "answer_key" => { "issue" => "SENTINEL-KEY" }, "pitched_at" => "mid_level" }, "mid_level", false ],
     "code_review_locked" => [ ExerciseSection::CodeReview,
       { "question" => "What is wrong?", "snippet" => "Order.all.each { |o| o.user.name }", "concept" => "n_plus_one",
         "teaching_note" => "hint", "pitched_at" => "senior", "eased" => true, "source" => "SENTINEL-SOURCE" }, "senior", true ],
@@ -18,10 +21,19 @@ RSpec.describe SectionJudgePrompt do
         "concept" => "memoization", "teaching_note" => "hint" }, "mid_level", false ]
   }.freeze
 
+  it "renders demand validation bounds from their shared authority" do
+    stub_const("DemandJudgment::MIN_TEXT_LENGTH", 10)
+    stub_const("DemandJudgment::MAX_QUOTE_LENGTH", 200)
+    stub_const("DemandJudgment::MAX_REASON_LENGTH", 500)
+    kind, section, rung, locked = cases.fetch("code_review_application")
+    request = described_class.generate(kind: kind, section: section, rung: rung, locked: locked, assess_demand: true)
+    expect(request[:prompt]).to include("10 to 200 characters", "reason of 10 to 500 characters")
+  end
+
   # One case per branch: a locked discovery kind with server stamps, a kind with judge guidance and an answer key, a non-discovery kind.
   cases.each do |name, (kind, section, rung, locked)|
     it "renders the #{name} verdict request exactly as recorded, with no answer key or server stamp" do
-      request = described_class.generate(kind: kind, section: section, rung: rung, locked: locked)
+      request = described_class.generate(kind: kind, section: section, rung: rung, locked: locked, assess_demand: name == "code_review_application")
 
       expect(request.keys).to eq(%i[response_schema system prompt])
       expect_prompt_snapshot("judge__#{name}__system", request[:system])
@@ -138,7 +150,7 @@ RSpec.describe SectionJudgePrompt do
 
   it "sees one section and nothing about the day, the engineer or their history" do
     expect(described_class.method(:generate).parameters)
-      .to eq([ [ :keyreq, :kind ], [ :keyreq, :section ], [ :keyreq, :rung ], [ :keyreq, :locked ] ])
+      .to eq([ [ :keyreq, :kind ], [ :keyreq, :section ], [ :keyreq, :rung ], [ :keyreq, :locked ], [ :key, :assess_demand ] ])
   end
 
   it "asks for the checks to be worked through internally and the reply to be only the JSON verdict" do

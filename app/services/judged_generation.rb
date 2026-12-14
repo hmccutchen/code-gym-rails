@@ -24,6 +24,7 @@ class JudgedGeneration
   def initialize(user, draft, providers, finish, explicit_routes:, finding:)
     @finding = finding
     @draft_retry_causes = {}
+    @demand_judgments = {}
     @explicit_routes = explicit_routes
     @user      = user
     @draft     = draft
@@ -47,12 +48,24 @@ class JudgedGeneration
     dropped = outcomes.select { |_, outcome| outcome[:dropped] }.keys
     reject_empty_day!(set, dropped)
     finish(set, dropped, outcomes) if @finish
-    AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: @draft.plan.notes(kind_rungs: @draft.kind_rungs),
+    AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: demand_notes(set),
                              solves: @chains.flat_map { |key, chain| chain.solves(dropped: dropped.include?(key)) },
                              schedule_context: @draft.schedule_context, finding_target: @finding_target, plan: @draft.plan)
   end
 
   private
+
+  def demand_notes(set)
+    notes = @draft.plan.notes(kind_rungs: @draft.kind_rungs)
+    evidence = set.filter_map do |key, section|
+      kind = ExerciseSection.for(key)
+      next unless demand_enabled?(kind, section)
+
+      saved = DemandJudgment.verified(@demand_judgments[key], kind: kind, section: section, rung: rung_for(kind))
+      [ key, saved ] if saved
+    end.to_h
+    evidence.empty? ? notes : notes.merge(DemandJudgment::FIELD => evidence)
+  end
 
   def unusable_outcomes
     planned = @draft.kinds.map(&:key)
@@ -293,6 +306,7 @@ class JudgedGeneration
     options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
     verdict = own_judgment(provider, kind, section, options)
     verdict = section_judgment(provider, kind, section, options) unless verdict&.reject?
+    @demand_judgments[kind.key] = verdict.demand_judgment if verdict.status == :keep
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)
@@ -302,6 +316,11 @@ class JudgedGeneration
     [ reason, elapsed_ms(started), (provider&.judge_identity&.call || {}).merge(unsolved_detail: refusal_message(e)) ]
   end
 
+  def demand_enabled?(kind, section)
+    !@finding && !@draft.plan.is_a?(ImmediateFindingPlan) &&
+      DemandJudgment.supported?(kind, section, mode: @draft.plan.code_review_mode)
+  end
+
   def own_judgment(provider, kind, section, options)
     provider.judge_section.call(@user, kind, section, **options) if @finding && kind.judge_variant(section)
   end
@@ -309,6 +328,7 @@ class JudgedGeneration
   def section_judgment(provider, kind, section, options)
     options = options.merge(prior_finding_artifact: @finding.prior_artifact) if @finding
     options = options.merge(immediate: true) if @draft.plan.is_a?(ImmediateFindingPlan)
+    options = options.merge(assess_demand: true) if demand_enabled?(kind, section)
     verdict = provider.judge_section.call(@user, kind, section, **options)
     @finding ? verified_finding(section, verdict) : verdict
   end

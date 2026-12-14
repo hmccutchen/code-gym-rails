@@ -65,6 +65,11 @@ class ExerciseSection::CodeReview < ExerciseSection
       section["snippet"].is_a?(String) && section["source"].blank?
   end
 
+  def self.demand_supported?(section, mode:)
+    mode == :application_code && section.is_a?(Hash) && !bug_hunt?(section) && files(section).empty? &&
+      !section.key?(PrReview::FIELD) && section["snippet"].is_a?(String)
+  end
+
   def self.key_context_fields = [ "snippet", "current_schema", *FILE_CODE_FIELDS ]
 
   def self.quoted_key_texts(key) = [ key&.dig("issue") ]

@@ -16,6 +16,22 @@ RSpec.describe "Progress", type: :request do
                           concept_tags: { section => concept }, ai_review: { section => { "rating" => ai_rating } })
   end
 
+  it "shows only a grounded observation for the frozen reviewed task" do
+    work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    exercise = work.daily_exercise
+    section = exercise.problem_set.fetch("code_review").merge("snippet" => "orders.each { |order| order.customer.name }")
+    saved = DemandJudgment.read({ "status" => "below", "artifact_quote" => "order.customer.name",
+      "reason" => "The local task requires tracing an association without a stated system constraint." },
+      kind: ExerciseSection::CodeReview, section: section, rung: "senior")
+    exercise.update!(problem_set: { "code_review" => section }, plan_notes: { "kind_rungs" => { "code_review" => "senior" },
+      "demand_judgments" => { "code_review" => saved } })
+    get progress_path
+    expect(response.body).to include("required reasoning falls below")
+    exercise.update!(problem_set: { "code_review" => section.merge("question" => "A different question.") })
+    get progress_path
+    expect(response.body).not_to include("required reasoning falls below")
+  end
+
   it "groups concepts exactly as the Learn tab does and links each to its Learn page" do
     get progress_path
 

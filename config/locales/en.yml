@@ -556,8 +556,13 @@ en:
     title: "Progress"
     intro: "Which rung you currently hold on each concept, from your reviewed answers. Nothing here is a target: it describes now, and it changes only when a new answer is reviewed."
     level_evidence:
+      demand:
+        matches: "Judge observation: the required reasoning matches the requested level."
+        below: "Judge observation: the required reasoning falls below the requested level."
+        above: "Judge observation: the required reasoning exceeds the requested level."
+        uncertain: "Judge observation: the required reasoning level is uncertain."
       title: "Recent exercise levels"
-      explanation: "These levels come from the saved plan and exercise. They describe the intended demand; the judge has not independently verified the level. Open a review to inspect the task and your answer."
+      explanation: "These levels come from the saved plan and exercise. They describe the intended demand; an optional judge observation describes the reasoning required where available. Open a review to inspect the task and your answer."
       requested: "Requested level: %{level}"
       recorded: "Recorded exercise level: %{level}"
       not_recorded: "not recorded"
