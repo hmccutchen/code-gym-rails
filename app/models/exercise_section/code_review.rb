@@ -65,6 +65,10 @@ class ExerciseSection::CodeReview < ExerciseSection
       section["snippet"].is_a?(String) && section["source"].blank?
   end
 
+  def self.demand_mode(plan) = plan.code_review_mode
+
+  def self.demand_quote_fields = %w[snippet scenario question]
+
   def self.demand_supported?(section, mode:)
     %w[application_code test_file schema_review].include?(mode.to_s) && section.is_a?(Hash) && !bug_hunt?(section) && files(section).empty? &&
       !section.key?(PrReview::FIELD) && section["snippet"].is_a?(String)

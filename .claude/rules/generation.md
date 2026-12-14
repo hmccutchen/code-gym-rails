@@ -344,3 +344,7 @@ rung and versioned definition. Omit edited or unsupported evidence and preserve
 ordinary verdict behavior. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
 
 Demand observations support captured single-snippet application, test-file and schema-review modes. New version 2 observations require the private mode capture; legacy application version 1 remains readable. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
+
+Ordinary Plan Review can carry descriptive version 2 demand observations. Keep
+captured modes and public citation fields on the section-kind registry, exclude
+planted answer keys, and retain the finding/immediate exclusions. See delivered-demand-observations.md.

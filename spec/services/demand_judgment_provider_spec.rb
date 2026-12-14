@@ -3,6 +3,23 @@ require "rails_helper"
 RSpec.describe "Optional demand evidence through the existing judge" do
   include AuthHelpers
 
+  it "judges a public plan in one call while withholding the planted key" do
+    user = create_fake_provider_user
+    section = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
+      "question" => "Evaluate the proposed sequence.", "answer_key" => { "flaws" => [ { "flaw" => "PRIVATE KEY" } ] } }
+    raw = { "status" => "keep", "demand" => { "status" => "matches", "artifact_quote" => "public database",
+      "reason" => "The task requires tracing the privacy consequence of the proposed sequence." } }
+    allow(FakeService).to receive(:judge_verdict).and_return(raw)
+    verdict = FakeService.new("fake-key").judge_section(user, ExerciseSection::PlanReview, section,
+      rung: "senior", locked: false, assess_demand: true, demand_mode: :plan_review)
+    expect(verdict.demand_judgment).to include("mode" => "plan_review", "version" => 2)
+    request = SectionJudgePrompt.generate(kind: ExerciseSection::PlanReview, section: section, rung: "senior", locked: false,
+      assess_demand: true, demand_mode: :plan_review)
+    expect(request.fetch(:prompt)).to include("plan_excerpt", "Captured review mode: plan_review")
+    expect(request.fetch(:prompt)).not_to include("PRIVATE KEY")
+    expect(ApiUsage.where(user: user, purpose: "judge_section").count).to eq(1)
+  end
+
   {
     test_file: [ "expect(repository).to receive(:fetch).and_return(record)", "Explain whether this assertion checks the returned result.", "receive(:fetch)" ],
     schema_review: [ "CREATE TABLE records (owner_id integer)", "Review the constraint needed when owners are deleted.", "owner_id integer" ]

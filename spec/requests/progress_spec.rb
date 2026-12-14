@@ -93,6 +93,26 @@ RSpec.describe "Progress", type: :request do
     end
   end
 
+  it "shows a verified ordinary plan observation after review and rejects a changed mode" do
+    task = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
+      "question" => "Evaluate the proposed sequence.", "concept" => "unflagged_behavior_change", "pitched_at" => "senior" }
+    exercise = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: Time.current, language: "ruby_rails",
+      section_order: [ "plan_review" ], problem_set: { "plan_review" => task }, plan_notes: {})
+    work = DailyResponse.create!(user: user, daily_exercise: exercise, date: exercise.date, submitted_at: Time.current,
+      answers: { "plan_review" => "Remove private fields before copying records." }, section_ratings: { "plan_review" => "right_level" },
+      ai_review: { "plan_review" => { "rating" => "solid" } })
+    observation = DemandJudgment.read({ "status" => "matches", "artifact_quote" => "public database",
+      "reason" => "The task requires tracing the privacy consequence of the proposed sequence." },
+      kind: ExerciseSection::PlanReview, section: task, rung: "senior", mode: :plan_review)
+    exercise.update!(plan_notes: { "kind_rungs" => { "plan_review" => "senior" }, "demand_modes" => { "plan_review" => "plan_review" },
+      "demand_judgments" => { "plan_review" => observation } })
+    get progress_path
+    expect(response.body).to include(observation.fetch("reason"), "public database", history_path(review: work.id))
+    exercise.update!(plan_notes: exercise.plan_notes.merge("demand_modes" => { "plan_review" => "application_code" }))
+    get progress_path
+    expect(response.body).not_to include(observation.fetch("reason"))
+  end
+
   it "withholds demand details for unanswered, unreviewed and other learners' work" do
     work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
     saved = saved_demand(work)

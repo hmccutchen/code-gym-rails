@@ -35,6 +35,14 @@ class ExerciseSection::PlanReview < ExerciseSection
 
   def self.finding_artifact?(section) = section["plan_excerpt"].is_a?(String)
 
+  def self.demand_mode(_plan) = :plan_review
+
+  def self.demand_quote_fields = %w[plan_excerpt scenario question]
+
+  def self.demand_supported?(section, mode:)
+    mode.to_s == key && section.is_a?(Hash) && section["plan_excerpt"].is_a?(String) && section["plan_excerpt"].present?
+  end
+
   def self.key_context_fields = %w[plan_excerpt]
 
   def self.glossary_shown_before_submission? = false
