@@ -2,6 +2,9 @@ require "rails_helper"
 
 RSpec.describe SectionJudgePrompt do
   cases = {
+    "code_review_application" => [ ExerciseSection::CodeReview,
+      { "question" => "Explain the consequence and a fix.", "snippet" => "orders.each { |order| order.customer.name }",
+        "concept" => "n_plus_one", "answer_key" => { "issue" => "SENTINEL-KEY" }, "pitched_at" => "mid_level" }, "mid_level", false ],
     "code_review_locked" => [ ExerciseSection::CodeReview,
       { "question" => "What is wrong?", "snippet" => "Order.all.each { |o| o.user.name }", "concept" => "n_plus_one",
         "teaching_note" => "hint", "pitched_at" => "senior", "eased" => true, "source" => "SENTINEL-SOURCE" }, "senior", true ],

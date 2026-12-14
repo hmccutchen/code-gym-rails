@@ -337,7 +337,7 @@ class AiService
     call_and_read(user, request, deadline: deadline) do |result|
       log_raw = !prior_finding_artifact && kind.judge_solve_options.nil? && kind.judge_variant(section).nil?
       raw = parse_json_object(result[:text], subject: "#{kind.key} verdict", log_raw: log_raw)
-      prior_finding_artifact ? FindingJudgment.parse(raw, section) : JudgeVerdict.parse(raw, kind: kind, section: section)
+      prior_finding_artifact ? FindingJudgment.parse(raw, section) : JudgeVerdict.parse(raw, kind: kind, section: section, rung: rung)
     end
   end
 

@@ -29,6 +29,39 @@ RSpec.describe JudgedGeneration do
   let(:verdicts) { Hash.new { |hash, key| hash[key] = [ { "status" => "keep" } ] } }
   let(:retried_sections) { {} }
 
+  it "stores grounded demand only for the final kept task without another judge call" do
+    drafted["code_review"]["snippet"] = "orders.each { |order| order.customer.name }"
+    verdicts["code_review"] = [ { "status" => "keep", "demand" => { "status" => "matches",
+      "artifact_quote" => "order.customer.name", "reason" => "The task requires reasoning about the stated constraint." } } ]
+    result = run
+    expect(result.plan_notes.dig("demand_judgments", "code_review")).to include("status" => "matches", "rung" => "senior")
+    expect(judged_calls.size).to eq(kinds.size)
+    expect(result.problem_set.to_json).not_to include("artifact_digest", "demand_judgments")
+  end
+
+  it "omits a demand claim on an edited artifact without weakening the ordinary edit" do
+    drafted["code_review"]["snippet"] = "orders.each { |order| order.customer.name }"
+    verdicts["code_review"] = [ { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "question" } ],
+      "fields" => { "question" => "Explain the changed task." }, "demand" => { "status" => "matches",
+      "artifact_quote" => "order.customer.name", "reason" => "The task requires reasoning about the stated constraint." } } ]
+    result = run
+    expect(result.problem_set.dig("code_review", "question")).to eq("Explain the changed task.")
+    expect(result.plan_notes).not_to have_key("demand_judgments")
+  end
+
+  it "binds retry observations to the replacement rather than the rejected task" do
+    original = drafted.fetch("code_review")
+    replacement = original.merge("snippet" => "users.each { |user| user.profile.name }")
+    verdicts["code_review"] = [ { "status" => "reject", "principle" => "underdetermined", "evidence" => "task", "reason" => "Missing facts" },
+      { "status" => "keep", "demand" => { "status" => "below", "artifact_quote" => "user.profile.name",
+        "reason" => "The replacement task requires a local association trace." } } ]
+    retried_sections["code_review"] = replacement
+    result = run
+    observation = result.plan_notes.dig("demand_judgments", "code_review")
+    expect(observation).to include("status" => "below", "artifact_quote" => "user.profile.name")
+    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior")).to be_nil
+  end
+
   let(:providers) do
     lambda do
       JudgedGeneration::Provider.new(
@@ -37,7 +70,7 @@ RSpec.describe JudgedGeneration do
           reply = verdicts[kind.key].length > 1 ? verdicts[kind.key].shift : verdicts[kind.key].first
           raise reply if reply.is_a?(Exception)
 
-          JudgeVerdict.parse(reply, kind: kind, section: section)
+          JudgeVerdict.parse(reply, kind: kind, section: section, rung: rung)
         },
         retry_section: lambda { |retry_draft, kind, concept, cause|
           retry_calls << [ retry_draft, kind.key, concept ]

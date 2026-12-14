@@ -329,3 +329,8 @@ read it before changing that area.
   Strip sites go through `ExerciseSection.without_answer_keys` or
   `.section_without_answer_keys`, which read `.all_answer_key_fields`; it
   stays at two entries.
+
+Ordinary single-snippet Code Review can carry an optional delivered-demand
+observation from its existing judge. Bind it to the final public task, requested
+rung and versioned definition. Omit edited or unsupported evidence and preserve
+ordinary verdict behavior. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).

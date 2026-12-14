@@ -8,9 +8,9 @@ class JudgeVerdict
   SOLVE_FIELD = "better".freeze
   SOLVE_MISMATCH_TOLERATED_AT = "principal_engineer".freeze
 
-  attr_reader :status, :issues, :fields, :principle, :evidence, :reason, :solve, :review_case, :behavior, :finding_criterion, :finding_quote, :retry_cause
+  attr_reader :status, :issues, :fields, :principle, :evidence, :reason, :solve, :review_case, :behavior, :finding_criterion, :finding_quote, :retry_cause, :demand_judgment
 
-  def self.parse(raw, kind:, section: nil)
+  def self.parse(raw, kind:, section: nil, rung: nil)
     variant = kind.judge_variant(section) if section
     return variant.parse(raw, section: section) if variant
 
@@ -24,7 +24,8 @@ class JudgeVerdict
       when "edit"   then parse_edit(raw, kind)
       when "reject" then parse_reject(raw)
       end
-    new(status: status.to_sym, solve: parse_solve(raw, kind), **attributes)
+    new(status: status.to_sym, solve: parse_solve(raw, kind),
+      demand_judgment: DemandJudgment.read(raw["demand"], kind: kind, section: section, rung: rung), **attributes)
   end
 
   # The schema can't bound strings or require non-empty lists, so .parse stays the boundary.
@@ -102,7 +103,7 @@ class JudgeVerdict
   private_class_method :required_text
 
   def initialize(status:, issues: [], fields: {}, principle: nil, evidence: nil, reason: nil, solve: nil, review_case: nil, behavior: nil,
-                 finding_criterion: nil, finding_quote: nil, retry_cause: principle)
+                 finding_criterion: nil, finding_quote: nil, retry_cause: principle, demand_judgment: nil)
     @status = status
     @issues = issues
     @fields = fields
@@ -115,6 +116,7 @@ class JudgeVerdict
     @finding_criterion = finding_criterion
     @finding_quote = finding_quote
     @retry_cause = retry_cause
+    @demand_judgment = demand_judgment
   end
 
   def reject? = status == :reject

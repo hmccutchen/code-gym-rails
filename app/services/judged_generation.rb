@@ -24,6 +24,7 @@ class JudgedGeneration
   def initialize(user, draft, providers, finish, explicit_routes:, finding:)
     @finding = finding
     @draft_retry_causes = {}
+    @demand_judgments = {}
     @explicit_routes = explicit_routes
     @user      = user
     @draft     = draft
@@ -47,12 +48,22 @@ class JudgedGeneration
     dropped = outcomes.select { |_, outcome| outcome[:dropped] }.keys
     reject_empty_day!(set, dropped)
     finish(set, dropped, outcomes) if @finish
-    AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: @draft.plan.notes(kind_rungs: @draft.kind_rungs),
+    AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: demand_notes(set),
                              solves: @chains.flat_map { |key, chain| chain.solves(dropped: dropped.include?(key)) },
                              schedule_context: @draft.schedule_context, finding_target: @finding_target, plan: @draft.plan)
   end
 
   private
+
+  def demand_notes(set)
+    notes = @draft.plan.notes(kind_rungs: @draft.kind_rungs)
+    evidence = set.filter_map do |key, section|
+      kind = ExerciseSection.for(key)
+      saved = DemandJudgment.verified(@demand_judgments[key], kind: kind, section: section, rung: rung_for(kind))
+      [ key, saved ] if saved
+    end.to_h
+    evidence.empty? ? notes : notes.merge(DemandJudgment::FIELD => evidence)
+  end
 
   def unusable_outcomes
     planned = @draft.kinds.map(&:key)
@@ -293,6 +304,7 @@ class JudgedGeneration
     options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
     verdict = own_judgment(provider, kind, section, options)
     verdict = section_judgment(provider, kind, section, options) unless verdict&.reject?
+    @demand_judgments[kind.key] = verdict.demand_judgment if verdict.status == :keep
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)
