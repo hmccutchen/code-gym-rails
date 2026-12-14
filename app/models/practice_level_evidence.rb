@@ -18,7 +18,7 @@ class PracticeLevelEvidence
     notes = response.daily_exercise.plan_notes
     rungs = notes["kind_rungs"] if notes.is_a?(Hash)
     requested = rungs[key] if rungs.is_a?(Hash)
-    demand = DemandJudgment.verified(DemandJudgment.entries(notes)[key], kind: ExerciseSection.for(key), section: data, rung: requested)
+    demand = DemandJudgment.verified(DemandJudgment.entries(notes)[key], kind: ExerciseSection.for(key), section: data, rung: requested, notes: notes)
     Entry.new(response_id: response.id, date: response.date, section_key: key,
       requested_level: valid_level(requested), recorded_level: valid_level(data["pitched_at"]), reduced: SectionDemand.reduced?(data),
       support_mode: data["support_mode"].presence_in(ExerciseSection::SupportModes::MODES),
