@@ -21,6 +21,19 @@ RSpec.describe SectionJudgePrompt do
         "concept" => "memoization", "teaching_note" => "hint" }, "mid_level", false ]
   }.freeze
 
+  {
+    test_file: "expect(repository).to receive(:fetch).and_return(record)",
+    schema_review: "CREATE TABLE entries (owner_id integer)"
+  }.each do |mode, snippet|
+    it "names captured #{mode} only in opted-in demand context" do
+      section = { "snippet" => snippet, "question" => "Review the stated constraint.", "concept" => "indexes" }
+      request = described_class.generate(kind: ExerciseSection::CodeReview, section: section, rung: "senior", locked: false,
+        assess_demand: true, demand_mode: mode)
+      expect(request[:prompt]).to include("Captured review mode: #{mode}")
+      expect(request[:response_schema].to_json).to include("demand")
+    end
+  end
+
   it "renders demand validation bounds from their shared authority" do
     stub_const("DemandJudgment::MIN_TEXT_LENGTH", 10)
     stub_const("DemandJudgment::MAX_QUOTE_LENGTH", 200)
@@ -150,7 +163,7 @@ RSpec.describe SectionJudgePrompt do
 
   it "sees one section and nothing about the day, the engineer or their history" do
     expect(described_class.method(:generate).parameters)
-      .to eq([ [ :keyreq, :kind ], [ :keyreq, :section ], [ :keyreq, :rung ], [ :keyreq, :locked ], [ :key, :assess_demand ] ])
+      .to eq([ [ :keyreq, :kind ], [ :keyreq, :section ], [ :keyreq, :rung ], [ :keyreq, :locked ], [ :key, :assess_demand ], [ :key, :demand_mode ] ])
   end
 
   it "asks for the checks to be worked through internally and the reply to be only the JSON verdict" do

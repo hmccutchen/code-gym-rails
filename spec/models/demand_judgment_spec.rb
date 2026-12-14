@@ -5,6 +5,22 @@ RSpec.describe DemandJudgment do
   let(:section) { { "snippet" => "orders.each { |order| order.customer.name }", "question" => "Explain the consequence and a fix.", "concept" => "n_plus_one" } }
   let(:raw) { { "status" => "matches", "artifact_quote" => "order.customer.name", "reason" => "Following each association access is required to explain the repeated queries." } }
 
+  %i[application_code test_file schema_review].each do |mode|
+    it "binds #{mode} to independent captured notes while preserving legacy application records" do
+      saved = described_class.read(raw, kind: kind, section: section, rung: "mid_level", mode: mode)
+      notes = { "demand_modes" => { "code_review" => mode.to_s } }
+      [ nil, "malformed", { "code_review" => nil }, { "code_review" => true } ].each do |capture|
+        expect(described_class.verified(saved, kind: kind, section: section, rung: "mid_level", notes: { "demand_modes" => capture })).to be_nil
+      end
+      expect(saved).to include("mode" => mode.to_s, "version" => 2)
+      expect(described_class.verified(saved.merge("mode" => "other"), kind: kind, section: section, rung: "mid_level", notes: notes)).to be_nil
+      expect(described_class.verified(saved.merge("version" => 1), kind: kind, section: section, rung: "mid_level", notes: notes)).to be_nil
+      expect(described_class.verified(saved, kind: kind, section: section, rung: "mid_level", notes: notes)).to eq(saved)
+      expect(described_class.verified(saved, kind: kind, section: section, rung: "mid_level")).to be_nil
+      expect(described_class.verified(saved, kind: kind, section: section, rung: "mid_level", notes: { "demand_modes" => { "code_review" => "invented" } })).to be_nil
+    end
+  end
+
   it "binds the independent judgment to the public task and requested definition" do
     saved = described_class.read(raw, kind: kind, section: section, rung: "mid_level")
     expect(saved).to include("status" => "matches", "rung" => "mid_level", "version" => 1)
@@ -28,8 +44,8 @@ RSpec.describe DemandJudgment do
 
   it "defaults unsupported kinds to no demand capability" do
     expect(ExerciseSection::Pattern.demand_supported?(section, mode: :application_code)).to be(false)
-    expect(kind.demand_supported?(section, mode: :test_file)).to be(false)
-    expect(kind.demand_supported?(section, mode: :schema_review)).to be(false)
+    expect(kind.demand_supported?(section, mode: :test_file)).to be(true)
+    expect(kind.demand_supported?(section, mode: :schema_review)).to be(true)
   end
 
   it "abstains on unsupported or invented optional evidence" do

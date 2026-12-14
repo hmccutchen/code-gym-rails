@@ -10,7 +10,7 @@ class JudgeVerdict
 
   attr_reader :status, :issues, :fields, :principle, :evidence, :reason, :solve, :review_case, :behavior, :finding_criterion, :finding_quote, :retry_cause, :demand_judgment
 
-  def self.parse(raw, kind:, section: nil, rung: nil, assess_demand: false)
+  def self.parse(raw, kind:, section: nil, rung: nil, assess_demand: false, demand_mode: nil)
     variant = kind.judge_variant(section) if section
     return variant.parse(raw, section: section) if variant
 
@@ -25,7 +25,7 @@ class JudgeVerdict
       when "reject" then parse_reject(raw)
       end
     new(status: status.to_sym, solve: parse_solve(raw, kind),
-      demand_judgment: (DemandJudgment.read(raw["demand"], kind: kind, section: section, rung: rung) if assess_demand), **attributes)
+      demand_judgment: (DemandJudgment.read(raw["demand"], kind: kind, section: section, rung: rung, mode: demand_mode) if assess_demand), **attributes)
   end
 
   # The schema can't bound strings or require non-empty lists, so .parse stays the boundary.

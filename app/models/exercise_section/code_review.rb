@@ -66,7 +66,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   end
 
   def self.demand_supported?(section, mode:)
-    mode == :application_code && section.is_a?(Hash) && !bug_hunt?(section) && files(section).empty? &&
+    %w[application_code test_file schema_review].include?(mode.to_s) && section.is_a?(Hash) && !bug_hunt?(section) && files(section).empty? &&
       !section.key?(PrReview::FIELD) && section["snippet"].is_a?(String)
   end
 

@@ -45,12 +45,14 @@ RSpec.describe JudgedGeneration do
     context "when the captured review mode is #{mode}" do
       let(:plan) { super().with(code_review_mode: mode) }
 
-      it "does not persist application demand evidence for the same snippet shape" do
+      it "persists evidence bound to the captured review mode" do
         drafted["code_review"]["snippet"] = "orders.each { |order| order.customer.name }"
         verdicts["code_review"] = [ { "status" => "keep", "demand" => { "status" => "matches",
           "artifact_quote" => "order.customer.name", "reason" => "The task requires reasoning about the stated constraint." } } ]
-        expect(run.plan_notes).not_to have_key("demand_judgments")
-        expect(demand_requests).to be_empty
+        result = run
+        expect(result.plan_notes.dig("demand_judgments", "code_review", "mode")).to eq(mode.to_s)
+        expect(result.plan_notes.dig("demand_modes", "code_review")).to eq(mode.to_s)
+        expect(demand_requests).to eq([ "code_review" ])
       end
     end
   end
@@ -84,19 +86,20 @@ RSpec.describe JudgedGeneration do
     result = run
     observation = result.plan_notes.dig("demand_judgments", "code_review")
     expect(observation).to include("status" => "below", "artifact_quote" => "user.profile.name")
-    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior")).to be_nil
+    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: replacement, rung: "senior", notes: result.plan_notes)).to eq(observation)
+    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior", notes: result.plan_notes)).to be_nil
   end
 
   let(:providers) do
     lambda do
       JudgedGeneration::Provider.new(
-        judge_section: lambda { |judged_user, kind, section, rung:, locked:, assess_demand: false|
+        judge_section: lambda { |judged_user, kind, section, rung:, locked:, assess_demand: false, demand_mode: nil|
           judged_calls << [ judged_user, kind.key, section, rung, locked ]
           demand_requests << kind.key if assess_demand
           reply = verdicts[kind.key].length > 1 ? verdicts[kind.key].shift : verdicts[kind.key].first
           raise reply if reply.is_a?(Exception)
 
-          JudgeVerdict.parse(reply, kind: kind, section: section, rung: rung, assess_demand: assess_demand)
+          JudgeVerdict.parse(reply, kind: kind, section: section, rung: rung, assess_demand: assess_demand, demand_mode: demand_mode)
         },
         retry_section: lambda { |retry_draft, kind, concept, cause|
           retry_calls << [ retry_draft, kind.key, concept ]

@@ -68,7 +68,7 @@ class SectionJudgePrompt
     kind.judge_visible(section)
   end
 
-  def self.generate(kind:, section:, rung:, locked:, assess_demand: false)
+  def self.generate(kind:, section:, rung:, locked:, assess_demand: false, demand_mode: nil)
     variant = kind.judge_variant(section)
     if variant
       return VariantPrompts.for(variant).judge(section: section, attachment: attachment_block(kind, section), rung: rung)
@@ -77,7 +77,7 @@ class SectionJudgePrompt
     shown = visible(kind, section)
 
     schema = JudgeVerdict.schema_for(kind)
-    if assess_demand && DemandJudgment.supported?(kind, section)
+    if assess_demand && DemandJudgment.supported?(kind, section, mode: demand_mode || :application_code)
       schema["anyOf"].each do |variant|
         variant["properties"]["demand"] = DemandJudgment.schema
         variant["required"] << "demand"
@@ -88,7 +88,7 @@ class SectionJudgePrompt
       The learner's task for this kind: #{kind.judge_task_for(section)}
       #{kind.discovery? ? "This is a discovery task: wording that names where the issue is defeats it." : "Naming the concept is expected for this kind."}
       Tagged concept: #{shown["concept"]}
-      #{[ level_guidance(kind, section, rung: rung, locked: locked), (demand_guidance(kind, section) if assess_demand) ].compact.join("\n")}
+      #{[ level_guidance(kind, section, rung: rung, locked: locked), (demand_guidance(kind, section, demand_mode) if assess_demand) ].compact.join("\n")}
       Prose fields you may rewrite: #{kind.prose_fields.join(', ')}
       Every other field is the artifact and must not change.
       #{guidance_block(kind, section)}
@@ -97,11 +97,11 @@ class SectionJudgePrompt
     PROMPT
   end
 
-  def self.demand_guidance(kind, section)
-    return unless DemandJudgment.supported?(kind, section)
+  def self.demand_guidance(kind, section, demand_mode)
+    return unless DemandJudgment.supported?(kind, section, mode: demand_mode || :application_code)
 
     <<~TEXT.chomp
-      Also assess the reasoning the public task requires against the level meaning above, independently of its level stamp.
+      #{"Captured review mode: #{demand_mode}. " if demand_mode}Also assess the reasoning the public task requires against the level meaning above, independently of its level stamp.
       Return demand with status matches, below, above, or uncertain, an artifact_quote, and a reason of #{DemandJudgment::MIN_TEXT_LENGTH} to #{DemandJudgment::MAX_REASON_LENGTH} characters.
       Trace the code and explain which reasoning the learner must supply. Use only the public task and its stated constraints.
       For matches, below or above, cite an exact unique quote of #{DemandJudgment::MIN_TEXT_LENGTH} to #{DemandJudgment::MAX_QUOTE_LENGTH} characters from snippet, scenario or question.

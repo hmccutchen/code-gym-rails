@@ -26,6 +26,23 @@ RSpec.describe "Progress", type: :request do
     saved
   end
 
+  %i[test_file schema_review].each do |mode|
+    it "reloads #{mode} evidence only with its independent captured mode" do
+      work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+      exercise = work.daily_exercise
+      section = exercise.problem_set.fetch("code_review").merge("snippet" => "orders.each { |order| order.customer.name }")
+      raw = { "status" => "matches", "artifact_quote" => "order.customer.name", "reason" => "The stated constraints require tracing access before choosing a correction." }
+      saved = DemandJudgment.read(raw, kind: ExerciseSection::CodeReview, section: section, rung: "senior", mode: mode)
+      notes = { "kind_rungs" => { "code_review" => "senior" }, "demand_modes" => { "code_review" => mode.to_s }, "demand_judgments" => { "code_review" => saved } }
+      exercise.update!(problem_set: { "code_review" => section }, plan_notes: notes)
+      get progress_path
+      expect(response.body).to include(raw.fetch("reason"))
+      exercise.update!(plan_notes: notes.except("demand_modes"))
+      get progress_path
+      expect(response.body).not_to include(raw.fetch("reason"))
+    end
+  end
+
   it "shows the verified explanation and cited public text for the frozen reviewed task" do
     work = reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
     saved = saved_demand(work)

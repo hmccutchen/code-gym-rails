@@ -342,3 +342,5 @@ Ordinary single-snippet Code Review, including source-backed application code,
 can carry an optional delivered-demand observation from its existing judge. Bind it to the final public task, requested
 rung and versioned definition. Omit edited or unsupported evidence and preserve
 ordinary verdict behavior. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
+
+Demand observations support captured single-snippet application, test-file and schema-review modes. New version 2 observations require the private mode capture; legacy application version 1 remains readable. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
