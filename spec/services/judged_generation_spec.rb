@@ -86,7 +86,8 @@ RSpec.describe JudgedGeneration do
     result = run
     observation = result.plan_notes.dig("demand_judgments", "code_review")
     expect(observation).to include("status" => "below", "artifact_quote" => "user.profile.name")
-    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior")).to be_nil
+    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: replacement, rung: "senior", notes: result.plan_notes)).to eq(observation)
+    expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior", notes: result.plan_notes)).to be_nil
   end
 
   let(:providers) do
