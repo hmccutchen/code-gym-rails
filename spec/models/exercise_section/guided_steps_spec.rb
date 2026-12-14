@@ -251,21 +251,37 @@ RSpec.describe ExerciseSection::GuidedSteps do
   end
 
   describe "the generation guidance's length limits" do
+    guided_kinds = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+
     [ ExerciseSection::SystemDesign, ExerciseSection::Pattern ].each do |kind|
-      it "gives #{kind.key} the limits its boundary holds each step, option, synthesis and why to" do
+      it "asks #{kind.key} for each step, option and synthesis at its target length, and each why at its limit" do
         config = kind.guided_steps
 
         expect(kind.guided_generation_guidance).to include(
           %(- Keep "synthesis" and each step's "prompt", "best_option" and each of its "other_options" to ) +
-            %(#{config.short_text_length} characters or fewer, and each "why" to #{config.key_text_length} characters or fewer.))
+            %(#{config.short_text_target} characters or fewer, and each "why" to #{config.key_text_length} characters or fewer.))
       end
     end
 
-    it "gives a kind with written steps only the limit on each step and the synthesis" do
+    it "asks a kind with written steps only for each step and the synthesis at its target length" do
       expect(ExerciseSection::Architecture.guided_generation_guidance).to include(
-        %(- Keep "synthesis" and each step's "prompt" to #{ExerciseSection::Architecture.guided_steps.short_text_length} characters or fewer.))
+        %(- Keep "synthesis" and each step's "prompt" to #{ExerciseSection::Architecture.guided_steps.short_text_target} characters or fewer.))
       expect(written_only_kind.guided_generation_guidance).to include(
-        %(- Keep "synthesis" and each step's "prompt" to #{written_only_config.short_text_length} characters or fewer.))
+        %(- Keep "synthesis" and each step's "prompt" to #{written_only_config.short_text_target} characters or fewer.))
+    end
+
+    it "asks every Guided kind for a target below the limit its boundary still allows" do
+      expect(guided_kinds.map(&:key)).to contain_exactly("pattern", "architecture", "system_design")
+
+      guided_kinds.each do |kind|
+        config = kind.guided_steps
+        steps = [ { "prompt" => "Say how it works." } ] * config.part_count.min
+
+        expect(config.short_text_target).to be < config.short_text_length
+        expect(kind.guided_generation_guidance).not_to include("#{config.short_text_length} characters")
+        expect(described_class.usable?(section(steps, synthesis: "x" * config.short_text_length), config)).to be(true)
+        expect(described_class.usable?(section(steps, synthesis: "x" * (config.short_text_length + 1)), config)).to be(false)
+      end
     end
   end
 end

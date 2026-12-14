@@ -17,7 +17,11 @@ are in
   may be a choice at all (`choices`), and the phrases the shared prompt
   lines fill in (`step_examples`, `fit_basis`, `miss_basis`).
   `#option_ids` and `#max_written_length` derive from the counts, so they
-  cannot drift from them. A kind returns its `Config` from `.guided_steps`
+  cannot drift from them. `#short_text_target` is `short_text_length`
+  less `SHORT_TEXT_HEADROOM` (40 characters): the length the prompt asks
+  for, kept below the bound the boundary holds, since a provider asked for
+  "240 characters or fewer" sometimes writes 255. One constant serves every
+  kind, so a kind sets only its limit and the target follows it. A kind returns its `Config` from `.guided_steps`
   (`GuidedSteps::Kind`).
 - **From the provider.** A choice step has `prompt`, `best_option`,
   `other_options` and `why`; a written step has `prompt` alone.

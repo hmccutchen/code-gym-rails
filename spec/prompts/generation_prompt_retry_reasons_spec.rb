@@ -31,6 +31,7 @@ RSpec.describe GenerationPrompt::RetryReasons do
     guided_kinds.each do |kind|
       expect(described_class::LINES.fetch("#{kind.key}.parts_unusable"))
         .to include("ran past #{kind.guided_steps.short_text_length} characters")
+      expect(described_class::LINES.fetch("#{kind.key}.parts_unusable")).not_to include(kind.guided_steps.short_text_target.to_s)
     end
   end
 

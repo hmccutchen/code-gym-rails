@@ -28,7 +28,7 @@ module ExerciseSection::GuidedSteps::Generation
   end
 
   def self.length_line(config)
-    short = "#{config.short_text_length} characters or fewer"
+    short = "#{config.short_text_target} characters or fewer"
     return %(- Keep "synthesis" and each step's "prompt" to #{short}.) unless config.choices
 
     %(- Keep "synthesis" and each step's "prompt", "best_option" and each of its "other_options" to #{short}, ) +
