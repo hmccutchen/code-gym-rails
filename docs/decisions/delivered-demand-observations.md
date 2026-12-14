@@ -83,9 +83,10 @@ its original verdict requested an edit rather than judging it unchanged.
 
 Captured version 2 binds the observation to the final public A/B artifact and
 its requested definition. Legacy application evidence cannot authorize this
-kind. Existing addition and regeneration merge rules replace or clear the
-kind's observation and mode together while preserving siblings. Reviewed
-Progress uses the existing ownership, submitted-answer and assessment checks.
+kind. Add replaces or clears its generated kind's observation and mode together
+while preserving sibling evidence. Regeneration replaces the complete observation
+and mode maps with the new set's evidence. Reviewed Progress uses the existing
+ownership, submitted-answer and assessment checks.
 
 Equivalent-behavior pricing-policy fixtures exercise a stated change constraint,
 with fake-provider call accounting and unchanged solve-chain checks. This is
