@@ -39,6 +39,22 @@ en:
   level_suggestion:
     setup_suggested: "Coding Gym suggested moving %{kinds} to %{level}. Change their difficulty below."
     card:
+      help:
+        hint:
+          one: "A hint was recorded on 1 result."
+          other: "Hints were recorded on %{count} results."
+        reference:
+          one: "A reference was recorded on 1 result."
+          other: "References were recorded on %{count} results."
+        duck:
+          one: "Use of the thinking partner was recorded on 1 result."
+          other: "Use of the thinking partner was recorded on %{count} results."
+        none:
+          one: "No in-app help was recorded on 1 result."
+          other: "No in-app help was recorded on %{count} results."
+        unknown:
+          one: "Help use was not recorded for 1 result."
+          other: "Help use was not recorded for %{count} results."
       breadth:
         one: "%{kind} evidence covers 1 distinct concept, from %{first} to %{last}."
         other: "%{kind} evidence covers %{count} distinct concepts, from %{first} to %{last}."

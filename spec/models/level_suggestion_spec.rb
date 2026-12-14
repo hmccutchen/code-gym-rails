@@ -60,6 +60,34 @@ RSpec.describe LevelSuggestion do
       expect(breadth(entries, cutoffs: { "code_review" => cutoff("junior", 3) })).to have_attributes(results: 3, oldest_on: today - 2, untagged: 3)
     end
 
+    def aids(values = {}, recorded: true)
+      SectionAids.read({ "sections" => { "code_review" => values }, "recorded" => recorded }).section("code_review")
+    end
+
+    it "describes help from the exact upward window while keeping incomplete history unknown" do
+      entries = good(7)
+      entries[0] = entries[0].with(aids: aids({ "hint" => true, "reference" => true }))
+      entries[1] = entries[1].with(aids: aids({ "duck_cleared" => 2 }))
+      entries[2] = entries[2].with(aids: aids)
+      entries[3] = entries[3].with(aids: aids({ "hint" => true }, recorded: false))
+      entries[5] = entries[5].with(aids: aids({ "hint" => true }))
+      expect(breadth(entries).help.to_h).to eq(hint: 1, reference: 1, duck: 1, none: 1, unknown: 2)
+      expect(propose(results: { "code_review" => entries })).to eq(propose(results: { "code_review" => good(7) }))
+      expect(described_class.summary(kind: "code_review", level: "junior", results: { "code_review" => entries },
+        cutoffs: {}, today: today)).to eq(described_class.summary(kind: "code_review", level: "junior",
+        results: { "code_review" => good(7) }, cutoffs: {}, today: today))
+    end
+
+    it "uses the downward window and preserves rung, date and cutoff filtering for help" do
+      entries = good(7).map { |entry| entry.with(aids: aids({ "hint" => true })) }
+      entries[0] = entries[0].with(aids: aids)
+      excluded = [ result(-1), result(180), result(0, level: "senior") ].map { |entry| entry.with(aids: aids({ "duck_turns" => 1 })) }
+      expect(breadth(entries + excluded, shown: proposal.with(basis: :struggling)).help.to_h)
+        .to eq(hint: 2, reference: 0, duck: 0, none: 1, unknown: 0)
+      expect(breadth(entries + excluded, cutoffs: { "code_review" => cutoff("junior", 2) }).help.to_h)
+        .to eq(hint: 1, reference: 0, duck: 0, none: 1, unknown: 0)
+    end
+
     it "describes only the three most recent results for a downward suggestion" do
       shown = proposal.with(basis: :struggling)
       expect(breadth(good(8), shown: shown)).to have_attributes(results: 3, oldest_on: today - 2)

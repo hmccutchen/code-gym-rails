@@ -100,3 +100,9 @@ Pending automatic level offers retain contested result slots and abstain for
 that kind's active window. Apply rechecks objections under the owner lock;
 manual Setup choices remain deliberate. See level-suggestions.md, Contested
 supporting claims.
+
+Difficulty-offer explanations count recorded in-app help in the same active
+window as breadth, through the existing evidence read. Keep unknown recording
+separate from “No in-app help recorded”; neither describes independence.
+This display does not qualify an offer or change the event-summary contract.
+See level-suggestions.md, Recorded help in suggestion explanations.

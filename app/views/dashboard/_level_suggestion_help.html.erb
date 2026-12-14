@@ -1,0 +1,6 @@
+<%# Local: help, recorded in-app help counts for this suggestion window. %>
+<span class="hint level-suggestion-help">
+  <% help.to_h.each do |aid, count| %>
+    <% if count.positive? %><%= t("level_suggestion.card.help.#{aid}", count: count) %><% end %>
+  <% end %>
+</span>

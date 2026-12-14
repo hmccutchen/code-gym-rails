@@ -94,12 +94,34 @@ RSpec.describe "Level suggestion proposals", type: :request do
     step = Nokogiri::HTML(response.body).at_css("#level-suggestion [data-step]")
     expect(step["data-to"]).to eq("mid_level")
     expect(step.at_css(".hint").text).to include("5 distinct concepts")
+    expect(step.at_css(".level-suggestion-help").text).to include("Help use was not recorded for 5 results.")
     expect(Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")).to be_empty
     box = Nokogiri::HTML(response.body).at_css("#level-suggestion")
     expect(JSON.parse(box["data-level-suggestion-levels-value"])).to eq(user.section_kind_levels)
     expect(box["data-level-suggestion-version-value"]).to eq(user.reload.section_kind_preferences_version.to_s)
     expect(box["data-level-suggestion-url-value"]).to eq(profile_path)
     expect(box["data-level-suggestion-dismiss-url-value"]).to eq(level_suggestion_dismissal_path)
+  end
+
+  it "shows recorded and unknown help inside each offered kind's removable step" do
+    user = track_user
+    reviewed_window(user, { "code_review" => "junior", "pattern" => "junior" })
+    rows = user.daily_responses.order(date: :desc).to_a
+    rows[0].update!(section_aids: { "sections" => { "code_review" => { "hint" => true, "reference" => true }, "pattern" => { "duck_turns" => 1 } }, "recorded" => true })
+    rows[1].update!(section_aids: { "sections" => { "code_review" => { "duck_cleared" => 1 } }, "recorded" => true })
+    rows[2].update!(section_aids: { "sections" => {}, "recorded" => true })
+    login_as(user)
+    get root_path
+
+    page = Nokogiri::HTML(response.body)
+    code = page.at_css('#level-suggestion [data-kind="code_review"] .level-suggestion-help')
+    pattern = page.at_css('#level-suggestion [data-kind="pattern"] .level-suggestion-help')
+    expect(code.text).to include("A hint was recorded on 1 result.", "A reference was recorded on 1 result.",
+      "Use of the thinking partner was recorded on 1 result.", "No in-app help was recorded on 1 result.", "Help use was not recorded for 2 results.")
+    expect(pattern.text).to include("Use of the thinking partner was recorded on 1 result.", "No in-app help was recorded on 2 results.", "Help use was not recorded for 2 results.")
+    expect(pattern.text).not_to include("A hint", "A reference")
+    expect(proposed_kinds).to contain_exactly("code_review", "pattern")
+    expect(proposal_text).not_to include("independently", "unassisted")
   end
 
   it "reports repeated and unrecorded concepts without changing the offered level" do
