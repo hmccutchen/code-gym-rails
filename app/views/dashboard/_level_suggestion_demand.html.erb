@@ -1,0 +1,7 @@
+<%# Locals: demand, verified observation counts; level, the requested result level. %>
+<span class="hint level-suggestion-demand">
+  <%= t("level_suggestion.card.demand.context", level: level) %>
+  <% demand.each do |status, count| %>
+    <% if count.positive? %><%= t("level_suggestion.card.demand.#{status}", count: count) %><% end %>
+  <% end %>
+</span>

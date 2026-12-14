@@ -106,3 +106,7 @@ window as breadth, through the existing evidence read. Keep unknown recording
 separate from “No in-app help recorded”; neither describes independence.
 This display does not qualify an offer or change the event-summary contract.
 See level-suggestions.md, Recorded help in suggestion explanations.
+
+Difficulty-offer demand counts describe the exact active window without changing
+eligibility. See [Level suggestions](../../docs/decisions/level-suggestions.md),
+Demand observations in suggestion explanations.

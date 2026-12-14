@@ -94,6 +94,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     step = Nokogiri::HTML(response.body).at_css("#level-suggestion [data-step]")
     expect(step["data-to"]).to eq("mid_level")
     expect(step.at_css(".hint").text).to include("5 distinct concepts")
+    expect(step.at_css(".level-suggestion-demand").text).to include("No verified observation for this level: 5 results.", "Model observations for tasks requested at junior:")
     expect(step.at_css(".level-suggestion-help").text).to include("Help use was not recorded for 5 results.")
     expect(Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")).to be_empty
     box = Nokogiri::HTML(response.body).at_css("#level-suggestion")
@@ -122,6 +123,27 @@ RSpec.describe "Level suggestion proposals", type: :request do
     expect(pattern.text).not_to include("A hint", "A reference")
     expect(proposed_kinds).to contain_exactly("code_review", "pattern")
     expect(proposal_text).not_to include("independently", "unassisted")
+  end
+
+  it "shows verified model observations only in their matching removable kind step" do
+    user = track_user
+    reviewed_window(user, { "code_review" => "junior", "pattern" => "junior" })
+    exercise = user.daily_responses.order(date: :desc).first.daily_exercise
+    section = exercise.problem_set.fetch("code_review").merge("question" => "Explain this repeated query cost.")
+    saved = DemandJudgment.read({ "status" => "below", "artifact_quote" => section.fetch("question"),
+      "reason" => "This task requires only a simple query count." }, kind: ExerciseSection.for("code_review"), section: section, rung: "junior")
+    exercise.update!(problem_set: exercise.problem_set.merge("code_review" => section),
+      plan_notes: { "kind_rungs" => { "code_review" => "junior" }, "demand_judgments" => { "code_review" => saved } })
+    login_as(user)
+    get root_path
+    page = Nokogiri::HTML(response.body)
+    code = page.at_css('#level-suggestion [data-kind="code_review"] .level-suggestion-demand')
+    pattern = page.at_css('#level-suggestion [data-kind="pattern"] .level-suggestion-demand')
+    expect(code.text).to include("Below the requested difficulty: 1 result.", "No verified observation for this level: 4 results.")
+    expect(pattern.text).to include("No verified observation for this level: 5 results.")
+    expect(pattern.text).not_to include("Below the requested difficulty")
+    expect(proposal_text).not_to include(saved.fetch("reason"), saved.fetch("artifact_quote"))
+    expect(proposed_kinds).to contain_exactly("code_review", "pattern")
   end
 
   it "reports repeated and unrecorded concepts without changing the offered level" do

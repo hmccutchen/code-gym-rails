@@ -62,3 +62,33 @@ Representative local requirement and starter fixtures, a fake-provider call coun
 and mixed-kind pipeline cases verify this contract. They do not calibrate the
 model's difficulty judgments. Generation, grading and advancement retain their
 existing behavior, including finding/immediate and provider-fallback exclusions.
+
+## Ordinary Design Comparison
+
+Design Comparison supplies captured `design_comparison` mode and public citation
+fields `scenario`, `question`, `piece_a` and `piece_b` through the registry. Its
+question and both arranged pieces must be nonblank strings. Canonical authoring
+names never qualify an unarranged draft. The judge receives the public A/B task
+with the existing requested tradeoff definition and independently returns its
+choice through the existing private `better` field. Hidden deciding facts,
+principles and costs remain in the answer key.
+
+Only an unchanged keep with a blind choice agreeing with the stored key can
+contribute a demand observation. Missing corroboration, solve disagreement,
+rejection and fallback produce none. The ordinary acceptance and retry policy
+for solve disagreement remains unchanged, including at principal level. Edit
+checks retain their current acceptance and solve receipts but cannot contribute
+observations in this slice. A restored original also has no observation because
+its original verdict requested an edit rather than judging it unchanged.
+
+Captured version 2 binds the observation to the final public A/B artifact and
+its requested definition. Legacy application evidence cannot authorize this
+kind. Add replaces or clears its generated kind's observation and mode together
+while preserving sibling evidence. Regeneration replaces the complete observation
+and mode maps with the new set's evidence. Reviewed Progress uses the existing
+ownership, submitted-answer and assessment checks.
+
+Equivalent-behavior pricing-policy fixtures exercise a stated change constraint,
+with fake-provider call accounting and unchanged solve-chain checks. This is
+contract coverage rather than calibrated judgment accuracy. No new calls,
+schemas, promotion rules or grading changes are introduced.

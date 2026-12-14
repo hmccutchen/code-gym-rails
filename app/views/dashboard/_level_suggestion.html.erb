@@ -31,6 +31,7 @@
         <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
       </span>
       <%= render "dashboard/level_suggestion_help", help: breadth.help %>
+      <%= render "dashboard/level_suggestion_demand", demand: breadth.demand, level: level_name.call(step.from) %>
     </p>
   <% else %>
     <p><%= t("level_suggestion.card.own_heading", level: level_name.call(proposal.steps.first.to)) %></p>
@@ -49,6 +50,7 @@
             <% if breadth.untagged.positive? %><%= t("level_suggestion.card.untagged", count: breadth.untagged) %><% end %>
           </span>
           <%= render "dashboard/level_suggestion_help", help: breadth.help %>
+          <%= render "dashboard/level_suggestion_demand", demand: breadth.demand, level: level_name.call(step.from) %>
         </li>
       <% end %>
     </ul>

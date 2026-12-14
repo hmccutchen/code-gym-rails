@@ -27,6 +27,55 @@ RSpec.describe LevelSuggestion::Evidence do
     )
   end
 
+  def save_demand(response, rung: "junior")
+    exercise = response.daily_exercise
+    section = exercise.problem_set.fetch("code_review").merge("question" => "Explain the repeated query cost.")
+    exercise.update!(problem_set: exercise.problem_set.merge("code_review" => section))
+    observation = DemandJudgment.read({ "status" => "matches", "artifact_quote" => section.fetch("question"),
+      "reason" => "The task requires identifying repeated queries." }, kind: ExerciseSection.for("code_review"), section: section, rung: rung)
+    exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => rung }, "demand_judgments" => { "code_review" => observation } })
+  end
+
+  it "projects only verified status and withholds stale artifact evidence" do
+    response = day(1)
+    save_demand(response)
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to eq("matches")
+    response.daily_exercise.update!(problem_set: response.daily_exercise.problem_set.deep_merge("code_review" => { "question" => "Changed artifact question." }))
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to be_nil
+  end
+
+  it "retains results with absent observations or requested and recorded rung disagreement" do
+    response = day(1)
+    save_demand(response)
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to eq("matches")
+    save_demand(response, rung: "senior")
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to be_nil
+    response.daily_exercise.update!(plan_notes: { "kind_rungs" => { "code_review" => "junior" }, "demand_judgments" => { "code_review" => { "status" => "matches" } } })
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to be_nil
+    response.daily_exercise.update!(plan_notes: {})
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to be_nil
+  end
+
+  it "checks captured modes and account ownership without dropping evidence slots" do
+    response = day(1)
+    save_demand(response)
+    exercise = response.daily_exercise
+    raw = exercise.plan_notes.fetch("demand_judgments").fetch("code_review").slice(*DemandJudgment::FIELDS)
+    saved = DemandJudgment.read(raw, kind: ExerciseSection.for("code_review"), section: exercise.problem_set.fetch("code_review"), rung: "junior", mode: :application_code)
+    notes = exercise.plan_notes.merge("demand_judgments" => { "code_review" => saved }, "demand_modes" => { "code_review" => "application_code" })
+    exercise.update!(plan_notes: notes)
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to eq("matches")
+    exercise.update!(plan_notes: notes.except("demand_modes"))
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to be_nil
+    exercise.update!(plan_notes: notes, user: create_user_with_key(email: "other-observation@example.com"))
+    expect(described_class.for(user).results.fetch("code_review").sole.demand_status).to be_nil
+  end
+
+  it "retains unsupported kinds without a verified observation" do
+    day(1, { "pattern" => { rung: "junior" } })
+    expect(described_class.for(user).results.fetch("pattern").sole.demand_status).to be_nil
+  end
+
   it "flags only objections that still match the graded claim and rating" do
     response = day(1)
     response.update!(ai_review: response.ai_review.deep_merge("code_review" => { "missed" => [ "The query count was missed." ] }))

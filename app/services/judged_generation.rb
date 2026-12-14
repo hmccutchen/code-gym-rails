@@ -279,6 +279,7 @@ class JudgedGeneration
 
   def record_pass(kind, section, verdict, pass, attempt:, draft_model: @draft.draft_model)
     matched = solve_matched(kind, section, verdict) unless verdict.is_a?(String)
+    @demand_judgments[kind.key] = DemandJudgment.from_pass(kind: kind, verdict: verdict, matched: matched)
     chain(kind).record(section, verdict, matched, pass.merge(draft_model: draft_model), attempt: attempt)
     matched
   end
@@ -306,7 +307,6 @@ class JudgedGeneration
     options = { rung: rung_for(kind), locked: @draft.difficulty.locked?(kind) }
     verdict = own_judgment(provider, kind, section, options)
     verdict = section_judgment(provider, kind, section, options) unless verdict&.reject?
-    @demand_judgments[kind.key] = verdict.demand_judgment if verdict.status == :keep
     [ verdict, elapsed_ms(started), provider.judge_identity.call ]
   rescue JudgeVerdict::Invalid, ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)

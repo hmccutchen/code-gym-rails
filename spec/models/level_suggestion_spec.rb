@@ -48,6 +48,18 @@ RSpec.describe LevelSuggestion do
       described_class.breadth(proposal: shown, results: { "code_review" => entries }, cutoffs: cutoffs, today: today).fetch("code_review")
     end
 
+    it "counts verified statuses in the exact window without changing proposals" do
+      entries = good(7)
+      %w[matches below above uncertain].each_with_index { |status, i| entries[i] = entries[i].with(demand_status: status) }
+      entries[5] = entries[5].with(demand_status: "matches")
+      expect(breadth(entries).demand).to eq("matches" => 1, "below" => 1, "above" => 1, "uncertain" => 1, "unverified" => 1)
+      expect(breadth(entries, shown: proposal.with(basis: :struggling)).demand).to eq("matches" => 1, "below" => 1, "above" => 1, "uncertain" => 0, "unverified" => 0)
+      expect(breadth(entries, cutoffs: { "code_review" => cutoff("junior", 2) }).demand).to eq("matches" => 1, "below" => 1, "above" => 0, "uncertain" => 0, "unverified" => 0)
+      excluded = [ result(-1), result(180), result(0, level: "senior") ].map { |entry| entry.with(demand_status: "above") }
+      expect(breadth(entries + excluded).demand).to eq(breadth(entries).demand)
+      expect(propose(results: { "code_review" => entries })).to eq(propose(results: { "code_review" => good(7) }))
+    end
+
     it "counts repeated concepts once and exposes missing identities within the exact upward window" do
       entries = good(7).map.with_index { |entry, i| entry.with(concept: concepts[i % 2], bucket: "ruby_rails") }
       entries[0] = entries[0].with(concept: "unsupported")
