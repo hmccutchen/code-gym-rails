@@ -3,6 +3,28 @@ require "rails_helper"
 RSpec.describe "Optional demand evidence through the existing judge" do
   include AuthHelpers
 
+  it "judges arranged A/B reasoning and the blind solve in one call without the canonical key" do
+    user = create_fake_provider_user
+    section = { "scenario" => "Each customer supplies a new pricing policy every month. Orders currently use the shown discount policy.", "question" => "Which design fits this constraint?",
+      "piece_a" => "class DiscountPolicy\n  def price(order) = order.total * 0.9\nend\ndef price(order) = order.policy.price(order)", "piece_b" => "module Pricing\n  def self.calculate(order) = order.total * 0.9\nend\ndef price(order) = Pricing.calculate(order)",
+      "answer_key" => { "better" => "a", "deciding_fact" => "PRIVATE FACT", "principle" => "PRIVATE PRINCIPLE", "why_other_fails" => "PRIVATE COST" } }
+    raw = { "status" => "keep", "better" => "a", "demand" => { "status" => "matches", "artifact_quote" => "new pricing policy",
+      "reason" => "The task requires connecting the changing requirement to the extension boundary." } }
+    allow(FakeService).to receive(:judge_verdict).and_return(raw)
+    verdict = FakeService.new("fake-key").judge_section(user, ExerciseSection::DesignComparison, section,
+      rung: "senior", locked: false, assess_demand: true, demand_mode: :design_comparison)
+    expect(verdict.solve).to eq("a")
+    expect(verdict.demand_judgment).to include("mode" => "design_comparison", "version" => 2)
+    request = SectionJudgePrompt.generate(kind: ExerciseSection::DesignComparison, section: section, rung: "senior", locked: false,
+      assess_demand: true, demand_mode: :design_comparison)
+    expect(request.fetch(:prompt)).to include("piece_a", "piece_b", "Captured review mode: design_comparison", 'Put your solve in "better"', ExerciseSection::DesignComparison::RUNG_GUIDANCE.fetch("senior"))
+    expect(request.fetch(:prompt)).not_to include("PRIVATE", "better_piece", "other_piece", '"better": "a"')
+    request.fetch(:response_schema).fetch("anyOf").each do |variant|
+      expect(variant.fetch("required")).to include("better", "demand")
+    end
+    expect(ApiUsage.where(user: user, purpose: "judge_section").count).to eq(1)
+  end
+
   it "judges implementation requirements in one call with public starter context" do
     user = create_fake_provider_user
     section = { "question" => "Return a new array of unique identifiers without changing the input.",

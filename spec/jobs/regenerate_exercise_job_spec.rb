@@ -347,6 +347,25 @@ RSpec.describe RegenerateExerciseJob, type: :job do
     expect(exercise.reload.plan_notes).to eq("shared_concept" => "long_method")
   end
 
+  it "replaces Design Comparison capture with the regenerated set's paired notes" do
+    exercise = claimed_exercise
+    exercise.update!(plan_notes: { "demand_modes" => { "design_comparison" => "design_comparison", "challenge" => "challenge" },
+      "demand_judgments" => { "design_comparison" => { "old" => true }, "challenge" => { "sibling" => true } } })
+    fresh = { "demand_modes" => { "design_comparison" => "design_comparison" }, "demand_judgments" => { "design_comparison" => { "fresh" => true } } }
+    fake_service = instance_double(ClaudeService)
+    allow(AiService).to receive(:for).with(user).and_return(fake_service)
+    allow(fake_service).to receive(:generate_judged_exercise) do |caller, language:, schedule_context:, **|
+      result = judged_set({ "design_comparison" => { "question" => "new public task" } }).with(plan_notes: fresh)
+      with_practice_context(result, user: caller, language: language, schedule_context: schedule_context)
+    end
+    perform_job
+    expect(exercise.reload.plan_notes).to eq(fresh)
+    exercise.update!(regenerating_since: Time.current)
+    stub_provider({ "design_comparison" => { "question" => "replacement without observation" } })
+    perform_job
+    expect(exercise.reload.plan_notes).to eq({})
+  end
+
   it "clears the plan notes when the new plan recorded none" do
     exercise = claimed_exercise
     exercise.update!(plan_notes: { "coverage" => "plan_review" })

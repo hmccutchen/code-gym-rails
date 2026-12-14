@@ -120,6 +120,31 @@ RSpec.describe "Progress", type: :request do
     expect(response.body).not_to include(saved.fetch("reason"))
   end
 
+  it "shows a reviewed Design Comparison observation only with its captured final artifact" do
+    task = { "scenario" => "Each customer supplies a new pricing policy every month. Orders currently use the shown discount policy.", "question" => "Which design fits this constraint?",
+      "piece_a" => "module Pricing\n  def self.calculate(order) = order.total * 0.9\nend\ndef price(order) = Pricing.calculate(order)", "piece_b" => "class DiscountPolicy\n  def price(order) = order.total * 0.9\nend\ndef price(order) = order.policy.price(order)",
+      "concept" => "open_closed", "pitched_at" => "senior" }
+    exercise = DailyExercise.create!(user: user, date: Date.current - 1, generated_at: Time.current, language: "ruby_rails",
+      section_order: [ "design_comparison" ], problem_set: { "design_comparison" => task }, plan_notes: {})
+    work = DailyResponse.create!(user: user, daily_exercise: exercise, date: exercise.date, submitted_at: Time.current,
+      answers: { "design_comparison" => "pick:b\nA policy object contains the changing customer behavior." }, section_ratings: { "design_comparison" => "right_level" },
+      ai_review: { "design_comparison" => { "rating" => "solid" } })
+    observation = DemandJudgment.read({ "status" => "matches", "artifact_quote" => "new pricing policy",
+      "reason" => "The task requires connecting the stated change constraint to the extension boundary." },
+      kind: ExerciseSection::DesignComparison, section: task, rung: "senior", mode: :design_comparison)
+    notes = { "kind_rungs" => { "design_comparison" => "senior" }, "demand_modes" => { "design_comparison" => "design_comparison" },
+      "demand_judgments" => { "design_comparison" => observation } }
+    exercise.update!(plan_notes: notes)
+    get progress_path
+    expect(response.body).to include(observation.fetch("reason"), "new pricing policy", history_path(review: work.id))
+    exercise.update!(plan_notes: notes.except("demand_modes"))
+    get progress_path
+    expect(response.body).not_to include(observation.fetch("reason"))
+    exercise.update!(plan_notes: notes, problem_set: { "design_comparison" => task.merge("piece_b" => "Changed public code") })
+    get progress_path
+    expect(response.body).not_to include(observation.fetch("reason"))
+  end
+
   it "shows a verified ordinary plan observation after review and rejects a changed mode" do
     task = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
       "question" => "Evaluate the proposed sequence.", "concept" => "unflagged_behavior_change", "pitched_at" => "senior" }

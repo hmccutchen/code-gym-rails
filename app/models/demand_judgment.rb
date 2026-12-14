@@ -13,6 +13,13 @@ class DemandJudgment
     kind.demand_supported?(section, mode: mode)
   end
 
+  def self.from_pass(kind:, verdict:, matched:)
+    return if verdict.is_a?(String) || verdict.status != :keep
+    return if kind.judge_solve_options && matched != true
+
+    verdict.demand_judgment
+  end
+
   def self.read(raw, kind:, section:, rung:, mode: nil)
     return unless supported?(kind, section, mode: mode || :application_code) && KindDifficulty::LEVELS.include?(rung)
     return unless raw.is_a?(Hash) && raw.keys.sort == FIELDS.sort && STATUSES.include?(raw["status"])
