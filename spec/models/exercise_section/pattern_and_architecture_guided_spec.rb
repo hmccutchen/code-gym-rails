@@ -251,6 +251,15 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       expect(guidance).to include("one step for each constraint", "Each step is a short written answer")
       expect(guidance).not_to include("best_option")
     end
+
+    it "asks each step what one constraint requires or rules out, and leaves weighing the options to the synthesis" do
+      guidance = architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: "guided")
+
+      expect(guidance).to include("such as what one stated constraint requires or rules out.",
+        "asking what that constraint requires or rules out, without walking through the options",
+        "The synthesis is where the learner weighs the options against all the constraints")
+      expect(guidance).not_to include("fare against")
+    end
   end
 
   describe "the largest Guided day" do

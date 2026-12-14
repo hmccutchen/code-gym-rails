@@ -32,15 +32,15 @@ The section as delivered:
   "parts": [
     {
       "id": "part_1",
-      "prompt": "Checkout must answer within 300 ms at peak. How does each option fare against that?"
+      "prompt": "Checkout must answer within 300 ms at peak. What does that rule out for the request path?"
     },
     {
       "id": "part_2",
-      "prompt": "Every paid order must get its receipt, even when the provider is down for an hour. How does each option fare against that?"
+      "prompt": "Every paid order must get its receipt, even when the provider is down for an hour. What does that require?"
     },
     {
       "id": "synthesis",
-      "prompt": "State your decision in your own words and justify it against both constraints."
+      "prompt": "Weigh the two options against both constraints and state your decision in your own words."
     }
   ]
 }

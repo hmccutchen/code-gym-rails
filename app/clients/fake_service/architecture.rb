@@ -29,10 +29,10 @@ module FakeService::Architecture
     "question" => "Would you keep receipt delivery in the request or move it to a background job, and why?",
     "options" => [ "Keep it in the request, with a 250 ms timeout", "Move it to a background job via Solid Queue" ],
     "parts" => [
-      { "prompt" => "Checkout must answer within 300 ms at peak. How does each option fare against that?" },
-      { "prompt" => "Every paid order must get its receipt, even when the provider is down for an hour. How does each option fare against that?" }
+      { "prompt" => "Checkout must answer within 300 ms at peak. What does that rule out for the request path?" },
+      { "prompt" => "Every paid order must get its receipt, even when the provider is down for an hour. What does that require?" }
     ],
-    "synthesis" => "State your decision in your own words and justify it against both constraints.",
+    "synthesis" => "Weigh the two options against both constraints and state your decision in your own words.",
     "teaching_note" => "Ask what each option does in the hour the mail provider is down.",
     "concept" => "service_boundaries",
     "reference" => {
