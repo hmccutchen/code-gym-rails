@@ -65,10 +65,10 @@ class SectionJudgePrompt
   end
 
   def self.visible(kind, section)
-    ExerciseSection.section_without_answer_keys(section).except(*ProblemSetIngest::SERVER_STAMPS, *kind.judge_hidden_fields)
+    kind.judge_visible(section)
   end
 
-  def self.generate(kind:, section:, rung:, locked:)
+  def self.generate(kind:, section:, rung:, locked:, assess_demand: false)
     variant = kind.judge_variant(section)
     if variant
       return VariantPrompts.for(variant).judge(section: section, attachment: attachment_block(kind, section), rung: rung)
@@ -76,18 +76,38 @@ class SectionJudgePrompt
 
     shown = visible(kind, section)
 
-    { response_schema: JudgeVerdict.schema_for(kind), system: SYSTEM, prompt: <<~PROMPT }
+    schema = JudgeVerdict.schema_for(kind)
+    if assess_demand && DemandJudgment.supported?(kind, section)
+      schema["anyOf"].each do |variant|
+        variant["properties"]["demand"] = DemandJudgment.schema
+        variant["required"] << "demand"
+      end
+    end
+    { response_schema: schema, system: SYSTEM, prompt: <<~PROMPT }
       Section kind: #{kind.key}
       The learner's task for this kind: #{kind.judge_task_for(section)}
       #{kind.discovery? ? "This is a discovery task: wording that names where the issue is defeats it." : "Naming the concept is expected for this kind."}
       Tagged concept: #{shown["concept"]}
-      #{level_guidance(kind, section, rung: rung, locked: locked)}
+      #{[ level_guidance(kind, section, rung: rung, locked: locked), (demand_guidance(kind, section) if assess_demand) ].compact.join("\n")}
       Prose fields you may rewrite: #{kind.prose_fields.join(', ')}
       Every other field is the artifact and must not change.
       #{guidance_block(kind, section)}
       The section as delivered:
       #{JSON.pretty_generate(shown)}#{attachment_block(kind, section)}
     PROMPT
+  end
+
+  def self.demand_guidance(kind, section)
+    return unless DemandJudgment.supported?(kind, section)
+
+    <<~TEXT.chomp
+      Also assess the reasoning the public task requires against the level meaning above, independently of its level stamp.
+      Return demand with status matches, below, above, or uncertain, an artifact_quote, and a reason of #{DemandJudgment::MIN_TEXT_LENGTH} to #{DemandJudgment::MAX_REASON_LENGTH} characters.
+      Trace the code and explain which reasoning the learner must supply. Use only the public task and its stated constraints.
+      For matches, below or above, cite an exact unique quote of #{DemandJudgment::MIN_TEXT_LENGTH} to #{DemandJudgment::MAX_QUOTE_LENGTH} characters from snippet, scenario or question.
+      If the facts do not establish the level of reasoning required, return uncertain with an empty artifact_quote and explain why.
+      This observation does not change your keep/edit/reject decision and establishes no learner mastery or independence.
+    TEXT
   end
 
   def self.finding_note(kind)
@@ -112,5 +132,5 @@ class SectionJudgePrompt
     attachment ? "\n\n#{attachment}" : ""
   end
 
-  private_class_method :finding_note, :level_guidance, :guidance_block, :attachment_block
+  private_class_method :demand_guidance, :finding_note, :level_guidance, :guidance_block, :attachment_block
 end

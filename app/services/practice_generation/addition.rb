@@ -62,6 +62,9 @@ class PracticeGeneration::Addition
   def appended_notes(exercise, key, generated)
     notes = exercise.plan_notes.deep_dup
     notes["kind_rungs"] = notes.fetch("kind_rungs", {}).merge(@judged.plan_notes.fetch("kind_rungs", {}).slice(key))
+    judgments = DemandJudgment.entries(notes).except(key).merge(DemandJudgment.entries(@judged.plan_notes).slice(key))
+    notes[DemandJudgment::FIELD] = judgments unless judgments.empty?
+    notes.delete(DemandJudgment::FIELD) if judgments.empty?
     notes["bug_hunt"] = @judged.plan_notes["bug_hunt"] if @judged.plan_notes["bug_hunt"]
     return notes unless generated
 

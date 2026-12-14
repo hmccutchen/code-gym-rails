@@ -1,0 +1,185 @@
+{
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "keep"
+        },
+        "demand": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "matches",
+                "below",
+                "above",
+                "uncertain"
+              ]
+            },
+            "artifact_quote": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "artifact_quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "demand"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "edit"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "referential_ambiguity",
+                  "technical_ambiguity",
+                  "unstated_incidental_term",
+                  "leakage",
+                  "padding",
+                  "answer_instruction",
+                  "sequencing"
+                ]
+              },
+              "evidence": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "evidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "scenario": {
+              "type": "string"
+            },
+            "question": {
+              "type": "string"
+            },
+            "teaching_note": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "demand": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "matches",
+                "below",
+                "above",
+                "uncertain"
+              ]
+            },
+            "artifact_quote": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "artifact_quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "issues",
+        "fields",
+        "demand"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "reject"
+        },
+        "principle": {
+          "type": "string",
+          "enum": [
+            "scope_mismatch",
+            "unstated_prerequisite",
+            "underdetermined",
+            "reasoning_failure"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "demand": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "matches",
+                "below",
+                "above",
+                "uncertain"
+              ]
+            },
+            "artifact_quote": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "artifact_quote",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "principle",
+        "evidence",
+        "reason",
+        "demand"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

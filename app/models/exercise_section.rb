@@ -173,6 +173,8 @@ class ExerciseSection
 
     def finding_artifact?(_section) = false
 
+    def demand_supported?(_section, mode:) = false
+
     def finding_shape = {}
 
     def finding_fields = finding_shape.keys - answer_key_fields
@@ -301,6 +303,10 @@ class ExerciseSection
     def judge_variant(_section) = nil
 
     def judge_hidden_fields = []
+
+    def judge_visible(section)
+      ExerciseSection.section_without_answer_keys(section).except(*ProblemSetIngest::SERVER_STAMPS, *judge_hidden_fields)
+    end
 
     def judge_attachment(section) = nil
 

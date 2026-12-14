@@ -653,3 +653,5 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/prompts/immediate_finding_prompt.rb` — requests a fresh short application for the validated criterion at the learner's selected difficulty.
 
 - `app/models/immediate_finding_grade.rb` — revalidates the claimed immediate attempt, frozen answer and judged artifact against the owned source, then produces feedback from the grounded criterion verdict.
+
+- `app/models/demand_judgment.rb` — validates optional reasoning-demand observations using kind-owned eligibility and shared text bounds, against unambiguous public task quotes, the captured requested level and final artifact identity; private plan notes preserve them for reviewed Progress reads.
