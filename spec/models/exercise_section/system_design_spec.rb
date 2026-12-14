@@ -43,10 +43,25 @@ RSpec.describe ExerciseSection::SystemDesign do
   describe "generation guidance" do
     it "states the requirement, constraint and reference design limits in both modes, under the boundary's own" do
       target = described_class.guided_steps.short_text_target
+      reference_target = described_class::Generation::REFERENCE_DESIGN_TARGET
       line = %(- Keep each functional requirement and each constraint to #{target} characters or fewer, ) +
-        %(and "reference_design" to #{PlantedKey::MAX_LENGTH} characters or fewer.)
+        %(and "reference_design" to #{reference_target} characters or fewer.)
 
+      expect(described_class.guided_steps.short_text_length).to eq(described_class::MAX_SHORT_TEXT_LENGTH)
       expect(target).to be < described_class::MAX_SHORT_TEXT_LENGTH
+      expect(reference_target).to eq((PlantedKey::MAX_LENGTH * described_class::Generation::REFERENCE_DESIGN_SHARE).floor)
+      expect(reference_target).to be < PlantedKey::MAX_LENGTH
+      %w[independent guided].each do |mode|
+        expect(described_class.generation_guidance(vocabulary: [], support_mode: mode)).to include(line)
+      end
+    end
+
+    it "states the constraint count as a firm rule in both modes, from the boundary's own range" do
+      counts = described_class::CONSTRAINT_COUNT
+      line = "- Write exactly #{counts.min} or #{counts.max} constraints, never more; " \
+             "fold any further limit into one of them or into the scenario."
+
+      expect(counts.size).to eq(2)
       %w[independent guided].each do |mode|
         expect(described_class.generation_guidance(vocabulary: [], support_mode: mode)).to include(line)
       end

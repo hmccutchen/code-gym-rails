@@ -42,7 +42,7 @@ class GuidedStepsMeasure
       define_method(:retry_section) do |*args, **options|
         super(*args, **options)
       rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
-        recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e))
+        recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e), GuidedStepsMeasure.boundary_message(e))
         raise
       end
       define_method(:judge_section) do |*args, **options|
@@ -69,6 +69,8 @@ class GuidedStepsMeasure
 
     AiService.failure_code_for(error)
   end
+
+  def self.boundary_message(error) = (error.message if error.is_a?(ProviderError::UnusableSectionError))
 
   Recorder = Struct.new(:tally)
 
@@ -160,7 +162,7 @@ class GuidedStepsMeasure
     outcome = judged&.outcomes&.fetch(kind.key)
     section = judged&.problem_set&.dig(kind.key)
     name = @recorder.tally.section(rung, outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, failure: failure)
-    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section }
+    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section, "refusals" => @recorder.tally.take_section_refusals }
   end
 
   # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.
@@ -225,15 +227,16 @@ class GuidedStepsMeasure
   class Tally
     attr_reader :kind, :sections, :outcomes, :by_rung, :saved_by_retry, :first_draft_failures, :judge_failures, :refusals, :drafts,
                 :scaffolds, :verdicts, :issue_types, :principles, :step_counts, :choice_steps, :written_steps, :synthesis,
-                :section_seconds, :call_seconds, :first_call
+                :section_seconds, :call_seconds, :first_call, :refusal_messages
 
     def initialize(kind, first_call)
       @kind = kind
       @first_call = first_call
       @lock = Mutex.new
       @sections = @saved_by_retry = @drafts = @scaffolds = @choice_steps = @written_steps = @synthesis = 0
-      @outcomes, @first_draft_failures, @judge_failures, @refusals, @verdicts, @issue_types, @principles, @step_counts =
-        Array.new(8) { Hash.new(0) }
+      @outcomes, @first_draft_failures, @judge_failures, @refusals, @verdicts, @issue_types, @principles, @step_counts, @refusal_messages =
+        Array.new(9) { Hash.new(0) }
+      @section_refusals = []
       @by_rung = Hash.new { |hash, rung| hash[rung] = Hash.new(0) }
       @section_seconds = []
       @call_seconds = Hash.new { |hash, purpose| hash[purpose] = [] }
@@ -247,7 +250,24 @@ class GuidedStepsMeasure
       end
     end
 
-    def refusal(code) = @lock.synchronize { @refusals[code.delete_prefix("#{@kind.key}.")] += 1 }
+    def refusal(code, message = nil)
+      short = code.delete_prefix("#{@kind.key}.")
+      @lock.synchronize do
+        @refusals[short] += 1
+        next unless message
+
+        @refusal_messages["#{short}: #{message}"] += 1
+        @section_refusals << { "code" => short, "message" => message }
+      end
+    end
+
+    def take_section_refusals
+      @lock.synchronize do
+        taken = @section_refusals
+        @section_refusals = []
+        taken
+      end
+    end
 
     def verdict(verdict)
       @lock.synchronize do
@@ -304,6 +324,7 @@ class GuidedStepsMeasure
         "drafts received #{tally.drafts} · answer_scaffold sent #{tally.scaffolds} of #{tally.drafts}",
         "refused at the boundary: #{counts(tally.refusals.slice(*boundary_codes))} · " \
         "other draft failures: #{counts(tally.refusals.except(*boundary_codes))}",
+        "boundary messages: #{tally.refusal_messages.map { |message, count| "#{message} (#{count})" }.join('; ').presence || 'none'}",
         "judge verdicts: #{counts(tally.verdicts, always: JudgeVerdict::STATUSES)} · judge failed: #{counts(tally.judge_failures)}",
         "  issue types: #{counts(tally.issue_types)} · reject principles: #{counts(tally.principles)}",
         "kept sections' steps: #{counts(tally.step_counts.transform_keys { |size| "#{size} steps" })} · choice #{tally.choice_steps}, " \

@@ -869,3 +869,20 @@ design was too long or missing is not known. Three changes follow:
   are unchanged.
 - The `requirements_unusable`, `constraints_unusable` and
   `answer_key_incomplete` retry lines name the limit the boundary holds.
+
+A paid run with the limits stated (PR #988) still refused System Design
+drafts: `reference_design` at 1616 and 1503 characters against 1500, and 3
+drafts with `has 4 constraints, needs 2-3`. The owner approved two more
+prompt changes, each in both modes:
+
+- `reference_design` is asked for at `REFERENCE_DESIGN_TARGET`, 80% of
+  `PlantedKey::MAX_LENGTH` (1200 of 1500). The boundary and the
+  `answer_key_incomplete` retry line keep 1500. This replaces the earlier
+  choice to ask for the limit itself.
+- A firm line built from `CONSTRAINT_COUNT`: "Write exactly 2 or 3
+  constraints, never more; fold any further limit into one of them or into
+  the scenario." Requirements keep the range alone.
+
+`script/measure_guided_steps.rb` now prints each boundary refusal's message
+beside its code, for first drafts and retries, so the next run shows the
+measured cause without reading draft text.

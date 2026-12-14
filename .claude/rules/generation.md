@@ -269,8 +269,10 @@ read it before changing that area.
   A Guided prompt asks for `Config#short_text_target`, below the
   `short_text_length` the boundary and the retry line name. System
   Design's prompt, in both modes, asks for the same target on each
-  requirement and constraint and for `PlantedKey::MAX_LENGTH` on
-  `reference_design`, and its refusal messages name the measured cause.
+  requirement and constraint, for `Generation::REFERENCE_DESIGN_TARGET`
+  (80% of `PlantedKey::MAX_LENGTH`) on `reference_design`, and for an exact
+  constraint count from `CONSTRAINT_COUNT`; its refusal messages name the
+  measured cause.
   A Guided section's judge guidance ends with `GuidedSteps::Kind#guided_edit_line`
   (System Design keeps its own). A Guided Architecture section's
   `reference` is held until submission, from the page and the judge
