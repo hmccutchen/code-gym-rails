@@ -681,11 +681,15 @@ en:
       code_review: "Type of Code Review"
       system_design: "Support for Design from requirements"
       debugging: "Support for Symptom-first debugging"
+      pattern: "Support for Pattern of the Month"
+      architecture: "Support for Architecture Decision"
     variant_automatic: "Automatic"
     variant_note:
       code_review: "Automatic mixes the types. When the type you pick can't be used on a day, such as PR Review outside Ruby on Rails or Multi-file review at the junior level, that day uses Automatic. It also uses Automatic when practice you accepted on a Code Review finding is due."
       system_design: "On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn't count toward your level. After %{passes} passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you're due to review leaves the design to you."
       debugging: "On Automatic, the junior level gets questions to answer at each stage and a hint on how to investigate, and every other level works the case on its own. A guided case is practice that doesn't count toward your level. After %{passes} passing guided cases in a row, Automatic leaves the case to you. Either way the difficulty stays at your level. A case that practices a concept you're due to review is always worked on your own."
+      pattern: "On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn't count toward your level. After %{passes} passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you're due to review leaves the design to you."
+      architecture: "On Automatic, the junior level answers a question about each constraint before deciding, and every other level makes the decision on its own. A decision in steps is practice that doesn't count toward your level. After %{passes} passing decisions in steps in a row, Automatic leaves the decision to you. Either way the difficulty stays at your level. A decision that practices a concept you're due to review is always made on your own."
     difficulty_heading: "How hard (every section)"
     lock_body: "Pick a level for a section, or leave it on your track. Lock means this section is always pitched at the level you chose. Easing for concepts you're finding hard, and adjustments from your difficulty ratings, stop applying to it — including the first time you meet a concept. Your progress is still tracked, and unlocking uses it again straight away."
     coverage: "%{grounded} of %{total} concepts have AI difficulty guidance."
@@ -836,6 +840,18 @@ en:
     debugging_independent:
       name: "Symptom-first debugging, on your own"
       short: "Work from a symptom to its cause on your own, one clue at a time."
+    pattern_guided:
+      name: "Pattern of the Month, guided"
+      short: "Apply a pattern one step at a time, then describe the design in your own words."
+    pattern_independent:
+      name: "Pattern of the Month, on your own"
+      short: "Apply a pattern to the stated problem, with no steps given."
+    architecture_guided:
+      name: "Architecture Decision, guided"
+      short: "Say what each constraint requires, then weigh the options and decide in your own words."
+    architecture_independent:
+      name: "Architecture Decision, on your own"
+      short: "Weigh the options against the constraints and decide, with no steps given."
     debugging:
       name: "Symptom-first debugging"
       placeholder: "What could cause this, and what would you check first?"

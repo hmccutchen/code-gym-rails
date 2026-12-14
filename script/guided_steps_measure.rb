@@ -9,13 +9,19 @@ class GuidedStepsMeasure
   KEPT = OUTCOMES.first(3).freeze
   Stopped = Class.new(StandardError)
 
+  def self.guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
+
   def self.kinds(keys = nil)
-    guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
-    return guided.reject { |kind| offers_guided?(kind) } if keys.nil?
+    return unoffered if keys.nil?
 
     keys.map do |key|
       guided.find { |kind| kind.key == key } or raise ArgumentError, "#{key} has no Guided steps to measure: #{guided.map(&:key).join(', ')}"
     end
+  end
+
+  def self.unoffered
+    guided.reject { |kind| offers_guided?(kind) }.presence or
+      raise ArgumentError, "Every kind with Guided steps already offers it; name kinds with --kinds: #{guided.map(&:key).join(', ')}"
   end
 
   def self.offers_guided?(kind)

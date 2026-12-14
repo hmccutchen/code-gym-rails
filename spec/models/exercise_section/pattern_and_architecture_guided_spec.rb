@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
+RSpec.describe "Guided steps on Pattern and Architecture" do
   pattern = ExerciseSection::Pattern
   architecture = ExerciseSection::Architecture
 
@@ -28,12 +28,20 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       let(:stored_independent) { delivered(kind, independent, mode: "independent") }
 
       describe "registration" do
-        it "has Guided and Independent modes, offered nowhere and defaulted nowhere yet" do
+        it "offers its Guided and Independent modes in Add and in Setup" do
           expect(kind.support_variants.map(&:key)).to eq(%W[#{kind.key}_guided #{kind.key}_independent])
-          expect(kind.addition_variants).to eq([])
-          expect(kind.standing_variants).to eq([])
-          expect(kind.guided_default_rungs).to eq([])
-          %w[junior mid_level senior principal_engineer].each do |rung|
+          expect(kind.addition_variants).to eq(kind.support_variants)
+          expect(kind.standing_variants).to eq(kind.support_variants)
+          expect(kind.type_control?).to be(true)
+        end
+
+        it "defaults to Guided at junior until the passes in a row, and to Independent at every other rung" do
+          passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
+
+          expect(kind.default_support_mode("junior")).to eq("guided")
+          expect(kind.default_support_mode("junior", guided_passes: passes - 1)).to eq("guided")
+          expect(kind.default_support_mode("junior", guided_passes: passes)).to eq("independent")
+          %w[mid_level senior principal_engineer].each do |rung|
             expect(kind.default_support_mode(rung)).to eq("independent")
           end
         end

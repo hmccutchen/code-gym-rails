@@ -30,3 +30,17 @@ a weekday on its own.
 `daily_recall` holds controls and status copy. The versioned question
 text, choices and explanations live in the repository bank. The privacy
 keys describe recall storage and account deletion.
+
+## Support modes in Add and Setup
+
+Each kind with support modes has a Guided and an Independent choice under
+`sections.<kind>_guided` and `sections.<kind>_independent`, each with a
+`name` for the Add list and the Setup select and a `short` line for Add.
+The names follow one pattern: the kind's name, then ", guided" or ", on
+your own". Setup labels the select with `exercise_mix.variant_label.<kind>`
+and explains Automatic with `exercise_mix.variant_note.<kind>`, which takes
+`%{passes}` from `GUIDED_PASSES_TO_INDEPENDENT`. Each note says the junior
+level starts Guided, that Guided work doesn't count toward the level, how
+many passes in a row move it to Independent, and that a section practicing
+a concept due for review is Independent. Pattern and Architecture joined
+System Design and Debugging in CG-03.3 slice D.

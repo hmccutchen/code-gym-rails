@@ -142,6 +142,22 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(exercise.exercise_additions.sole).to have_attributes(kind: "debugging", requested_variant: "debugging_guided")
   end
 
+  it "offers Architecture Guided and Independent in the picker and status, and stores the chosen mode on its Architecture request" do
+    get root_path
+    picker = Nokogiri::HTML5(response.body)
+    %w[architecture_guided architecture_independent].each do |variant|
+      expect(picker.at_css(%(label[data-kind="#{variant}"]:not([hidden]) input[value="#{variant}"]))).to be_present
+    end
+    status
+    expect(body.fetch("available_choices")).to include("architecture_guided", "architecture_independent")
+    expect(body.fetch("available_choices")).not_to include("pattern_guided", "pattern_independent")
+
+    post exercise_additions_path, params: { request_uuid: SecureRandom.uuid, kind: "architecture_guided",
+      draft_scope: exercise.draft_scope, revision: 1 }.to_json, headers: json
+    expect(response).to have_http_status(:accepted)
+    expect(exercise.exercise_additions.sole).to have_attributes(kind: "architecture", requested_variant: "architecture_guided")
+  end
+
   it "uses the kind's declared addition variant for the rendered picker, availability and request acceptance" do
     user.update!(skill_level: "mid_level")
     allow(ExerciseSection::CodeReview).to receive(:addition_variants).and_return([])

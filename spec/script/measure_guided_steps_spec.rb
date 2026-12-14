@@ -32,11 +32,17 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(output).to include("challenge has no Guided steps to measure: pattern, architecture, system_design")
   end
 
-  it "plans System Design only when --kinds asks for it" do
+  it "plans the kinds --kinds names, offered or not" do
     output, status = run("--kinds", "system_design", "--count", "1")
 
     expect(status).to be_success
     expect(output).to include("plan: system_design, ruby_rails", "system_design: 1 sections")
-    expect(run.first).not_to include("system_design")
+  end
+
+  it "refuses to run with no --kinds once every kind with Guided steps offers it" do
+    output, status = run
+
+    expect(status).not_to be_success
+    expect(output).to include("Every kind with Guided steps already offers it; name kinds with --kinds: pattern, architecture, system_design")
   end
 end

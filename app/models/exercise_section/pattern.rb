@@ -45,7 +45,9 @@ class ExerciseSection::Pattern < ExerciseSection
 
   def self.guided_steps = GUIDED_STEPS
 
-  def self.guided_default_rungs = []
+  def self.addition_variants = support_variants
+
+  def self.standing_variants = support_variants
 
   def self.answer_key_fields = [ ExerciseSection::GuidedSteps::ANSWER_KEY_FIELD ]
 

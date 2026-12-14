@@ -8,7 +8,7 @@ also clear the separate overlap checks in `RecallSafety`.
 A human technical reviewer must approve any new positive context and
 its exclusions before launch. See the [daily recall decision](../../../../decisions/daily-recall.md).
 
-## Guided steps (CG-03.3 slice B, dormant)
+## Guided steps (CG-03.3)
 
 Architecture extends `ExerciseSection::SupportModes` and
 `ExerciseSection::GuidedSteps::Kind` with written steps only
@@ -20,10 +20,10 @@ decision. `CONSTRAINT_COUNT` is that range:
 the config's `part_count` and the "2-3 concrete constraints" in the
 generation guidance and schema all read it, so the step count and the
 scenario's constraint count cannot drift apart. An architecture question rarely
-has one best option, so no step is a keyed choice. Nobody can get a
-Guided Architecture yet: Add and Setup offer no variant and
-`.guided_default_rungs` is empty, so every new section is stamped
-Independent. See
+has one best option, so no step is a keyed choice. Since slice D, Add and
+Setup offer `architecture_guided` and `architecture_independent`
+(`.addition_variants` and `.standing_variants` are its `support_variants`),
+and `DailyPlan::SupportMode` plans Guided at junior by the shared rule. See
 [Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 
 - **Options stay.** A Guided section keeps its `options`, so the

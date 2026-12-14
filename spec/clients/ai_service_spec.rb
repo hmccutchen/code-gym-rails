@@ -215,6 +215,7 @@ RSpec.describe AiService do
     end
 
     it "reaches the provider with no conversational history, from every one of them" do
+      user.update!(skill_level: "mid_level")
       histories = []
       spy_class = Class.new(double_class) do
         define_method(:call) do |request|
@@ -1884,7 +1885,7 @@ RSpec.describe AiService do
   describe "generation runs the ingest boundary" do
     include_context "a multi-section pipeline plan"
 
-    before { user.update!(daily_section_count: ExerciseSection::MAX_SECTIONS) }
+    before { user.update!(daily_section_count: ExerciseSection::MAX_SECTIONS, skill_level: "mid_level") }
 
     it "runs on generation, so a bad diagram never reaches a persisted problem set" do
       svc = double_class.new(canned_text: full_problem_set(
@@ -5599,6 +5600,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
   end
 
   it "skips retry for other on a javascript day too" do
+    user.update!(skill_level: "mid_level")
     attempts = Hash.new(0)
     allow_any_instance_of(FakeService).to receive(:judge_section) do |_, _, kind, _section, **|
       attempts[kind.key] += 1
@@ -5844,6 +5846,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
   end
 
   it "retries a design comparison ingest refused, with its drafted concept, and ships the retry" do
+    user.update!(skill_level: "mid_level")
     draft = FakeService::EXERCISE_PROBLEM_SET.deep_dup
     draft["design_comparison"]["other_piece"] = ""
     retry_prompts = []

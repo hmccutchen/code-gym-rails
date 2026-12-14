@@ -140,10 +140,10 @@ RSpec.describe SectionKindSettings do
   end
 
   it "merges stored types for kinds with no type control back into a save" do
-    stored = settings(section_kind_variants: { "code_review" => "test_file", "retired_kind" => "x", "pattern" => "kept" })
+    stored = settings(section_kind_variants: { "code_review" => "test_file", "retired_kind" => "x", "challenge" => "kept" })
     attrs = stored.keep_unrendered({ section_kind_variants: {} })
 
-    expect(attrs[:section_kind_variants]).to eq("pattern" => "kept")
+    expect(attrs[:section_kind_variants]).to eq("challenge" => "kept")
   end
 
   it "reads a user whose process loaded its columns before the types column existed" do

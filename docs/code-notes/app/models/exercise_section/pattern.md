@@ -1,14 +1,16 @@
 # app/models/exercise_section/pattern.rb
 
-## Guided steps (CG-03.3 slice B, dormant)
+## Guided steps (CG-03.3)
 
 Pattern extends `ExerciseSection::SupportModes` and
-`ExerciseSection::GuidedSteps::Kind`, but nobody can get a Guided Pattern
-yet: `.addition_variants` and `.standing_variants` stay empty, so Add and
-Setup offer nothing, and `.guided_default_rungs` is empty, so
-`DailyPlan::SupportMode` plans Independent at every rung. Every new
-Pattern section is stamped `support_mode: "independent"`. Slice D offers
-the mode and sets the junior default; the reasoning is in
+`ExerciseSection::GuidedSteps::Kind`. Slice B built the Guided mode
+without offering it. Since slice D, `.addition_variants` and
+`.standing_variants` are its `support_variants` (`pattern_guided`,
+`pattern_independent`), so Add and Setup offer both, as they do for System
+Design. `DailyPlan::SupportMode` applies the shared rule: Guided at junior
+until `GUIDED_PASSES_TO_INDEPENDENT` passing Guided Pattern sections in a
+row, Independent at every other rung, and Independent for a section the
+plan targets. The reasoning is in
 [Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 
 - **Steps.** `GUIDED_STEPS` asks for 3 or 4 steps, each a choice or a

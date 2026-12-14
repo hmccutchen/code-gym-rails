@@ -46,7 +46,9 @@ class ExerciseSection::Architecture < ExerciseSection
 
   def self.guided_steps = GUIDED_STEPS
 
-  def self.guided_default_rungs = []
+  def self.addition_variants = support_variants
+
+  def self.standing_variants = support_variants
 
   def self.refusal_codes = %w[parts_unusable parts_unexpected]
 

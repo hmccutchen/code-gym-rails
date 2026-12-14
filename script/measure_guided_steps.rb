@@ -6,8 +6,8 @@ USAGE = <<~TEXT.freeze
   bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] [--language LANGUAGE]
   ANTHROPIC_API_KEY=sk-ant-... bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] --run --max-cost DOLLARS [--out PATH]
 
-  --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet:
-              #{GuidedStepsMeasure.kinds.map(&:key).join(', ')}; system_design only when named)
+  --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet;
+              since CG-03.3 slice D every such kind offers it, so name them: #{GuidedStepsMeasure.guided.map(&:key).join(', ')})
   --count N   Guided sections per kind, 1 to #{GuidedStepsMeasure::COUNTS[:most]} (default #{GuidedStepsMeasure::COUNTS[:default]}),
               with rungs in turn, each drafted for a user at that rung, and concepts spread across the kind's vocabulary
   (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call
