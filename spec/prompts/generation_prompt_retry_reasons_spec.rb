@@ -34,6 +34,18 @@ RSpec.describe GenerationPrompt::RetryReasons do
     end
   end
 
+  it "builds each Guided unusable-steps line from whether the config allows choices" do
+    guided_configs = [ ExerciseSection::Pattern, ExerciseSection::Architecture, ExerciseSection::SystemDesign ].map(&:guided_steps)
+
+    guided_configs.flat_map { |config| [ config, config.with(choices: !config.choices) ] }.each do |config|
+      line = described_class.guided_parts_unusable(config)
+
+      expect(line.include?("an option")).to eq(config.choices)
+      expect(line.include?("offered options to choose from")).to eq(!config.choices)
+      expect(line).to include("ran past #{config.short_text_length} characters.")
+    end
+  end
+
   it "gives no reason when none was recorded, only a new section for the same concept" do
     [ nil, "not_a_recorded_cause" ].each do |cause|
       line = retry_line(cause)
