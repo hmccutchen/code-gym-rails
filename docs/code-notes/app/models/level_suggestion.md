@@ -43,6 +43,10 @@ projection never changes proposal or strict event-summary calculations.
 `successful_breadth?` selects AI-favourable entries from the existing upward
 window and counts distinct kind-valid identities through `identities_for`,
 shared with the display projection. `UPWARD_CONCEPTS` owns the approved minimum.
-The locked Apply reader checks this same policy for shown upward moves alongside
-existing objections, without rerunning full proposal selection or changing lower
-eligibility. See the 2026-12-14 decision in `level-suggestions.md`.
+The locked Apply reader uses `eligible_step?` to call the same `up_step` or
+`back_step` predicate as proposal creation, after checking current rung and
+candidate availability. It uses current owner evidence and cutoffs. The
+caller also checks the existing suggestion opt-out. It never compares with
+the globally selected proposal: priority and rung grouping are presentation
+choices. See Current eligibility when applying a shown move in
+`level-suggestions.md`.

@@ -244,15 +244,30 @@ identity present only in an unfavourable result does not qualify. Existing
 four-of-five, too-hard veto, strict evidence, freshness, rung, cutoff, objection,
 lock and principal rules continue to apply.
 
-Apply checks the same successful-breadth rule against the shown upward move's
-active window under the existing user-row lock. Insufficient breadth makes
-the entire save stale (409), before writes or event creation. Existing version,
-rung and objection checks remain in place; this adds no full revalidation of
-other offer conditions. Lower offers and deliberate manual Setup choices keep
-their behavior. Previously accepted changes, event rows, original answers and
-reviews, mastery receipts and held-rung standings are preserved.
+The initial successful-breadth slice checked breadth and objections on Apply;
+it did not revalidate every existing offer condition.
 
-This prospective product threshold offers harder practice opportunities with
+## Current eligibility when applying a shown move
+
+Apply now reuses the same direction-specific per-kind eligibility as offer
+creation under the existing user-row lock. Each shown move must still match
+its stored rung, be unlocked and on the automatic-offer ladder, and satisfy
+its existing upward or lower predicate. This includes the existing evidence
+window, strict filters, cutoff, freshness, contested slots, favourable count,
+too-hard rules and direction-specific breadth. Suggest level changes must
+still be enabled. A failed check makes the entire save stale (409), before
+any target, cutoff or event write.
+
+Eligibility is checked for each selected kind and direction, independently of
+the current card's selection. Another kind's higher-priority lower offer,
+first qualifying rung grouping or removal from the card does not invalidate
+a selected move that still qualifies. No thresholds or lower-offer generation
+rules change. A shown lower move can now become stale when its original
+conditions cease to hold. Deliberate manual Setup saves without shown steps
+retain their behavior. Previously accepted changes, event rows, original
+answers and reviews, mastery receipts and held-rung standings are preserved.
+
+The upward breadth threshold offers harder practice opportunities with
 no calibration or readiness claim. Recorded help and model demand observations
 remain descriptive. Assistance, demand trust, overall graduation and remaining
 advancement standards still require their own decisions.
