@@ -47,13 +47,17 @@ tokens were billed to. Each `ProviderError` class states its code
 
 Reply decoding and validation happen after that row is written. A blank
 reply, malformed JSON, non-object JSON or a failed `AiService`-owned field
-check keeps the one transport row with `failure=nil`, even though the
-caller raises `InvalidResponseError`. It writes one subject
+check, or a refusal from `ExplanationReply.parse`, `DuckReply.read` or
+`LearnerItemsReply.parse`, keeps the one transport row with `failure=nil`,
+even though the caller raises `InvalidResponseError`. It writes one subject
 `[provider_failure]` warning with `failure=invalid_response`, the actual
 dispatched provider, routed model and HTTP status; an explicit route
 redacts the model. This diagnostic neither writes another row nor updates
-the existing row. Model-owned validation failures remain outside this
-bounded diagnostic slice, and #893 remains open.
+the existing row. The model-reader wrapper runs after the shared readers
+and re-raises the same exception, so a refusal logs once. `ProblemSetIngest` and
+judge verdict readers remain outside this bounded diagnostic slice, and
+#893 remains open. Ingest runs outside `call_and_read`; its terminal failures
+and dropped section refusals need a separate explicit scope.
 
 A changed credential before the first HTTP attempt writes no usage row.
 If it stops a retry, the earlier attempt is recorded once with unknown cost.

@@ -216,11 +216,18 @@ JSON excerpts and parser causes. The diagnostic does not dispatch another
 call or write or update a usage row. `#write_failure_line` remains the one
 home of the warning's format.
 
-This bounded #893 slice carries metadata through the existing readers and
-`AiService`-owned checks; those checks already emitted diagnostics. Reply
-validation owned by models (`ExplanationReply`, `DuckReply`,
-`LearnerItemsReply`, `ProblemSetIngest`, and judge verdict readers) remains
-outside this boundary and gains no warning here. #893 remains open.
+`AiService` also wraps `ExplanationReply.parse`, `DuckReply.read` and
+`LearnerItemsReply.parse` in a private helper after the shared JSON or text
+reader succeeds. It rescues only `ProviderError::InvalidResponseError`,
+uses the common warning formatter with a fixed subject and the dispatched
+reply metadata, then uses bare `raise` to preserve the same exception. A
+shared-reader failure therefore logs once, before the model reader runs.
+The models gain no logging responsibility.
+
+`ProblemSetIngest` and judge verdict readers remain outside this diagnostic
+boundary, and #893 remains open. Ingest runs outside `call_and_read` and
+swallows some section refusals; covering it needs a separate explicit scope
+distinguishing terminal failures from dropped sections.
 
 A `duck_thread` reply cut off under `allow_truncated` is shown as a partial
 reply, so it gets no failure code and no line.
