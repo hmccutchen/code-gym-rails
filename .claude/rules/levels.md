@@ -108,7 +108,11 @@ supporting claims.
 Difficulty-offer explanations count recorded in-app help in the same active
 window as breadth, through the existing evidence read. Keep unknown recording
 separate from “No in-app help recorded”; neither describes independence.
-This display does not qualify an offer or change the event-summary contract.
+Upward offers separately require one AI-favourable normal-demand result in
+the same five-slot window with completed recording and no recorded help.
+The shared upward predicate rechecks this on Apply; unknown history cannot
+qualify. Other results still supply grades and breadth. The event-summary
+contract and lower offers remain unchanged.
 See level-suggestions.md, Recorded help in suggestion explanations.
 
 Difficulty-offer demand counts describe the exact active window without changing

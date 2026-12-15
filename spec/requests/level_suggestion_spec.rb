@@ -19,7 +19,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
       end
     )
     DailyResponse.create!(
-      user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      user: user, daily_exercise: exercise, date: date, submitted_at: Time.current, section_aids: { "sections" => {}, "recorded" => true },
       concept_tags: exercise.problem_set.transform_values { |section| section["concept"] },
       answers: sections.transform_values { "a" * 20 },
       section_ratings: sections.to_h { |key, section| [ key, section[:self] || (too_hard.include?(key) ? "too_hard" : "right_level") ] },
@@ -95,7 +95,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     expect(step["data-to"]).to eq("mid_level")
     expect(step.at_css(".hint").text).to include("5 distinct concepts")
     expect(step.at_css(".level-suggestion-demand").text).to include("No verified observation for this level: 5 results.", "Model observations for tasks requested at junior:")
-    expect(step.at_css(".level-suggestion-help").text).to include("Help use was not recorded for 5 results.")
+    expect(step.at_css(".level-suggestion-help").text).to include("No in-app help was recorded on 5 results.")
     expect(Nokogiri::HTML(response.body).css("#level-suggestion [data-remove-step]")).to be_empty
     box = Nokogiri::HTML(response.body).at_css("#level-suggestion")
     expect(JSON.parse(box["data-level-suggestion-levels-value"])).to eq(user.section_kind_levels)
@@ -111,6 +111,7 @@ RSpec.describe "Level suggestion proposals", type: :request do
     rows[0].update!(section_aids: { "sections" => { "code_review" => { "hint" => true, "reference" => true }, "pattern" => { "duck_turns" => 1 } }, "recorded" => true })
     rows[1].update!(section_aids: { "sections" => { "code_review" => { "duck_cleared" => 1 } }, "recorded" => true })
     rows[2].update!(section_aids: { "sections" => {}, "recorded" => true })
+    rows.drop(3).each { |row| row.update!(section_aids: {}) }
     login_as(user)
     get root_path
 

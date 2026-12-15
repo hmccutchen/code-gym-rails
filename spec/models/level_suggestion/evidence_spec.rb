@@ -16,7 +16,7 @@ RSpec.describe LevelSuggestion::Evidence do
       end
     )
     DailyResponse.create!(
-      user: owner, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      user: owner, daily_exercise: exercise, date: date, submitted_at: Time.current, section_aids: { "sections" => {}, "recorded" => true },
       concept_tags: sections.keys.to_h do |kind|
         concepts = ConceptBucket.vocabulary_for(ConceptBucket.for(kind, "ruby_rails"))
         [ kind, concepts[date.jd % concepts.size] ]

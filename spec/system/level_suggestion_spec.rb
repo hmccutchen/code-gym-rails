@@ -8,7 +8,7 @@ RSpec.describe "Learning track proposal saves", type: :system do
   def reviewed_day(date, kinds)
     exercise = DailyExercise.create!(user: user, date: date, generated_at: Time.current,
       problem_set: kinds.index_with { { "question" => "Find the issue", "snippet" => "def a; end", "pitched_at" => "junior" } })
-    DailyResponse.create!(user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+    DailyResponse.create!(user: user, daily_exercise: exercise, date: date, submitted_at: Time.current, section_aids: { "sections" => {}, "recorded" => true },
       concept_tags: kinds.to_h do |kind|
         concepts = ConceptBucket.vocabulary_for(ConceptBucket.for(kind, "ruby_rails"))
         [ kind, concepts[date.jd % concepts.size] ]

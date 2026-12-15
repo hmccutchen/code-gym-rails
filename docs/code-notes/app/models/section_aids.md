@@ -51,3 +51,8 @@ section. `DUCK_COUNTS` maps them to the stored keys, so this class alone names
 zero gets no Duck entry. `duck_turns` counts user turns still stored and
 `duck_cleared` counts clears that emptied turns, so the turns asked are a
 lower bound and the finding result names no number.
+
+`Section#no_help_recorded?` describes a completed normalized snapshot with no
+recorded hint, reference or Duck use (including clears). Both suggestion help
+counts and upward corroboration use this fact. It describes recorded in-app
+assistance only; the offer predicate owns grading and window requirements.

@@ -40,6 +40,20 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
     expect(user.level_suggestion_events).to be_empty
   end
 
+  it "revalidates the no-help corroborator after newer assisted work displaces it" do
+    reviewed_level_days(user, "code_review", "junior", 5, ending: Date.current - 1)
+    user.daily_responses.order(:date).offset(1).each do |row|
+      row.update!(section_aids: { "sections" => { "code_review" => { "hint" => true } }, "recorded" => true })
+    end
+    expect(LevelSuggestion.for(user)).to be_present
+    reviewed_level_day(user, Date.current, { "code_review" => { rung: "junior", aids: { "duck_cleared" => 1 } } })
+    before = user.reload.attributes
+    apply({ "code_review" => "mid_level" }, [ step("code_review", "junior", "mid_level") ])
+    expect(response).to have_http_status(:conflict)
+    expect(user.reload.attributes).to eq(before)
+    expect(user.level_suggestion_events).to be_empty
+  end
+
   it "preserves accepted moves and stored evidence when later breadth is insufficient" do
     reviewed_level_days(user, "code_review", "junior", 5)
     version = user.reload.section_kind_preferences_version

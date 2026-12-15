@@ -216,7 +216,7 @@ when it retains a draft hint flag.
 
 The help explanation sits within the same step target as its move and breadth.
 Keeping one kind removes its entire explanation. This read projection leaves
-proposal eligibility, contested-window checks, event summaries, generation,
+contested-window checks, event summaries, generation,
 grading, mastery and retention policy with their existing authorities. No
 historical help is backfilled. The display is an evidence context for a
 deliberate choice.
@@ -268,6 +268,34 @@ retain their behavior. Previously accepted changes, event rows, original
 answers and reviews, mastery receipts and held-rung standings are preserved.
 
 The upward breadth threshold offers harder practice opportunities with
-no calibration or readiness claim. Recorded help and model demand observations
-remain descriptive. Assistance, demand trust, overall graduation and remaining
-advancement standards still require their own decisions.
+no calibration or readiness claim. Model demand observations remain descriptive.
+Demand trust, overall graduation and remaining advancement standards still
+require their own decisions.
+
+
+## Recorded assistance corroboration for upward offers — approved 2026-12-15
+
+An upward offer additionally requires at least one result in its existing
+five-result window that is AI-favourable, normal-demand under the existing
+strict reader, and has a completed assistance recording with no recorded
+in-app help before submission. All conditions must hold on the same result.
+Unknown recordings cannot qualify. This is performance without recorded
+in-app assistance; it establishes neither independent mastery nor absence of
+external help. The separate two-concept favourable breadth condition remains
+unchanged; other assisted and unknown results still contribute grades and breadth.
+
+`SectionAids` remains the authoritative normalized reader and completion
+contract. Completed empty `sections` is valid; an empty raw hash is unknown.
+Hint, reference, Duck turns and Duck clears all count as recorded help.
+Existing normalization of malformed individual fields and accepted missed
+client events remain unchanged. There is no historical backfill.
+
+The condition lives in the shared `up_step` predicate, so shown-step Apply
+revalidates it under the owner lock through the existing eligibility check.
+Submit merges page aids and snapshots Duck use under the same owner/exercise
+locks as Duck writers. Submitted recordings are frozen; later help cannot
+rewrite submitted evidence. A newly submitted assisted result can displace the
+only corroborator and make Apply stale. Lower offers, deliberate manual
+choices, past applied events, mastery, scoring and ranking remain unchanged.
+This approval covers only this upward corroboration condition, leaving other
+assistance, trust and graduation policy open.

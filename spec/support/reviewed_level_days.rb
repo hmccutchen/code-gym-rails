@@ -5,7 +5,7 @@ module ReviewedLevelDays
       problem_set: sections.transform_values { |section| { "question" => "q", "snippet" => "s", "pitched_at" => section[:rung] } }
     )
     DailyResponse.create!(
-      user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      user: user, daily_exercise: exercise, date: date, submitted_at: Time.current, section_aids: { "sections" => sections.filter_map { |kind, section| [ kind, section[:aids] ] if section[:aids] }.to_h, "recorded" => true },
       concept_tags: sections.keys.to_h do |kind|
         bucket = ConceptBucket.for(kind, "ruby_rails")
         concepts = ConceptBucket.vocabulary_for(bucket)

@@ -15,7 +15,7 @@ RSpec.describe "Debugging in progression and completion" do
     exercise = DailyExercise.create!(user: user, date: date, generated_at: Time.current, language: "ruby_rails",
       section_order: %w[debugging],
       problem_set: { "debugging" => { "question" => "q", "symptom" => "s", "concept" => concept, "pitched_at" => rung, "support_mode" => mode } })
-    DailyResponse.create!(user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+    DailyResponse.create!(user: user, daily_exercise: exercise, date: date, submitted_at: Time.current, section_aids: { "sections" => {}, "recorded" => true },
       answers: { "debugging" => "a" * 20 }, section_ratings: { "debugging" => self_rating },
       concept_tags: { "debugging" => concept },
       ai_review: { "debugging" => { "rating" => ai, "correct" => "c", "rubric" => ReviewedSectionResults::RUBRIC_VERSION } })

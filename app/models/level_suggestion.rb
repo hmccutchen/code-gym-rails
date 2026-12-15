@@ -18,6 +18,7 @@ class LevelSuggestion
 
     # The AI rating alone, unlike ReviewedSectionResults.favourable?: docs/code-notes/app/models/level_suggestion.md
     def ai_favourable? = ReviewedSectionResults.at_or_above?(ai_rating, ReviewedSectionResults::FAVOURABLE_BAR)
+    def without_recorded_help? = aids&.no_help_recorded?
     def too_hard? = ReviewedSectionResults.too_hard?(self_rating)
   end
 
@@ -127,7 +128,7 @@ class LevelSuggestion
   def help_for(entries)
     known = entries.filter_map(&:aids).select(&:recorded)
     Help.new(hint: known.count(&:hint?), reference: known.count(&:reference?), duck: known.count(&:duck?),
-      none: known.count { |aids| [ aids.hint?, aids.reference?, aids.duck? ].none? }, unknown: entries.size - known.size)
+      none: known.count(&:no_help_recorded?), unknown: entries.size - known.size)
   end
 
   def struggling
@@ -155,6 +156,7 @@ class LevelSuggestion
     window = at_level.first(WINDOW)
     return if contested_window?(key, window: WINDOW)
     return unless successful_breadth?(key)
+    return unless window.any? { |result| result.ai_favourable? && result.without_recorded_help? }
 
     too_hard = at_level.first(VETO_WINDOW).count(&:too_hard?)
     return unless window.size == WINDOW && window.count(&:ai_favourable?) >= FAVOURABLE_NEEDED && too_hard < VETO_TOO_HARD
