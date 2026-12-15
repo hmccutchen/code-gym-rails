@@ -14,8 +14,8 @@ class DailyKindsController < ApplicationController
   private
 
   def saved_body(outcome)
-    { status: "saved", message: outcome.message, want_it_today: outcome.want_it_today,
-      want_it_today_link: (I18n.t("daily_kinds.picker.generate_link") if outcome.want_it_today), **page_state, **state(outcome) }
+    { status: "saved", message: helpers.daily_kind_swap_message(outcome), want_it_today: helpers.daily_kind_swap_offer(outcome),
+      want_it_today_link: (I18n.t("daily_kinds.picker.generate_link") if outcome.offer_today), **page_state, **state(outcome) }
   end
 
   def page_state
@@ -40,9 +40,9 @@ class DailyKindsController < ApplicationController
   end
 
   def render_refusal(outcome)
-    return render_json_error(outcome.message, status: :conflict, outcome: "stale", **page_state, **state(outcome)) if outcome.reason == :stale
+    return render_json_error(helpers.daily_kind_swap_message(outcome), status: :conflict, outcome: "stale", **page_state, **state(outcome)) if outcome.reason == :stale
 
-    render_json_error(outcome.message, status: :unprocessable_content, outcome: outcome.reason.to_s, **state(outcome))
+    render_json_error(helpers.daily_kind_swap_message(outcome), status: :unprocessable_content, outcome: outcome.reason.to_s, **state(outcome))
   end
 
   def state(outcome)

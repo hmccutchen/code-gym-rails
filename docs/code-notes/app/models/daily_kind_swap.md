@@ -30,7 +30,7 @@ refused as stale, the same as an old one.
 
 ## The reply reads today's set after the save
 
-`want_it_today` and `today_section` read the set for today in the user's
+The regeneration-offer fact and `today_section` read the set for today in the user's
 zone when the request is handled, never the set the page was showing. A page
 left open across midnight therefore offers no regeneration, which is right:
 that set is no longer today's.
@@ -41,8 +41,18 @@ A held set moves to today only when a dashboard loads
 (`carry_held_set_forward!`), so a swap from a page left open past midnight
 would otherwise record `no_set` while a set is held. That would under-count
 the swaps that column exists to find: people who wanted the set they were
-on changed. `want_it_today` still reads today's row only, since regeneration
+on changed. The regeneration-offer fact still reads today's row only, since regeneration
 acts on today's set.
+
+## Reply copy belongs to presentation
+
+The outcome carries status, refusal reason, current pair and version, plus
+`generation_paused` and `offer_today` facts captured at the existing outcome point.
+Successful and ordinary refused outcomes are built under the same user lock
+as before. `DailyKindsHelper` uses those values for the reply sentence and
+optional `want_it_today` line; it does not reread mutable account or exercise
+state. The controller preserves the JSON fields, string/null values and error
+statuses. No translation or presentation sentence is built by this model.
 
 ## `.refusal` is for the picker
 

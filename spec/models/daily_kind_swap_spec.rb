@@ -20,7 +20,7 @@ RSpec.describe DailyKindSwap do
   end
 
   describe "a saved swap" do
-    it "stores the pair in place order, bumps the preferences version and says it starts with the next set" do
+    it "stores the pair in place order, bumps the preferences version and captures reply facts" do
       version = user.section_kind_preferences_version
 
       outcome = swap(place: 1, kind: "architecture")
@@ -28,7 +28,7 @@ RSpec.describe DailyKindSwap do
       expect(outcome.status).to eq(:saved)
       expect(user.reload.daily_section_kinds).to eq(%w[code_review architecture])
       expect(user.section_kind_preferences_version).to eq(version + 1)
-      expect(outcome).to have_attributes(message: "Saved. This starts with your next set.",
+      expect(outcome).to have_attributes(generation_paused: false, offer_today: false,
                                          daily_kinds: %w[code_review architecture], version: version + 1)
     end
 
@@ -70,33 +70,33 @@ RSpec.describe DailyKindSwap do
       expect { swap }.not_to(change { [ exercise.reload.attributes, response.reload.attributes ] })
     end
 
-    it "names the pause in its reply while generation is paused" do
+    it "captures whether generation is paused" do
       user.update!(paused_generation_at: Time.current)
 
-      expect(swap.message).to eq("Saved. This starts with your next set. Generation is paused, so that's the next set " \
-                                 "you generate or the first one after you resume.")
+      outcome = swap
+      user.update!(paused_generation_at: nil)
+
+      expect(outcome.generation_paused).to be(true)
     end
   end
 
-  describe "the want-it-today line" do
-    let(:line) { "Want it in today's set? Generate a new set. This replaces every answer you've typed so far." }
-
+  describe "the offer for today" do
     it "shows while today's set can be regenerated and nothing is submitted" do
       response_for(todays_set, answers: { "code_review" => "x" * 20 })
 
-      expect(swap.want_it_today).to eq(line)
+      expect(swap.offer_today).to be(true)
     end
 
     it "stays hidden once today's set is submitted, regenerated, or missing" do
-      expect(swap(kind: "pattern").want_it_today).to be_nil
+      expect(swap(kind: "pattern").offer_today).to be(false)
 
       exercise = todays_set
       response = response_for(exercise, submitted_at: Time.current)
-      expect(swap(kind: "architecture").want_it_today).to be_nil
+      expect(swap(kind: "architecture").offer_today).to be(false)
 
       response.destroy!
       exercise.update!(regenerated_at: Time.current)
-      expect(swap(kind: "challenge").want_it_today).to be_nil
+      expect(swap(kind: "challenge").offer_today).to be(false)
     end
 
     it "looks up today's set once for the event row and the line" do
@@ -175,7 +175,7 @@ RSpec.describe DailyKindSwap do
 
       outcome = swap(**args)
 
-      expect(outcome).to have_attributes(status: :refused, reason: reason)
+      expect(outcome).to have_attributes(status: :refused, reason: reason, offer_today: false)
       expect([ user.reload.daily_section_kinds, user.section_kind_preferences_version ]).to eq(before)
       expect(user.daily_kind_swap_events).to be_empty
       outcome
@@ -188,8 +188,7 @@ RSpec.describe DailyKindSwap do
     end
 
     it "refuses a page whose preferences version is behind or missing" do
-      expect(expect_refused(:stale, version: user.section_kind_preferences_version - 1).message)
-        .to eq("Your daily sections changed in another tab. Reload the page to see them.")
+      expect_refused(:stale, version: user.section_kind_preferences_version - 1)
       expect_refused(:stale, version: nil)
     end
 

@@ -1,12 +1,13 @@
 <%# Locals: picker (DailyKindSwap::Picker), prefix. The checked kind's block is the last thing read before the primary button. %>
 <div class="daily-kind-sheet-footer">
-  <% picker.options.select(&:available?).each do |option| %>
+  <% picker.options.select(&:available?).each do |option|
+       consequences = daily_kind_consequences(option.consequences) %>
     <%= tag.div id: "#{prefix}-#{option.kind.key}-consequences", class: "daily-kind-consequences", hidden: true,
                 data: { daily_kind_swap_target: "consequences", kind: option.kind.key } do %>
-      <% option.consequences.warning.each do |paragraph| %>
+      <% consequences.warning.each do |paragraph| %>
         <p class="daily-kind-warning"><%= paragraph %></p>
       <% end %>
-      <% option.consequences.sentences.each do |sentence| %>
+      <% consequences.sentences.each do |sentence| %>
         <p><%= sentence %></p>
       <% end %>
     <% end %>

@@ -86,7 +86,7 @@ RSpec.describe DailyKindSwap::Picker do
       picker = pickers["code_review"]
 
       expect(option(picker, "code_review")).to have_attributes(state: :now, consequences: nil)
-      expect(option(picker, "design_comparison")).to have_attributes(state: :disabled, marks: [ "Already regular" ])
+      expect(option(picker, "design_comparison")).to have_attributes(state: :disabled, marks: [ :already_daily ])
       expect(picker.accent_mark?(option(picker, "code_review"))).to be(true)
       expect(picker.accent_mark?(option(picker, "design_comparison"))).to be(false)
       expect(option(picker, "challenge").state).to eq(:available)
@@ -109,26 +109,22 @@ RSpec.describe DailyKindSwap::Picker do
     it "describes future recommendation eligibility even on a historical two-section set" do
       exercise(size: 2)
 
-      expect(option(pickers["code_review"], "challenge").consequences.warning)
-        .to eq([ I18n.t("protected_practice.daily_kinds.outgoing", outgoing: "Code Review") ])
+      expect(option(pickers["code_review"], "challenge").consequences.warning_reason)
+        .to eq(:eligible)
     end
 
     it "does not promise automatic workload growth on an available swap" do
       exercise(size: 2)
       candidate = option(pickers["code_review"], "pattern")
       expect(candidate).to be_available
-      expect(candidate.consequences.warning.join).not_to include("sets grow", "every day", "weeks")
-      expect(candidate.consequences.warning.join).not_to include("Your two daily sections are also what decides")
+      expect(candidate.consequences.warning_reason).to eq(:eligible)
     end
 
     it "describes eligible variety without additive coverage under the active default" do
       exercise(size: 2)
       candidate = option(pickers["code_review"], "pattern")
       expect(candidate).to be_available
-      expect(candidate.consequences.warning).to eq([
-        I18n.t("protected_practice.daily_kinds.outgoing", outgoing: "Code Review")
-      ])
-      expect(candidate.consequences.warning.join).not_to include("extra section", "weeks")
+      expect(candidate.consequences.warning_reason).to eq(:eligible)
     end
   end
 
@@ -142,10 +138,10 @@ RSpec.describe DailyKindSwap::Picker do
       picker = pickers["code_review"]
 
       expect(picker.card_kind).to eq(ExerciseSection::CodeReview)
-      expect(picker.next_kind_line).to eq("Coding Challenge is now one of your regular preferences.")
-      expect(option(picker, "challenge")).to have_attributes(state: :now, marks: [ "Regular preference" ])
-      expect(option(picker, "code_review")).to have_attributes(state: :available, marks: [ "In today's set" ])
-      expect(option(picker, "design_comparison")).to have_attributes(state: :disabled, marks: [ "Already regular" ])
+      expect(picker.card_shows_current?).to be(false)
+      expect(option(picker, "challenge")).to have_attributes(state: :now, marks: [ :regular ])
+      expect(option(picker, "code_review")).to have_attributes(state: :available, marks: [ :today ])
+      expect(option(picker, "design_comparison")).to have_attributes(state: :disabled, marks: [ :already_daily ])
       expect(picker.options.select { |option| picker.accent_mark?(option) }).to eq([])
     end
 
@@ -154,15 +150,15 @@ RSpec.describe DailyKindSwap::Picker do
       picker = pickers["code_review"]
 
       expect(option(picker, "code_review")).to have_attributes(state: :disabled,
-                                                               marks: [ "In today's set", "Already regular" ])
+                                                               marks: [ :today, :already_daily ])
     end
 
     it "marks only Now and the other daily kind, and adds no line, when the card and the stored pair agree" do
       picker = pickers["design_comparison"]
 
-      expect(picker.next_kind_line).to be_nil
-      expect(option(picker, "design_comparison").marks).to eq([ "Now" ])
-      expect(picker.options.flat_map(&:marks)).to eq([ "Now", "Already regular" ])
+      expect(picker.card_shows_current?).to be(true)
+      expect(option(picker, "design_comparison").marks).to eq([ :now ])
+      expect(picker.options.flat_map(&:marks)).to eq([ :now, :already_daily ])
       expect(picker.options.select { |option| picker.accent_mark?(option) }.map { |option| option.kind.key }).to eq([ "design_comparison" ])
     end
   end
@@ -173,8 +169,8 @@ RSpec.describe DailyKindSwap::Picker do
       exercise(size: 2)
       @exercise.update!(plan_notes: @exercise.plan_notes.merge("brake" => true))
 
-      expect(option(pickers["code_review"], "challenge").consequences.warning)
-        .to eq([ I18n.t("protected_practice.daily_kinds.outgoing", outgoing: "Code Review") ])
+      expect(option(pickers["code_review"], "challenge").consequences.warning_reason)
+        .to eq(:eligible)
     end
   end
 
@@ -193,10 +189,12 @@ RSpec.describe DailyKindSwap::Picker do
     end
   end
 
-  it "adds the paused sentence to the next-set line while generation is paused" do
-    expect(pickers["code_review"].next_set_line).to eq(I18n.t("daily_kinds.picker.next_set"))
+  it "captures generation pause state for the next-set line" do
+    picker = pickers["code_review"]
+    expect(picker.generation_paused).to be(false)
 
     user.update!(paused_generation_at: Time.current)
-    expect(pickers["code_review"].next_set_line).to eq(I18n.t("daily_kinds.picker.next_set_paused"))
+    expect(picker.generation_paused).to be(false)
+    expect(pickers["code_review"].generation_paused).to be(true)
   end
 end

@@ -304,6 +304,12 @@ separate `want_it_today` line only while
 submitted. That method is the regenerate button's two conditions (not
 reviewed, not already regenerated); the button reads it too.
 
+The domain captures the pause and regeneration-offer facts with the outcome
+at the same operation point as the save or refusal. `DailyKindsHelper`
+localizes those facts at the HTTP edge, including the existing string or null
+values in the JSON reply. Presentation does not reread the user or exercise
+to decide that reply after the lock has been released.
+
 `DailyKindSwap.refusal(user, place:, kind:)` answers the pair rules without a
 version, for the card's picker to mark the options it can't offer.
 
@@ -326,9 +332,11 @@ a bottom sheet (`daily_kinds/_swap`). History never shows it. Cards are
 matched to places by membership in the day's recorded pair, so a
 judge-dropped daily section has no control and no control moves onto a
 rotating card. `DailyKindSwap::Picker` builds what each card shows, and
-`DailyKindSwap::Consequences` the sentences for each available option; both
-are pure reads of server state, and the `daily-kind-swap` Stimulus
-controller only shows and hides what they rendered. #421 first shipped an
+`DailyKindSwap::Consequences` the preference and warning facts for each
+available option. `DailyKindsHelper` translates those facts, the picker's
+semantic marks and its future-preference lines. The models build no localized
+copy, and the helper reads no database state. The `daily-kind-swap` Stimulus
+controller only shows and hides what the server rendered. #421 first shipped an
 inline picker under the card's heading; the sheet replaced it in PR 3b
 without changing the endpoint, its reply, `DailyKindSwap`, `Picker`'s rules
 or `Consequences`.
