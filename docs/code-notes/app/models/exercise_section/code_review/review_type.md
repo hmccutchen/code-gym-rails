@@ -3,11 +3,9 @@
 One Code Review type a learner can choose: application code, test file,
 schema review or multi-file. `CodeReview` holds one instance per type
 (`APPLICATION_CODE`, `TEST_FILE`, `SCHEMA_REVIEW`, `MULTI_FILE`) and lists
-them, with `PrReview` and `BugHunt`, in `.format_variants`, the one list of
-what counts as a Code Review format (`.format_variant?`).
-`.addition_variants` is that list and `.standing_variants` is that list
-without `BugHunt`, so Add offers every type and Setup offers every type but
-Bug Hunt. The owner decided on 2026-12-10 that a learner may pick
+them, with `PrReview`, in `.standing_variants`. `.addition_variants` adds
+`BugHunt` to that list, so Add offers every type and Setup offers every
+type but Bug Hunt. The owner decided on 2026-12-10 that a learner may pick
 the type; see `docs/decisions/code-review-content-modes.md`, "Choosing the
 type".
 

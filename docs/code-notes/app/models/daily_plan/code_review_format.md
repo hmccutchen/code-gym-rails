@@ -35,18 +35,6 @@ holds that kind. It never asks such a variant for a Code Review mode, and
 it does not decide the support mode: `DailyPlan::SupportMode` does, with the
 request as its first input.
 
-The boundary between a format and a support variant is
-`CodeReview.format_variant?`, which reads `CodeReview.format_variants`
-(the five review types and Bug Hunt). Only a variant in that list is ever
-read as a format, from Add or from Setup. Any other variant requested for
-Code Review itself, such as a future Guided or Independent Code Review
-variant, is carried like a variant for another kind: its fields merge into
-the planned format, and the format stays the standing type or the roll.
-Before this check, such a variant raised a `KeyError` on
-`code_review_mode`. CG-03.4 slice A added it ahead of Guided Code Review;
-see
-[Guided Code Review](../../../../decisions/system-design-and-debugging.md#guided-code-review-cg-034).
-
 ## Asked twice
 
 - Before selection, `#mode` gives the mode the hosts use. With a standing

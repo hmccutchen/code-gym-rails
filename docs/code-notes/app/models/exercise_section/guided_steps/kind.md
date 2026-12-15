@@ -26,7 +26,10 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   before `arrange_sections!`), so the step keys land beside it. A kind with
   no planted key still defaults to an empty key, so nothing the provider
   sent survives. CG-03.4 slice A added the default for Code Review, whose
-  key holds `issue`, `why_it_matters` and `fix`. A written-only kind (`choices` false) passes no
+  key holds `issue`, `why_it_matters` and `fix`. Such an `answer_key`
+  then holds the planted fields plus `parts`, each with one writer, so a
+  reader must read the planted fields only, never the hash's size or
+  whether `answer_key` is present. Slice B builds that reader. A written-only kind (`choices` false) passes no
   key and stores no `answer_key`, so it can leave `.answer_key_fields`
   empty and stay a recall context.
 - **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`

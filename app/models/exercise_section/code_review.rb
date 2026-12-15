@@ -107,13 +107,9 @@ class ExerciseSection::CodeReview < ExerciseSection
   SCHEMA_REVIEW = ReviewType.new(key: "schema_review", mode: :schema_review, files: :single)
   MULTI_FILE = ReviewType.new(key: "multi_file", files: :multi)
 
-  def self.format_variants = [ APPLICATION_CODE, TEST_FILE, SCHEMA_REVIEW, MULTI_FILE, PrReview, BugHunt ]
+  def self.standing_variants = [ APPLICATION_CODE, TEST_FILE, SCHEMA_REVIEW, MULTI_FILE, PrReview ]
 
-  def self.format_variant?(variant) = format_variants.include?(variant)
-
-  def self.standing_variants = format_variants - [ BugHunt ]
-
-  def self.addition_variants = format_variants
+  def self.addition_variants = [ *standing_variants, BugHunt ]
 
   def self.select_delivery_variant(plan:, language:, rung:)
     target = PrReview.select_target(mode: plan.code_review_mode, language: language, rung: rung, source: plan.code_review_source)

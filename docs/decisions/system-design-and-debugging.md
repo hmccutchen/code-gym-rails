@@ -1011,10 +1011,13 @@ Architecture. The owner's answers of 2026-12-15 set the plan:
   which is Guided at junior until `GUIDED_PASSES_TO_INDEPENDENT` passing
   Guided sections in a row, as for every other kind. Add stays type-only.
 - **A format that can't be guided.** A Guided section never lands on a
-  format that has no Guided steps. An explicit Add or Setup type that can't
-  be guided (Bug Hunt) wins, and the section is Independent. On automatic
-  days the Guided mode stays intact, since every format an automatic day
-  can roll, PR Review included, can be guided.
+  format that has no Guided steps. A type the learner chose in Add or Setup
+  wins over the mode: when it can't be guided, the section is Independent
+  (Bug Hunt always; multi-file and PR Review until slice E). On an
+  automatic day the mode wins over the roll: a Guided Code Review rolls
+  only formats that have steps, so until slice E it is one file and is
+  left out of the PR Review roll. From slice E every format an automatic
+  day can roll can be guided, and the limit goes.
 - **Order of delivery.** The single-file types reuse the step shape
   CG-03.3 built, so they come first. Multi-file and PR Review need their
   own step wording and come last.
@@ -1028,16 +1031,21 @@ The work comes in slices:
     (`clean_planted_keys!` runs before `arrange_sections!`), so the step
     keys land under `answer_key.parts` beside `issue`, `why_it_matters`
     and `fix` instead of replacing them.
-  - `CodeReview.format_variants` and `.format_variant?` mark the boundary
-    between a Code Review format and a support variant, so
-    `DailyPlan::CodeReviewFormat` never reads a support variant as a
-    format.
   - `SupportModes#guided_format?(plan:)`, true for every kind, says
     whether the planned format can be Guided; `DailyPlan::SupportMode`
     plans the section Independent when it says no, before any other input.
 - **B.** Guided Code Review for the single-file types, dormant: the config,
   schema, boundary, grading, judge and the demand exclusion, with the
   migration and the Setup storage for the support choice.
+  Slice B also builds: the limit on an automatic Guided plan (one file, no
+  PR Review roll), which slice E removes; dormancy through
+  `CodeReview.guided_format?` answering no for every format until slice D,
+  so no rung hook returns; one reader for the planted key that leaves
+  `parts` out, used by `ProblemSetIngest#key_note`, `key_sample_drafts` and
+  `PrReview.valid_key?`, with a `guided_steps_contract_spec` row that runs
+  a full ingest on a kind with a planted key; and the Guided code in its
+  own module under `code_review/`. Code Review's variant slot keeps holding
+  a type only.
 - **C.** One paid measurement run per single-file type.
 - **D.** Offer the single-file types' Guided mode, with Guided at junior by
   default, and the docs.
