@@ -108,7 +108,20 @@ one, because it tells the reader a change was lost:
 - When this controller's leave has already run, the page is on its way out.
   A refused save that still lands writes its sentence over this one.
 
-`spec/system/fresh_day_spec.rb` holds the first case.
+`spec/system/stale_set_banner_spec.rb` holds the refused save coming back
+alone, with nothing else unsaved: the form reloads with its own sentence.
+`spec/system/fresh_day_spec.rb` holds the other order, below.
+
+### Which reply lands first
+
+When an answer save to a replaced set is still out as the freshness reply
+lands, `saveStatus.unsaved()` holds, so the banner shows. The save's `409`
+then finds the banner showing and stays behind it, keeping the typed text.
+When the `409` lands first and nothing else is unsaved, the form reloads
+with its own sentence, as above. Both orders are correct, so a spec that
+holds the save's reply must wait for the banner before releasing it. The
+fresh-day spec released it as soon as the freshness request went out, and
+failed about three runs in five whenever the `409` won the race.
 
 ## A reply that is not an answer
 

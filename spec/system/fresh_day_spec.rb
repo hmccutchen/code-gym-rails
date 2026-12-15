@@ -252,7 +252,7 @@ RSpec.describe "A dashboard left open while a newer set arrives", type: :system 
     end
   end
 
-  it "keeps unsaved changes behind the replaced-set banner when a save hits it first" do
+  it "keeps unsaved changes behind the replaced-set banner when the refused save lands after it" do
     travel_to(a_weekday) do
       open_dashboard
       hold_save_replies
@@ -263,7 +263,9 @@ RSpec.describe "A dashboard left open while a newer set arrives", type: :system 
       let_the_minimum_gap_pass
       move_the_pointer
       wait_for { freshness_checks.size == 1 }
+      expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.replaced"))
       release_save_replies
+      wait_for_js_condition("!window.CodeGymSaveStatus.pending()")
 
       expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.replaced"))
       expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.unsaved"))
