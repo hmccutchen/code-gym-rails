@@ -626,14 +626,26 @@ RSpec.describe "Swapping a daily section kind", type: :system do
     retry_swap_and_expect_reload
   end
 
-  it "does not reload over a failed swap when an autosave finds the set regenerated" do
+  it "keeps a regenerated set behind the banner after retrying the swap until Reload is chosen" do
     fail_first_swap
-    user.daily_exercises.sole.update!(generated_at: Time.current + 1.minute, regenerated_at: Time.current)
+    exercise = user.daily_exercises.sole
+    exercise.update!(generated_at: Time.current + 1.minute, regenerated_at: Time.current)
     type_an_answer
 
     expect(page.evaluate_script("window.swapPage")).to be(true)
-    expect_held_autosave
-    retry_swap_and_expect_reload
+    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.replaced"))
+    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.unsaved"))
+    expect(find("textarea[data-field='code_review']").value).to eq("An edit typed after another tab changed the set on the server.")
+
+    confirm_swap(1, "pattern")
+    wait_for { user.reload.daily_section_kinds == %w[code_review pattern] }
+    expect(page.evaluate_script("window.swapPage")).to be(true)
+    expect(find("textarea[data-field='code_review']").value).to eq("An edit typed after another tab changed the set on the server.")
+    within("#stale-set-banner") { click_button I18n.t("dashboard.stale_set.reload_and_discard"), exact: true }
+
+    wait_for_js_condition("window.swapPage === undefined")
+    expect(page).to have_css(%([data-answer-form-draft-scope-value="#{exercise.draft_scope}"]))
+    expect(user.reload.daily_section_kinds).to eq(%w[code_review pattern])
   end
 
   it "keeps the sheet saving until the reply lands: the primary stays disabled whatever is checked, and nothing dismisses it" do

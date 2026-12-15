@@ -20,7 +20,6 @@ class DashboardController < ApplicationController
     return redirect_to(welcome_path) if current_user.first_run?
 
     load_todays_set
-    @stale_set_banner = StaleSetBanner.enabled?
     @automatic_pause = current_user.generation_paused_automatically?
     load_submitted_day_details
     @daily_kind_pickers = DailyKindSwap::Picker.for_day(current_user, exercise: @exercise, response: @response)
@@ -51,8 +50,7 @@ class DashboardController < ApplicationController
   # GET /dashboard/freshness
   def freshness
     exercise = current_user.current_exercise
-    outcome = exercise&.freshness_against(params[:shown]) || :current
-    outcome = :out_of_date if StaleSetBanner.enabled? && exercise.nil? && params[:shown].present?
+    outcome = DailyExercise.freshness_against(current: exercise, scope: params[:shown])
 
     render json: freshness_reply(outcome)
   end
@@ -65,9 +63,9 @@ class DashboardController < ApplicationController
 
   def freshness_reply(outcome)
     reply = FRESHNESS_REPLIES.fetch(outcome)
-    return reply unless StaleSetBanner.enabled? && outcome != :current
+    return reply if outcome == :current
 
-    banner = outcome == :out_of_date ? out_of_date_sentence(params[:shown]) : t(StaleSetNotice.newer_set(outcome))
+    banner = outcome == :out_of_date ? t(current_user.out_of_date_notice(params[:shown])) : t(StaleSetNotice.newer_set(outcome))
     reply.merge(banner: banner)
   end
 
@@ -86,7 +84,7 @@ class DashboardController < ApplicationController
   end
 
   def todays_missing_set_state
-    @todays_missing_set_state ||= missing_set_state(manual_trigger: flash[:generating].present?)
+    @todays_missing_set_state ||= current_user.missing_set_state(manual_trigger: flash[:generating].present?)
   end
 
   def load_submitted_day_details

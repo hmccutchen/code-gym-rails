@@ -153,13 +153,12 @@ unsubmitted.
 Before a stale autosave or submit reloads the page, the form raises a
 cancelable `code-gym:stale-save` window event carrying the reply's `banner`
 sentence. An autosave asks the banner to ignore that `answers` save when
-checking for unsaved work. `fresh_day_controller` cancels it under `STALE_SET_BANNER`
+checking for unsaved work. `fresh_day_controller` cancels it
 when `saveStatus.unsaved()` holds or its banner already shows, and shows the
 banner. The form then clears its own draft copy and stops autosaving
 (`stopSavingBehindBanner`), so unsent duck or explanation text stays on the
 page until the person presses the banner's button. A refused submit is reported under `submit` and the form unlocks.
-When nobody cancels the event, which is always the case with the switch
-off, the reload below runs as before.
+When nobody cancels the event, the reload below runs.
 
 A passive freshness banner also stops sending answers and disables Submit.
 An unconfirmed edit whose timer is canceled remains marked by `heldEdits`.

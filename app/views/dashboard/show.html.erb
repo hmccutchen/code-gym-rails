@@ -14,7 +14,7 @@
   </div>
 
   <% unless @content_state == :generating %>
-    <%= render "dashboard/fresh_day", shown: @exercise&.draft_scope, banner: @stale_set_banner %>
+    <%= render "dashboard/fresh_day", shown: @exercise&.draft_scope %>
   <% end %>
   <% if @automatic_pause %>
     <%= render "dashboard/automatic_pause" %>

@@ -345,3 +345,21 @@ each to a redirect.
 The association scopes offers and history to their owner. It deletes
 recall rows before exercises when the model is destroyed. Account
 deletion uses its explicit fate map to preserve that foreign-key order.
+
+
+## `#missing_set_state` and `#out_of_date_notice`
+
+`#missing_set_state(manual_trigger:)` assembles the provider, generation,
+failure, weekend and pause facts for `MissingSetState`. The dashboard passes
+its manual-trigger fact explicitly; the model reads no flash or session.
+`#out_of_date_notice(scope)` assembles the shown-set, held-set, submission
+and pause facts and asks `StaleSetNotice` for an existing locale key. It
+shares the missing-set decision with the dashboard. Controllers translate
+the key; the model adds no translation dependency. These readers perform no
+writes, generation enqueue or provider call.
+
+
+`#shown_exercise(scope)` reads only the signed-in account's set named by
+scope id, for notice facts. `#shown_exercise_at(scope)` additionally requires
+the exact scope, including the reset revision, before a destructive action
+may proceed. An id-only match never authorizes a write or paid claim.

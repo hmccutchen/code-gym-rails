@@ -543,6 +543,30 @@ class User < ApplicationRecord
 
   def current_exercise(todays = todays_exercise, held: true) = todays || overrun_exercise || (held_exercise if held)
 
+  def missing_set_state(manual_trigger:)
+    MissingSetState.for(provider_ready: provider_ready?, manual_trigger: manual_trigger,
+      failed_today: generation_failed_today?, weekend: Date.current.on_weekend?, paused: paused_generation_at?)
+  end
+
+  def out_of_date_notice(scope)
+    shown = shown_exercise(scope)
+    StaleSetNotice.out_of_date(
+      held_is_shown: shown.present? && held_exercise&.id == shown.id,
+      shown_submitted: shown&.daily_response&.submitted? || false,
+      paused: paused_generation_at?, missing_set: missing_set_state(manual_trigger: false)
+    )
+  end
+
+  def shown_exercise(scope)
+    id = DailyExercise.set_id_from_scope(scope)
+    id && daily_exercises.find_by(id: id)
+  end
+
+  def shown_exercise_at(scope)
+    shown = shown_exercise(scope)
+    shown if shown&.draft_scope == scope.to_s
+  end
+
   def held_exercise
     return nil unless paused_generation_at?
 

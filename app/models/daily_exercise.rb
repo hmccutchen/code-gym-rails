@@ -84,6 +84,12 @@ class DailyExercise < ApplicationRecord
     [ "#{id}-#{written_stamp}", ("r#{revision}" if revision.positive?) ].compact.join("-")
   end
 
+  def self.freshness_against(current:, scope:)
+    return current.freshness_against(scope) if current
+
+    scope.present? ? :out_of_date : :current
+  end
+
   def freshness_against(scope)
     return :current if regenerating? || draft_scope == scope.to_s
 

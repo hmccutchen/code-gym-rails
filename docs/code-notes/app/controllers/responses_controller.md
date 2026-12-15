@@ -68,7 +68,7 @@ all, so it gets the same refusal, and its reload loads the new script.
 
 The pseudocode critique uses the same check, through `#stale_page_refusal`,
 which answers the way a stale autosave does: 409, `status: "stale"`, and
-under `STALE_SET_BANNER` the `banner:` from `#stale_set_banner`. A paused user can have generated a newer set after opening
+the `banner:` from `#stale_set_banner`. A paused user can have generated a newer set after opening
 an older one, and `#current_set` then carries the newer one forward; without
 this check the older page's plan would be sent to the provider and would use
 up the newer set's single critique.
@@ -151,13 +151,12 @@ refused with a 409 rather than saved in part.
 
 ## `#stale_draft_scope?`
 
-Under `STALE_SET_BANNER` the 409 also carries `banner:`, the sentence the
+The 409 also carries `banner:`, the sentence the
 freshness reply would give (`CurrentSetLookup#stale_set_banner`:
 `dashboard.stale_set.replaced` when the posted scope names an earlier write
 of this row, `dashboard.stale_set.newer` otherwise), so the page's banner
 shows the server's words. Its `status` stays `stale`, so `code_gym/request`
-raises no not-current event for it. With the switch off the reply is
-unchanged.
+raises no not-current event for it.
 
 
 Runs under the exercise lock, after `lock!` has re-read the row, so a

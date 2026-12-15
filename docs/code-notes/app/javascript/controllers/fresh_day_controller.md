@@ -14,7 +14,7 @@ dashboard state except the generating panel, whose own poll reloads.
 The controller sends the draft scope of the set the page shows, empty when
 it shows none, and acts on the reply's two booleans: `stale` says whether to
 reload, and `replaced` whether to say why. It holds no copy of the rule;
-that is `DailyExercise#freshness_against`, described in
+that is `DailyExercise.freshness_against(current:, scope:)`, described in
 `docs/code-notes/app/models/daily_exercise.md`.
 
 The date changing is not enough to reload. A reload on a day with no set
@@ -116,14 +116,11 @@ A failed request, or the login redirect an expired session gets, carries no
 `stale: true`, so the page stays as it is and the next signal after the gap
 asks again.
 
-## The out-of-date banner (`STALE_SET_BANNER`)
+## The out-of-date banner
 
 The `A held set stays current` entry in `.claude/rules/answers.md`
-holds the decision. The partial renders `banner: true` and the banner's
-fixed text as values only while `StaleSetBanner.enabled?`, and with
-`bannerValue` false every path above runs as it did before.
-
-With it on, the controller shows the banner in four cases:
+holds the decision. The partial always renders the banner and its fixed
+text as values. The controller shows the banner in four cases:
 
 - an `out_of_date` freshness reply, which never reloads by itself;
 - a `stale` reply while `saveStatus.unsaved()` holds. With nothing
@@ -151,8 +148,7 @@ answers behind a known stale page.
 ### Where it sits
 
 `dashboard/show` renders the partial right under the page header, so the
-banner is near the top. The wrapper is `hidden` only while the switch is
-off; with it on, the wrapper is an empty `div` and the banner inside it
+banner is near the top. The wrapper is a `div` and the banner inside it
 carries `hidden` until it shows. It is a `.section` card with
 `role="status"`. The banner is unhidden before its sentence is written, so a
 screen reader sees the text change in a region already on the page.

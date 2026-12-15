@@ -96,6 +96,10 @@ warning per scope read. This keeps the scope reader usable without changing
 stored metadata. It is not general support for malformed historical notes:
 other existing readers require a Hash, and canonical writers supply one.
 
+`.freshness_against(current:, scope:)` accepts a nil current set: it returns
+`:out_of_date` when the page names a set and `:current` when it names none.
+For an existing set it delegates to the preserved instance API.
+
 `#freshness_against(scope)` compares the set with the scope an open page
 shows and names the result, so a caller never has to combine checks in the
 right order:

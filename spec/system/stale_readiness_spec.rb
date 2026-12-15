@@ -7,7 +7,6 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
   around { |example| travel_to(a_weekday) { example.run } }
 
   before do
-    stub_env("STALE_SET_BANNER" => "1")
     visit_with_todays_set(user)
     fill_in_answer("code_review", "Move the query outside the loop.")
     rate_section("code_review")

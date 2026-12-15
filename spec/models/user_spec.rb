@@ -2379,3 +2379,50 @@ RSpec.describe User, "generation status", type: :model do
     expect { user.record_generation_message!("x") }.to change { user.reload.updated_at }
   end
 end
+RSpec.describe User, type: :model do
+  let(:user) { create_user_with_key }
+  around { |example| travel_to(Time.utc(2026, 7, 13, 12)) { example.run } }
+
+  describe "stale-page facts" do
+    def set_for(owner)
+      owner.daily_exercises.create!(date: Date.current - 1, generated_at: 1.day.ago,
+                                   problem_set: { "code_review" => { "question" => "Find the bug" } })
+    end
+
+    it "uses the same missing-set decision for page state and a stale-page notice" do
+      expect(user.missing_set_state(manual_trigger: false)).to eq(:start_generation)
+      expect(user.missing_set_state(manual_trigger: true)).to eq(:generating)
+      expect(user.out_of_date_notice(nil)).to eq("dashboard.stale_set.starts_generation")
+      user.update!(paused_generation_at: Time.current)
+      expect(user.missing_set_state(manual_trigger: false)).to eq(:paused)
+      expect(user.out_of_date_notice(nil)).to eq("dashboard.stale_set.paused")
+    end
+
+    it "reads an owned set by id for notices but requires the exact revision for actions" do
+      shown = set_for(user)
+      scope = shown.draft_scope
+      shown.update!(generated_at: Time.current)
+      expect(user.shown_exercise(scope)).to eq(shown)
+      expect(user.shown_exercise_at(scope)).to be_nil
+      expect(user.shown_exercise_at(shown.draft_scope)).to eq(shown)
+      user.update!(paused_generation_at: 1.day.ago)
+      expect(user.out_of_date_notice(scope)).to eq("dashboard.stale_set.carried_forward")
+    end
+
+    it "does not read another owner's submitted set or malformed scopes" do
+      foreign = set_for(create_user_with_key(email: "other@example.com"))
+      foreign.user.daily_responses.create!(daily_exercise: foreign, date: foreign.date, submitted_at: 1.day.ago)
+      [ foreign.draft_scope, "garbage", nil ].each do |scope|
+        expect(user.shown_exercise(scope)).to be_nil
+        expect(user.out_of_date_notice(scope)).to eq("dashboard.stale_set.starts_generation")
+      end
+    end
+
+    it "puts submission ahead of the paused notice" do
+      shown = set_for(user)
+      user.daily_responses.create!(daily_exercise: shown, date: shown.date, submitted_at: 1.day.ago)
+      user.update!(paused_generation_at: 1.day.ago)
+      expect(user.out_of_date_notice(shown.draft_scope)).to eq("dashboard.stale_set.submitted")
+    end
+  end
+end

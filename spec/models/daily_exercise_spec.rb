@@ -656,3 +656,22 @@ RSpec.describe DailyExercise, type: :model do
     end
   end
 end
+
+RSpec.describe DailyExercise, type: :model do
+  describe ".freshness_against" do
+    it "names an out-of-date page only when it names a set and no current set exists" do
+      expect(described_class.freshness_against(current: nil, scope: "1-123")).to eq(:out_of_date)
+      [ nil, "", " " ].each do |scope|
+        expect(described_class.freshness_against(current: nil, scope: scope)).to eq(:current)
+      end
+    end
+
+    it "keeps the existing set freshness answer" do
+      current = instance_double(described_class)
+      %i[current stale replaced].each do |outcome|
+        expect(current).to receive(:freshness_against).with("1-123").and_return(outcome)
+        expect(described_class.freshness_against(current: current, scope: "1-123")).to eq(outcome)
+      end
+    end
+  end
+end

@@ -56,18 +56,8 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
         instance_exec(shown_scope, &send_request)
 
         expect(response).to have_http_status(:not_found)
-        expect(body).to eq("status" => "error", "error" => not_current)
-        expect(held.reload.date).to eq(yesterday)
-      end
-
-      it "adds the outcome and the banner sentence with STALE_SET_BANNER on when no set is current" do
-        user.update!(paused_generation_at: Time.current)
-        stub_env("STALE_SET_BANNER" => "1")
-
-        instance_exec(shown_scope, &send_request)
-
-        expect(response).to have_http_status(:not_found)
         expect(body).to eq("status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused"))
+        expect(held.reload.date).to eq(yesterday)
       end
     end
   end
@@ -85,7 +75,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
 
     it "answers every action with the not-current message when no set is current" do
       user.update!(paused_generation_at: Time.current)
-      stub_env("STALE_SET_BANNER" => "1")
 
       post learner_explanation_path, params: { section: "code_review", explanation: "One per row.", draft_scope: shown_scope }, as: :json
       expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused") } ])
@@ -111,7 +100,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     end
 
     it "refuses as stale, creating no response, claiming nothing and calling no provider" do
-      stub_env("STALE_SET_BANNER" => "1")
       expect_any_instance_of(AiService).not_to receive(:critique_pseudocode)
 
       critique_from(older.draft_scope)
@@ -224,7 +212,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
       instance_exec(shown_scope, &HELD_SET_CALLERS.fetch("an autosave"))
 
       expect(response).to have_http_status(:not_found)
-      expect(body).to eq("status" => "error", "error" => not_current)
+      expect(body).to eq("status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused"))
     end
 
     it "redirects an HTML save to the dashboard with the message" do
@@ -235,9 +223,8 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     end
   end
 
-  describe "paused, with STALE_SET_BANNER on" do
+  describe "paused" do
     before do
-      stub_env("STALE_SET_BANNER" => "1")
       user.daily_responses.create!(daily_exercise: held, date: yesterday, answers: { "code_review" => "Saved before midnight." })
     end
 
