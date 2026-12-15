@@ -52,7 +52,7 @@ RSpec.describe "PR Review blind judgment" do
   it "passes the public request through the existing section judge and parses its case" do
     service = FakeService.new("fake-key")
     allow(service).to receive(:call_and_log).and_return(text: keep.to_json)
-    expect(service).to receive(:parse_json_object).with(keep.to_json, subject: "code_review verdict", log_raw: false).and_call_original
+    expect(service).to receive(:parse_json_object).with(keep.to_json, subject: "code_review verdict", log_raw: false, reply: kind_of(Hash)).and_call_original
 
     verdict = service.judge_section(User.new, kind, section, rung: "mid_level", locked: false)
 

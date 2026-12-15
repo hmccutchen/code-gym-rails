@@ -229,7 +229,10 @@ read it before changing that area.
   input. `failure` comes from `AiService.failure_code_for`. A row with a
   failure code also writes a `[provider_failure]` log line, and so does a
   reply the shared reply readers or `AiService`'s own field checks refuse (`invalid_response`), whose row
-  keeps no failure code. `cost_usd` is
+  keeps `failure=nil`. That single subject warning uses the dispatched
+  provider, routed model and HTTP status, including an alternative provider
+  route; explicit routes redact the model. Model-owned reply validation is
+  outside this diagnostic boundary and #893 remains open. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay
   null, and older rows stay null (no backfill). A timeout, or a reply whose

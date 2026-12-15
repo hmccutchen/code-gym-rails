@@ -29,8 +29,9 @@ nothing backfills them, since a user's provider can change.
 **A row also records the call's outcome.** `provider` names the provider
 class the row was written by (backfilled from `model` for older rows, since
 every model name identifies its provider), `http_status` is the reply's
-status, `failure` is one of `ApiUsage::FAILURES` or null when the reply was
-used, `quota_id` is the limit a 429 named in the provider's own vocabulary
+status, `failure` is one of `ApiUsage::FAILURES` or null when transport
+returned a reply without a recorded failure, `quota_id` is the limit a 429
+named in the provider's own vocabulary
 (Gemini's `QuotaFailure.violations[].quotaId`; the first
 `anthropic-ratelimit-*-remaining` header reading zero on Claude; the first
 `x-ratelimit-remaining-*` reading zero, else the error code, on OpenAI), and
@@ -43,6 +44,16 @@ the error the caller sees. A refusal or truncation is marked on the row its
 tokens were billed to. Each `ProviderError` class states its code
 (`.failure_code`, inherited unless it states its own), and
 `AiService.failure_code_for` reads it.
+
+Reply decoding and validation happen after that row is written. A blank
+reply, malformed JSON, non-object JSON or a failed `AiService`-owned field
+check keeps the one transport row with `failure=nil`, even though the
+caller raises `InvalidResponseError`. It writes one subject
+`[provider_failure]` warning with `failure=invalid_response`, the actual
+dispatched provider, routed model and HTTP status; an explicit route
+redacts the model. This diagnostic neither writes another row nor updates
+the existing row. Model-owned validation failures remain outside this
+bounded diagnostic slice, and #893 remains open.
 
 A changed credential before the first HTTP attempt writes no usage row.
 If it stops a retry, the earlier attempt is recorded once with unknown cost.
