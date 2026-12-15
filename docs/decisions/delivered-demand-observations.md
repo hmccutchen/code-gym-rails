@@ -8,9 +8,49 @@ Only a kept, unedited final artifact receives an observation. Rejected, dropped,
 
 Progress reads observations only for the learner's own answered, assessed work and rechecks their envelope against the frozen task and saved requested rung. Older tasks and invalidated evidence simply have no observation. The existing Recent exercise levels disclosure shows the verified status and bounded explanation, with its cited public task text when present. Uncertain observations show their explanation without a citation. Rails escapes the explanation and quoted text. These details appear only for the owner’s submitted, answered and assessed work; an invalid or stale envelope supplies no details. No historical backfill occurs.
 
-Coverage includes single-snippet Application Code, Test File and Schema Review, ordinary Plan Review and Coding Challenge, including supported source languages. Multi-file Code Review, Bug Hunt, Authentic PR Review, finding-specific judging, immediate practice, other unsupported exercise kinds and edited tasks remain unverified by this contract. A later contract can add coverage while preserving explicit uncertainty. This milestone does not change mastery, retention, held-rung evidence, difficulty suggestions or promotion thresholds.
+Coverage includes single-snippet Application Code, Test File and Schema Review, ordinary Plan Review, Coding Challenge and corroborated Design Comparison, including supported source languages. Multi-file Code Review, Bug Hunt, Authentic PR Review, finding-specific judging, immediate practice, other unsupported exercise kinds and edited tasks remain unverified by this contract. A later contract can add coverage while preserving explicit uncertainty. This milestone does not change mastery, retention, held-rung evidence, difficulty-suggestion eligibility or promotion thresholds; suggestion explanations include descriptive observation counts.
 
 Simpler or Guided work does not become normal-demand merely because a judgment matches the requested definition. Existing `SectionDemand` and assistance readers keep their own authority. An observation can be inaccurate despite grounded citations, and must not serve as an automatic promotion gate.
+
+## Descriptive advancement policy — owner approved 2026-12-15
+
+Verified demand observations describe exercise difficulty. They must not become
+an eligibility requirement for upward difficulty offers. No observation may
+independently authorize, suppress, delay or invalidate an offer, including when
+Apply revalidates it. Coding Gym offers opportunities to attempt harder work;
+these offers do not certify professional competence.
+
+| Observation | Interpretation |
+|---|---|
+| Matches requested level | Corroborating evidence of appropriate exercise difficulty. |
+| Above requested level | Additional encouraging context. |
+| Below requested level | A potential exercise calibration problem, with no inference of learner deficiency. |
+| Uncertain | Inconclusive evidence. |
+| Missing or unsupported | No positive or negative inference. |
+
+A favourable observation cannot compensate for missing required advancement
+evidence. An unfavourable, uncertain or absent observation cannot prevent an
+otherwise eligible offer. Unsupported formats and historical work without
+observations retain their ordinary eligibility and evidence-window positions.
+
+Existing performance thresholds and the five-result window, favourable breadth
+across two valid concept identities, recorded-assistance corroboration,
+assessment-objection handling and Apply revalidation remain unchanged. Unknown
+assistance cannot supply the required no-recorded-help result; unknown demand
+has no eligibility consequence. `SectionDemand` still owns normal-demand
+eligibility from the delivered support and easing stamps, independently of
+`DemandJudgment`. A matching observation cannot turn Guided or eased work into
+normal-demand work.
+
+Learner acceptance, manual difficulty choices, locks and dismissal behavior
+remain unchanged. This policy changes no historical grade, mastery receipt,
+retention interval or accepted difficulty change. Observations remain inspectable
+on existing Progress surfaces, with no added calls, coverage or scoring.
+
+Future reconsideration requires comparable coverage across core formats,
+independently supported judge calibration and a way for learners to challenge
+questionable observations. These are considerations for a separate future
+decision, not requirements to implement or an authorization for a gate.
 
 ## Captured review modes
 

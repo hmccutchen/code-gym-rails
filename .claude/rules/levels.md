@@ -116,7 +116,10 @@ contract and lower offers remain unchanged.
 See level-suggestions.md, Recorded help in suggestion explanations.
 
 Difficulty-offer demand counts describe the exact active window without changing
-eligibility. See [Level suggestions](../../docs/decisions/level-suggestions.md),
+eligibility. Every status and missing observation must leave upward eligibility
+and Apply unchanged; unknown demand is distinct from unknown assistance. See
+[Delivered demand observations](../../docs/decisions/delivered-demand-observations.md),
+Descriptive advancement policy, and [Level suggestions](../../docs/decisions/level-suggestions.md),
 Demand observations in suggestion explanations.
 
 Shown-step Apply reuses the existing per-kind, direction-specific offer predicate
