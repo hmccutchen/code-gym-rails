@@ -1,0 +1,12 @@
+<%# Required locals: entries (the selected historical standing sources). %>
+<ul class="progress-standing-sources">
+  <% entries.each do |entry| %>
+    <li>
+      <%= link_to "#{t("sections.#{entry.section_key}.name")} · #{l(entry.date, format: :long)}", history_path(review: entry.response_id) %>
+      <span><%= practice_level_label(entry.rung) %> · <%= t("progress.level_evidence.format_support", support: t("progress.level_evidence.support_modes.#{entry.support_mode || 'unknown'}")) %> · <%= standing_source_help(entry.aids) %></span>
+<% if entry.contested -%>
+      <span class="progress-source-contested"><%= t("progress.sources.contested") %></span>
+<% end -%>
+    </li>
+  <% end %>
+</ul>

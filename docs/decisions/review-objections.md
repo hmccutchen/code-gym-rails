@@ -84,3 +84,16 @@ After the first objection, keep the table on rollback. Use an
 objection-aware version for both services. If one is unavailable, keep
 web admission and generation paused until compatible readers are restored
 and verified. The down migration refuses to drop a populated table.
+
+## Historical Progress qualification
+
+Progress uses the existing exact original-claim matcher for the actual sources
+selected by `RungLedger`. Its contextual reader loads the selected original
+reviews, including `graded_prose`, because the ledger's ratings-only projection
+cannot match original missed claims. A contested source remains recorded and
+its standing stays unchanged. Later deciding work can change the current source
+qualification without deleting or adjudicating the older objection.
+
+See [Progress standings](the-progress-page-shows-the-rung-each-concept-is-held-at.md)
+for presentation and the [final advancement policy](advancement-evidence-standards.md)
+for preserved historical effects. No new dispute-adjudication workflow is added.

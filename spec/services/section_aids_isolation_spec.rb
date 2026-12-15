@@ -50,7 +50,7 @@ RSpec.describe "Section aids isolation" do
   end
 
   it "keeps the help used out of everything below the controllers and views but its owners" do
-    own = %w[app/models/section_aids.rb app/models/daily_response.rb app/models/finding_review_evidence.rb app/models/level_suggestion/evidence.rb]
+    own = %w[app/models/section_aids.rb app/models/daily_response.rb app/models/finding_review_evidence.rb app/models/level_suggestion/evidence.rb app/models/progress_standing_evidence.rb]
 
     readers = (isolation_scope - own).select { |file| File.read(Rails.root.join(file)).match?(aid_readers) }
     expect(readers).to eq([])

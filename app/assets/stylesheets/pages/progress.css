@@ -34,6 +34,11 @@ details.progress-group summary::before { color: var(--accent-text); margin-inlin
 .progress-rung.toward { border-color: var(--rung); background: linear-gradient(90deg, var(--rung) 50%, transparent 50%); }
 .progress-word { font-size: .8rem; color: var(--muted); margin-left: auto; }
 
+.progress-standing-sources { flex-basis: 100%; min-width: 0; margin: 0; padding: 0 0 .5rem; list-style: none; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.progress-standing-sources li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .4rem; }
+.progress-standing-sources a { flex: 0 1 auto; }
+.progress-source-contested { flex-basis: 100%; }
+
 @media (min-width: 900px) {
   .progress-page .progress-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .progress-page .progress-buckets, .progress-page .progress-bucket-grouped .progress-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

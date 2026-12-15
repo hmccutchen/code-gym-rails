@@ -3,6 +3,13 @@ module ProgressHelper
     level ? t("progress.rungs.#{level}") : t("progress.level_evidence.not_recorded")
   end
 
+  def standing_source_help(aids)
+    return t("progress.sources.help_unknown") unless aids.recorded
+    return t("progress.sources.help_none") if aids.no_help_recorded?
+
+    [ [ aids.hint?, :hint ], [ aids.reference?, :reference ], [ aids.duck?, :duck ] ].filter_map { |used, aid| t("progress.sources.help_#{aid}") if used }.join(" · ")
+  end
+
   DEVELOPING = "developing_".freeze
 
   # The one order the bars and the counts share.

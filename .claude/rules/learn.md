@@ -14,7 +14,7 @@ paths:
   - "spec/**/*recall*"
   - "app/controllers/{learn,learn_lessons,concept_references,concept_drills,progress}_controller.rb"
   - "app/controllers/concerns/learn_scope.rb"
-  - "app/models/{concept_reference,concept_lesson,concept_group,concept_book_sources,learn_lessons,glossary,hand_written_learn_text,section_kind_guide,recognition_guide,featured_concept,rung_ledger,concept_hosts,worked_example,ladder_coverage,concept_exposure_index,learn_search_terms}.rb"
+  - "app/models/{concept_reference,concept_lesson,concept_group,concept_book_sources,learn_lessons,glossary,hand_written_learn_text,section_kind_guide,recognition_guide,featured_concept,rung_ledger,progress_standing_evidence,concept_hosts,worked_example,ladder_coverage,concept_exposure_index,learn_search_terms}.rb"
   - "app/models/featured_concept_pick.rb"
   - "app/prompts/{concept_reference_prompt,recognition_guide_prompt,explain_differently_prompt}.rb"
   - "app/jobs/{generate_concept_reference_job,generate_recognition_guide_job}.rb"
@@ -245,3 +245,10 @@ unrecorded. These stamps describe intended demand and add no progression credit.
 See [Progress standings](../../docs/decisions/the-progress-page-shows-the-rung-each-concept-is-held-at.md).
 
 Progress shows demand-observation explanations and public citations only through the owner’s submitted, answered, assessed work and a current verified `DemandJudgment` envelope. Escape both fields; uncertain observations have no citation. See [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
+
+Progress qualifies historical standings with actual ledger-selected source
+context inside existing group disclosures. `ProgressStandingEvidence` hydrates
+only selected owner-scoped full reviews and assistance; keep the ledger's
+ratings-only query and verdicts unchanged. Use existing exact objection/help
+readers, show unknown help explicitly and never infer current independent
+proficiency. See the Progress-standing decision and final advancement policy.

@@ -102,3 +102,12 @@ alone. Each cell gives allocated objects, then median wall time.
 After the change, allocations no longer depend on review size, and wall
 time falls most where reviews are largest. Both builds still make two
 queries and instantiate every response and exercise.
+
+## Selected provenance
+
+Source identities are retained during the existing first-sighting fold, without
+changing its boolean verdicts or query projection. Displayed provenance includes
+the highest held verdict, when present, and actual recorded verdicts above it.
+All sections in a grouped verdict contribute. A synthetic developing rung has
+no invented source. Progress loads full selected-source context separately;
+other ledger consumers retain the ratings-only contract.

@@ -40,47 +40,22 @@ Demonstrated practice needs and explicit preferences guide frequency under
 the protected-practice and variety direction in #714, whose implementation
 is separate from this decision.
 
-## Graduation direction — not yet implemented
+## Graduation direction — Deferred (2026-12-15)
 
-The direction agreed in #709 on 2026-11-05 keeps two layers of progression:
+Automatic overall graduation is deferred under the final
+[advancement evidence policy](advancement-evidence-standards.md). The earlier
+#709 direction remains historical context, not planned CG-04 implementation.
+No overall graduation algorithm, score or universal promotion gate is introduced.
 
-- **Per-kind advancement:** success at a kind's current difficulty can earn
-  an opportunity to attempt harder work. Code review can move to mid-level
-  while design comparison stays junior. Today's `LevelSuggestion` already
-  offers per-kind changes that require an explicit Apply and leave the
-  overall track alone (`level-suggestions.md`).
-- **Overall graduation:** broad, sustained performance at the next level
-  can justify offering an overall track change. This is a future offer,
-  never a silent promotion. Success at the current level earns the harder
-  opportunity; evidence from that harder work supports graduation.
+Per-kind advancement continues independently: success in Code Review can earn
+harder Code Review without moving System Design or the overall track. Deliberate
+manual baseline selection, explicit targets and difficulty locks retain their
+existing behavior. Success in an easier or unrelated kind cannot establish
+competence in a harder one. Capability families remain display groupings.
 
-The established "Suggest level changes" opt-out also applies to future
-graduation: turning the switch off disables graduation offers. That policy
-is settled, although graduation itself is not implemented.
-
-A future graduation offer and its application must preserve easier
-per-kind levels where more practice is needed. The weakest kind must not
-hold back every other kind, and success in one kind must not make all
-others harder. How to protect an untargeted kind that currently follows
-the baseline remains undecided. The manual target-preservation change in
-#720 preserves explicit targets, which does not settle that untargeted-kind
-case or implement graduation's protection.
-
-Per-kind difficulty, overall graduation and Automatic daily workload size
-are separate decisions. The four-of-five rule approved in #715 concerns
-growing the workload from two sections to three; it is not a graduation
-threshold. Graduation recognizes ability demonstrated in the app's
-exercises, not professional seniority, which also involves delivery,
-collaboration and judgment in real projects. Senior remains the highest
-level graduation may offer; principal engineer remains a manual choice.
-
-Graduation's required breadth, evidence thresholds and time windows remain
-open, as do other presentation details, wording and confirmation.
-Eligibility still needs decisions about self-ratings, eased work, retention,
-and unavailable or user-excluded kinds. It must neither require every kind to advance nor
-treat missing evidence as demonstrated readiness. These questions and the
-preservation behavior need their own specification before implementation;
-this decision adds no graduation algorithm or UI.
+Any future reconsideration of overall graduation needs separate owner approval,
+including protection for easier untargeted kinds. It is not a CG-04 completion
+blocker and does not imply professional seniority or job readiness.
 
 ## Current behavior and history
 

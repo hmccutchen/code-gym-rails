@@ -184,3 +184,9 @@ row with no help for the section shows nothing, and a row with no record says
 `effect` and `record!` ignore them, so help used never changes whether a
 finding resolves (D1, `section_aids_isolation_spec`). See
 [Targeted teaching](../../docs/decisions/targeted-teaching.md).
+
+Retention and transfer are optional stronger evidence, never upward-offer gates.
+Unsupported labels are deliberately withheld; do not manufacture them from
+elapsed time, concept tags or artifact freshness. Historical disputes qualify
+source context without rewriting assessments or achievements. See
+`docs/decisions/advancement-evidence-standards.md`.

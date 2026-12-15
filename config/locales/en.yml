@@ -587,7 +587,7 @@ en:
       module_design: "Module design"
   progress:
     title: "Progress"
-    intro: "Which rung you currently hold on each concept, from your reviewed answers. Nothing here is a target: it describes now, and it changes only when a new answer is reviewed."
+    intro: "Your historical reviewed evidence for each concept. Source details identify the work behind each standing; they do not establish proficiency in every exercise format."
     level_evidence:
       demand:
         matches: "Judge observation: the required reasoning matches the requested level."
@@ -607,11 +607,18 @@ en:
         independent: "without built-in guidance"
         unknown: "not recorded"
       reduced: "Reduced demand"
+    sources:
+      contested: "Supporting assessment contested"
+      help_unknown: "Help use not recorded"
+      help_none: "No in-app help recorded"
+      help_hint: "Hint recorded"
+      help_reference: "Reference recorded"
+      help_duck: "Thinking partner use recorded"
     legend_summary: "How standings work"
-    note: "A rung is held when your latest reviewed answer to a section asked at that rung was rated just right or too easy by you and solid or strong by the review. Holding a higher rung covers the ones below it. Answers from before rungs were recorded, and sections the prompt was told to ease, are not counted. A section's rung is what was asked for: your difficulty ratings can still nudge an unlocked section, and only a lock makes the rung exact."
+    note: "A rung is held when your latest reviewed answer to a section asked at that rung was rated just right or too easy by you and solid or strong by the review. Holding a higher rung covers the ones below it. Answers from before rungs were recorded, Guided sections and eased sections are not counted. A section's rung is what was asked for: your difficulty ratings can still nudge an unlocked section, and only a lock makes the rung exact."
     legend:
       developing: "you have answered at a rung you don't hold yet, and that answer didn't hold it. It points to the next rung above the one you hold, or to junior when you hold none."
-      not_yet: "no reviewed answer at any rung yet."
+      not_yet: "no qualifying normal-demand standing yet; Guided and eased practice still provide useful learning."
       not_offered: "every section that could show it is excluded in your exercise mix."
     rungs:
       junior: "junior"

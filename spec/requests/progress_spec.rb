@@ -202,6 +202,58 @@ RSpec.describe "Progress", type: :request do
     expect(response.body).to match(%r{data-concept="memoization"[^>]*data-standing="not_yet"})
   end
 
+  it "qualifies historical source evidence inside its closed group without rewriting the standing" do
+    work = reviewed_session(date: Date.current - 40, concept: "n_plus_one", rung: "senior")
+    work.update!(ai_review: { "code_review" => { "rating" => "solid", "missed" => [ "Edited claim" ],
+      "graded_prose" => { "missed" => [ "Original query claim" ] } } },
+      section_aids: { "recorded" => true, "sections" => { "code_review" => { "hint" => true } } })
+    work.review_objections.create!(section_key: "code_review", missed_index: 0,
+      graded_rating: "solid", graded_claim: "Original query claim", body: "My answer covered queries.")
+    apply_mastery_review!(work, sections: [ "code_review" ], apply_session_countdown: true, previous_review_keys: [], initiate: true)
+    expect(work.mastery_application).to be_present
+    retention = user.concept_masteries.create!(concept: "memoization", language: "ruby_rails",
+      retention_interval_days: 7, next_retention_check_on: Date.current + 7)
+    user.update!(section_kind_levels: { "code_review" => "mid_level" })
+    event = user.level_suggestion_events.create!(kind: "code_review", action: "applied", source: "suggestion",
+      from_level: "junior", to_level: "mid_level")
+    frozen = work.attributes
+    saved_retention = retention.attributes
+    saved_event = event.attributes
+    saved_target = user.section_kind_levels
+
+    get progress_path
+
+    entry = Nokogiri::HTML(response.body).at_css('[data-concept="n_plus_one"]')
+    expect(entry["data-standing"]).to eq("senior")
+    sources = entry.at_css(".progress-standing-sources")
+    expect(sources).to be_present
+    expect(sources.text).to include("Code Review", "senior", "Hint recorded", "Supporting assessment contested")
+    expect(sources.css("a").map { |link| link["href"] }).to include(history_path(review: work.id))
+    expect(sources.ancestors("details.progress-group").sole["open"]).to be_nil
+    expect(sources.css("details")).to be_empty
+    expect(work.reload.attributes).to eq(frozen)
+    expect(retention.reload.attributes).to eq(saved_retention)
+    expect(event.reload.attributes).to eq(saved_event)
+    expect(user.reload.section_kind_levels).to eq(saved_target)
+    expect(response.body).not_to include("Original query claim", "Edited claim", "My answer covered queries.")
+  end
+
+  it "distinguishes unknown assistance and supported-only history without claiming independent application" do
+    reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior")
+    supported = reviewed_session(date: Date.current - 2, concept: "memoization", rung: "junior", section: "pattern")
+    supported.daily_exercise.update!(problem_set: { "pattern" => { "question" => "q", "pitched_at" => "junior", "support_mode" => "guided" } })
+
+    get progress_path
+
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css('[data-concept="n_plus_one"] .progress-standing-sources').text).to include("Help use not recorded")
+    expect(page.at_css('[data-concept="memoization"]')["data-standing"]).to eq("not_yet")
+    expect(page.at_css('[data-concept="memoization"] .progress-standing-sources')).to be_nil
+    expect(page.text).to include("historical reviewed evidence", "Guided", "qualifying normal-demand")
+    expect(page.text).not_to include("describes now", "independent mastery", "retained understanding", "demonstrated transfer")
+    expect(user.level_suggestion_events).to be_empty
+  end
+
   it "shows a concept attempted above its held rung as developing toward the next one" do
     reviewed_session(date: Date.current - 2, concept: "n_plus_one", rung: "junior")
     reviewed_session(date: Date.current - 1, concept: "n_plus_one", rung: "senior", ai_rating: "developing")

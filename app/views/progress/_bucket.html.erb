@@ -31,6 +31,10 @@
             </span>
             <%= link_to concept.humanize, learn_concept_path(bucket: bucket.key, concept: concept) %>
             <span class="progress-word"><%= standing_label(standing) %></span>
+<% sources = @standing_evidence.entries_for(concept, bucket.key) -%>
+<% if sources.any? -%>
+            <%= render "progress/standing_sources", entries: sources %>
+<% end -%>
           </li>
         <% end %>
       </ul>
