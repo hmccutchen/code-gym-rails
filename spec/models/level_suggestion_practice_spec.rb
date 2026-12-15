@@ -5,7 +5,8 @@ RSpec.describe LevelSuggestion do
 
   def result(age, concept: "memoization", rating: "solid", self_rating: "right_level")
     described_class::Result.new(date: today - age, level: "mid_level", ai_rating: rating,
-      self_rating: self_rating, concept: concept, bucket: "ruby_rails")
+      self_rating: self_rating, concept: concept, bucket: "ruby_rails",
+      aids: SectionAids.read({ "sections" => {}, "recorded" => true }).section("pattern"))
   end
 
   def offer(entries, on: today)

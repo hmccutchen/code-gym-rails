@@ -6,7 +6,8 @@ RSpec.describe LevelSuggestion do
 
   def result(days_ago, level: "junior", ai: "solid", self_rating: "right_level")
     described_class::Result.new(date: today - days_ago, level: level, ai_rating: ai, self_rating: self_rating,
-      concept: ConceptBucket.vocabulary_for("ruby_rails")[days_ago % 2], bucket: "ruby_rails")
+      concept: ConceptBucket.vocabulary_for("ruby_rails")[days_ago % 2], bucket: "ruby_rails",
+      aids: SectionAids.read({ "sections" => {}, "recorded" => true }).section("code_review"))
   end
 
   def good(n, level: "junior", from: 0) = Array.new(n) { |i| result(from + i, level: level) }
@@ -44,6 +45,73 @@ RSpec.describe LevelSuggestion do
     proposal = propose(levels: { "code_review" => "senior", "pattern" => "junior" },
       results: { "code_review" => entries, "pattern" => good(5) })
     expect(kinds_in(proposal)).to eq([ "pattern" ])
+  end
+
+  describe "performance without recorded in-app assistance" do
+    def recorded_help(values = {}, recorded: true)
+      SectionAids.read({ "sections" => { "code_review" => values }, "recorded" => recorded }).section("code_review")
+    end
+
+    [ 0, 1, 3 ].each do |count|
+      it "requires at least one qualifying result with #{count} present" do
+        entries = good(5).map { |entry| entry.with(aids: nil) }
+        count.times { |i| entries[i] = entries[i].with(aids: recorded_help) }
+        expect(propose(results: { "code_review" => entries }).present?).to eq(count.positive?)
+      end
+    end
+
+    [ { "hint" => true }, { "reference" => true }, { "duck_turns" => 1 }, { "duck_cleared" => 1 } ].each do |help|
+      it "rejects recorded help #{help.keys.sole}" do
+        entries = good(5).map { |entry| entry.with(aids: recorded_help(help)) }
+        expect(propose(results: { "code_review" => entries })).to be_nil
+      end
+    end
+
+    [ nil, {}, [], { "recorded" => true }, { "sections" => {}, "recorded" => "true" } ].each do |raw|
+      it "does not qualify unknown recording #{raw.inspect}" do
+        entries = good(5).map { |entry| entry.with(aids: SectionAids.read(raw).section("code_review")) }
+        expect(propose(results: { "code_review" => entries })).to be_nil
+      end
+    end
+
+    it "requires favourable grading and completed no-help recording on the same result" do
+      entries = good(5).map { |entry| entry.with(aids: recorded_help({ "hint" => true })) }
+      entries[0] = entries[0].with(ai_rating: "developing", aids: recorded_help)
+      expect(propose(results: { "code_review" => entries })).to be_nil
+    end
+
+    it "does not borrow qualifying work outside the current five-result window" do
+      entries = good(6).map { |entry| entry.with(aids: nil) }
+      entries[5] = entries[5].with(aids: recorded_help)
+      expect(propose(results: { "code_review" => entries })).to be_nil
+    end
+
+    it "excludes corroborators at the wrong rung or outside date and cutoff boundaries" do
+      entries = good(5).map { |entry| entry.with(aids: nil) }
+      [ result(-1), result(180), result(0, level: "senior") ].each do |excluded|
+        expect(propose(results: { "code_review" => entries + [ excluded ] })).to be_nil
+      end
+      entries << result(6)
+      expect(propose(results: { "code_review" => entries }, cutoffs: { "code_review" => cutoff("junior", 6) })).to be_nil
+    end
+
+    it "keeps favourable concept breadth separate from the corroborator" do
+      entries = good(5).map { |entry| entry.with(aids: recorded_help({ "hint" => true })) }
+      entries[0] = entries[0].with(aids: recorded_help, concept: nil, bucket: nil)
+      proposal = described_class.proposal(levels: junior_everywhere, locked: [],
+        results: { "code_review" => entries }, cutoffs: {}, today: today)
+      expect(proposal).to be_present
+      entries = entries.map { |entry| entry.with(concept: "memoization", bucket: "ruby_rails") }
+      expect(described_class.proposal(levels: junior_everywhere, locked: [],
+        results: { "code_review" => entries }, cutoffs: {}, today: today)).to be_nil
+    end
+
+    it "retains assisted favourable work for grades and independent breadth" do
+      entries = good(5).map { |entry| entry.with(aids: recorded_help({ "hint" => true })) }
+      entries[0] = entries[0].with(aids: recorded_help)
+      proposal = propose(results: { "code_review" => entries })
+      expect(proposal.steps.sole.favourable).to eq(5)
+    end
   end
 
   describe ".breadth" do
@@ -88,6 +156,7 @@ RSpec.describe LevelSuggestion do
       entries[1] = entries[1].with(aids: aids({ "duck_cleared" => 2 }))
       entries[2] = entries[2].with(aids: aids)
       entries[3] = entries[3].with(aids: aids({ "hint" => true }, recorded: false))
+      entries[4] = entries[4].with(aids: nil)
       entries[5] = entries[5].with(aids: aids({ "hint" => true }))
       expect(breadth(entries).help.to_h).to eq(hint: 1, reference: 1, duck: 1, none: 1, unknown: 2)
       expect(propose(results: { "code_review" => entries })).to eq(propose(results: { "code_review" => good(7) }))

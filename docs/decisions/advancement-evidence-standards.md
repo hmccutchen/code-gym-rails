@@ -91,7 +91,7 @@ acceptance and respect current targets, locks, exclusions and opt-out settings.
 | `ConceptMastery` | Reconciles daily evidence through existing receipts and owns retention policy. | A new advancement policy must specify its own use of those records while preserving reconciliation and existing receipts. |
 | `CompetencyGate` | Combines kind-result, effort, completion and safety evidence for Automatic workload capacity. | Capacity is a separate decision from a difficulty or track-change offer. Its thresholds do not define a graduation standard. |
 | `FindingReviewEvidence` and immediate attempts | Bind later reasoning to a finding, preserve support context and display dated comparisons. Progress withholds comparisons from contested sources. | Resolution and dated application provide finding evidence. They do not establish overall readiness or retained understanding. |
-| `SectionAids` | Records observed in-app help for display alongside reviewed work and difficulty-suggestion evidence windows. | Assistance does not qualify progression eligibility. Older records cannot supply assistance conditions retrospectively. |
+| `SectionAids` | Records observed in-app help for display alongside reviewed work and difficulty-suggestion evidence windows. | Upward offers require one AI-favourable normal-demand result with completed recording and no recorded in-app help in the existing window (approved 2026-12-15). Other progression policies remain open. Older records cannot supply assistance conditions retrospectively. |
 | `DemandJudgment` | Uses the existing judge for single-snippet Application Code, Test File and Schema Review, ordinary Plan Review, Coding Challenge and corroborated Design Comparison. It binds optional observations to the final unchanged public task and requested definition. | Unsupported formats, edited tasks and historical work without captured evidence remain unverified. Calibration and any gate use remain undecided. |
 | `ReviewObjection` | Preserves objections. Finding recommendations, recall objectives and Progress comparisons have specific contested-source readers. Automatic difficulty offers abstain on contested active windows, preserving result slots and rechecking stale Apply. | RungLedger retains its existing historical standings. A broader eligibility policy needs claim-level rules and historical-effect decisions. |
 
@@ -107,9 +107,10 @@ The owner decisions below govern any replacement count, interval or threshold.
 2. Define how much qualifying work, over which window, with what freshness and
    later reapplication, supports an offer. Choose how same-day results and
    repeated scenarios contribute.
-3. Define the permitted recorded assistance for each claim and how unknown
-   historical assistance affects eligibility. Specify the boundary of any
-   independence or transfer wording.
+3. Upward assistance corroboration was approved on 2026-12-15: one same-window
+   AI-favourable normal-demand result with completed recording and no recorded
+   in-app help; unknown cannot qualify. See [Level suggestions](level-suggestions.md).
+   Other assistance conditions and independence or transfer claims remain open.
 4. Define the trust and coverage required before demand observations influence
    eligibility, including uncertain, missing and unsupported-format evidence.
 5. Define how a contested supporting claim affects a pending offer and whether

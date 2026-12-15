@@ -7,14 +7,20 @@ RSpec.describe "Applying a level offer while its evidence is contested", type: :
 
   after { AccountDeletion.call(user) }
 
-  %i[objection breadth retained_review].each do |change|
+  %i[objection breadth retained_review assistance].each do |change|
     it "waits for the owner lock and rejects Apply after #{change} changes" do
       user.update_columns(section_kind_levels: { "code_review" => "junior" }, level_suggestion_cutoffs: {})
       if change == :retained_review
         reviewed_level_days(user, "code_review", "junior", 4, ending: Date.current - 2)
         reviewed_level_day(user, Date.current - 1, { "code_review" => { rung: "junior", ai: "developing" } })
       else
-        reviewed_level_days(user, "code_review", "junior", LevelSuggestion::WINDOW)
+        reviewed_level_days(user, "code_review", "junior", LevelSuggestion::WINDOW,
+          ending: change == :assistance ? Date.current - 1 : Date.current)
+      end
+      if change == :assistance
+        user.daily_responses.order(:date).offset(1).each do |row|
+          row.update!(section_aids: { "sections" => { "code_review" => { "hint" => true } }, "recorded" => true })
+        end
       end
       work = user.daily_responses.order(date: :desc).first
       work.update!(ai_review: work.ai_review.deep_merge("code_review" => { "missed" => [ "The query count was missed." ] }))
@@ -59,6 +65,8 @@ RSpec.describe "Applying a level offer while its evidence is contested", type: :
           reader = LevelSuggestion.new(levels: user.kind_rungs, locked: [],
             results: { "code_review" => entries }, cutoffs: {}, today: Date.current)
           expect(reader.successful_breadth?("code_review")).to be(true)
+        elsif change == :assistance
+          reviewed_level_day(user, Date.current, { "code_review" => { rung: "junior", aids: { "hint" => true } } })
         else
           concept = ConceptBucket.vocabulary_for("ruby_rails").first
           user.daily_responses.each { |day| day.update!(concept_tags: { "code_review" => concept }) }
@@ -67,7 +75,7 @@ RSpec.describe "Applying a level offer while its evidence is contested", type: :
       expect(Timeout.timeout(10) { applying.value }.status).to eq(:stale)
       expect(user.reload.attributes).to eq(before)
       expect(user.level_suggestion_events).to be_empty
-      if change == :retained_review
+      if [ :retained_review, :assistance ].include?(change)
         ids = original_responses.map { |record| record.fetch("id") }
         expect(user.daily_responses.where(id: ids).order(:id).map(&:attributes)).to eq(original_responses)
       end

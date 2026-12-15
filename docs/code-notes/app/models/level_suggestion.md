@@ -50,3 +50,13 @@ caller also checks the existing suggestion opt-out. It never compares with
 the globally selected proposal: priority and rung grouping are presentation
 choices. See Current eligibility when applying a shown move in
 `level-suggestions.md`.
+
+
+## Assistance corroboration
+
+`up_step` requires an AI-favourable result with completed normalized assistance
+recording and no recorded hint, reference or Duck use, including clears, within
+the existing five-result window. Strict evidence already excludes reduced demand.
+The corroborator need not supply concept breadth; that remains a separate rule.
+`stale_steps?` reuses this predicate under the owner lock. Assistance carries
+no score or rank. Existing SectionAids recording limits remain authoritative.

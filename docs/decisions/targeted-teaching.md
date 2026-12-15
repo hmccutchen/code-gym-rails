@@ -161,7 +161,9 @@ backfilled.
 display. `effect`, `record!`, grading, mastery, planning and prompts never
 read them (`section_aids_isolation_spec`). The level-suggestion evidence
 projection also reads normalized help for its card’s descriptive window counts.
-Help does not affect proposal eligibility or persisted suggestion summaries.
+The approved upward-offer corroboration rule uses that normalized record
+(`level-suggestions.md`, Recorded assistance corroboration for upward offers).
+Persisted suggestion summaries remain unchanged.
 
 **Known under-recording.** There is no save on toggle (Q6). A help opened
 after the last save is lost if the learner reloads, closes the tab or

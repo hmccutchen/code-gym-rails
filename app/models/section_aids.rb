@@ -7,6 +7,7 @@ class SectionAids
     def hint? = hint
     def reference? = reference
     def duck? = duck_turns.positive? || duck_cleared.positive?
+    def no_help_recorded? = recorded && !hint? && !reference? && !duck?
   end
 
   def self.read(raw)
