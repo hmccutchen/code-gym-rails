@@ -3,6 +3,7 @@ class LevelSuggestion
   LADDER = (KindDifficulty::LEVELS - [ "principal_engineer" ]).freeze
   WINDOW = 5
   FAVOURABLE_NEEDED = 4
+  UPWARD_CONCEPTS = 2
   VETO_WINDOW = 3
   VETO_TOO_HARD = 2
   STEP_BACK_WINDOW = 3
@@ -48,14 +49,16 @@ class LevelSuggestion
     proposal.steps.to_h { |step| [ step.kind, reader.breadth(step.kind, window: window) ] }
   end
 
-  def self.contested_steps?(user, steps)
+  def self.stale_steps?(user, steps)
     return false if steps.empty?
 
     reader = new(levels: steps.to_h { |step| [ step.kind, step.from ] }, locked: [],
       results: Evidence.for(user).results, cutoffs: user.level_suggestion_cutoffs, today: Date.current)
     steps.any? do |step|
-      window = LADDER.index(step.to) > LADDER.index(step.from) ? WINDOW : STEP_BACK_WINDOW
-      reader.contested_window?(step.kind, window: window)
+      upward = LADDER.index(step.to) > LADDER.index(step.from)
+      window = upward ? WINDOW : STEP_BACK_WINDOW
+      reader.contested_window?(step.kind, window: window) ||
+        (upward && !reader.successful_breadth?(step.kind))
     end
   end
 
@@ -89,11 +92,14 @@ class LevelSuggestion
 
   def breadth(key, window:)
     entries = evidence(key).first(window)
-    identities = entries.filter_map do |entry|
-      [ entry.bucket, entry.concept ] if ConceptBucket.valid_kind_identity?(kind: key, concept: entry.concept, bucket: entry.bucket)
-    end
+    identities = identities_for(key, entries)
     Breadth.new(results: entries.size, concepts: identities.uniq.size, untagged: entries.size - identities.size,
       oldest_on: entries.last&.date, newest_on: entries.first&.date, help: help_for(entries), demand: demand_for(entries))
+  end
+
+  def successful_breadth?(key)
+    entries = evidence(key).first(WINDOW).select(&:ai_favourable?)
+    identities_for(key, entries).uniq.size >= UPWARD_CONCEPTS
   end
 
   def contested_window?(key, window:)
@@ -101,6 +107,12 @@ class LevelSuggestion
   end
 
   private
+
+  def identities_for(key, entries)
+    entries.filter_map do |entry|
+      [ entry.bucket, entry.concept ] if ConceptBucket.valid_kind_identity?(kind: key, concept: entry.concept, bucket: entry.bucket)
+    end
+  end
 
   def demand_for(entries)
     counts = DemandJudgment::STATUSES.index_with { |status| entries.count { |entry| entry.demand_status == status } }
@@ -137,6 +149,7 @@ class LevelSuggestion
 
     window = at_level.first(WINDOW)
     return if contested_window?(key, window: WINDOW)
+    return unless successful_breadth?(key)
 
     too_hard = at_level.first(VETO_WINDOW).count(&:too_hard?)
     return unless window.size == WINDOW && window.count(&:ai_favourable?) >= FAVOURABLE_NEEDED && too_hard < VETO_TOO_HARD

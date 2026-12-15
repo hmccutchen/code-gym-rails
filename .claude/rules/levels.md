@@ -89,7 +89,11 @@ read it before changing that area.
 
 The level-suggestion card shows concept breadth and dates for the exact current
 suggestion window through `LevelSuggestion.breadth`. Keep this read value separate
-from the strict event summary and preserve existing eligibility thresholds.
+from the strict event summary. Upward offers require two distinct kind-valid
+identities among AI-favourable results in their five-slot window; Apply rechecks
+the same breadth under the owner lock (approved 2026-12-14). Missing or invalid
+identities retain slots and supply no breadth. Preserve stored effects and
+lower-offer policy.
 See [Level suggestions](../../docs/decisions/level-suggestions.md).
 
 [Advancement evidence standards](../../docs/decisions/advancement-evidence-standards.md)

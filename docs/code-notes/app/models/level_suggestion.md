@@ -26,7 +26,7 @@ loads `Evidence` once and supplies it to both projections. `Summary` remains the
 persisted event contract.
 
 `Result.contested` records a matched objection while preserving the original
-rating and its position. `contested_steps?` reuses the same windows for an
+rating and its position. `stale_steps?` reuses the same windows for an
 owner-locked Apply check. Summary fields and historical event rows keep their
 existing shape.
 
@@ -39,3 +39,10 @@ eligibility or the persisted `Summary` event contract.
 The breadth read includes demand-status counts over exactly the same selected
 results as dates and help. Optional missing statuses remain unverified. This
 projection never changes proposal or strict event-summary calculations.
+
+`successful_breadth?` selects AI-favourable entries from the existing upward
+window and counts distinct kind-valid identities through `identities_for`,
+shared with the display projection. `UPWARD_CONCEPTS` owns the approved minimum.
+The locked Apply reader checks this same policy for shown upward moves alongside
+existing objections, without rerunning full proposal selection or changing lower
+eligibility. See the 2026-12-14 decision in `level-suggestions.md`.

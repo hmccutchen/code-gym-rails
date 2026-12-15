@@ -5,7 +5,8 @@ RSpec.describe LevelSuggestion do
   before { travel_to(Time.utc(2026, 10, 14, 12)) }
 
   def result(days_ago, level: "junior", ai: "solid", self_rating: "right_level")
-    described_class::Result.new(date: today - days_ago, level: level, ai_rating: ai, self_rating: self_rating)
+    described_class::Result.new(date: today - days_ago, level: level, ai_rating: ai, self_rating: self_rating,
+      concept: ConceptBucket.vocabulary_for("ruby_rails")[days_ago % 2], bucket: "ruby_rails")
   end
 
   def good(n, level: "junior", from: 0) = Array.new(n) { |i| result(from + i, level: level) }
@@ -23,6 +24,11 @@ RSpec.describe LevelSuggestion do
   end
 
   def propose(levels: junior_everywhere, locked: [], results: {}, cutoffs: {})
+    results = results.to_h do |kind, entries|
+      bucket = ConceptBucket.for(kind, "ruby_rails")
+      concepts = ConceptBucket.vocabulary_for(bucket)
+      [ kind, entries.map.with_index { |entry, i| entry.with(concept: concepts[i % concepts.size], bucket: bucket) } ]
+    end
     described_class.proposal(levels: levels, locked: locked, results: results, cutoffs: cutoffs, today: today)
   end
 
@@ -69,7 +75,7 @@ RSpec.describe LevelSuggestion do
 
     it "shares rung, cutoff and date eligibility with suggestion evidence" do
       entries = good(8) + [ result(-1), result(180), result(0, level: "senior") ]
-      expect(breadth(entries, cutoffs: { "code_review" => cutoff("junior", 3) })).to have_attributes(results: 3, oldest_on: today - 2, untagged: 3)
+      expect(breadth(entries, cutoffs: { "code_review" => cutoff("junior", 3) })).to have_attributes(results: 3, oldest_on: today - 2, untagged: 0)
     end
 
     def aids(values = {}, recorded: true)
@@ -188,6 +194,46 @@ RSpec.describe LevelSuggestion do
       results["security_review"] = [ result(0, ai: "strong", self_rating: "too_hard") ] + security_review.drop(1)
 
       expect(kinds_in(propose(results: results))).to eq(%w[code_review design_comparison pattern])
+    end
+  end
+
+  describe "successful upward breadth" do
+    def tagged_entries(count)
+      concepts = ConceptBucket.vocabulary_for("ruby_rails")
+      good(5).map.with_index { |entry, i| entry.with(concept: concepts[i % count], bucket: "ruby_rails") }
+    end
+
+    def breadth_offer(entries, cutoffs: {})
+      described_class.proposal(levels: junior_everywhere, locked: [], results: { "code_review" => entries }, cutoffs: cutoffs, today: today)
+    end
+
+    it "requires two distinct favourable identities at the one, two and three boundary" do
+      expect(breadth_offer(tagged_entries(1))).to be_nil
+      expect(breadth_offer(tagged_entries(2))).to be_present
+      expect(breadth_offer(tagged_entries(3))).to be_present
+    end
+
+    it "rejects breadth present only in an unfavourable result" do
+      entries = tagged_entries(1)
+      entries[4] = tagged_entries(2)[1].with(date: today - 4, ai_rating: "developing")
+      expect(breadth_offer(entries)).to be_nil
+    end
+
+    it "retains missing, invalid and wrong-kind slots without replacing them with older work" do
+      [ [ nil, nil ], [ "unsupported", "ruby_rails" ],
+        [ ConceptBucket.vocabulary_for("architecture").first, "architecture" ] ].each do |concept, bucket|
+        entries = tagged_entries(1)
+        entries[4] = entries[4].with(concept: concept, bucket: bucket)
+        expect(breadth_offer(entries + [ tagged_entries(2)[1].with(date: today - 5) ])).to be_nil
+      end
+    end
+
+    it "excludes duplicate dates, another rung, future, expired and cutoff work from breadth" do
+      entries = tagged_entries(1)
+      other = tagged_entries(2)[1]
+      excluded = [ other.with(date: today), other.with(date: today - 2, level: "senior"),
+        other.with(date: today + 1), other.with(date: today - 180), other.with(date: today - 5) ]
+      expect(breadth_offer(excluded + entries, cutoffs: { "code_review" => cutoff("junior", 5) })).to be_nil
     end
   end
 

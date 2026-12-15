@@ -123,6 +123,7 @@ RSpec.describe ProfileUpdate, type: :model do
     end
 
     it "refuses a shown step the request does not save" do
+      reviewed_level_days(user, "pattern", "junior", 5)
       steps = [ { "kind" => "pattern", "from" => "junior", "to" => "mid_level" } ]
 
       outcome = save(user: { section_kind_levels: {} }, level_suggestion_steps: steps)

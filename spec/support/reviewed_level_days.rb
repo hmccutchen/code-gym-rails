@@ -6,6 +6,11 @@ module ReviewedLevelDays
     )
     DailyResponse.create!(
       user: user, daily_exercise: exercise, date: date, submitted_at: Time.current,
+      concept_tags: sections.keys.to_h do |kind|
+        bucket = ConceptBucket.for(kind, "ruby_rails")
+        concepts = ConceptBucket.vocabulary_for(bucket)
+        [ kind, concepts[date.jd % concepts.size] ]
+      end,
       answers: sections.transform_values { "a" * 20 },
       section_ratings: sections.transform_values { |section| section.fetch(:self, "right_level") },
       ai_review: sections.transform_values do |section|

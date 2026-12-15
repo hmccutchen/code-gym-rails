@@ -13,7 +13,8 @@ moves an unlocked kind one rung along junior, mid-level and senior
 (`LevelSuggestion::LADDER`). Principal engineer is set only by hand, so no
 suggestion leaves it or leads to it. A step up needs the kind's latest five
 results at its current level, at least four of them rated solid or better
-by the AI, and fewer than two of the latest three self-rated too hard: the
+by the AI, at least two distinct kind-valid concept/bucket identities among
+those AI-favourable results, and fewer than two of the latest three self-rated too hard: the
 AI rating proposes and the engineer's own rating can veto. A step back
 mirrors it: at least two of the latest three self-rated too hard (two of
 two qualifies) propose one rung down, and the AI vetoes it when it rated
@@ -171,8 +172,9 @@ the oldest and newest exercise dates in that window. Repeated concepts count
 once. Results with absent or unsupported concept identities are counted separately.
 The normal-demand and current-rubric reader remains the source of those results.
 
-This description adds context for the learner's decision. It adds no eligibility
-threshold. The existing summary and applied/dismissed event journal retain their
+This description adds context for the learner's decision. Its count includes
+all valid identities in the window; the upward eligibility threshold counts
+only AI-favourable results. The existing summary and applied/dismissed event journal retain their
 fields. Counts and dates describe reviewed practice and make no independence,
 transfer or retention claim.
 
@@ -229,3 +231,28 @@ observation for that result. Missing, stale, malformed and unsupported evidence
 stays explicit without removing results or changing eligibility, events or
 existing applied moves. These counts describe model observations, not calibrated
 difficulty or independent work. No new provider call or historical backfill occurs.
+
+## Successful breadth for upward offers — approved 2026-12-14
+
+The owner approved two distinct kind-valid concept/bucket identities among
+AI-favourable results in the existing five-slot upward window.
+`LevelSuggestion::UPWARD_CONCEPTS` owns this threshold separately from lower
+offers. `ConceptBucket.valid_kind_identity?` remains the validation authority.
+Repeated identities count once. Missing, invalid and wrong-kind tags contribute
+no breadth and retain their slots; older work cannot replace them. A second
+identity present only in an unfavourable result does not qualify. Existing
+four-of-five, too-hard veto, strict evidence, freshness, rung, cutoff, objection,
+lock and principal rules continue to apply.
+
+Apply checks the same successful-breadth rule against the shown upward move's
+active window under the existing user-row lock. Insufficient breadth makes
+the entire save stale (409), before writes or event creation. Existing version,
+rung and objection checks remain in place; this adds no full revalidation of
+other offer conditions. Lower offers and deliberate manual Setup choices keep
+their behavior. Previously accepted changes, event rows, original answers and
+reviews, mastery receipts and held-rung standings are preserved.
+
+This prospective product threshold offers harder practice opportunities with
+no calibration or readiness claim. Recorded help and model demand observations
+remain descriptive. Assistance, demand trust, overall graduation and remaining
+advancement standards still require their own decisions.
