@@ -3641,6 +3641,68 @@ RSpec.describe AiService do
     end
   end
 
+  describe "model reader diagnostic boundaries" do
+    let(:service) { ClaudeService.new("sk-ant-secret-key") }
+    let(:logged) { [] }
+    let(:day) { LearnerItemsReply::Day.new(date: Date.current, duck_sections: [], answered_sections: [], note: false, explanation_section: nil) }
+    let(:exercise) { DailyExercise.new(language: "ruby_rails", problem_set: { "code_review" => { "question" => "Find it", "snippet" => "code" } }) }
+
+    before { allow(Rails.logger).to receive(:warn) { |line| logged << line } }
+
+    def read_reply(reader, text)
+      allow(service).to receive(:call).and_return(text: text, input_tokens: 5, output_tokens: 9, model: "claude-sonnet-5-5", http_status: 200)
+      case reader
+      when :explanation
+        service.explanation_reply(user, concept: "N plus one", phrasing: "Explain", explanation: "Private explanation")
+      when :items
+        service.extract_learner_items(user, buckets: %w[ruby_rails], day: day, sections: [], note: nil,
+          explanation: nil, open_items: [], earlier_items: [])
+      when :duck
+        service.labelled_duck_response(user, exercise, section: "code_review", message: "Help", thread: [], narrow: false)
+      end
+    end
+
+    { explanation: [ "{ PRIVATE", '["PRIVATE"]' ], items: [ "{ PRIVATE", '["PRIVATE"]' ], duck: [ " " ] }.each do |reader, texts|
+      texts.each do |text|
+        it "logs #{reader} shared validation once for #{text.inspect}" do
+          expect { read_reply(reader, text) }.to raise_error(ProviderError::InvalidResponseError)
+          expect(logged.grep(/provider_failure/).size).to eq(1)
+          expect(logged.join).not_to match(/PRIVATE|sk-ant-secret-key/)
+          expect(user.api_usages.sole.failure).to be_nil
+        end
+      end
+    end
+
+    { explanation: '{"sound":"Sound.","correction":null}', items: '{"items":[]}', duck: "What next?\nPoint: next step" }.each do |reader, text|
+      it "keeps successful #{reader} validation silent" do
+        expect(read_reply(reader, text)).to be_present
+        expect(logged.grep(/provider_failure/)).to be_empty
+      end
+    end
+
+    it "keeps deliberately dropped learner items silent" do
+      expect(read_reply(:items, '{"items":["PRIVATE"]}').dropped).to eq(malformed: 1)
+      expect(logged.grep(/provider_failure/)).to be_empty
+    end
+
+    it "preserves the original model error and its cause" do
+      cause = ArgumentError.new("PRIVATE CAUSE")
+      error = begin
+        raise ProviderError::InvalidResponseError, "PRIVATE ERROR", cause: cause
+      rescue ProviderError::InvalidResponseError => caught
+        caught
+      end
+      allow(ExplanationReply).to receive(:parse).and_raise(error)
+
+      expect { read_reply(:explanation, '{"sound":"Sound.","correction":null}') }
+        .to raise_error { |caught| expect(caught).to equal(error) }
+      expect(error.cause).to equal(cause)
+      expect(error).to have_attributes(provider: "anthropic", purpose: "explanation_reply")
+      expect(logged.grep(/provider_failure/).size).to eq(1)
+      expect(logged.join).not_to include("PRIVATE")
+    end
+  end
+
   describe "#extract_learner_items" do
     let(:day) do
       LearnerItemsReply::Day.new(date: Date.new(2026, 11, 16), duck_sections: [], answered_sections: [], note: true, explanation_section: nil)
@@ -3649,6 +3711,20 @@ RSpec.describe AiService do
     def extract(svc, buckets: %w[ruby_rails architecture])
       svc.extract_learner_items(user, buckets: buckets, day: day, sections: [], note: { question: "Q", text: "The loop confused me." },
                                       explanation: nil, open_items: [], earlier_items: [])
+    end
+
+    it "logs a decoded boundary refusal once without changing usage" do
+      svc = ClaudeService.new("sk-ant-secret-key")
+      allow(svc).to receive(:call).and_return(text: '{"items":"SECRET REPLY"}', input_tokens: 5, output_tokens: 9,
+        model: "claude-sonnet-5-5", http_status: 200)
+      allow(Rails.logger).to receive(:warn)
+
+      expect { extract(svc) }.to raise_error(ProviderError::InvalidResponseError, "Learner items reply held no list of items")
+      expect(Rails.logger).to have_received(:warn).with(a_string_including('[provider_failure] subject="learner items"', "http_status=200", "failure=invalid_response")).once
+      expect(Rails.logger).to have_received(:warn).with(/\[provider_failure\]/).once
+      expect(Rails.logger).not_to have_received(:warn).with(/SECRET|sk-ant-secret-key/)
+      expect(svc).to have_received(:call).once
+      expect(user.api_usages.sole).to have_attributes(failure: nil, tokens_in: 5, tokens_out: 9)
     end
 
     it "takes the user and values only, pinned by its parameter list" do
@@ -3682,6 +3758,20 @@ RSpec.describe AiService do
   describe "#explanation_reply" do
     def reply(svc) = svc.explanation_reply(user, concept: "N plus one", phrasing: "What does it do?", explanation: "One query per row.")
 
+    it "logs a decoded boundary refusal once without changing usage" do
+      svc = ClaudeService.new("sk-ant-secret-key")
+      allow(svc).to receive(:call).and_return(text: '{"sound":"SECRET REPLY"}', input_tokens: 5, output_tokens: 9,
+        model: "claude-sonnet-5-5", http_status: 200)
+      allow(Rails.logger).to receive(:warn)
+
+      expect { reply(svc) }.to raise_error(ProviderError::InvalidResponseError, "Explanation reply was not one sound line and an optional correction")
+      expect(Rails.logger).to have_received(:warn).with(a_string_including('[provider_failure] subject="explanation reply"', "http_status=200", "failure=invalid_response")).once
+      expect(Rails.logger).to have_received(:warn).with(/\[provider_failure\]/).once
+      expect(Rails.logger).not_to have_received(:warn).with(/SECRET|sk-ant-secret-key/)
+      expect(svc).to have_received(:call).once
+      expect(user.api_usages.sole).to have_attributes(failure: nil, tokens_in: 5, tokens_out: 9)
+    end
+
     it "takes the user, the concept, the phrasing and the explanation, pinned by its parameter list" do
       expect(AiService.instance_method(:explanation_reply).parameters)
         .to eq([ %i[req user], %i[keyreq concept], %i[keyreq phrasing], %i[keyreq explanation] ])
@@ -3708,6 +3798,21 @@ RSpec.describe AiService do
       DailyExercise.new(language: "ruby_rails", problem_set: {
         "code_review" => { "question" => "Find the N+1", "snippet" => "code", "scenario" => "a billing job" }
       })
+    end
+
+    it "logs a labelled boundary refusal once without changing usage" do
+      svc = ClaudeService.new("sk-ant-secret-key")
+      allow(svc).to receive(:call).and_return(text: "Point: SECRET REPLY", input_tokens: 5, output_tokens: 9,
+        model: "claude-sonnet-5-5", http_status: 200)
+      allow(Rails.logger).to receive(:warn)
+
+      expect { svc.labelled_duck_response(user, exercise, section: "code_review", message: "Help", thread: [], narrow: false) }
+        .to raise_error(ProviderError::InvalidResponseError, "Provider returned a duck reply with nothing but its point label")
+      expect(Rails.logger).to have_received(:warn).with(a_string_including('[provider_failure] subject="duck response"', "http_status=200", "failure=invalid_response")).once
+      expect(Rails.logger).to have_received(:warn).with(/\[provider_failure\]/).once
+      expect(Rails.logger).not_to have_received(:warn).with(/SECRET|sk-ant-secret-key/)
+      expect(svc).to have_received(:call).once
+      expect(user.api_usages.sole).to have_attributes(failure: nil, tokens_in: 5, tokens_out: 9)
     end
 
     it "returns a reply the cap cut short with an ellipsis, and still records usage" do

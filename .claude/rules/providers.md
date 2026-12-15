@@ -228,11 +228,16 @@ read it before changing that area.
   columns, so each provider subclass subtracts what its API counts inside
   input. `failure` comes from `AiService.failure_code_for`. A row with a
   failure code also writes a `[provider_failure]` log line, and so does a
-  reply the shared reply readers or `AiService`'s own field checks refuse (`invalid_response`), whose row
-  keeps `failure=nil`. That single subject warning uses the dispatched
-  provider, routed model and HTTP status, including an alternative provider
-  route; explicit routes redact the model. Model-owned reply validation is
-  outside this diagnostic boundary and #893 remains open. `cost_usd` is
+  reply the shared reply readers, `AiService`'s own field checks, or
+  `ExplanationReply.parse`, `DuckReply.read` and `LearnerItemsReply.parse`
+  refuse (`invalid_response`), whose row keeps `failure=nil`. That single
+  subject warning uses the dispatched provider, routed model and HTTP status,
+  including an alternative provider route; explicit routes redact the model.
+  The model-reader wrapper runs after the shared readers so a refusal logs
+  once, and re-raises the same exception.
+  `ProblemSetIngest` and judge verdict readers remain outside this boundary;
+  #893 remains open. Ingest needs a separate explicit scope distinguishing
+  terminal failures from section refusals it drops. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay
   null, and older rows stay null (no backfill). A timeout, or a reply whose

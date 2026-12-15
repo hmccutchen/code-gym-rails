@@ -292,7 +292,8 @@ class AiService
   def labelled_duck_response(user, exercise, section:, message:, thread:, narrow:, concept_examples: false)
     duck_call(user, exercise, section, message: message, thread: thread,
       labelled: true, narrow: narrow, concept_examples: concept_examples) do |result|
-      DuckReply.read(text_or_raise(result, subject: "duck response"), truncated: result[:truncated])
+      text = text_or_raise(result, subject: "duck response")
+      read_model_reply(result, subject: "duck response") { DuckReply.read(text, truncated: result[:truncated]) }
     end
   end
 
@@ -356,14 +357,15 @@ class AiService
       **LearnerItemsPrompt.generate(concepts: concepts, sections: sections, note: note, explanation: explanation,
                                     open_items: open_items, earlier_items: earlier_items))) do |result|
       raw = parse_json_object(result[:text], reply: result, subject: "learner items", log_raw: false)
-      LearnerItemsReply.parse(raw, day: day, buckets: buckets)
+      read_model_reply(result, subject: "learner items") { LearnerItemsReply.parse(raw, day: day, buckets: buckets) }
     end
   end
 
   def explanation_reply(user, concept:, phrasing:, explanation:)
     call_and_read(user, AiService.request_for("explanation_reply",
       **ExplanationReplyPrompt.generate(concept: concept, phrasing: phrasing, explanation: explanation))) do |result|
-      ExplanationReply.parse(parse_json_object(result[:text], reply: result, subject: "explanation reply", log_raw: false))
+      raw = parse_json_object(result[:text], reply: result, subject: "explanation reply", log_raw: false)
+      read_model_reply(result, subject: "explanation reply") { ExplanationReply.parse(raw) }
     end
   end
 
@@ -722,10 +724,21 @@ class AiService
     invalid_reply!("Provider returned invalid JSON: #{e.message}", subject: subject, reply: reply)
   end
 
-  def invalid_reply!(message, subject:, reply: {}, hide_cause: false)
+  def read_model_reply(reply, subject:)
+    yield
+  rescue ProviderError::InvalidResponseError
+    log_invalid_reply(reply, subject: subject)
+    raise
+  end
+
+  def log_invalid_reply(reply, subject:)
     write_failure_line("subject=#{subject.inspect}", ProviderError::InvalidResponseError.failure_code,
                        model: reply[:requested_model] || reply[:model], http_status: reply[:http_status],
                        provider: reply[:provider] || self.class.provider_key)
+  end
+
+  def invalid_reply!(message, subject:, reply: {}, hide_cause: false)
+    log_invalid_reply(reply, subject: subject)
     raise ProviderError::InvalidResponseError, message, cause: nil if hide_cause
 
     raise ProviderError::InvalidResponseError, message
