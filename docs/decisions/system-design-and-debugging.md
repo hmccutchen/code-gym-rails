@@ -886,3 +886,102 @@ prompt changes, each in both modes:
 `script/measure_guided_steps.rb` now prints each boundary refusal's message
 beside its code, for first drafts and retries, so the next run shows the
 measured cause without reading draft text.
+
+### Slice D: Pattern and Architecture offered (2026-12-14)
+
+Slice D offers the Guided and Independent modes of Pattern and
+Architecture, as System Design and Debugging offer theirs.
+
+- **Add and Setup.** Each kind's `addition_variants` and
+  `standing_variants` are its `support_variants`: `pattern_guided`,
+  `pattern_independent`, `architecture_guided` and
+  `architecture_independent`. Add lists them under their kind, Setup shows
+  a "Support for" select with Automatic first, and `ExerciseAddition`,
+  `SectionKindSettings` and `DailyPlan::SupportMode.standing` accept them
+  because the kind now offers them. The locale has a name and a short line
+  for each choice, and a Setup note for each kind in the wording System
+  Design's and Debugging's use. No shared code names either kind.
+- **Guided at junior by default, per kind.** `DailyPlan::SupportMode`
+  applies the rule from [Which mode a section gets](#which-mode-a-section-gets)
+  unchanged: an Add request, then Independent for a targeted section, then
+  the standing choice, then Guided at junior until
+  `GUIDED_PASSES_TO_INDEPENDENT` passing Guided sections of that kind in a
+  row (`GuidedPasses` already counted both kinds, which were always
+  offered). A learner at any other rung gets Independent on Automatic, as
+  before.
+- **The hook is gone.** `SupportModes#guided_default_rungs` and the two
+  overrides that returned `[]` are removed, as slice A planned.
+  `#default_support_mode` reads `GUIDED_RUNGS` itself, so every kind with
+  support modes starts Guided at the same rungs, and a kind cannot set its
+  own.
+- **The held reference moves into `Architecture.visible`** (owner,
+  2026-12-14). Slice C held a Guided Architecture section's `reference` back
+  in two places, the body partial and `.judge_visible`, while
+  `.visible`, and so `DailyExercise#visible_section`, which the duck reads,
+  still returned it. `SectionContext` never renders `reference`, so nothing
+  reached a prompt, but the rule could drift apart. Now one private method,
+  `.without_held_reference`, drops it from both `.visible` and
+  `.judge_visible`, and the body partial renders the reference from
+  `submitted ? data : kind.visible(data)`, as the Debugging answer partial
+  renders its stages.
+- **Recall is the recorded exception** (owner, 2026-12-14). `.visible`
+  covers the page, the duck and the judge. Daily recall still captures
+  today's sections through `ExerciseSection.section_without_answer_keys`
+  (`DailyRecallPreparation#public_sections`), so a Guided Architecture
+  section's reference is in what it captures. Recall relies on
+  `SectionContext` printing no `reference`; moving it onto
+  `DailyExercise#visible_section` would also change Debugging's recall
+  input. `recall_question_prompt_spec` and `recall_judge_prompt_spec` hold
+  that neither recall prompt carries the reference.
+- **The section is a required argument.**
+  `.reference_opens_before_answer?(section)` used to default the section to
+  nil, and Architecture's answer for nil was "opens", the Independent
+  answer. A round-1 reviewer flagged the open default. Every kind's hook now
+  requires the section, and the one page caller already passed it.
+
+The Guided Architecture prompt text, the judge's edit line and System
+Design's own edit sentence are unchanged. A first draft the boundary
+refuses still fails a one-section day, with no production retry; the owner
+kept both out of this slice.
+
+#### Deployment (slice D)
+
+Slice D adds no migration: the database already accepts the four variants
+(`AllowPatternAndArchitectureSupportVariants`, slice B).
+
+- **Before it ships.** Production must run slice B or later on web and
+  worker, and nothing is added or saved in Setup until both services finish
+  this deploy. A worker still on slice C fails a Pattern or Architecture
+  Add whose variant it does not offer, before any planning or provider
+  call: `ExerciseAddition.available_choices` leaves the variant out, so
+  `PracticeGeneration::Addition.eligible?` is false, `capture` returns nil
+  and `GenerateAdditionalExerciseJob#execute` marks the request failed.
+  A web service on slice C with a worker on slice D is safe: slice B's
+  readers show, answer and grade a Guided Pattern or Architecture section.
+- **Rolling back to slice C.** Stored sections and standing choices stay
+  readable. Slice C renders, answers and grades a Guided section of either
+  kind, and holds a Guided Architecture section's reference back from the
+  unsubmitted page and the judge as slice D does. It ignores a standing
+  Pattern or Architecture choice, since Setup there offers none, so those
+  learners get Independent at every rung until slice D is back; a Setup
+  save keeps the stored value. What breaks is a queued or running Add that
+  names one of the four variants. Slice C's
+  `ExerciseAddition.available_choices` leaves the variant out, so the job
+  marks the request failed before any planning or provider call. The
+  rollback is safe when the first query below shows no queued or running
+  request. The second counts learners whose standing choice slice C would
+  ignore.
+- **Rolling back below slice B.** Once a Guided Pattern or Architecture
+  section exists, slice B is the rollback floor: earlier releases have no
+  reader for its steps, so they would show the plain textarea and the
+  stored `parts:` answer as raw text. The rollback is safe only when the
+  third count is zero. `AllowPatternAndArchitectureSupportVariants`'s
+  `down` still refuses while any request names one of the four variants,
+  whatever its status, which the first query shows.
+
+```sql
+SELECT status, count(*) FROM exercise_additions WHERE requested_variant IN ('pattern_guided','pattern_independent','architecture_guided','architecture_independent') GROUP BY status;
+SELECT count(*) FROM users WHERE section_kind_variants ?| array['pattern','architecture'];
+SELECT count(*) FROM daily_exercises WHERE problem_set -> 'pattern' ->> 'support_mode' = 'guided' OR problem_set -> 'architecture' ->> 'support_mode' = 'guided';
+```
+

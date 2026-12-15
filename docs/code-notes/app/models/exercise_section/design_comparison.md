@@ -20,6 +20,12 @@ The line keeps a design comparison from restating the code review's defect when 
 
 A valid pick or a non-blank reason counts as an answer, so a half answer is graded like any other. `.review_context` tells the grader which half is missing.
 
+## `.reference_opens_before_answer?`
+
+The concept reference starts closed, since it would name the principle the
+grade asks for. The hook takes the section, as the base one does, and
+ignores it.
+
 ## `.demand_supported?`
 
 The descriptive demand capability requires the captured `design_comparison`

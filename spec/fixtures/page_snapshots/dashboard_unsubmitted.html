@@ -880,7 +880,7 @@
     <details class="kind-about" data-kind-about="pattern">
   <summary>About Pattern of the Month</summary>
   <div class="kind-about-body">
-    <p>This section names a design pattern and why it exists, then asks how you&#39;d apply it to a stated problem. The answer box starts with headings for the parts a full answer covers.</p>
+    <p>This section names a design pattern and why it exists, then asks how you&#39;d apply it to a stated problem. In Guided mode you answer a few steps first; on your own, the answer box starts with headings for the parts a full answer covers.</p>
     <p><strong>Example:</strong> The setting is a gym log, where one button saves a workout, updates a streak and sends a message. You&#39;re asked how you&#39;d structure the work using the day&#39;s pattern, and you describe it in words.</p>
   </div>
 </details>
@@ -1105,6 +1105,24 @@ What would be easy to get wrong or worth testing:
                 </span>
                 <span class="daily-kind-line" id="addition-pattern-description">Apply a named pattern to a real problem.</span>
               </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pattern_guided"
+                     data-name="Pattern of the Month, guided" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="pattern_guided" form="exercise-addition-options"
+                         aria-describedby="addition-pattern_guided-description">
+                  <span class="daily-kind-name">Pattern of the Month, guided</span>
+                </span>
+                <span class="daily-kind-line" id="addition-pattern_guided-description">Apply a pattern one step at a time, then describe the design in your own words.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="pattern_independent"
+                     data-name="Pattern of the Month, on your own" hidden>
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="pattern_independent" form="exercise-addition-options"
+                         aria-describedby="addition-pattern_independent-description">
+                  <span class="daily-kind-name">Pattern of the Month, on your own</span>
+                </span>
+                <span class="daily-kind-line" id="addition-pattern_independent-description">Apply a pattern to the stated problem, with no steps given.</span>
+              </label>
               <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="architecture"
                      data-name="Architecture Decision" >
                 <span class="daily-kind-option-name">
@@ -1113,6 +1131,24 @@ What would be easy to get wrong or worth testing:
                   <span class="daily-kind-name">Architecture Decision</span>
                 </span>
                 <span class="daily-kind-line" id="addition-architecture-description">Choose an approach and name what it costs.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="architecture_guided"
+                     data-name="Architecture Decision, guided" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="architecture_guided" form="exercise-addition-options"
+                         aria-describedby="addition-architecture_guided-description">
+                  <span class="daily-kind-name">Architecture Decision, guided</span>
+                </span>
+                <span class="daily-kind-line" id="addition-architecture_guided-description">Say what each constraint requires, then weigh the options and decide in your own words.</span>
+              </label>
+              <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="architecture_independent"
+                     data-name="Architecture Decision, on your own" >
+                <span class="daily-kind-option-name">
+                  <input type="radio" name="addition_kind" value="architecture_independent" form="exercise-addition-options"
+                         aria-describedby="addition-architecture_independent-description">
+                  <span class="daily-kind-name">Architecture Decision, on your own</span>
+                </span>
+                <span class="daily-kind-line" id="addition-architecture_independent-description">Weigh the options against the constraints and decide, with no steps given.</span>
               </label>
               <label class="daily-kind-option" data-exercise-addition-target="option" data-kind="ambiguity_hunt"
                      data-name="Ambiguity Hunt" >

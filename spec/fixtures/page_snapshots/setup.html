@@ -1004,11 +1004,21 @@
   </p>
 </fieldset>
 
-              
+              <div class="mix-variant">
+  <label for="variant-pattern">Support for Pattern of the Month</label>
+  <select id="variant-pattern" data-kind="pattern" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-pattern">
+    <option value="" selected="selected">Automatic</option>
+      <option value="pattern_guided">Pattern of the Month, guided</option>
+      <option value="pattern_independent">Pattern of the Month, on your own</option>
+  </select>
+  <p class="card-note" id="variant-note-pattern">On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn&#39;t count toward your level. After 3 passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you&#39;re due to review leaves the design to you.</p>
+</div>
+
               <details class="kind-about" data-kind-about="pattern">
   <summary>About Pattern of the Month</summary>
   <div class="kind-about-body">
-    <p>This section names a design pattern and why it exists, then asks how you&#39;d apply it to a stated problem. The answer box starts with headings for the parts a full answer covers.</p>
+    <p>This section names a design pattern and why it exists, then asks how you&#39;d apply it to a stated problem. In Guided mode you answer a few steps first; on your own, the answer box starts with headings for the parts a full answer covers.</p>
     <p><strong>Example:</strong> The setting is a gym log, where one button saves a workout, updates a streak and sends a message. You&#39;re asked how you&#39;d structure the work using the day&#39;s pattern, and you describe it in words.</p>
   </div>
 </details>
@@ -1072,11 +1082,21 @@
   </p>
 </fieldset>
 
-              
+              <div class="mix-variant">
+  <label for="variant-architecture">Support for Architecture Decision</label>
+  <select id="variant-architecture" data-kind="architecture" data-exercise-mix-target="variant"
+          data-action="change->exercise-mix#chooseVariant" aria-describedby="variant-note-architecture">
+    <option value="" selected="selected">Automatic</option>
+      <option value="architecture_guided">Architecture Decision, guided</option>
+      <option value="architecture_independent">Architecture Decision, on your own</option>
+  </select>
+  <p class="card-note" id="variant-note-architecture">On Automatic, the junior level answers a question about each constraint before deciding, and every other level makes the decision on its own. A decision in steps is practice that doesn&#39;t count toward your level. After 3 passing decisions in steps in a row, Automatic leaves the decision to you. Either way the difficulty stays at your level. A decision that practices a concept you&#39;re due to review is always made on your own.</p>
+</div>
+
               <details class="kind-about" data-kind-about="architecture">
   <summary>About Architecture Decision</summary>
   <div class="kind-about-body">
-    <p>Choose between two or three ways to build something, and justify the choice by what each one costs. You write reasoning, not code.</p>
+    <p>Choose between two or three ways to build something, and justify the choice by what each one costs. In Guided mode you write one step for each constraint first, then your decision in your own words.</p>
     <p><strong>Example:</strong> A library app has to tell members when a book they reserved comes back. One option checks every few minutes, and another reacts the moment the book is returned. You pick one for the situation described and say what you&#39;d give up.</p>
   </div>
 </details>

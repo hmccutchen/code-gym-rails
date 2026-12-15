@@ -63,7 +63,9 @@ reasoning is in
   choice: a different choice is a miss only when it fails a stated
   requirement or constraint, since nothing checks the key before delivery.
   The page shows the reference, and each keyed option as "The sample design
-  chose", only once the section is reviewed.
+  chose", only once the section is reviewed. The concept reference starts
+  closed in both modes: `.reference_opens_before_answer?(_section)` takes
+  the section, as the base hook does, and ignores it.
 - **Answers.** An Independent answer is the textarea. A Guided answer is
   `parts:` JSON, read through `StructuredAnswer::Kind` and written by the
   `guided-steps` controller. `answer_for` keeps that stored string,

@@ -90,10 +90,13 @@ RSpec.describe ExerciseSection do
     expect(counted.map(&:key)).to eq([])
   end
 
-  it "starts Guided at junior only, for each kind with support modes, and nowhere yet for the dormant Pattern and Architecture" do
-    dormant = [ ExerciseSection::Pattern, ExerciseSection::Architecture ]
-    described_class.all.select { |kind| kind.support_variants.any? }.each do |kind|
-      expect(kind.guided_default_rungs).to eq(dormant.include?(kind) ? [] : %w[junior]), kind.key
+  it "starts Guided at junior only, for each kind with support modes" do
+    with_modes = described_class.all.select { |kind| kind.support_variants.any? }
+
+    expect(with_modes.map(&:key)).to eq(%w[pattern architecture system_design debugging])
+    with_modes.each do |kind|
+      guided = KindDifficulty::LEVELS.select { |rung| kind.default_support_mode(rung) == ExerciseSection::SupportModes::GUIDED }
+      expect(guided).to eq(%w[junior]), kind.key
     end
   end
 
@@ -984,7 +987,7 @@ RSpec.describe ExerciseSection do
 
   describe ".reference_opens_before_answer?" do
     it "is false only for design_comparison, system_design and debugging, whose reference would give the reason, the design or the cause away" do
-      expect(described_class.all.reject(&:reference_opens_before_answer?))
+      expect(described_class.all.reject { |kind| kind.reference_opens_before_answer?({}) })
         .to eq([ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign, ExerciseSection::Debugging ])
     end
   end
@@ -1561,7 +1564,7 @@ RSpec.describe ExerciseSection, "judge facets" do
   it "gives a type control to exactly the kinds with standing types" do
     expect(ExerciseSection.all.select(&:type_control?)).to eq(ExerciseSection.all.select { |kind| kind.standing_variants.any? })
     expect(ExerciseSection.all.select(&:type_control?))
-      .to eq([ ExerciseSection::CodeReview, ExerciseSection::SystemDesign, ExerciseSection::Debugging ])
+      .to eq([ ExerciseSection::CodeReview, ExerciseSection::Pattern, ExerciseSection::Architecture, ExerciseSection::SystemDesign, ExerciseSection::Debugging ])
   end
 end
 

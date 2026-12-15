@@ -12,15 +12,15 @@ parts) and Independent (the learner decides how to approach it).
   `requested_support_modes: { kind_key => mode }`, the Add request.
   `DailyPlan::SupportMode` turns the request, the plan's targets, the
   standing choice and `#default_support_mode` (Guided at the rungs in
-  `#guided_default_rungs`, until `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
+  `GUIDED_RUNGS`, until `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
   sections in a row, counted by `GuidedPasses`) into the plan's
   `support_modes`.
-- **Which rungs start Guided.** `#guided_default_rungs` returns
-  `GUIDED_RUNGS` (junior), so System Design and Debugging behave as before.
-  It is a temporary hook for CG-03.3: a kind gaining Guided steps in slice B
-  overrides it with an empty list while it is built and measured, and slice
-  D, which offers those kinds with Guided at junior as the owner decided,
-  removes the hook. See
+- **Which rungs start Guided.** `GUIDED_RUNGS` (junior) holds for every kind
+  with support modes: System Design, Debugging, Pattern and Architecture.
+  CG-03.3 slice B added a temporary hook, `#guided_default_rungs`, so Pattern
+  and Architecture could return an empty list while they were built and
+  measured. Slice D offered both with Guided at junior, as the owner
+  decided, and removed the hook, so no kind can set its own Guided rungs. See
   [Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 - **The plan names the mode, the section records it.** `ProblemSetIngest` stamps
   `support_mode` on that kind's section and strips any provider copy, since

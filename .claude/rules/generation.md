@@ -263,8 +263,8 @@ read it before changing that area.
   `GuidedSteps`, which any kind can extend; CG-03.3 adds them to more kinds
   ([Guided steps for more kinds](../../docs/decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033)).
   Pattern (keyed choices) and Architecture (written steps only) have them
-  dormant since slice B: no variant offered, no Guided rung, so every new
-  section is stamped Independent, and every guided line is added only for a
+  since slice B, offered in Add and Setup since slice D with Guided at
+  junior by the shared rule; every guided line is added only for a
   Guided mode or section, so Independent prompts stay byte for byte.
   A Guided prompt asks for `Config#short_text_target`, below the
   `short_text_length` the boundary and the retry line name. System
@@ -275,8 +275,15 @@ read it before changing that area.
   measured cause.
   A Guided section's judge guidance ends with `GuidedSteps::Kind#guided_edit_line`
   (System Design keeps its own). A Guided Architecture section's
-  `reference` is held until submission, from the page and the judge
-  (`.reference_held_until_submitted?`), and stays out of `answer_key`.
+  `reference` is held until submission: `Architecture.visible` and
+  `.judge_visible` both drop it (`.reference_held_until_submitted?`), the
+  body partial reads it through `kind.visible` before submission, and it
+  stays out of `answer_key`. `.visible` covers the page, the duck and the
+  judge; recall is the exception, capturing sections through
+  `.section_without_answer_keys` and relying on `SectionContext` printing
+  no `reference`, since moving it onto `visible_section` would also change
+  Debugging's recall input. `.reference_opens_before_answer?` requires the
+  section for every kind.
   `SectionDemand` is the
   one rule for normal-demand work (not eased, not guided, and with
   `.normal?` a known `pitched_at`); no reader tests `eased` itself.

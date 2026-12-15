@@ -2,8 +2,8 @@
 
 `app/models/daily_plan/support_mode.rb` decides whether each planned section
 of a kind with support variants (System Design, Debugging since
-CG-01.14, and Pattern and Architecture since CG-03.3 slice B) is Guided or
-Independent. It is the one place that decides it.
+CG-01.14, and Pattern and Architecture since CG-03.3 slice B, offered since
+slice D) is Guided or Independent. It is the one place that decides it.
 The full reasoning is in
 [System Design and Debugging](../../../../decisions/system-design-and-debugging.md),
 "Which mode a section gets".
@@ -23,17 +23,17 @@ The full reasoning is in
    (`.standing`, into `Result#standing_support_modes`), as the Code Review
    standing type is. `.standing` reads a stored variant only when the kind
    offers it in Setup (`.standing_variant`), so a kind whose modes are
-   built but not offered (Pattern and Architecture in CG-03.3 slice B)
-   never takes a stored choice.
+   built but not offered (Pattern and Architecture in CG-03.3 slice B, until
+   slice D) never takes a stored choice.
 4. **The rung's default** from the captured `kind_rungs`: Guided at junior,
    Independent otherwise (`SupportModes#default_support_mode`). A junior
    whose last `GUIDED_PASSES_TO_INDEPENDENT` reviewed Guided sections in a
    row each passed gets Independent. The count comes from the captured
    `guided_passes` (`GuidedPasses`, through `Result#guided_passes`), so this
    module reads nothing. Only this step changes: an Add request, a target
-   and a standing choice still win. Pattern and Architecture have no
-   Guided rung yet (`guided_default_rungs` is empty until slice D), so
-   every rung gets Independent.
+   and a standing choice still win. The rule is the same for every kind
+   with support modes; slice D removed the hook that let Pattern and
+   Architecture plan Independent at every rung while they were dormant.
 
 `Result#targets?(kind)` is the one list of what the plan aims at a kind,
 and `Result#assigned_objective?` is true when it aims at any of its kinds.

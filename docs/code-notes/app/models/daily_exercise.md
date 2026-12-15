@@ -190,3 +190,11 @@ lock waits for the submit and can't change what is recorded. It reads the
 thread uncached and assigns this exercise to it, so the active-section rule is
 the one this row already applies. An exercise with no thread returns `{}`. `duck_thread_isolation_spec`
 allows this read and no other from `DuckThread` here.
+
+## `#visible_section`
+
+What the duck may read of one section before submission: the kind's
+`.visible`, given the response's open Debugging stage. Every kind drops its
+answer-key fields there, Debugging drops the stages not yet reached, and
+Architecture drops a Guided section's `reference`, which answers its steps.
+`daily_exercise_spec` holds the Architecture case in both modes.

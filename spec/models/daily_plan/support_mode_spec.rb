@@ -168,19 +168,36 @@ RSpec.describe DailyPlan::SupportMode do
         .to eq("debugging" => "independent")
     end
   end
-  describe "for a Pattern or Architecture section, whose Guided mode is dormant" do
-    let(:dormant) { [ ExerciseSection::Pattern, ExerciseSection::Architecture ] }
+  describe "for a Pattern or Architecture section" do
+    let(:offered) { [ ExerciseSection::Pattern, ExerciseSection::Architecture ] }
+    let(:passes) { ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT }
 
-    it "plans Independent at every rung, before any Guided pass" do
-      %w[junior mid_level senior principal_engineer].each do |rung|
-        expect(resolved(plan_for(dormant), rung: rung)).to eq("pattern" => "independent", "architecture" => "independent")
+    it "plans Guided at junior and Independent at every other rung, each kind on its own" do
+      expect(resolved(plan_for(offered), rung: "junior")).to eq("pattern" => "guided", "architecture" => "guided")
+      %w[mid_level senior principal_engineer].each do |rung|
+        expect(resolved(plan_for(offered), rung: rung)).to eq("pattern" => "independent", "architecture" => "independent")
       end
     end
 
-    it "reads no stored standing choice for them, since Setup offers none" do
-      stored = { "pattern" => "pattern_guided", "architecture" => "architecture_guided", "system_design" => "system_design_guided" }
+    it "moves a junior to Independent once that kind's last Guided sections in a row all passed" do
+      plan = plan_for(offered, guided_passes: { "pattern" => passes, "architecture" => passes - 1 })
 
-      expect(described_class.standing(stored)).to eq("system_design" => "guided")
+      expect(resolved(plan, rung: "junior")).to eq("pattern" => "independent", "architecture" => "guided")
+    end
+
+    it "reads a stored standing choice for them, now that Setup offers one" do
+      stored = { "pattern" => "pattern_guided", "architecture" => "architecture_independent", "system_design" => "system_design_guided" }
+
+      expect(described_class.standing(stored)).to eq("pattern" => "guided", "architecture" => "independent", "system_design" => "guided")
+    end
+
+    it "makes a targeted section Independent, and lets an Add request win over the target" do
+      assigned = ->(key, concept) { { key => { concept: concept, bucket: "ruby_rails", reason: "reinforcement" } } }
+      targeted = plan_for(offered, assignments: assigned.call("pattern", "strategy").merge(assigned.call("architecture", "build_vs_buy")))
+
+      expect(resolved(targeted, rung: "junior")).to eq("pattern" => "independent", "architecture" => "independent")
+      expect(resolved(plan_for(offered, assignments: assigned.call("pattern", "strategy"), requested_support_modes: { "pattern" => "guided" }),
+                      rung: "senior")).to eq("pattern" => "guided", "architecture" => "independent")
     end
   end
 end

@@ -151,7 +151,13 @@ branches on Debugging. Every other kind has one stage, opens stage 1 and is
 not staged; `.staged?` is the one test for "has a later stage". The base
 `.visible` strips every answer-key field, so `DailyExercise#visible_section`
 is safe for the page and a pre-submission prompt whatever the kind; a
-per-kind table in `exercise_section_spec` holds both.
+per-kind table in `exercise_section_spec` holds both. A kind may hide more:
+Architecture's `.visible` also drops a Guided section's `reference`, which
+is not an answer key but answers its steps.
+
+`.reference_opens_before_answer?(section)` takes the stored section, with no
+default. Architecture's answer depends on it, and a call without one would
+have answered as for an Independent section.
 
 ## `.recall_context?`
 

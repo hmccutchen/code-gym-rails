@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
+RSpec.describe "Guided steps on Pattern and Architecture" do
   pattern = ExerciseSection::Pattern
   architecture = ExerciseSection::Architecture
 
@@ -28,12 +28,20 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       let(:stored_independent) { delivered(kind, independent, mode: "independent") }
 
       describe "registration" do
-        it "has Guided and Independent modes, offered nowhere and defaulted nowhere yet" do
+        it "offers its Guided and Independent modes in Add and in Setup" do
           expect(kind.support_variants.map(&:key)).to eq(%W[#{kind.key}_guided #{kind.key}_independent])
-          expect(kind.addition_variants).to eq([])
-          expect(kind.standing_variants).to eq([])
-          expect(kind.guided_default_rungs).to eq([])
-          %w[junior mid_level senior principal_engineer].each do |rung|
+          expect(kind.addition_variants).to eq(kind.support_variants)
+          expect(kind.standing_variants).to eq(kind.support_variants)
+          expect(kind.type_control?).to be(true)
+        end
+
+        it "defaults to Guided at junior until the passes in a row, and to Independent at every other rung" do
+          passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
+
+          expect(kind.default_support_mode("junior")).to eq("guided")
+          expect(kind.default_support_mode("junior", guided_passes: passes - 1)).to eq("guided")
+          expect(kind.default_support_mode("junior", guided_passes: passes)).to eq("independent")
+          %w[mid_level senior principal_engineer].each do |rung|
             expect(kind.default_support_mode(rung)).to eq("independent")
           end
         end
@@ -262,7 +270,22 @@ RSpec.describe "Guided steps on Pattern and Architecture (dormant)" do
       it "keeps the concept reference closed before the answer only for a Guided section" do
         expect(architecture.reference_opens_before_answer?(stored)).to be(false)
         expect(architecture.reference_opens_before_answer?(independent)).to be(true)
-        expect(architecture.reference_opens_before_answer?).to be(true)
+      end
+
+      it "asks for the section before it says whether the concept reference opens" do
+        expect { architecture.reference_opens_before_answer? }.to raise_error(ArgumentError)
+      end
+
+      it "leaves a Guided section's reference out of what the learner may see, and keeps an Independent one's" do
+        expect(architecture.visible(stored)).not_to include("reference")
+        expect(architecture.visible(stored)).to include("options" => stored["options"], "parts" => stored["parts"])
+        expect(architecture.visible(independent)).to include("reference" => independent["reference"])
+      end
+
+      it "hides from the judge exactly what it hides from the learner, plus the server stamps" do
+        [ stored, independent ].each do |section|
+          expect(architecture.judge_visible(section)).to eq(architecture.visible(section).except(*ProblemSetIngest::SERVER_STAMPS))
+        end
       end
 
       it "gives the duck and the other pre-submission contexts no reference in either mode" do

@@ -209,4 +209,19 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
     expect(select.at_css("option[selected]")["value"]).to eq("debugging_independent")
     expect(page.at_css("#variant-note-debugging").text).to include("#{ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT} passing guided cases")
   end
+
+  it "saves a standing Pattern or Architecture support mode and renders each choice with Automatic first and its note" do
+    save_mix({ section_kind_variants: { "pattern" => "pattern_guided", "architecture" => "architecture_independent" } })
+    expect(response).to have_http_status(:ok)
+    expect(user.reload.section_kind_variants).to eq("pattern" => "pattern_guided", "architecture" => "architecture_independent")
+
+    get setup_path
+    page = Nokogiri::HTML(response.body)
+    { "pattern" => "pattern_guided", "architecture" => "architecture_independent" }.each do |key, stored|
+      select = page.at_css("select[data-exercise-mix-target='variant'][data-kind='#{key}']")
+      expect(select.css("option").map { |option| option["value"] }).to eq([ "", "#{key}_guided", "#{key}_independent" ])
+      expect(select.at_css("option[selected]")["value"]).to eq(stored)
+      expect(page.at_css("#variant-note-#{key}").text).to include("After #{ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT} passing")
+    end
+  end
 end

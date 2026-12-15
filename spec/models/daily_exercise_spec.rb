@@ -108,6 +108,30 @@ RSpec.describe DailyExercise, type: :model do
     end
   end
 
+  describe "#visible_section" do
+    def exercise_with(architecture)
+      DailyExercise.new(user: user, date: Date.current, section_order: %w[architecture], problem_set: { "architecture" => architecture })
+    end
+
+    let(:architecture) do
+      { "question" => "Which store?", "options" => [ "Postgres", "Redis" ],
+        "reference" => { "tagline" => "Pick the store the constraints favour.", "tradeoffs" => [ "Speed", "Durability" ] } }
+    end
+
+    it "leaves a Guided Architecture section's reference out, so the duck never reads it before submission" do
+      shown = exercise_with(architecture.merge("support_mode" => "guided")).visible_section("architecture")
+
+      expect(shown).not_to include("reference")
+      expect(shown).to include("question" => "Which store?", "options" => [ "Postgres", "Redis" ])
+    end
+
+    it "keeps an Independent Architecture section's reference, as before" do
+      shown = exercise_with(architecture.merge("support_mode" => "independent")).visible_section("architecture")
+
+      expect(shown).to include("reference" => architecture["reference"])
+    end
+  end
+
   describe "#concept_pairs" do
     def exercise_with(code_review)
       DailyExercise.new(user: user, date: Date.current, language: "ruby_rails", problem_set: {

@@ -13,9 +13,12 @@ boundary and judge? `script/measure_guided_steps.rb` runs it.
 `.offers_guided?` asks the kind whether its Guided support variant is
 among its addition or standing variants, the lists Add and Setup offer
 from, so the default list changes on its own when a kind starts offering
-Guided. Today that leaves out System Design, offered since CG-01.12.
-`--kinds` names kinds from the full Guided list, so `--kinds system_design`
-measures System Design on request as a baseline for reading the other
+Guided. Since CG-03.3 slice D offered Pattern and Architecture, every kind
+with Guided steps offers it, so the default is empty and `.kinds` refuses
+it with a message naming the kinds, where the run would otherwise measure
+nothing and report zeros. `--kinds` names kinds from the full Guided
+list, offered or not, so `--kinds pattern,architecture` measures them
+again and `--kinds system_design` gives a baseline for reading the other
 numbers. A kind with no Guided steps is refused.
 
 ## The path

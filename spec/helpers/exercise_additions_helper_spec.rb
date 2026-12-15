@@ -22,6 +22,13 @@ RSpec.describe ExerciseAdditionsHelper, type: :helper do
         .to eq(%w[debugging debugging_guided debugging_independent bug_hunt])
     end
 
+    it "follows Pattern and Architecture each with its own two modes" do
+      keys = keys_by_family.fetch(ExerciseSection::Families::SYSTEM_DESIGN)
+
+      expect(keys.each_cons(3)).to include(%w[pattern pattern_guided pattern_independent],
+                                           %w[architecture architecture_guided architecture_independent])
+    end
+
     it "keeps each kind ahead of its own variants" do
       expect(keys_by_family.fetch(ExerciseSection::Families::CODE_REVIEW).first).to eq("code_review")
       expect(keys_by_family.fetch(ExerciseSection::Families::CODE_REVIEW)).not_to include("bug_hunt")

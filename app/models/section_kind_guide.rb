@@ -20,7 +20,7 @@ module SectionKindGuide
     "pattern" => {
       short: "Apply a named pattern to a real problem.",
       summary: "This section names a design pattern and why it exists, then asks how you'd apply it to a stated problem. " \
-               "The answer box starts with headings for the parts a full answer covers.",
+               "In Guided mode you answer a few steps first; on your own, the answer box starts with headings for the parts a full answer covers.",
       example: "The setting is a gym log, where one button saves a workout, updates a streak and sends a message. " \
                "You're asked how you'd structure the work using the day's pattern, and you describe it in words."
     },
@@ -34,7 +34,7 @@ module SectionKindGuide
     "architecture" => {
       short: "Choose an approach and name what it costs.",
       summary: "Choose between two or three ways to build something, and justify the choice by what each one costs. " \
-               "You write reasoning, not code.",
+               "In Guided mode you write one step for each constraint first, then your decision in your own words.",
       example: "A library app has to tell members when a book they reserved comes back. " \
                "One option checks every few minutes, and another reacts the moment the book is returned. " \
                "You pick one for the situation described and say what you'd give up."

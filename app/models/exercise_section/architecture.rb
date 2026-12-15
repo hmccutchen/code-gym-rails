@@ -46,7 +46,9 @@ class ExerciseSection::Architecture < ExerciseSection
 
   def self.guided_steps = GUIDED_STEPS
 
-  def self.guided_default_rungs = []
+  def self.addition_variants = support_variants
+
+  def self.standing_variants = support_variants
 
   def self.refusal_codes = %w[parts_unusable parts_unexpected]
 
@@ -58,9 +60,13 @@ class ExerciseSection::Architecture < ExerciseSection
 
   def self.reference_held_until_submitted?(section) = ExerciseSection::SupportModes.guided?(section)
 
-  def self.reference_opens_before_answer?(section = nil) = !reference_held_until_submitted?(section)
+  def self.reference_opens_before_answer?(section) = !reference_held_until_submitted?(section)
 
-  def self.judge_visible(section) = reference_held_until_submitted?(section) ? super.except(REFERENCE_FIELD) : super
+  def self.visible(section, through: nil) = without_held_reference(section, super)
+
+  def self.judge_visible(section) = without_held_reference(section, super)
+
+  def self.without_held_reference(section, shown) = reference_held_until_submitted?(section) ? shown.except(REFERENCE_FIELD) : shown
 
   def self.constraint_range = "#{CONSTRAINT_COUNT.min}-#{CONSTRAINT_COUNT.max}"
 
@@ -129,4 +135,6 @@ class ExerciseSection::Architecture < ExerciseSection
     "which constraint the scenario states that the decision or its reasoning leaves unaddressed, and what could happen to this system because of it. " \
       "There is no single correct option, so never give 'it didn't pick option X' as the reason"
   end
+
+  private_class_method :without_held_reference
 end

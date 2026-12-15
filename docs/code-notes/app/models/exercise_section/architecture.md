@@ -8,7 +8,7 @@ also clear the separate overlap checks in `RecallSafety`.
 A human technical reviewer must approve any new positive context and
 its exclusions before launch. See the [daily recall decision](../../../../decisions/daily-recall.md).
 
-## Guided steps (CG-03.3 slice B, dormant)
+## Guided steps (CG-03.3)
 
 Architecture extends `ExerciseSection::SupportModes` and
 `ExerciseSection::GuidedSteps::Kind` with written steps only
@@ -20,10 +20,10 @@ decision. `CONSTRAINT_COUNT` is that range:
 the config's `part_count` and the "2-3 concrete constraints" in the
 generation guidance and schema all read it, so the step count and the
 scenario's constraint count cannot drift apart. An architecture question rarely
-has one best option, so no step is a keyed choice. Nobody can get a
-Guided Architecture yet: Add and Setup offer no variant and
-`.guided_default_rungs` is empty, so every new section is stamped
-Independent. See
+has one best option, so no step is a keyed choice. Since slice D, Add and
+Setup offer `architecture_guided` and `architecture_independent`
+(`.addition_variants` and `.standing_variants` are its `support_variants`),
+and `DailyPlan::SupportMode` plans Guided at junior by the shared rule. See
 [Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
 
 - **Options stay.** A Guided section keeps its `options`, so the
@@ -48,13 +48,30 @@ Independent. See
 - **A Guided section's reference waits for submission.** The reference's
   explanation, per-option tradeoffs and senior lens answer the steps, so
   for a Guided section (`.reference_held_until_submitted?`) the owner chose
-  on 2026-12-14 to hold it back until the learner submits: the body
-  partial leaves it out of the unsubmitted page and shows it on the
-  submitted dashboard and in History, `.judge_visible` drops it from what
-  the section judge sees, and `.reference_opens_before_answer?(section)`
-  starts the concept reference closed, as System Design's does. The duck,
-  the explanation, learner item extraction and the recall question read
-  the section through `SectionContext`, which never renders `reference`.
+  on 2026-12-14 to hold it back until the learner submits. One rule,
+  `.without_held_reference`, drops `REFERENCE_FIELD` from both views of an
+  unsubmitted section: `.visible`, what the learner may see, and
+  `.judge_visible`, what the section judge sees. Slice D moved the rule
+  into `.visible` (owner, 2026-12-14). Before that only the body partial
+  and `.judge_visible` checked it, so `DailyExercise#visible_section`, which
+  the duck reads, still returned the reference; `SectionContext` never
+  renders it, so nothing leaked, but the rule lived in two places that
+  could disagree. The body partial now renders
+  `submitted ? data : kind.visible(data)`, as the Debugging answer partial
+  does, and shows the reference on the submitted dashboard and in History.
+  `.reference_opens_before_answer?(section)` starts the concept reference
+  closed, as System Design's does; slice D made the section a required
+  argument for every kind, so no caller can ask without one and get the
+  Independent answer by default. `.visible` covers the page, the duck and
+  the judge. The explanation, learner item extraction and the recall
+  question read the section through `SectionContext`, which never renders
+  `reference`. Recall is the recorded exception to `.visible` (owner,
+  2026-12-14): `DailyRecallPreparation#public_sections` captures sections
+  through `ExerciseSection.section_without_answer_keys`, so a Guided
+  reference is in them, and only `SectionContext` keeps it out of the
+  recall prompts. Moving recall onto `DailyExercise#visible_section` would
+  also change Debugging's recall input. `recall_question_prompt_spec` and
+  `recall_judge_prompt_spec` pin both prompts.
   Moving it under `answer_key` would have stopped daily recall (see No
   answer key above), and it needed no change to stored data. An
   Independent section shows and judges its reference as before. The

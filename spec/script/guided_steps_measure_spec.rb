@@ -57,17 +57,20 @@ RSpec.describe GuidedStepsMeasure do
     allow_any_instance_of(ClaudeService).to receive(:build_connection).and_return(connection)
   end
 
-  it "measures every kind with Guided steps that offers no Guided variant yet, unless --kinds names some" do
-    expect(described_class.kinds).to eq([ ExerciseSection::Pattern, ExerciseSection::Architecture ])
+  it "measures the kinds --kinds names, offered or not" do
     expect(described_class.kinds(%w[architecture])).to eq([ ExerciseSection::Architecture ])
-    expect(described_class.kinds(%w[system_design])).to eq([ ExerciseSection::SystemDesign ])
+    expect(described_class.kinds(%w[pattern system_design])).to eq([ ExerciseSection::Pattern, ExerciseSection::SystemDesign ])
     expect { described_class.kinds(%w[challenge]) }.to raise_error(ArgumentError, /challenge has no Guided steps to measure/)
   end
 
-  it "reads whether a kind offers its Guided variant from the kind" do
-    allow(ExerciseSection::Pattern).to receive(:addition_variants).and_return(ExerciseSection::Pattern.support_variants)
+  it "refuses to pick a default once every kind with Guided steps offers its Guided variant" do
+    expect { described_class.kinds }.to raise_error(ArgumentError, /Every kind with Guided steps already offers it; name kinds with --kinds: pattern, architecture, system_design/)
+  end
 
-    expect(described_class.kinds).to eq([ ExerciseSection::Architecture ])
+  it "reads whether a kind offers its Guided variant from the kind" do
+    allow(ExerciseSection::Pattern).to receive_messages(addition_variants: [], standing_variants: [])
+
+    expect(described_class.kinds).to eq([ ExerciseSection::Pattern ])
   end
 
   it "names every section's end from one fixed list" do
@@ -90,7 +93,7 @@ RSpec.describe GuidedStepsMeasure do
   end
 
   it "prints a plan with each kind's most calls and a cost bound, and makes no call" do
-    measure(count: 3, kinds: described_class.kinds).plan
+    measure(count: 3, kinds: described_class.kinds(%w[pattern architecture])).plan
 
     expect(prompts).to be_empty
     expect(out.string).to include("pattern: 3 sections", "architecture: 3 sections", "at most 12 calls", "total bound: $")
@@ -318,7 +321,7 @@ RSpec.describe GuidedStepsMeasure do
   end
 
   it "reports counts per kind and never a key, an option or a step's text" do
-    run = measure(count: 1, kinds: described_class.kinds)
+    run = measure(count: 1, kinds: described_class.kinds(%w[pattern architecture]))
     report = run.report(run.call).join("\n")
 
     expect(report).to include("=== measure_guided_steps: ruby_rails · 4 calls", "=== pattern: 1 sections · 2 calls",
