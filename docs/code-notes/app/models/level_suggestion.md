@@ -30,11 +30,12 @@ rating and its position. `stale_steps?` reuses the same windows for an
 owner-locked Apply check. Summary fields and historical event rows keep their
 existing shape.
 
-`Result.aids` carries the section’s normalized observed-help value for display.
-The existing `Breadth` value includes a separate `Help` count summary from those
-same window entries. Unknown recordings remain distinct from completed
-recordings with no observed in-app aid. Neither value enters proposal
-eligibility or the persisted `Summary` event contract.
+`Result.aids` carries the section’s normalized observed-help snapshot. The
+upward predicate uses that snapshot for the approved completed-recording and
+no-recorded-help corroboration condition. `Breadth.help` separately summarizes
+the same window for display, keeping unknown recordings distinct from completed
+recordings with no observed in-app aid. The counts do not determine eligibility,
+and neither value changes the persisted `Summary` event contract.
 
 The breadth read includes demand-status counts over exactly the same selected
 results as dates and help. Optional missing statuses remain unverified. This
