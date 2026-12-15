@@ -3641,6 +3641,98 @@ RSpec.describe AiService do
     end
   end
 
+  describe "terminal generation ingest diagnostics" do
+    let(:service) { ClaudeService.new("sk-ant-private-key") }
+    let(:logged) { [] }
+    let(:cause) { ArgumentError.new("PRIVATE CAUSE") }
+    let(:ingest_error) do
+      begin
+        raise ProviderError::UnusableSectionError.new("PRIVATE INGEST", code: "pattern.parts_unusable"), cause: cause
+      rescue ProviderError::UnusableSectionError => error
+        error
+      end
+    end
+
+    before do
+      allow(Rails.logger).to receive(:warn) { |line| logged << line }
+      allow(service).to receive(:call).and_return(text: FakeService::EXERCISE_PROBLEM_SET.to_json,
+        input_tokens: 5, output_tokens: 9, model: "claude-sonnet-5-5", http_status: 200)
+    end
+
+    def ingest_operation(path, draft = nil)
+      case path
+      when :draft
+        -> { ExerciseDraft.call(user, language: "ruby_rails", provider: service.exercise_draft_provider) }
+      when :retry
+        -> { ExerciseDraft.retry_section(draft, ExerciseSection::Pattern, "PRIVATE", provider: service.exercise_draft_provider) }
+      when :immediate
+        plan = double("immediate plan", kind: ExerciseSection::Pattern, daily_kinds: DailyKinds::DEFAULT,
+          code_review_mode: nil, finding: double(criterion: double(concept: "PRIVATE")), rung: "senior")
+        allow(ImmediateFindingPrompt).to receive(:render).and_return("PRIVATE PROMPT")
+        -> { ExerciseDraft.send(:immediate_section, user, plan, "ruby_rails", "generate_exercise", GenerationDeadline::NONE, service.exercise_draft_provider) }
+      end
+    end
+
+    %i[draft retry immediate].each do |path|
+      it "logs terminal #{path} ingest once and preserves the original error and usage" do
+        draft = ExerciseDraft.call(user, language: "ruby_rails", provider: service.exercise_draft_provider) if path == :retry
+        user.api_usages.delete_all
+        logged.clear
+        allow(ProblemSetIngest).to receive(:call).and_raise(ingest_error)
+        operation = ingest_operation(path, draft)
+
+        expect { operation.call }.to raise_error { |caught| expect(caught).to equal(ingest_error) }
+        expect(ingest_error.cause).to equal(cause)
+        expect(ingest_error.code).to eq("pattern.parts_unusable")
+        lines = logged.grep(/provider_failure/)
+        expect(lines.size).to eq(1)
+        expect(ingest_error).to have_attributes(provider: "anthropic", purpose: path == :retry ? "retry_section" : "generate_exercise")
+        expect(lines.sole).to include("provider=anthropic", "http_status=200", "failure=invalid_response")
+        expect(logged.join).not_to match(/PRIVATE|sk-ant-private-key/)
+        expect(user.api_usages.reload.sole).to have_attributes(failure: nil, tokens_in: 5, tokens_out: 9)
+      end
+    end
+
+    %i[draft retry immediate].each do |path|
+      it "logs a real missing-section failure in #{path}" do
+        draft = ExerciseDraft.call(user, language: "ruby_rails", provider: service.exercise_draft_provider) if path == :retry
+        logged.clear
+        allow(service).to receive(:call).and_return(text: "{}", input_tokens: 5, output_tokens: 9, http_status: 200)
+
+        expect { ingest_operation(path, draft).call }.to raise_error(ProviderError::InvalidResponseError, /omitted intended section/)
+        expect(logged.grep(/provider_failure/).size).to eq(1)
+      end
+    end
+
+    [ "{ PRIVATE", '["PRIVATE"]', " " ].each do |text|
+      it "logs shared parsing failure once for #{text.inspect}" do
+        allow(service).to receive(:call).and_return(text: text, input_tokens: 5, output_tokens: 9, http_status: 200)
+        expect { ingest_operation(:draft).call }.to raise_error(ProviderError::InvalidResponseError)
+        expect(logged.grep(/provider_failure/).size).to eq(1)
+        expect(logged.join).not_to include("PRIVATE")
+      end
+    end
+
+    it "keeps a recovered section refusal outside provider failure diagnostics" do
+      reply = FakeService::EXERCISE_PROBLEM_SET.deep_dup
+      reply["code_review"] = { "concept" => "n_plus_one" }
+      allow(service).to receive(:call).and_return(text: reply.to_json, input_tokens: 5, output_tokens: 9, http_status: 200)
+      provider = service.exercise_draft_provider
+      ingested = provider.generate.call(user, "generate_exercise", "ruby_rails", "prompt", subject: "problem set") do |parsed|
+        ProblemSetIngest.call(parsed, language: "ruby_rails", expected_keys: %w[code_review pattern], daily: DailyKinds::DEFAULT)
+      end
+      expect(ingested.unusable_sections.map(&:key)).to include("code_review")
+      expect(ingested.problem_set).to have_key("pattern")
+      expect(logged.grep(/provider_failure/)).to be_empty
+      expect(user.api_usages.sole.failure).to be_nil
+    end
+
+    it "returns a parsed Hash when no reader block is supplied" do
+      expect(service.send(:generate_problem_set, user, "generate_exercise", "ruby_rails", "prompt", subject: "problem set"))
+        .to eq(FakeService::EXERCISE_PROBLEM_SET)
+    end
+  end
+
   describe "model reader diagnostic boundaries" do
     let(:service) { ClaudeService.new("sk-ant-secret-key") }
     let(:logged) { [] }

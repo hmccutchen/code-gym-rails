@@ -42,8 +42,11 @@ class GuidedStepsMeasure
   # The run's provider: KeySampleDrafts' billed, capped service, with each draft, refusal, verdict and call noted in the tally.
   def self.service(api_key, usage, recorder, cap: nil)
     Class.new(KeySampleDrafts.service_class(usage, cap: cap)) do
-      define_method(:generate_problem_set) do |*args, **options|
-        super(*args, **options).tap { |reply| recorder.tally&.draft(reply) }
+      define_method(:generate_problem_set) do |*args, **options, &reader|
+        super(*args, **options) do |reply|
+          recorder.tally&.draft(reply)
+          reader ? reader.call(reply) : reply
+        end
       end
       define_method(:retry_section) do |*args, **options|
         super(*args, **options)

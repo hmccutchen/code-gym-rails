@@ -8,7 +8,7 @@ RSpec.describe "Drafting with a standing Code Review type" do
   let(:reply) { FakeService::EXERCISE_PROBLEM_SET.deep_dup }
   let(:prompt) { Struct.new(:text) { def render(**) = text }.new("rendered prompt") }
   let(:provider) do
-    ExerciseDraft::Provider.new(prompt: ->(*, **) { prompt }, generate: ->(*, **) { reply.deep_dup }, record_suggestion: ->(_) { })
+    ExerciseDraft::Provider.new(prompt: ->(*, **) { prompt }, generate: ->(*, **, &reader) { reader.call(reply.deep_dup) }, record_suggestion: ->(_) { })
   end
 
   before do

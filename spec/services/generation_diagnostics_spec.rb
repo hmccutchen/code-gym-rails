@@ -157,7 +157,7 @@ RSpec.describe GenerationDiagnostics do
         prompt: ->(person, language, **options) {
           GenerationPrompt.new(person, language, **options, retention_annotation: generation_retention_annotation)
         },
-        generate: ->(*, **) { FakeService::EXERCISE_PROBLEM_SET.deep_dup },
+        generate: ->(*, **, &reader) { reader.call(FakeService::EXERCISE_PROBLEM_SET.deep_dup) },
         record_suggestion: ->(*) { })
       captured = ExerciseDraft.call(user, language: "ruby_rails", provider: provider)
       user.skill_level = "junior"

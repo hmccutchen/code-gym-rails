@@ -235,9 +235,11 @@ read it before changing that area.
   including an alternative provider route; explicit routes redact the model.
   The model-reader wrapper runs after the shared readers so a refusal logs
   once, and re-raises the same exception.
-  `ProblemSetIngest` and judge verdict readers remain outside this boundary;
-  #893 remains open. Ingest needs a separate explicit scope distinguishing
-  terminal failures from section refusals it drops. `cost_usd` is
+  Generation passes ingest as the `generate` callable's optional block,
+  inside the same model-reader wrapper after JSON parsing. Terminal ingest
+  refusals log once; recovered section refusals keep their existing
+  `[unusable_section]` diagnostics and add no provider failure. Judge verdict
+  readers are outside this boundary. `cost_usd` is
   priced at call time from the subclass's `PRICE_PER_MILLION`, for Anthropic
   keys only (`prices_usage?`); null means unknown, Gemini and OpenAI rows stay
   null, and older rows stay null (no backfill). A timeout, or a reply whose

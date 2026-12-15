@@ -14,9 +14,9 @@ RSpec.describe PracticeGeneration do
     context = described_class.capture(caller, date: Date.current)
     caller.update!(focus_areas: %w[performance])
     prompts = []
-    allow(service).to receive(:generate_problem_set).and_wrap_original do |method, account, purpose, language, prompt, **options|
+    allow(service).to receive(:generate_problem_set).and_wrap_original do |method, account, purpose, language, prompt, **options, &reader|
       prompts << prompt if purpose == "generate_exercise"
-      method.call(account, purpose, language, prompt, **options)
+      method.call(account, purpose, language, prompt, **options, &reader)
     end
 
     result = service.generate_judged_exercise(caller, language: "ruby_rails", schedule_context: context)
