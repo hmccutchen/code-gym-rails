@@ -4,9 +4,12 @@
 
 The `assigned:` branch replaces legacy tier/rating adjustment text with the
 explicit practice instruction. Both rendering and diagnostics pass it from
-the captured adjustment map. The ladder ceiling stays unchanged; CI
-measures every reachable fixed/protected shape and reports the before/after
-maximum alongside the practice-instruction block.
+the captured adjustment map. The ladder ceiling stays unchanged. Its spec
+measures each offered kind alone, matching initial generation, Add and
+regeneration, across languages, modes, rungs and lock states, with and
+without an assigned objective. Stored multi-section layouts do not combine
+their ladders into a new generation prompt. The measurement also reports
+the practice-instruction block.
 
 The one renderer of the difficulty block. `GenerationPrompt#render`
 interpolates it and `GenerationDiagnostics#kind_difficulty` measures its
