@@ -273,8 +273,8 @@ answers and reviews, mastery receipts and held-rung standings are preserved.
 
 The upward breadth threshold offers harder practice opportunities with
 no calibration or readiness claim. Model demand observations remain descriptive.
-Overall graduation and remaining advancement standards still require their
-own decisions; descriptive demand use is an approved policy.
+The final [advancement evidence policy](advancement-evidence-standards.md)
+preserves existing numerical requirements and defers automatic overall graduation.
 
 
 ## Recorded assistance corroboration for upward offers — approved 2026-12-15
@@ -302,5 +302,6 @@ rewrite submitted evidence. A newly submitted assisted result can displace the
 only corroborator and make Apply stale. Lower offers, deliberate manual
 choices, past applied events, mastery, scoring and ranking remain unchanged.
 This approval covers only this upward corroboration condition, leaving other
-assistance and graduation policy open. Demand observations follow the separate
+assistance policies outside this scope unchanged. Automatic graduation is Deferred
+under the final advancement policy. Demand observations follow the separate
 [descriptive advancement policy](delivered-demand-observations.md#descriptive-advancement-policy--owner-approved-2026-12-15).

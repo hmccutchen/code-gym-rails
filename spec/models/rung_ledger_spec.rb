@@ -22,6 +22,27 @@ RSpec.describe RungLedger do
 
   def ledger(*responses) = described_class.new(responses)
 
+  describe "source provenance" do
+    it "keeps every contributing section while omitting superseded and covered lower sources" do
+      sections = { "code_review" => { concept: "n_plus_one", rung: "senior" },
+        "design_comparison" => { concept: "n_plus_one", rung: "senior" } }
+      latest = response_on(Date.current, sections: sections)
+      latest.answers["design_comparison"] = ExerciseSection::DesignComparison.encode_answer("a", "The first piece loads rows before its loop.")
+      latest.id = 10
+      old = response_on(Date.current - 1, sections: sections)
+      old.answers["design_comparison"] = ExerciseSection::DesignComparison.encode_answer("a", "The first piece loads rows before its loop.")
+      old.id = 11
+      lower = response_on(Date.current - 2, sections: { "code_review" => { concept: "n_plus_one", rung: "junior" } })
+      lower.id = 12
+      read = ledger(latest, old, lower)
+
+      expect(read.held("n_plus_one", "ruby_rails")).to eq("senior")
+      expect(read.sources("n_plus_one", "ruby_rails").sole).to have_attributes(response_id: 10,
+        section_keys: %w[code_review design_comparison], date: Date.current, rung: "senior")
+      expect(read.sources("never_seen", "ruby_rails")).to be_empty
+    end
+  end
+
   it "rejects draft and off-list verdicts before resolving the latest rung" do
     old = response_on(Date.current - 2, sections: { "code_review" => { concept: "n_plus_one", rung: "senior" } })
     draft = response_on(Date.current, sections: { "code_review" => { concept: "n_plus_one", rung: "senior", ai: "developing" } })

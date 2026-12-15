@@ -55,16 +55,10 @@ read it before changing that area.
   engineer. `track_chosen_at` is a flag, not a clock. The
   `users.learning_track` column is dropped (`DropLearningTrackFromUsers`).
   A post carrying `learning_track` still gets a 422.
-- **Future graduation** (`docs/decisions/tracks.md`): The approved #709
-  direction is not implemented. Per-kind advancement earns harder
-  opportunities; an overall track-change offer needs broad, sustained
-  next-level evidence and must preserve easier kinds. It is an in-app
-  milestone, separate from Automatic workload size, not professional
-  seniority. The established "Suggest level changes" opt-out also covers
-  future graduation offers. Breadth, thresholds, windows, eligibility, other
-  presentation details and protection for untargeted kinds remain open.
-  #720 preserves explicit targets on manual changes; protecting an easier
-  untargeted kind during graduation still needs its own decision.
+- **Overall graduation is Deferred** (`docs/decisions/tracks.md`): Preserve
+  per-kind advancement, deliberate manual baseline choices, explicit targets
+  and locks. No overall score, universal gate or graduation implementation is
+  part of CG-04. Deferred opportunities do not block its completion.
 - **Level suggestions** (`docs/decisions/level-suggestions.md`): One-rung
   level proposals per section kind on the submitted dashboard; nothing moves
   without an explicit Apply. `LevelSuggestion` reads only answered, normal-demand (`SectionDemand.normal?`: not eased, not guided),
@@ -97,8 +91,8 @@ lower-offer policy.
 See [Level suggestions](../../docs/decisions/level-suggestions.md).
 
 [Advancement evidence standards](../../docs/decisions/advancement-evidence-standards.md)
-is a CG-04 proposal for owner review. Continue using the implemented decisions
-until the relevant policy choices and their enforcement PR are approved.
+records the final owner-approved CG-04 policy. Existing numerical eligibility
+remains unchanged; unsupported retention/transfer claims are deliberately withheld.
 
 Pending automatic level offers retain contested result slots and abstain for
 that kind's active window. Apply rechecks objections under the owner lock;

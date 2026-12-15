@@ -51,6 +51,19 @@ RSpec.describe "Progress layout", type: :system do
     end
   end
 
+  it "keeps source evidence inside closed groups and readable on a narrow phone" do
+    visit_progress(width: 320, prefs: LayoutHelpers::LARGEST_TEXT)
+    expect(page).to have_css(".progress-standing-sources", visible: :hidden)
+    expect(page).to have_no_css(".progress-standing-sources", visible: :visible)
+
+    open_every_disclosure
+
+    expect(page).to have_css(".progress-standing-sources", visible: :visible)
+    expect(page).to have_no_css(".progress-standing-sources details")
+    expect(sideways_overflow).to eq(0)
+    expect(rects(".progress-standing-sources a").map { |link| link["height"] }).to all(be >= 44)
+  end
+
   describe "the desktop stylesheet" do
     [ 390, 899 ].each do |width|
       it "changes nothing at #{width}px" do

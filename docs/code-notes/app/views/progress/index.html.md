@@ -78,3 +78,11 @@ The saved support mode and practice adjustment have separate labels. Reduced
 demand uses `SectionDemand` and does not substitute for either recorded stamp.
 
 A reviewed task can show an optional judge observation about its required reasoning. `DemandJudgment` revalidates the public task, captured level and definition before Progress shows the status, explanation and cited public text. The existing reviewed-work projection supplies all three together. Uncertain observations show their reason without a quote; Rails escapes both fields. Missing historical or invalidated observations produce no additional lines.
+
+## Historical evidence context
+
+Source details remain inside existing Progress group disclosures, preserving a
+compact primary view on mobile. The ledger owns source selection and the
+contextual reader supplies kind/date/rung, recorded support/help and matched
+objections. Helpers format facts only. Historical standings remain unchanged;
+no confidence or automatic retention/transfer interpretation is added.

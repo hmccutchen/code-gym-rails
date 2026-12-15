@@ -32,6 +32,8 @@ class ProgressController < ApplicationController
       end
       Bucket.new(key: bucket, groups: groups, families: ExerciseSection::Families.for_bucket(bucket))
     end
+    identities = @buckets.flat_map { |bucket| bucket.groups.flat_map { |group| group[:standings].keys.map { |concept| [ concept, bucket.key ] } } }
+    @standing_evidence = ProgressStandingEvidence.for(current_user, ledger: ledger, identities: identities)
     @shared_buckets, owned = @buckets.partition(&:shared?)
     @family_buckets = ExerciseSection::Families.group(owned)
   end

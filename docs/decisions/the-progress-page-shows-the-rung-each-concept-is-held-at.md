@@ -49,3 +49,28 @@ unrecorded. Both values describe intended demand.
 They do not establish that an independent judge verified the exercise’s level.
 Missing or unsupported historical values read as “not recorded”; current
 preferences never fill them in. The comparison does not change rung standings.
+
+## Historical source context — final CG-04 policy
+
+Standings describe historical reviewed concept evidence, not current proficiency
+or competence in every kind that hosts the concept. The ledger's historical
+selection and held/developing values remain unchanged, including intermediate
+developing rungs that were not directly attempted.
+
+`RungLedger` retains the actual deciding response, section, date and rung in its
+existing fold. `ProgressStandingEvidence` hydrates only those selected sources
+through the owner's responses, with original review content, assistance and
+preloaded exercises/objections. The shared ratings-only ledger query remains
+unchanged. Full review context supplies the existing exact objection matcher;
+it never supplies a second standing calculation.
+
+Compact factual source details stay beside concepts inside the existing group
+disclosures. Show originating kind/date/rung, recorded support/help and a History
+link. Unknown help remains unrecorded. A matching objection qualifies the source
+without changing the standing, bars or historical achievements. Show no new AI
+interpretation, confidence score or redundant explanatory panel.
+
+Guided/eased-only practice is valuable supported work, even though it supplies
+no normal-demand standing. Not offered remains learner choice rather than a gap.
+The [final advancement policy](advancement-evidence-standards.md) explains why
+unsupported retention, transfer and independence claims remain withheld.

@@ -1,6 +1,7 @@
 # Pure over responses given newest first, and never compares to today, so time alone changes no answer.
 class RungLedger
   RESPONSE_COLUMNS = %i[id daily_exercise_id date submitted_at answers concept_tags section_ratings ai_review].freeze
+  Source = Data.define(:response_id, :section_keys, :date, :rung)
 
   # Exercises load whole because their problem_set holds the rungs.
   def self.for(user)
@@ -9,6 +10,7 @@ class RungLedger
 
   def initialize(responses)
     @verdicts = {}
+    @sources = {}
     responses.each { |response| record(response) }
   end
 
@@ -23,6 +25,12 @@ class RungLedger
     above.first if above.any? { |rung| @verdicts.key?([ concept, bucket, rung ]) }
   end
 
+  def sources(concept, bucket)
+    held_rung = held(concept, bucket)
+    rungs = held_rung ? KindDifficulty::LEVELS.drop(KindDifficulty::LEVELS.index(held_rung)) : KindDifficulty::LEVELS
+    rungs.filter_map { |rung| @sources[[ concept, bucket, rung ]] }
+  end
+
   private
 
   # First sighting wins, because responses arrive newest first.
@@ -31,6 +39,7 @@ class RungLedger
       next if @verdicts.key?(key)
 
       @verdicts[key] = sections.all? { |section| response.self_rating_favorable?(section) && response.ai_rating_favorable?(section) }
+      @sources[key] = Source.new(response_id: response.id, section_keys: sections.freeze, date: response.date, rung: key.last)
     end
   end
 
