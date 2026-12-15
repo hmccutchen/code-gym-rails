@@ -236,9 +236,9 @@ class User < ApplicationRecord
     nil
   end
 
-  def current_exercise!(carry:)
+  def current_exercise!
     current = current_exercise(held: false)
-    return current if current || !carry
+    return current if current
 
     carry_held_set_forward!
     DailyExercise.uncached { todays_exercise }

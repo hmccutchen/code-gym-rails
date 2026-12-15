@@ -7,7 +7,7 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
   around { |example| travel_to(a_weekday) { example.run } }
 
   before do
-    stub_env("STALE_SET_BANNER" => "1", "HELD_SET_LOOKUP" => nil)
+    stub_env("STALE_SET_BANNER" => "1")
     visit_with_todays_set(user)
     fill_in_answer("code_review", "Move the query outside the loop.")
     rate_section("code_review")
@@ -20,7 +20,7 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
     exercise = user.daily_exercises.sole
     exercise.update!(date: exercise.date - 1)
     exercise.daily_response.update!(date: exercise.date)
-    user.update!(paused_generation_at: exercise.date.beginning_of_day + 9.hours)
+    user.update!(paused_generation_at: Time.current)
   end
 
   def check_freshness
@@ -34,7 +34,7 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
   end
 
   def expect_clean_banner
-    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.carried_forward"))
+    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.paused"))
     expect(page).to have_button(I18n.t("dashboard.stale_set.reload"), exact: true)
     expect(page).to have_button("Submit answers", disabled: true)
   end
@@ -90,7 +90,7 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
       area.dispatchEvent(new Event('input', { bubbles: true }));
       window.releaseFreshness();
     JS
-    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.carried_forward"))
+    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.paused"))
 
     expect_protected_edit do
       expect(page.evaluate_script("#{stored_draft_js}?.answers?.code_review")).to eq("An answer waiting for its debounce timer.")
@@ -114,7 +114,7 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
     wait_for_js_condition("window.CodeGymSaveStatus.queued('answers')")
 
     check_freshness
-    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.carried_forward"))
+    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.paused"))
     later_answer_saves.clear
     page.execute_script("window.releaseAnswer()")
     wait_for_js_condition("!window.CodeGymSaveStatus.pending()")
@@ -144,7 +144,7 @@ RSpec.describe "Draft protection after submission readiness becomes stale", type
     rate_section("code_review", value: "too_easy")
     expect(page).to have_css("#save-status", text: I18n.t("dashboard.exercise.saving_offline"))
     page.execute_script("window.releaseFreshness()")
-    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.carried_forward"))
+    expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.paused"))
     page.execute_script("window.dispatchEvent(new Event('online'))")
     wait_for_js_condition("!window.CodeGymSaveStatus.pending()")
 

@@ -8,9 +8,8 @@ renders in every state the dashboard shows and each section's marker reads
 the same pick. `#status` does not read it, because picking the week's concept
 is not generation progress.
 
-`#load_todays_set` finds the set through `User#current_exercise!` with
-`carry: true`, so a dashboard load carries a held set forward whatever
-`HELD_SET_LOOKUP` says, as it always has. That method re-reads today's set
+`#load_todays_set` finds the set through `User#current_exercise!`, so a
+dashboard load carries a held set forward. That method re-reads today's set
 outside the query cache after the move: a load that lost the race to another
 tab's move used to re-read a cached nil and show the paused panel.
 `#freshness` reads `User#current_exercise`; `#status` reads `User#todays_exercise`,
@@ -99,7 +98,7 @@ a presence signal may take it away. Both are read only by
 `dashboard/_fresh_day`, which renders them in milliseconds for the
 controller; nothing on the server limits requests by them.
 
-The set that answers is `User#current_exercise`, with the held set included only under `HELD_SET_LOOKUP` (`held:`). A running account's overrun set answers for itself with or without the switch, so a tab on it gets `current` until a newer set exists. With the switch on, a held set whose scope matches the page answers `current`: the page's next real request moves it. With `STALE_SET_BANNER` on, a page that shows a set (a non-empty `shown`) when no set answers gets `FRESHNESS_REPLIES[:out_of_date]`, and every reply but `current` carries `banner:`, the sentence `StaleSetNotice` picks (`CurrentSetLookup#out_of_date_sentence`, shared with every not-current reply). With it off the replies are today's, byte for byte. `@stale_set_banner` tells `dashboard/_fresh_day` whether to render the banner's strings. The rule is the `A held set stays current` entry in `.claude/rules/answers.md`.
+The set that answers is `User#current_exercise`, with the held set included. A running account's overrun set answers for itself, so a tab on it gets `current` until a newer set exists. A held set whose scope matches the page answers `current`: the page's next real request moves it. With `STALE_SET_BANNER` on, a page that shows a set (a non-empty `shown`) when no set answers gets `FRESHNESS_REPLIES[:out_of_date]`, and every reply but `current` carries `banner:`, the sentence `StaleSetNotice` picks (`CurrentSetLookup#out_of_date_sentence`, shared with every not-current reply). With it off the replies are today's, byte for byte. `@stale_set_banner` tells `dashboard/_fresh_day` whether to render the banner's strings. The rule is the `A held set stays current` entry in `.claude/rules/answers.md`.
 
 Like `#status`, it only reads. It does not call `mark_opened!`, enqueue a
 job, or carry a paused user's held set forward; those belong to `#show`,

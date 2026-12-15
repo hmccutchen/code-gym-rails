@@ -441,14 +441,18 @@ RSpec.describe "Responses", type: :request do
         user.update!(paused_generation_at: (Date.current - 1).in_time_zone(user.effective_time_zone) + 9.hours)
 
         post responses_path, params: { response: { answers: { "code_review" => "a" * 20 } } }, as: :json
-        expect(response).to have_http_status(:not_found)
+        expect(response).to have_http_status(:ok)
+        draft = user.daily_responses.sole
+        expect(draft).to have_attributes(daily_exercise: held, date: Date.current)
+        expect(user.reload).to be_paused_generation_at
 
         user.resume_generation!
 
         post responses_path, params: { response: { answers: { "code_review" => "a" * 20 } } }, as: :json
 
         expect(response).to have_http_status(:ok)
-        expect(DailyResponse.find_by(user: user, daily_exercise: held)).to be_present
+        expect(user.daily_responses.reload.sole).to eq(draft)
+        expect(held.reload.date).to eq(Date.current)
       end
     end
   end

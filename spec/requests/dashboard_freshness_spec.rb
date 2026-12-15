@@ -136,7 +136,7 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       held = set_for(Date.current - 3)
       user.update!(paused_generation_at: (Date.current - 3).in_time_zone("UTC") + 9.hours)
 
-      expect(freshness).to eq("stale" => false, "replaced" => false)
+      expect(freshness(shown: held.draft_scope)).to eq("stale" => false, "replaced" => false)
       expect(held.reload.date).to eq(Date.current - 3)
     end
   end
@@ -151,8 +151,8 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
 
     def pause_on(date) = user.update!(paused_generation_at: date.in_time_zone("UTC") + 9.hours)
 
-    it "answers current for a held set whose scope matches the page, and leaves it on its own date, with HELD_SET_LOOKUP on" do
-      stub_env("HELD_SET_LOOKUP" => "1", "STALE_SET_BANNER" => "1")
+    it "answers current for a held set whose scope matches the page, and leaves it on its own date" do
+      stub_env("STALE_SET_BANNER" => "1")
       held = set_for(Date.current - 1)
       pause_on(Date.current - 1)
 
@@ -160,8 +160,7 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       expect(held.reload.date).to eq(Date.current - 1)
     end
 
-    it "answers current with no set and a shown scope under HELD_SET_LOOKUP alone" do
-      stub_env("HELD_SET_LOOKUP" => "1")
+    it "answers current with no set and a shown scope with the banner disabled" do
       yesterday = set_for(Date.current - 1)
 
       expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => false, "replaced" => false)
@@ -175,8 +174,8 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
         .to eq("stale" => false, "replaced" => false, "out_of_date" => true, "banner" => generation_sentence)
     end
 
-    it "answers out of date with HELD_SET_LOOKUP on too when no held set exists" do
-      stub_env("HELD_SET_LOOKUP" => "1", "STALE_SET_BANNER" => "1")
+    it "answers out of date when no held set exists" do
+      stub_env("STALE_SET_BANNER" => "1")
       older = unsubmitted_set_behind_a_finished_one
 
       expect(freshness(shown: older.draft_scope)).to include("out_of_date" => true, "banner" => generation_sentence)

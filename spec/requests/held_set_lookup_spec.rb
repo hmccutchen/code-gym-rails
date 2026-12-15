@@ -15,10 +15,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
   let!(:held) { set_on(yesterday) }
   let!(:shown_scope) { held.draft_scope }
   let(:not_current) { "This set is no longer current. Reload the page to get today's set." }
-  let(:carried_forward) do
-    "This page is from yesterday, so changes can't be saved or submitted until you reload. " \
-      "Reloading brings this same set forward to today, with the answers saved so far."
-  end
 
   around { |example| travel_to(wednesday) { example.run } }
 
@@ -34,8 +30,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     DailyExercise.create!(user: user, date: date, generated_at: Time.current, language: "ruby_rails", problem_set: problem_set)
   end
 
-  def lookup(on) = stub_env("HELD_SET_LOOKUP" => on ? "1" : nil)
-
   def body = response.parsed_body
 
   HELD_SET_CALLERS = {
@@ -47,18 +41,17 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
 
   HELD_SET_CALLERS.each do |name, send_request|
     describe name do
-      it "works on the held set and leaves it dated today with HELD_SET_LOOKUP on" do
-        lookup(true)
-
+      it "keeps the held set reachable without rollout configuration" do
         instance_exec(shown_scope, &send_request)
 
         expect(response).to have_http_status(:ok)
         expect(held.reload.date).to eq(Date.current)
+        expect(held.draft_scope).to eq(shown_scope)
         expect(user.daily_exercises.for_date.sole).to eq(held)
       end
 
-      it "refuses with the not-current message and moves nothing with HELD_SET_LOOKUP off" do
-        lookup(false)
+      it "refuses with the not-current message and moves nothing when no set is current" do
+        user.update!(paused_generation_at: Time.current)
 
         instance_exec(shown_scope, &send_request)
 
@@ -67,14 +60,14 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
         expect(held.reload.date).to eq(yesterday)
       end
 
-      it "adds the outcome and the banner sentence only with STALE_SET_BANNER on" do
-        lookup(false)
+      it "adds the outcome and the banner sentence with STALE_SET_BANNER on when no set is current" do
+        user.update!(paused_generation_at: Time.current)
         stub_env("STALE_SET_BANNER" => "1")
 
         instance_exec(shown_scope, &send_request)
 
         expect(response).to have_http_status(:not_found)
-        expect(body).to eq("status" => "not_current", "error" => not_current, "banner" => carried_forward)
+        expect(body).to eq("status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused"))
       end
     end
   end
@@ -83,8 +76,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     let(:shown) { { note_id: "1", explanation_stamp: "x", draft_scope: shown_scope } }
 
     it "moves the held set before deciding, so an unsubmitted set gets the before-submit refusal" do
-      lookup(true)
-
       post learner_explanation_path, params: { section: "code_review", explanation: "One per row.", draft_scope: shown_scope }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
@@ -93,17 +84,17 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     end
 
     it "answers every action with the not-current message when no set is current" do
-      lookup(false)
+      user.update!(paused_generation_at: Time.current)
       stub_env("STALE_SET_BANNER" => "1")
 
       post learner_explanation_path, params: { section: "code_review", explanation: "One per row.", draft_scope: shown_scope }, as: :json
-      expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => carried_forward } ])
+      expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused") } ])
 
       post reply_learner_explanation_path, params: shown, as: :json
-      expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => carried_forward } ])
+      expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused") } ])
 
       get reply_status_learner_explanation_path, params: shown, as: :json
-      expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => carried_forward } ])
+      expect([ response.status, body ]).to eq([ 404, { "status" => "not_current", "error" => not_current, "banner" => I18n.t("dashboard.stale_set.paused") } ])
     end
   end
 
@@ -111,7 +102,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     let!(:older) { set_on(yesterday - 1) }
 
     before do
-      lookup(true)
       user.update!(paused_generation_at: older.date.in_time_zone("UTC") + 9.hours)
     end
 
@@ -154,9 +144,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
   describe "Start over" do
     let!(:draft) { user.daily_responses.create!(daily_exercise: held, date: yesterday, answers: { "code_review" => "Draft." }) }
 
-    it "clears the held set's answers with HELD_SET_LOOKUP on, in place of the not-today refusal" do
-      lookup(true)
-
+    it "clears the held set's answers after carrying it forward" do
       delete start_over_response_path(draft)
 
       expect(response).to redirect_to(root_path)
@@ -165,17 +153,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
       expect(held.reload.date).to eq(Date.current)
     end
 
-    it "keeps the not-today refusal with HELD_SET_LOOKUP off" do
-      lookup(false)
-
-      delete start_over_response_path(draft)
-
-      expect(flash[:alert]).to eq(I18n.t("flash.responses.start_over_not_current"))
-      expect(draft.reload.date).to eq(yesterday)
-    end
-
     it "still refuses on an older stray set the pause does not hold" do
-      lookup(true)
       stray = set_on(yesterday - 2)
       stray_draft = user.daily_responses.create!(daily_exercise: stray, date: stray.date, answers: { "code_review" => "Old." })
 
@@ -186,7 +164,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     end
 
     it "leaves the held set where it is when Start over names a response on another set" do
-      lookup(true)
       stray = set_on(yesterday - 2)
       stray_draft = user.daily_responses.create!(daily_exercise: stray, date: stray.date, answers: { "code_review" => "Old." })
 
@@ -199,8 +176,7 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
   end
 
   describe "Generate a new set" do
-    it "regenerates the moved set with HELD_SET_LOOKUP on, in place of nothing to regenerate" do
-      lookup(true)
+    it "regenerates the moved set" do
       held.update_columns(regenerated_at: 1.day.ago)
 
       expect { post regenerate_path, params: { draft_scope: shown_scope } }.to have_enqueued_job(RegenerateExerciseJob)
@@ -210,7 +186,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     end
 
     it "neither moves nor regenerates the held set when the page's scope doesn't match, keeping its draft" do
-      lookup(true)
       draft = user.daily_responses.create!(daily_exercise: held, date: yesterday, answers: { "code_review" => "Draft." })
 
       expect { post regenerate_path, params: { draft_scope: "#{held.id}-1" } }.not_to have_enqueued_job(RegenerateExerciseJob)
@@ -220,19 +195,9 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
       expect(held.reload).to have_attributes(date: yesterday, regenerating_since: nil)
       expect(draft.reload.answers).to eq("code_review" => "Draft.")
     end
-
-    it "redirects with the not-current flash and claims nothing with HELD_SET_LOOKUP off" do
-      lookup(false)
-
-      expect { post regenerate_path, params: { draft_scope: shown_scope } }.not_to have_enqueued_job(RegenerateExerciseJob)
-
-      expect(flash[:alert]).to eq("This set is no longer current, so it wasn't replaced.")
-      expect(held.reload).to have_attributes(date: yesterday, regenerating_since: nil)
-    end
   end
 
   it "never moves a submitted held set, and the request refuses" do
-    lookup(true)
     user.daily_responses.create!(daily_exercise: held, date: yesterday, answers: { "code_review" => "Done." }, submitted_at: 1.day.ago)
 
     instance_exec(shown_scope, &HELD_SET_CALLERS.fetch("an autosave"))
@@ -243,7 +208,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
   end
 
   it "uses today's set and moves nothing when today already has one" do
-    lookup(true)
     today = set_on(Date.current)
 
     instance_exec(today.draft_scope, &HELD_SET_CALLERS.fetch("an autosave"))
@@ -256,15 +220,11 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
   describe "an autosave with no set at all" do
     before { held.destroy! }
 
-    [ nil, "1" ].each do |switch|
-      it "answers the message, not a bare 404, with HELD_SET_LOOKUP #{switch ? "on" : "off"}" do
-        stub_env("HELD_SET_LOOKUP" => switch)
+    it "answers the message, not a bare 404" do
+      instance_exec(shown_scope, &HELD_SET_CALLERS.fetch("an autosave"))
 
-        instance_exec(shown_scope, &HELD_SET_CALLERS.fetch("an autosave"))
-
-        expect(response).to have_http_status(:not_found)
-        expect(body).to eq("status" => "error", "error" => not_current)
-      end
+      expect(response).to have_http_status(:not_found)
+      expect(body).to eq("status" => "error", "error" => not_current)
     end
 
     it "redirects an HTML save to the dashboard with the message" do
@@ -275,17 +235,16 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
     end
   end
 
-  describe "paused, with HELD_SET_LOOKUP off and STALE_SET_BANNER on" do
+  describe "paused, with STALE_SET_BANNER on" do
     before do
-      lookup(false)
       stub_env("STALE_SET_BANNER" => "1")
       user.daily_responses.create!(daily_exercise: held, date: yesterday, answers: { "code_review" => "Saved before midnight." })
     end
 
-    it "answers freshness out of date with the carry-forward sentence, and a reload brings the same set forward" do
+    it "answers freshness current without moving the held set, and a dashboard load carries it forward" do
       get dashboard_freshness_path, params: { shown: shown_scope }
 
-      expect(body).to eq("stale" => false, "replaced" => false, "out_of_date" => true, "banner" => carried_forward)
+      expect(body).to eq("stale" => false, "replaced" => false)
       expect(held.reload.date).to eq(yesterday)
 
       get root_path
@@ -297,10 +256,12 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
       expect(response.body).to include(%(data-fresh-day-shown-value="#{shown_scope}"))
     end
 
-    it "gives a refused autosave the same sentence" do
+    it "saves an answer on the held set without a not-current banner" do
       instance_exec(shown_scope, &HELD_SET_CALLERS.fetch("an autosave"))
 
-      expect(body).to include("status" => "not_current", "banner" => carried_forward)
+      expect(response).to have_http_status(:ok)
+      expect(body).not_to have_key("banner")
+      expect(held.reload.date).to eq(Date.current)
     end
   end
 end

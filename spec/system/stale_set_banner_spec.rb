@@ -279,8 +279,8 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     end
   end
 
-  describe "paused, with the shown set held and HELD_SET_LOOKUP off" do
-    it "says Reload brings the same set forward, and Reload shows it with its saved answers" do
+  describe "paused, with the shown set held" do
+    it "keeps the page current without moving the set on a freshness check" do
       travel_to(a_weekday) do
         open_dashboard
         find(%(textarea[data-field="code_review"])).fill_in(with: "An answer saved before midnight")
@@ -290,42 +290,34 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
         user.update!(paused_generation_at: shown.date.beginning_of_day + 9.hours)
 
         check_freshness
-
-        expect_banner(:carried_forward, unsaved: false)
-        expect(same_load?).to be(true)
-
-        banner.click_button(I18n.t("dashboard.stale_set.reload"))
+        wait_for_js
 
         expect(page).to have_no_css("#stale-set-banner", visible: true)
-        wait_for_js
-        expect(same_load?).to be(false)
-        expect(page).to have_css(%([data-answer-form-draft-scope-value="#{shown.draft_scope}"]))
+        expect(same_load?).to be(true)
+        expect(shown.reload.date).to eq(Date.current - 1)
         expect(find(%(textarea[data-field="code_review"])).value).to eq("An answer saved before midnight")
-        expect(shown.reload.date).to eq(Date.current)
       end
     end
 
-    it "discards a refused edit on Reload and discard changes, so the reloaded page shows the saved answer" do
+    it "saves an edit after midnight and carries the same set and draft forward" do
       travel_to(a_weekday) do
         open_dashboard
         find(%(textarea[data-field="code_review"])).fill_in(with: "An answer saved before midnight")
         wait_for { user.daily_responses.first&.answers&.dig("code_review") == "An answer saved before midnight" }
         wait_for_answers_settled
         shown = pass_midnight
+        scope = shown.draft_scope
         user.update!(paused_generation_at: shown.date.beginning_of_day + 9.hours)
 
-        find(%(textarea[data-field="code_review"])).fill_in(with: "An edit refused as not current")
-        expect_banner(:carried_forward, unsaved: true)
-        expect(page.evaluate_script("#{stored_draft_js}?.answers?.code_review")).to eq("An edit refused as not current")
-
-        banner.click_button(discard_label)
+        find(%(textarea[data-field="code_review"])).fill_in(with: "An edit saved after midnight")
+        wait_for { shown.reload.daily_response.answers["code_review"] == "An edit saved after midnight" }
+        wait_for_answers_settled
 
         expect(page).to have_no_css("#stale-set-banner", visible: true)
-        wait_for_js
-        expect(same_load?).to be(false)
-        expect(find(%(textarea[data-field="code_review"])).value).to eq("An answer saved before midnight")
-        wait_for_answers_settled
-        expect(shown.reload.daily_response.answers["code_review"]).to eq("An answer saved before midnight")
+        expect(same_load?).to be(true)
+        expect(shown.reload.date).to eq(Date.current)
+        expect(shown.daily_response.date).to eq(Date.current)
+        expect(shown.draft_scope).to eq(scope)
       end
     end
   end
