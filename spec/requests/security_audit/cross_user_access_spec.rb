@@ -66,9 +66,14 @@ RSpec.describe "Cross-user access", type: :request do
     end
 
     it "does not say the owner's set replaced the one the intruder names" do
-      get dashboard_freshness_path, params: { shown: "#{owner_exercise.id}-1" }
+      travel_to(Time.utc(2026, 7, 13, 12)) do
+        get dashboard_freshness_path, params: { shown: "#{owner_exercise.id}-1" }
 
-      expect(response.parsed_body).to eq("stale" => false, "replaced" => false)
+        expect(response.parsed_body).to eq(
+          "stale" => false, "replaced" => false, "out_of_date" => true,
+          "banner" => I18n.t("dashboard.stale_set.starts_generation")
+        )
+      end
     end
   end
 

@@ -70,7 +70,6 @@ RSpec.describe "Pseudocode to code", type: :system, with_csrf: true do
 
     it "shows the out-of-date banner when other text on the page is unsent" do
       user = create_fake_provider_user
-      stub_env("STALE_SET_BANNER" => "1")
 
       travel_to(a_weekday) do
         check_a_replaced_page(user) do

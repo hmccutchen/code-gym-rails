@@ -192,8 +192,6 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
     end
 
     it "answers freshness as current for the open set's scope" do
-      stub_env("STALE_SET_BANNER" => "1")
-
       get dashboard_freshness_path, params: { shown: shown_scope }, as: :json
 
       expect(body).to eq("stale" => false, "replaced" => false)

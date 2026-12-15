@@ -165,7 +165,7 @@ RSpec.describe "A dashboard left open while a newer set arrives", type: :system 
     end
   end
 
-  it "holds the reload while an answer save is out, and leaves once it lands" do
+  it "holds the page behind the banner while a save is out, then reloads on request" do
     travel_to(a_weekday) do
       open_dashboard
       hold_save_replies
@@ -181,7 +181,11 @@ RSpec.describe "A dashboard left open while a newer set arrives", type: :system 
       expect(page).to have_no_css(%([data-answer-form-draft-scope-value="#{newer_scope}"]), wait: 1)
       expect(same_load?).to be(true)
 
+      expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.replaced"))
       release_save_replies
+      wait_for_js_condition("!window.CodeGymSaveStatus.pending()")
+      expect(same_load?).to be(true)
+      within("#stale-set-banner") { click_button I18n.t("dashboard.stale_set.reload_and_discard"), exact: true }
 
       expect(page).to have_css(%([data-answer-form-draft-scope-value="#{newer_scope}"]))
       expect(same_load?).to be(false)
@@ -248,7 +252,7 @@ RSpec.describe "A dashboard left open while a newer set arrives", type: :system 
     end
   end
 
-  it "lets the answer form's unsaved-change sentence win when a save hits the replaced set first" do
+  it "keeps unsaved changes behind the replaced-set banner when a save hits it first" do
     travel_to(a_weekday) do
       open_dashboard
       hold_save_replies
@@ -261,7 +265,10 @@ RSpec.describe "A dashboard left open while a newer set arrives", type: :system 
       wait_for { freshness_checks.size == 1 }
       release_save_replies
 
-      expect(page).to have_css("#save-status", text: I18n.t("dashboard.exercise.stale_reloaded"))
+      expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.replaced"))
+      expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.unsaved"))
+      expect(same_load?).to be(true)
+      expect(find(%(textarea[data-field="code_review"])).value).to eq("Typed after the set was replaced")
       expect(user.daily_responses).to be_empty
     end
   end

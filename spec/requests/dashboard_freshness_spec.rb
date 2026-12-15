@@ -42,7 +42,7 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       yesterday = set_for(Date.current - 1)
       set_for(Date.current)
 
-      expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => true, "replaced" => false)
+      expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
     end
 
     it "is stale and replaced when today's set was written again after the page loaded" do
@@ -50,20 +50,22 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       shown = today.draft_scope
       today.update!(generated_at: Time.current + 1.second)
 
-      expect(freshness(shown: shown)).to eq("stale" => true, "replaced" => true)
+      expect(freshness(shown: shown)).to eq("stale" => true, "replaced" => true, "banner" => I18n.t("dashboard.stale_set.replaced"))
     end
 
     it "is stale when the page showed no set and today's set now exists" do
       set_for(Date.current)
 
-      expect(freshness(shown: "")).to eq("stale" => true, "replaced" => false)
-      expect(freshness).to eq("stale" => true, "replaced" => false)
+      expect(freshness(shown: "")).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
+      expect(freshness).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
     end
 
-    it "is fresh when no set is current, whatever the page shows" do
+    it "is out of date when no set is current and the page names a set" do
       yesterday = finished_set_for(Date.current - 1)
 
-      expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => false, "replaced" => false)
+      expect(freshness(shown: yesterday.draft_scope)).to eq(
+        "stale" => false, "replaced" => false, "out_of_date" => true, "banner" => I18n.t("dashboard.stale_set.submitted")
+      )
       expect(freshness).to eq("stale" => false, "replaced" => false)
     end
 
@@ -90,10 +92,10 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       today = set_for(Date.current)
 
       get dashboard_freshness_path, params: { shown: [ "#{today.id}-1" ] }
-      expect(response.parsed_body).to eq("stale" => true, "replaced" => false)
+      expect(response.parsed_body).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
 
       get dashboard_freshness_path, params: { shown: { id: today.id } }
-      expect(response.parsed_body).to eq("stale" => true, "replaced" => false)
+      expect(response.parsed_body).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
     end
 
     it "answers the same for another account's scope as for any other set" do
@@ -102,15 +104,17 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       theirs_rewritten = theirs.draft_scope.sub(/\d+\z/, "1")
       set_for(Date.current)
 
-      expect(freshness(shown: theirs.draft_scope)).to eq("stale" => true, "replaced" => false)
-      expect(freshness(shown: theirs_rewritten)).to eq("stale" => true, "replaced" => false)
+      expect(freshness(shown: theirs.draft_scope)).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
+      expect(freshness(shown: theirs_rewritten)).to eq("stale" => true, "replaced" => false, "banner" => I18n.t("dashboard.stale_set.newer"))
     end
 
     it "is not replaced by another account's rewritten set when this account has none" do
       other = User.create!(email: "other@example.com")
       theirs = set_for(Date.current, owner: other)
 
-      expect(freshness(shown: "#{theirs.id}-1")).to eq("stale" => false, "replaced" => false)
+      expect(freshness(shown: "#{theirs.id}-1")).to eq(
+        "stale" => false, "replaced" => false, "out_of_date" => true, "banner" => I18n.t("dashboard.stale_set.starts_generation")
+      )
     end
 
     it "never counts another account's set" do
@@ -152,7 +156,6 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
     def pause_on(date) = user.update!(paused_generation_at: date.in_time_zone("UTC") + 9.hours)
 
     it "answers current for a held set whose scope matches the page, and leaves it on its own date" do
-      stub_env("STALE_SET_BANNER" => "1")
       held = set_for(Date.current - 1)
       pause_on(Date.current - 1)
 
@@ -160,14 +163,9 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
       expect(held.reload.date).to eq(Date.current - 1)
     end
 
-    it "answers current with no set and a shown scope with the banner disabled" do
-      yesterday = set_for(Date.current - 1)
 
-      expect(freshness(shown: yesterday.draft_scope)).to eq("stale" => false, "replaced" => false)
-    end
 
     it "answers out of date, with the sentence for what Reload does, when the page shows a set and no set is current" do
-      stub_env("STALE_SET_BANNER" => "1")
       older = unsubmitted_set_behind_a_finished_one
 
       expect(freshness(shown: older.draft_scope))
@@ -175,24 +173,20 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
     end
 
     it "answers out of date when no held set exists" do
-      stub_env("STALE_SET_BANNER" => "1")
       older = unsubmitted_set_behind_a_finished_one
 
       expect(freshness(shown: older.draft_scope)).to include("out_of_date" => true, "banner" => generation_sentence)
     end
 
-    it "answers current when the page shows no set, even with STALE_SET_BANNER on" do
-      stub_env("STALE_SET_BANNER" => "1")
-
+    it "answers current when the page shows no set, without rollout configuration" do
       expect(freshness(shown: "")).to eq("stale" => false, "replaced" => false)
       expect(freshness).to eq("stale" => false, "replaced" => false)
     end
 
-    it "carries the newer-set and replaced sentences on stale replies only with STALE_SET_BANNER on" do
+    it "carries the newer-set and replaced sentences on stale replies without rollout configuration" do
       yesterday = set_for(Date.current - 1)
       today = set_for(Date.current)
       rewritten = today.draft_scope
-      stub_env("STALE_SET_BANNER" => "1")
 
       expect(freshness(shown: yesterday.draft_scope)).to eq(
         "stale" => true, "replaced" => false,
@@ -206,7 +200,6 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
     end
 
     it "uses the weekend sentence on a Saturday" do
-      stub_env("STALE_SET_BANNER" => "1")
       travel_back
       travel_to(Time.utc(2026, 7, 18, 12))
       login_as(user)
@@ -216,7 +209,6 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
     end
 
     it "uses the submitted sentence when the shown set was submitted" do
-      stub_env("STALE_SET_BANNER" => "1")
       yesterday = set_for(Date.current - 1)
       user.daily_responses.create!(daily_exercise: yesterday, date: yesterday.date, answers: {}, submitted_at: 1.day.ago)
 
@@ -224,7 +216,6 @@ RSpec.describe "GET /dashboard/freshness", type: :request do
     end
 
     it "writes nothing for an out-of-date answer" do
-      stub_env("STALE_SET_BANNER" => "1")
       held = set_for(Date.current - 1)
       pause_on(Date.current - 1)
       before = held.reload.attributes

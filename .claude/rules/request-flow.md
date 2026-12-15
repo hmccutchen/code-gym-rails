@@ -93,17 +93,18 @@ User opens dashboard:
        (DashboardController::FRESHNESS_CHECK_GAP), it asks
        GET /dashboard/freshness?shown=<draft scope>, and
        DashboardController#freshness reads the user's current set and
-       maps its own answer (DailyExercise#freshness_against) to the
+       maps DailyExercise.freshness_against(current:, scope:) to the
        reply. The current set is User#current_exercise: today's, else a
        running account's overrun set, else a paused
        user's held set, read
        where it sits and never moved. The reply is stale only when that
        set exists, is not regenerating and is not the set shown, and
        replaced as well when the set shown is an earlier write of the
-       same row; the page then reloads once pending saves land. Under
-       STALE_SET_BANNER, a page that names a set when there is no
+       same row; the page reloads once pending saves land and nothing
+       is unsaved. A page that names a set when there is no
        current set gets out_of_date, and any reply other than current
-       carries banner:, the sentence StaleSetNotice picks; the page shows
+       carries banner:, translated from User#out_of_date_notice(scope),
+       the existing locale key StaleSetNotice picks; the page shows
        that banner and does not reload on out_of_date. After
        a replaced reply the reloaded page says the set was replaced, in
        the save-status banner under a key of its own, so no answer save

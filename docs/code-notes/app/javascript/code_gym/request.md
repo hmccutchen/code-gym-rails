@@ -31,8 +31,8 @@ a status check.
 
 ## The not-current event
 
-A reply whose `status` is `not_current` (sent only under `STALE_SET_BANNER`,
-by `CurrentSetLookup#render_set_not_current`) makes `send` dispatch one
+A reply whose `status` is `not_current` (sent by
+`CurrentSetLookup#render_set_not_current`) makes `send` dispatch one
 `code-gym:set-not-current` event on `window`, with the reply's `banner`
 sentence as `detail.banner`. The return value is unchanged, so each caller
 still shows its own refusal. `fresh_day_controller` listens for it and shows

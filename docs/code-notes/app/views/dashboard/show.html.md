@@ -44,7 +44,6 @@ its resume link.
 
 `dashboard/_fresh_day` is rendered in every state but `:generating`, where
 the panel's own poll already reloads the page. It sits right under the page
-header, so the out-of-date banner it holds under `STALE_SET_BANNER` shows
-near the top. With the switch off it is an empty hidden element: its actions
-listen on the window and the document, so it needs to wrap nothing. `docs/code-notes/app/javascript/controllers/fresh_day_controller.md`
+header, so its out-of-date banner shows near the top. The wrapper stays
+present and its banner starts hidden until a stale reply needs it. `docs/code-notes/app/javascript/controllers/fresh_day_controller.md`
 says when it checks.

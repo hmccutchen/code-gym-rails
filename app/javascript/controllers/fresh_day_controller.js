@@ -15,7 +15,6 @@ export default class extends Controller {
     minimumGap: Number,
     noticeShownFor: Number,
     replacedText: String,
-    banner: Boolean,
     unsavedText: String,
     reloadLabel: String,
     discardLabel: String
@@ -57,7 +56,7 @@ export default class extends Controller {
     const { data } = await request.get(`${this.urlValue}?${new URLSearchParams({ shown: this.shownValue })}`)
     this.checking = false
     if (this.stopped) return
-    if (this.bannerValue && this.answeredWithBanner(data)) return
+    if (this.answeredWithBanner(data)) return
     if (data?.stale !== true) return
 
     this.stopped = true
@@ -73,11 +72,11 @@ export default class extends Controller {
   }
 
   notCurrent(event) {
-    if (this.bannerValue && this.hasBannerTarget) this.showBanner(event.detail?.banner)
+    if (this.hasBannerTarget) this.showBanner(event.detail?.banner)
   }
 
   staleSave(event) {
-    if (!this.bannerValue || !this.hasBannerTarget) return
+    if (!this.hasBannerTarget) return
     if (this.bannerTarget.hidden && !saveStatus.unsaved(...(event.detail?.ignored ?? []))) return
 
     event.preventDefault()

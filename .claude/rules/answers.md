@@ -138,8 +138,8 @@ read it before changing that area.
 - **A held set stays current**: the owner decided it on 2026-11-18, and on
   2026-11-19 for #829 and the regenerate guard. Held-set lookup is unconditional in this branch;
   retirement awaits the merge prerequisites in
-  `docs/decisions/pausing-generation.md`. `STALE_SET_BANNER` remains on only
-  when exactly `"1"`. Every action an open dashboard sends finds its set
+  `docs/decisions/pausing-generation.md`. The separate draft stale-banner
+  retirement makes the former on path unconditional in this branch. Every action an open dashboard sends finds its set
   through the one lookup, `CurrentSetLookup#current_set`
   (`User#current_exercise!`), which carries a paused user's held set forward
   with the move and locks unchanged. Start over
@@ -155,10 +155,12 @@ read it before changing that area.
   `errors.set_not_current` with a 404 through `#render_set_not_current`,
   switch or no switch.
   `DashboardController#freshness` only reads (`User#current_exercise`),
-  so freshness never writes. Under `STALE_SET_BANNER` it adds the
+  so freshness never writes. `DailyExercise.freshness_against(current:, scope:)` adds the
   `out_of_date` answer, which never reloads the page by itself, and every
   not-current reply carries `status: "not_current"` and `banner:`, the
-  sentence `StaleSetNotice` picks; with it off every reply is today's.
+  sentence from the locale key `User#out_of_date_notice(scope)` returns
+  through `StaleSetNotice`; controllers translate it.
+  `User#missing_set_state(manual_trigger:)` owns the shared account facts.
   `code_gym/request` turns that reply into one `code-gym:set-not-current`
   event, and `fresh_day_controller` shows the banner. The page reloads by
   itself on `stale`, from freshness or an answer save's 409, only while
