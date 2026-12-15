@@ -114,6 +114,25 @@ RSpec.describe LevelSuggestion do
     end
   end
 
+  describe "descriptive demand observations" do
+    [ *DemandJudgment::STATUSES, nil ].each do |status|
+      it "preserves upward eligibility with #{status || 'unverified'} demand" do
+        entries = good(5)
+        observed = entries.map { |entry| entry.with(demand_status: status) }
+        expect(propose(results: { "code_review" => observed })).to eq(propose(results: { "code_review" => entries }))
+        expect(propose(results: { "code_review" => observed })).to be_present
+
+        unknown_help = observed.map { |entry| entry.with(aids: nil) }
+        expect(propose(results: { "code_review" => unknown_help })).to be_nil
+        poor_performance = observed.map { |entry| entry.with(ai_rating: "developing") }
+        expect(propose(results: { "code_review" => poor_performance })).to be_nil
+        narrow = observed.map { |entry| entry.with(concept: entries.first.concept) }
+        expect(described_class.proposal(levels: junior_everywhere, locked: [],
+          results: { "code_review" => narrow }, cutoffs: {}, today: today)).to be_nil
+      end
+    end
+  end
+
   describe ".breadth" do
     let(:concepts) { ConceptBucket.vocabulary_for("ruby_rails").first(3) }
     let(:proposal) { described_class::Proposal.new(basis: :own, steps: [ step("code_review", from: "junior", to: "mid_level", results: 8, favourable: 5, too_hard: 0) ]) }

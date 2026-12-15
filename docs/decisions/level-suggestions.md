@@ -231,6 +231,10 @@ observation for that result. Missing, stale, malformed and unsupported evidence
 stays explicit without removing results or changing eligibility, events or
 existing applied moves. These counts describe model observations, not calibrated
 difficulty or independent work. No new provider call or historical backfill occurs.
+The owner-approved [descriptive advancement policy](delivered-demand-observations.md#descriptive-advancement-policy--owner-approved-2026-12-15)
+applies to every status and missing observation, including shown-step Apply.
+Demand evidence cannot replace required performance, breadth or assistance
+evidence, or prevent an otherwise eligible offer.
 
 ## Successful breadth for upward offers — approved 2026-12-14
 
@@ -269,8 +273,8 @@ answers and reviews, mastery receipts and held-rung standings are preserved.
 
 The upward breadth threshold offers harder practice opportunities with
 no calibration or readiness claim. Model demand observations remain descriptive.
-Demand trust, overall graduation and remaining advancement standards still
-require their own decisions.
+Overall graduation and remaining advancement standards still require their
+own decisions; descriptive demand use is an approved policy.
 
 
 ## Recorded assistance corroboration for upward offers — approved 2026-12-15
@@ -298,4 +302,5 @@ rewrite submitted evidence. A newly submitted assisted result can displace the
 only corroborator and make Apply stale. Lower offers, deliberate manual
 choices, past applied events, mastery, scoring and ranking remain unchanged.
 This approval covers only this upward corroboration condition, leaving other
-assistance, trust and graduation policy open.
+assistance and graduation policy open. Demand observations follow the separate
+[descriptive advancement policy](delivered-demand-observations.md#descriptive-advancement-policy--owner-approved-2026-12-15).

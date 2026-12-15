@@ -79,6 +79,37 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
     expect(user.level_suggestion_events).to be_empty
   end
 
+  describe "descriptive demand on Apply" do
+    [ *DemandJudgment::STATUSES, nil ].each do |status|
+      it "accepts a shown increase after only demand changes to #{status || 'unverified'}" do
+        reviewed_level_days(user, "code_review", "junior", 5)
+        exercise = user.daily_responses.order(date: :desc).first.daily_exercise
+        section = exercise.problem_set.fetch("code_review").merge("question" => "Explain the repeated query cost.")
+        observation = DemandJudgment.read({ "status" => "matches", "artifact_quote" => section.fetch("question"),
+          "reason" => "The task requires identifying repeated queries." },
+          kind: ExerciseSection.for("code_review"), section: section, rung: "junior")
+        notes = { "kind_rungs" => { "code_review" => "junior" }, "demand_judgments" => { "code_review" => observation } }
+        exercise.update!(problem_set: exercise.problem_set.merge("code_review" => section), plan_notes: notes)
+        shown = LevelSuggestion.for(user)
+        expect(shown.steps.sole.to).to eq("mid_level")
+        records = user.daily_responses.order(:id).map(&:attributes)
+
+        raw = observation.slice(*DemandJudgment::FIELDS).merge("status" => status,
+          "artifact_quote" => status == "uncertain" ? "" : section.fetch("question"))
+        changed = DemandJudgment.read(raw, kind: ExerciseSection.for("code_review"), section: section, rung: "junior") if status
+        expect(changed).to be_present if status
+        exercise.update!(plan_notes: notes.merge("demand_judgments" => changed ? { "code_review" => changed } : {}))
+        expect(LevelSuggestion.for(user.reload)).to eq(shown)
+        apply({ "code_review" => "mid_level" }, [ step("code_review", "junior", "mid_level") ])
+
+        expect(response).to have_http_status(:ok)
+        expect(user.reload.section_kind_levels).to eq("code_review" => "mid_level")
+        expect(user.level_suggestion_events.count).to eq(1)
+        expect(user.daily_responses.order(:id).map(&:attributes)).to eq(records)
+      end
+    end
+  end
+
   describe "current eligibility on Apply" do
     def offered_up
       reviewed_level_days(user, "code_review", "junior", 5, ending: Date.current - 1)

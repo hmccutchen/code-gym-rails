@@ -4,6 +4,8 @@
 [#972](https://github.com/hmccutchen/code-gym-rails/pull/972). Approval adopts
 an evidence standard. Any change to eligibility, thresholds or stored effects
 requires a subsequent implementation PR with its own acceptance criteria.
+Separately approved breadth, assistance and descriptive-demand policies below
+do not approve the remaining proposal.
 
 ## Purpose
 
@@ -58,11 +60,10 @@ win. Any stronger claim must name the assistance conditions the app can observe.
 
 `DemandJudgment` provides a bounded model observation about the task. Its cited
 public text, requested definition and artifact identity must still match before
-use. A matching observation adds context about intended demand. Above, below,
-uncertain and unrecorded states retain their meanings. Model output and exact
-citations alone cannot establish a calibrated difficulty rating or authorize an
-automatic promotion gate. A gate needs an approved trust policy and sufficient
-supported-format coverage first.
+use. The owner-approved [descriptive advancement policy](delivered-demand-observations.md#descriptive-advancement-policy--owner-approved-2026-12-15)
+keeps every status outside upward eligibility and Apply decisions. Model output
+and exact citations alone cannot establish a calibrated difficulty rating.
+Status interpretations and future reconsideration conditions live in that policy.
 
 Breadth should count distinct validated concept/bucket identities within the
 actual eligibility window. Repetition of one identity increases observations of
@@ -86,13 +87,13 @@ acceptance and respect current targets, locks, exclusions and opt-out settings.
 
 | Authority | Current behavior | Gap before stronger advancement claims |
 |---|---|---|
-| `LevelSuggestion` and `Evidence` | Current-rung, current-rubric, normal-demand results use user-local date windows, per-date selection, freshness and cutoffs. `LevelSuggestion.breadth` describes the exact suggestion window. Existing constants own all numeric limits. A matching objection in an active window withholds that kind’s offer, and Apply rechecks shown windows under the owner lock. | Upward offers require two distinct kind-valid identities among AI-favourable results in their five-slot window (owner approval 2026-12-14). Apply reuses all existing direction-specific per-kind offer conditions under the owner lock; this adds no numerical policy. Upward offers additionally require one AI-favourable normal-demand result in the same five-slot window with completed assistance recording and no recorded in-app help (owner approval 2026-12-15); unknown recording cannot qualify. Observed-help and verified demand-status counts describe the exact offer window. Demand trust and remaining assistance policies remain prospective choices. |
+| `LevelSuggestion` and `Evidence` | Current-rung, current-rubric, normal-demand results use user-local date windows, per-date selection, freshness and cutoffs. `LevelSuggestion.breadth` describes the exact suggestion window. Existing constants own all numeric limits. A matching objection in an active window withholds that kind’s offer, and Apply rechecks shown windows under the owner lock. | Upward offers require two distinct kind-valid identities among AI-favourable results in their five-slot window (owner approval 2026-12-14). Apply reuses all existing direction-specific per-kind offer conditions under the owner lock; this adds no numerical policy. Upward offers additionally require one AI-favourable normal-demand result in the same five-slot window with completed assistance recording and no recorded in-app help (owner approval 2026-12-15); unknown recording cannot qualify. Observed-help and verified demand-status counts describe the exact offer window. Demand observations remain descriptive under the separately approved policy; remaining assistance policies remain prospective choices. |
 | `RungLedger` | Groups each response’s eligible sections by concept, bucket and rung. Every section in that group needs co-favourable ratings. The latest observed day for each identity and rung determines its verdict. | It has its own historical semantics and does not apply the suggestion rubric, calendar window, recorded-help or objection policies. It does not establish retained understanding. |
 | `ConceptMastery` | Reconciles daily evidence through existing receipts and owns retention policy. | A new advancement policy must specify its own use of those records while preserving reconciliation and existing receipts. |
 | `CompetencyGate` | Combines kind-result, effort, completion and safety evidence for Automatic workload capacity. | Capacity is a separate decision from a difficulty or track-change offer. Its thresholds do not define a graduation standard. |
 | `FindingReviewEvidence` and immediate attempts | Bind later reasoning to a finding, preserve support context and display dated comparisons. Progress withholds comparisons from contested sources. | Resolution and dated application provide finding evidence. They do not establish overall readiness or retained understanding. |
 | `SectionAids` | Records observed in-app help for display alongside reviewed work and difficulty-suggestion evidence windows. | Upward offers require one AI-favourable normal-demand result with completed recording and no recorded in-app help in the existing window (approved 2026-12-15). Other progression policies remain open. Older records cannot supply assistance conditions retrospectively. |
-| `DemandJudgment` | Uses the existing judge for single-snippet Application Code, Test File and Schema Review, ordinary Plan Review, Coding Challenge and corroborated Design Comparison. It binds optional observations to the final unchanged public task and requested definition. | Unsupported formats, edited tasks and historical work without captured evidence remain unverified. Calibration and any gate use remain undecided. |
+| `DemandJudgment` | Uses the existing judge for single-snippet Application Code, Test File and Schema Review, ordinary Plan Review, Coding Challenge and corroborated Design Comparison. It binds optional observations to the final unchanged public task and requested definition. | Unsupported formats, edited tasks and historical work without captured evidence remain unverified. Observations remain descriptive under the approved policy; calibration is not established by contract coverage. |
 | `ReviewObjection` | Preserves objections. Finding recommendations, recall objectives and Progress comparisons have specific contested-source readers. Automatic difficulty offers abstain on contested active windows, preserving result slots and rechecking stale Apply. | RungLedger retains its existing historical standings. A broader eligibility policy needs claim-level rules and historical-effect decisions. |
 
 The existing numeric rules remain defined by their code and linked decisions.
@@ -111,8 +112,10 @@ The owner decisions below govern any replacement count, interval or threshold.
    AI-favourable normal-demand result with completed recording and no recorded
    in-app help; unknown cannot qualify. See [Level suggestions](level-suggestions.md).
    Other assistance conditions and independence or transfer claims remain open.
-4. Define the trust and coverage required before demand observations influence
-   eligibility, including uncertain, missing and unsupported-format evidence.
+4. Demand observations remain descriptive under the owner approval of
+   2026-12-15. They cannot authorize or prevent an upward offer. See the
+   [descriptive advancement policy](delivered-demand-observations.md#descriptive-advancement-policy--owner-approved-2026-12-15)
+   for interpretation and separate future reconsideration conditions.
 5. Define how a contested supporting claim affects a pending offer and whether
    fresh corroboration is sufficient. Decide explicitly how previously accepted
    moves and existing standings are treated.
