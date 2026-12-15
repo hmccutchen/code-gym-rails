@@ -129,6 +129,7 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/models/ai_model_preferences.rb` — reads the default and sparse responsibility overrides, validates model control values and signs the settings baseline
 - `app/controllers/ai_model_preferences_controller.rb` and `app/services/ai_model_preference_update.rb` — signed-in preference saves and explicit reset, with atomic validation of the baseline and current catalog
 - `app/helpers/ai_model_choices_helper.rb` — renders the provider-grouped selects, effective choices and catalog status from settings data
+- `app/helpers/api_keys_helper.rb` — Setup's regular kinds, optional family groups, weight stops and exclusions from the existing kind authorities
 - `app/models/provider_model_catalog.rb` and `app/services/provider_catalog_refresh.rb` — current-credential catalog snapshot, refresh claim, cooldowns and atomic publication
 - `app/controllers/provider_model_catalogs_controller.rb` — signed-in, no-store catalog reader and explicit refresh POST under Setup
 - `app/jobs/enqueue_provider_model_catalogs_job.rb` and `app/jobs/refresh_provider_model_catalog_job.rb` — bounded periodic hand-out and background provider-listing work

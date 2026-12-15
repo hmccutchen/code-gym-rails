@@ -18,6 +18,7 @@ paths:
   - "app/forms/profile_update.rb"
   - "app/controllers/concerns/exercise_mix_ladders.rb"
   - "app/views/api_keys/**"
+  - "app/helpers/api_keys_helper.rb"
   - "app/javascript/controllers/exercise_mix_controller.js"
   - "spec/**/*{daily_plan,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
   - "app/controllers/dashboard_controller.rb"
