@@ -985,3 +985,61 @@ SELECT count(*) FROM users WHERE section_kind_variants ?| array['pattern','archi
 SELECT count(*) FROM daily_exercises WHERE problem_set -> 'pattern' ->> 'support_mode' = 'guided' OR problem_set -> 'architecture' ->> 'support_mode' = 'guided';
 ```
 
+
+## Guided Code Review (CG-03.4)
+
+CG-03.4 gives Code Review the Guided mode that CG-03.3 gave Pattern and
+Architecture. The owner's answers of 2026-12-15 set the plan:
+
+- **Which types.** Every Code Review type gets a Guided mode except Bug
+  Hunt: application code, test file, schema review, multi-file and PR
+  Review. Bug Hunt is always Independent, since steps would give away its
+  one trap.
+- **What the steps ask: find, then choose.** Finding the issue is the core
+  task in a review, so step 1 is written: the learner says where the
+  problem is. Then come a choice about its consequence and a choice about
+  the fix, and last a short synthesis in the learner's own words: the
+  issue, why it matters and the fix. No step lists candidate issues, since
+  that would turn finding into recognizing.
+- **PR Review with nothing blocking.** About half of PR Reviews are
+  acceptable PRs with no blocking issue. A Guided PR Review keeps that
+  case: step 1 asks whether anything blocks merging and where, and the
+  consequence and fix choices include a "nothing blocks merging" answer.
+- **Where the learner chooses.** Add and Setup already hold the review type
+  in Code Review's one variant slot. The learner picks Guided or
+  Independent for Code Review in Setup only, or leaves it on Automatic,
+  which is Guided at junior until `GUIDED_PASSES_TO_INDEPENDENT` passing
+  Guided sections in a row, as for every other kind. Add stays type-only.
+- **A format that can't be guided.** A Guided section never lands on a
+  format that has no Guided steps. An explicit Add or Setup type that can't
+  be guided (Bug Hunt) wins, and the section is Independent. On automatic
+  days the Guided mode stays intact, since every format an automatic day
+  can roll, PR Review included, can be guided.
+- **Order of delivery.** The single-file types reuse the step shape
+  CG-03.3 built, so they come first. Multi-file and PR Review need their
+  own step wording and come last.
+
+The work comes in slices:
+
+- **A.** A refactor with no change in behavior; every prompt snapshot
+  stays byte for byte.
+  - `GuidedSteps::Kind#arrange_guided_steps!` keeps a planted key: a kind
+    that plants one passes the key ingest already cleaned
+    (`clean_planted_keys!` runs before `arrange_sections!`), so the step
+    keys land under `answer_key.parts` beside `issue`, `why_it_matters`
+    and `fix` instead of replacing them.
+  - `CodeReview.format_variants` and `.format_variant?` mark the boundary
+    between a Code Review format and a support variant, so
+    `DailyPlan::CodeReviewFormat` never reads a support variant as a
+    format.
+  - `SupportModes#guided_format?(plan:)`, true for every kind, says
+    whether the planned format can be Guided; `DailyPlan::SupportMode`
+    plans the section Independent when it says no, before any other input.
+- **B.** Guided Code Review for the single-file types, dormant: the config,
+  schema, boundary, grading, judge and the demand exclusion, with the
+  migration and the Setup storage for the support choice.
+- **C.** One paid measurement run per single-file type.
+- **D.** Offer the single-file types' Guided mode, with Guided at junior by
+  default, and the docs.
+- **E.** Multi-file and PR Review, with their own step wording and the
+  "nothing blocks merging" case.

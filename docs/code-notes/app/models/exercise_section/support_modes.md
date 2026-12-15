@@ -22,6 +22,10 @@ parts) and Independent (the learner decides how to approach it).
   measured. Slice D offered both with Guided at junior, as the owner
   decided, and removed the hook, so no kind can set its own Guided rungs. See
   [Guided steps for more kinds](../../../../decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033).
+- **Formats that can't be guided.** `#guided_format?(plan:)` is true for
+  every kind. A kind overrides it when one of its planned formats has no
+  Guided steps; `DailyPlan::SupportMode` then plans that section
+  Independent. Code Review is the intended user, for Bug Hunt (CG-03.4).
 - **The plan names the mode, the section records it.** `ProblemSetIngest` stamps
   `support_mode` on that kind's section and strips any provider copy, since
   it is one of `SERVER_STAMPS`. It refuses a plan that names a mode for a

@@ -63,6 +63,29 @@ RSpec.describe DailyPlan::CodeReviewFormat do
     expect(format_for(stored: { "code_review" => "bug_hunt" }).for([ code_review ])).to include(code_review_mode: :test_file)
   end
 
+  describe "a Code Review support variant" do
+    let(:guided) { ExerciseSection::SupportModes::Variant.new(kind_key: "code_review", mode: "guided") }
+
+    it "lists only review types as formats" do
+      expect(code_review.format_variants).to eq([ *code_review.standing_variants, ExerciseSection::CodeReview::BugHunt ])
+      expect(code_review.format_variants).not_to include(guided)
+    end
+
+    it "is never read as a Code Review format, from Add or from Setup" do
+      allow(code_review).to receive_messages(addition_variants: [ *code_review.addition_variants, guided ],
+                                             standing_variants: [ *code_review.standing_variants, guided ])
+      requested = format_for(requested_kind: "code_review", requested_variant: "code_review_guided")
+      standing = format_for(stored: { "code_review" => "code_review_guided" })
+
+      [ requested, standing ].each do |format|
+        expect(format.mode).to eq(:test_file)
+        expect(format.requested?).to be(false)
+        expect(format.for([ code_review ])).to include(code_review_mode: :test_file, variant_resolved: false)
+      end
+      expect(requested.for([ code_review ])).to include(requested_support_modes: { "code_review" => "guided" })
+    end
+  end
+
   describe "a variant requested for another kind" do
     let(:system_design) { ExerciseSection::SystemDesign }
 

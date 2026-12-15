@@ -224,6 +224,39 @@ RSpec.describe ExerciseSection::GuidedSteps do
       expect(arranged["answer_key"]).to include("reference_design" => "One service.")
       expect(arranged["answer_key"]["parts"].keys).to eq(%w[part_1 part_3])
     end
+
+    describe "for a kind that plants a key" do
+      let(:planted_kind) do
+        config = ExerciseSection::SystemDesign::Parts::CONFIG.with(noun: "review")
+        Class.new(ExerciseSection) do
+          extend PlantedKey::Kind
+          extend ExerciseSection::GuidedSteps::Kind
+
+          define_singleton_method(:key) { "planted_kind" }
+          define_singleton_method(:guided_steps) { config }
+        end
+      end
+      let(:planted) { { "issue" => "The loop queries each row.", "why_it_matters" => "It slows the page.", "fix" => "Preload." } }
+
+      it "adds the step keys beside the cleaned planted key" do
+        arranged = guided_section.merge("answer_key" => planted)
+        planted_kind.arrange_guided_steps!(arranged, shuffle: ->(texts) { texts.reverse })
+
+        expect(arranged["answer_key"].keys).to eq(%w[issue why_it_matters fix parts])
+        expect(arranged["answer_key"]).to include(planted)
+        expect(arranged["answer_key"]["parts"].keys).to eq(%w[part_1 part_3])
+      end
+
+      it "keeps the planted key on a section with no steps, and stores none when ingest dropped it" do
+        independent = { "answer_key" => planted }
+        planted_kind.arrange_guided_steps!(independent)
+        expect(independent["answer_key"]).to eq(planted)
+
+        dropped = guided_section
+        planted_kind.arrange_guided_steps!(dropped)
+        expect(dropped["answer_key"].keys).to eq(%w[parts])
+      end
+    end
   end
 
   describe "System Design's stored answer key" do

@@ -300,6 +300,12 @@ the Add request through. See
 Pattern and Architecture offer both modes in Add and Setup since CG-03.3
 slice D, through their `addition_variants` and `standing_variants`; see
 [Slice D](../../docs/decisions/system-design-and-debugging.md#slice-d-pattern-and-architecture-offered-2026-12-14).
+Before those inputs, a kind's `.guided_format?(plan:)` can rule Guided
+out for the planned format, which makes the section Independent; it is
+true for every kind until Guided Code Review (CG-03.4), where Bug Hunt
+can't be guided. `CodeReviewFormat` reads only `CodeReview.format_variants`
+as a format, so a support variant is never taken for a review type. See
+[Guided Code Review](../../docs/decisions/system-design-and-debugging.md#guided-code-review-cg-034).
 An Independent System Design section can start, host and resolve a
 finding; a Guided one can do none of these, since it is not mastery
 evidence. `.finding_host?` never reads the support mode: the planted

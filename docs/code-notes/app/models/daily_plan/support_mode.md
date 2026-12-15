@@ -10,6 +10,15 @@ The full reasoning is in
 
 ## The order
 
+0. **A format that can't be guided.** Before anything else, the kind's
+   `.guided_format?(plan:)` says whether the planned format can be Guided.
+   When it says no, the section is Independent, over an Add request, a
+   standing choice and the junior default, so a Guided section never lands
+   on a format that has no steps. Every kind answers yes by default
+   (`ExerciseSection::SupportModes`), so this step changes nothing today.
+   It was added in CG-03.4 slice A for Code Review, whose Bug Hunt is
+   always Independent; see
+   [Guided Code Review](../../../../decisions/system-design-and-debugging.md#guided-code-review-cg-034).
 1. **An Add request.** A Guided or Independent variant chosen in Add
    arrives through `DailyPlan::CodeReviewFormat` as
    `Result#requested_support_modes`, only on a plan that holds its kind.

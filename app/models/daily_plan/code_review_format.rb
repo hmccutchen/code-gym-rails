@@ -6,10 +6,11 @@ class DailyPlan::CodeReviewFormat
   def initialize(context, language, choose:, roll_mode:, automatic:)
     @roll_mode, @automatic = roll_mode, automatic
     owner, variant = requested(context)
-    @other_owner, @other_fields = owner, choose.call(variant) if variant && owner != KIND
-    variant = owner == KIND ? variant : standing(context, language)
-    @chosen = UNSET.merge(choose.call(variant), variant_resolved: true) if variant
-    @standing = @chosen && owner != KIND
+    format = variant if owner == KIND && KIND.format_variant?(variant)
+    @other_owner, @other_fields = owner, choose.call(variant) if variant && !format
+    chosen = format || standing(context, language)
+    @chosen = UNSET.merge(choose.call(chosen), variant_resolved: true) if chosen
+    @standing = @chosen && !format
   end
 
   def requested? = @chosen.present? && !@standing
@@ -52,8 +53,9 @@ class DailyPlan::CodeReviewFormat
   def standing(context, language)
     stored = context&.dig(:settings, "section_kind_variants")
     variant = KIND.standing_variant(stored[KIND.key]) if stored.is_a?(Hash)
-    return unless variant&.eligible_context?(language: language, rung: context.fetch(:kind_rungs)[KIND.key],
-                                             existing_concepts: context.fetch(:existing_concepts, []))
+    return unless KIND.format_variant?(variant) &&
+                  variant.eligible_context?(language: language, rung: context.fetch(:kind_rungs)[KIND.key],
+                                            existing_concepts: context.fetch(:existing_concepts, []))
 
     variant
   end

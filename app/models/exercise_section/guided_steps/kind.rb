@@ -59,7 +59,7 @@ module ExerciseSection::GuidedSteps::Kind
 
   def answer_partial = "responses/answers/guided_kind"
 
-  def arrange_guided_steps!(section, key: {}, shuffle: ->(texts) { texts.shuffle })
+  def arrange_guided_steps!(section, key: kept_planted_key(section), shuffle: ->(texts) { texts.shuffle })
     GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle, key: key)
   end
 
@@ -72,6 +72,11 @@ module ExerciseSection::GuidedSteps::Kind
   end
 
   private
+
+  def kept_planted_key(section)
+    planted = section[PlantedKey::FIELD] if planted_key?
+    planted.is_a?(Hash) ? planted : {}
+  end
 
   def guided_mode?(support_mode) = support_mode == ExerciseSection::SupportModes::GUIDED
 
