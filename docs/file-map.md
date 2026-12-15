@@ -215,7 +215,6 @@ What each listed file does. Specs, migrations and the skills under `.claude/` ar
 - `app/clients/duck_concept_examples.rb` — `DuckConceptExamples.enabled?` reads the default-off `DUCK_CONCEPT_EXAMPLES` switch for the duck teaching trial
 - `app/clients/duck_narrowing.rb` — `DuckNarrowing.enabled?`: the deployment-wide `DUCK_NARROWING` switch for the duck narrowing trial (point labels and the narrowing line), off unless exactly `"1"`
 - `app/clients/dynamic_recall.rb` — `DynamicRecall.enabled?`: the deployment-wide `DYNAMIC_RECALL` switch for generated recall questions, off unless exactly `"1"`
-- `app/clients/review_approach_paragraph.rb` — `ReviewApproachParagraph.enabled?`: the deployment-wide `REVIEW_APPROACH_PARAGRAPH` switch for the review's approach paragraph, off unless exactly `"1"`
 - `app/clients/review_takeaway_presentation.rb` — `ReviewTakeawayPresentation.enabled?` reads the presentation-only `REVIEW_TAKEAWAY` switch, off unless exactly `"1"`
 - `app/clients/review_miss_reason.rb` — `ReviewMissReason.enabled?`: the deployment-wide `REVIEW_MISS_REASON` switch that asks each "missed" entry of an opted-in kind for why the gap matters, off unless exactly `"1"`
 - `app/clients/review_prose_judge.rb` — `ReviewProseJudge.enabled?`: the deployment-wide `REVIEW_PROSE_JUDGE` switch, off unless exactly `"1"`

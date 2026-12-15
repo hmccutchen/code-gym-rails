@@ -629,7 +629,7 @@ class AiService
     ReviewPrompt.for_section(key: section, section: daily_response.section_with_stages(section, exercise.problem_set[section]) || {},
                              answer: daily_response.answer_for(section),
                              answered: daily_response.answered?(section), rung: review_rung(exercise, daily_response, section),
-                             approach: ReviewApproachParagraph.enabled?, why: ReviewMissReason.enabled?)
+                             why: ReviewMissReason.enabled?)
   end
 
   def review_rung(exercise, daily_response, section)

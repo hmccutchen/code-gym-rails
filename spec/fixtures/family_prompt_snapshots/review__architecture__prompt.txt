@@ -10,7 +10,7 @@ Return a single JSON object (NOT wrapped in a "architecture" key) with:
 - "missed": array of strings — each entry one distinct thing they missed or got wrong
 - "essential_gaps": array of integers — the zero-based positions in "missed" of the entries that are essential gaps; an empty array when none are
 - "better_questions": array of strings — each entry one question they should have asked themselves
-- "next_step": string — one specific thing to study
+- "next_step": string — a short paragraph of three or four sentences: how an experienced engineer would start on this kind of problem, where this answer followed that start and where it did not, then one specific thing to study
 - "improved_code": string — must be an empty string for this section
 
 Each array entry must be ONE self-contained idea in one or two sentences. Never pack

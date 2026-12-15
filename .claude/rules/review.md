@@ -5,7 +5,7 @@ paths:
   - "app/prompts/{finding_source_prompt,finding_target_prompt}.rb"
   - "spec/**/*{finding_source,finding_target_grade}*"
   - "app/services/{response_review,review_grading}.rb"
-  - "app/clients/{review_prose_judge,review_approach_paragraph,review_miss_reason,review_takeaway_presentation,ai_service}.rb"
+  - "app/clients/{review_prose_judge,review_miss_reason,review_takeaway_presentation,ai_service}.rb"
   - "app/prompts/{review_prose_judge_prompt,review_prompt,difficulty_prompt,prompt_standards,pr_review_prompt,variant_prompts}.rb"
   - "app/models/{review_prose_verdict,rubric_check,daily_response,review_follow_up,review_short_version,review_takeaway}.rb"
   - "app/controllers/{responses,review_objections}_controller.rb"
@@ -126,14 +126,12 @@ read it before changing that area.
   before blank entries are removed. The objection form quotes those original
   missed points and each saved objection displays its recorded claim.
 - **The approach paragraph** (`docs/decisions/the-approach-paragraph.md`):
-  only when `ReviewApproachParagraph.enabled?` (`REVIEW_APPROACH_PARAGRAPH`
-  exactly `"1"`), `next_step` asks for how an experienced engineer would start
-  and where the answer followed that start, then one thing to study. It adds
-  no review field and no key. With the switch off, the review prompt is byte
-  for byte today's: a spec compares it with the recorded snapshots, and after
-  a recording run `git diff` must show no existing `review__*` file changed.
-  `ReviewPrompt` takes the switch as `approach:` and never reads the
-  environment, and the grader never draws on `SectionKindGuide`.
+  `ReviewPrompt` asks for how an experienced engineer would start and one
+  thing to study in the graded section and walkthrough `next_step` field.
+  The graded section also compares the learner's answer with that approach.
+  The paragraph uses the existing grader context. The grader never draws
+  on `SectionKindGuide`. The `review__*` snapshots record the paragraph as
+  the default.
 - **The reason in each miss** (`docs/code-notes/app/prompts/review_prompt.md`):
   a trial, only when `ReviewMissReason.enabled?` (`REVIEW_MISS_REASON`
   exactly `"1"`). A graded section of a kind whose `.miss_reason` is present
@@ -151,8 +149,9 @@ read it before changing that area.
   and `pseudocode_to_code`'s ties the reason to the plan, never the translated
   code's syntax. A Guided Pattern's keyed option is the sample design's
   choice, never the only right one, and its reason keeps the same rule. No grader reads `answer_key.missable_requirements`.
-  With the switch off the prompt is byte for byte today's, pinned as for
-  the approach paragraph. `ReviewPrompt` takes it as `why:`.
+  The default prompt snapshots record the approach paragraph without the
+  reason line. The miss-reason snapshots record the enabled form.
+  `ReviewPrompt` takes the switch as `why:`.
 
 - **Review takeaway** ([decision and trial checklist](../../docs/decisions/review-takeaway.md)):
   `REVIEW_TAKEAWAY=1` lets the shared web review show one intact essential

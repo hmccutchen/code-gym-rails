@@ -20,9 +20,14 @@ It shares the entry rules and the JSON header with `.section_prompt` but leaves 
 
 Both prompts end with the same fields, and the `improved_code` field line reads the kind's `.improved_code_instruction(section:, answered:)`. That hook is the one place a kind says what its improved code should hold, so the walkthrough gets it too. Before #642 pattern, plan review and pseudocode to code said it in their grading notes, which the walkthrough leaves out, so an unanswered section's improved code came with no instruction.
 
-## `approach:`
+## Approach and next step
 
-Every prompt takes `approach:`, false by default, and hands it to `.shared_review_fields`, the one place `next_step` is stated for every kind. When it is false, the `next_step` line is `NEXT_STEP`, today's text, so the prompt is byte for byte what it was before the switch existed. A spec compares that against the recorded snapshot files with a plain file read. That read doesn't rewrite the files, but other specs record the same files under `UPDATE_PROMPT_SNAPSHOTS=1`, so after a recording run the proof is that `git diff` shows no change to any existing `review__*` snapshot. When it is true, an answered section asks for `APPROACH_NEXT_STEP` and a walkthrough for `APPROACH_NEXT_STEP_WALKTHROUGH`, which leaves out the answer because nothing was written. The value comes from `ReviewApproachParagraph.enabled?`, which `AiService#build_review_section_prompt` reads, so this class never reads the environment (`docs/decisions/the-approach-paragraph.md`).
+`.shared_review_fields` states the `next_step` field for graded sections and
+walkthroughs. A graded section asks how an experienced engineer would
+start, compares the answer with that approach and names one thing to
+study. A walkthrough asks for the approach and study step. The paragraph
+uses the existing `next_step` field and the same context the prompt already
+receives. See [The approach paragraph](../../../decisions/the-approach-paragraph.md).
 
 ## `why:`
 
@@ -32,4 +37,8 @@ The line asks for the reason inside the entry it explains. A reason written as i
 
 A kind opts in only when its grader can find the reason without a key it isn't shown. `challenge`, `architecture` and `pattern` have no key at all. `architecture` has no single correct option, so its reason forbids "it didn't pick option X", which would invent one. `pattern`'s forbids "it isn't the named pattern", which would assume a model answer. `ambiguity_hunt`'s grader holds the planted list, which has no reasons, so every reason is its own; the reason is given only for a planted ambiguity they missed, so it can't add an unplanted one to "missed". `pseudocode_to_code` has a hidden key, `answer_key.missable_requirements`, that holds exactly this reason, and no grader reads it. Its reason points at the problem statement and the plan only, and ties the reason to the plan, so the grading note's rule that the translated code's syntax is never a fault still holds. A spec plants marker text in each opted-in kind's own key fields and checks it appears exactly as often with the switch on as off. It appears nowhere for the four kinds whose grader sees no key, and only in `ambiguity_hunt`'s planted list, which its grader is shown by design. A second spec fails if the shared line or any kind's reason names a key field or says "planted", except `ambiguity_hunt`'s one phrase "planted ambiguity they missed".
 
-With the switch off, every prompt is byte for byte today's. `challenge`, `architecture` and `ambiguity_hunt` had no review snapshot, so `review__challenge__prompt`, `review__architecture__prompt` and `review__ambiguity_hunt__prompt` were recorded from the code before each kind's `.miss_reason` existed, and a spec compares them, pattern's two existing snapshots and `review__pseudocode_to_code__improved_code__prompt` with a plain file read. The switch-on prompts are recorded as `review__<kind>__miss_reason__prompt`. As with `approach:`, after a recording run the proof is that `git diff` shows no change to any existing `review__*` snapshot. The value comes from `ReviewMissReason.enabled?`, which `AiService#build_review_section_prompt` reads.
+The default `review__*` snapshots pin the prompts with the reason line
+absent. The `review__<kind>__miss_reason__prompt` snapshots pin the enabled
+form. Both forms include the approach paragraph.
+`AiService#build_review_section_prompt` reads `ReviewMissReason.enabled?`
+and supplies `why:`.
