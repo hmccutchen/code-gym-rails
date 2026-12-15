@@ -100,7 +100,7 @@ RSpec.describe "What a Debugging section shows before each stage", type: :reques
 
       service.judge_section(user, ExerciseSection::Debugging, case_data, rung: "mid_level", locked: false)
 
-      expect(service).to have_received(:parse_json_object).with(anything, subject: "debugging verdict", log_raw: false)
+      expect(service).to have_received(:parse_json_object).with(anything, subject: "debugging verdict", log_raw: false, reply: kind_of(Hash))
     end
   end
 
