@@ -54,7 +54,7 @@ RSpec.describe "Applying a level offer while its evidence is contested", type: :
             claim_token: claim.token, body: "The answer already explains the queries.")).to eq(:saved)
         elsif change == :retained_review
           reviewed_level_day(user, Date.current, { "code_review" => { rung: "junior", ai: "developing" } })
-          entries = LevelSuggestion::Evidence.for(user).results.fetch("code_review").first(5)
+          entries = LevelSuggestion::Evidence.for(user).results.fetch("code_review").first(LevelSuggestion::WINDOW)
           expect(entries.count(&:ai_favourable?)).to eq(3)
           reader = LevelSuggestion.new(levels: user.kind_rungs, locked: [],
             results: { "code_review" => entries }, cutoffs: {}, today: Date.current)
