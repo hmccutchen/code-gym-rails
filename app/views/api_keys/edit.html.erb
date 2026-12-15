@@ -122,7 +122,7 @@
            data-controller="exercise-mix"
            data-action="profile-preferences:trackSaving@document->exercise-mix#holdForTrackSave profile-preferences:trackSaved@document->exercise-mix#adoptTrackChange profile-preferences:trackFailed@document->exercise-mix#settlePrepareButton input->profile-preferences#mixEdited change->profile-preferences#mixEdited"
            data-exercise-mix-url-value="<%= profile_path %>"
-           data-exercise-mix-layout-value="<%= DailyKinds.for(current_user).map(&:key).to_json %>"
+           data-exercise-mix-layout-value="<%= setup_regular_kinds.map(&:key).to_json %>"
            data-exercise-mix-layout-stranded-text-value="<%= t("exercise_mix.layout_stranded") %>"
            data-exercise-mix-stops-value="<%= KindPreferences::MULTIPLIERS.to_json %>"
            data-exercise-mix-default-stop-value="<%= KindPreferences::DEFAULT_MULTIPLIER %>"
@@ -153,7 +153,7 @@
     <fieldset class="mix-group">
       <legend><%= t("exercise_mix.fixed_group") %></legend>
       <div class="mix-kinds">
-        <% DailyKinds.for(current_user).each do |kind| %>
+        <% setup_regular_kinds.each do |kind| %>
           <div class="mix-row mix-row-fixed">
             <span id="mix-name-<%= kind.key %>"><%= t("sections.#{kind.key}.name") %></span>
             <%= render "api_keys/difficulty_controls", kind: kind, excluded: false %>
@@ -163,16 +163,15 @@
         <% end %>
       </div>
     </fieldset>
-    <% ExerciseSection::Families.group(ExerciseSection.all & ExerciseSection.rotatable(daily: DailyKinds.for(current_user))).each do |family, kinds| %>
+    <% setup_optional_kind_groups.each do |family, kinds| %>
       <fieldset class="mix-group">
         <legend><%= t("section_families.#{family}") %></legend>
 
         <div class="mix-kinds">
           <% kinds.each do |kind| %>
             <%
-              stored   = current_user.section_kind_weights[kind.key]
-              index    = KindPreferences::MULTIPLIERS.index(stored) || KindPreferences::MULTIPLIERS.index(KindPreferences::DEFAULT_MULTIPLIER)
-              excluded = current_user.excluded_section_kinds.include?(kind.key)
+              index    = setup_weight_index(kind)
+              excluded = setup_kind_excluded?(kind)
             %>
             <div class="mix-row" data-kind="<%= kind.key %>" data-exercise-mix-target="row">
               <label id="mix-name-<%= kind.key %>" for="weight-<%= kind.key %>"><%= t("sections.#{kind.key}.name") %></label>

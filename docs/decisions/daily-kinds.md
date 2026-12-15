@@ -498,6 +498,12 @@ renders every reachable pair to hold it.
   pair, resolve the pair once in the controller and have the server state
   the answer, as the "server decides" pattern asks.
 
+Setup now resolves the regular pair once per render in `ApiKeysHelper`,
+shared by its layout data, regular rows and optional groups. The helper
+delegates grouping to `ExerciseSection::Families` and weight and exclusion
+reads to `KindPreferences`; the template renders their answers. See
+`docs/code-notes/app/views/api_keys/edit.html.md` for the current presentation.
+
 ## One-fourth and Skip-pool rules retired (2026-12-10)
 
 The owner approved retiring two leftover rules on how section kinds combine

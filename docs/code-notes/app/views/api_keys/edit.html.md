@@ -200,6 +200,12 @@ row; 44px is still above the WCAG 2.5.8 minimum of 24px.
 
 ## The regular group and the family groups
 
+`ApiKeysHelper` resolves the regular pair once for the layout data, regular
+rows and optional family groups. It delegates grouping to
+`ExerciseSection::Families` and reads weight stops and exclusions through
+`KindPreferences`, including its default for missing or invalid weights.
+The template renders those answers with the existing control markup.
+
 The regular kinds (`DailyKinds.for`) share one group of recommendation
 preferences. Each new session starts with one exercise, so membership never
 promises that a kind appears every day. The other groups hold the kinds
