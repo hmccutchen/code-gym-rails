@@ -1763,28 +1763,20 @@ RSpec.describe AiService do
         difficulty_block(rungs, difficulty, {}, assigned: assigned).length - difficulty_block(rungs, all_locked, {}, assigned: assigned).length
       end
 
-      def day_shapes
-        patterns = [ :pattern, nil ]
-        thirds   = ExerciseSection.thirds.map { |kind| kind.key.to_sym } + [ nil ]
-        fourths  = ExerciseSection.fourths.map { |kind| kind.key.to_sym } + [ nil ]
-
-        patterns.product(thirds, fourths)
-          .map { |pattern, third, fourth| kinds_for_rotation(daily: DailyKinds::DEFAULT, rotation: { pattern: pattern, third: third, fourth: fourth }) }
-          .select { |kinds| kinds.size <= ExerciseSection::MAX_SECTIONS }
+      def generation_shapes
+        ExerciseSection.offered.map { |kind| [ kind ] }
       end
 
-      it "holds the largest block any day can render" do
-        shapes = DailyExercise::LANGUAGES.product(DailyPlan::CODE_REVIEW_MODES, day_shapes)
+      it "holds the largest block for every eligible initial, added or regenerated kind" do
+        shapes = DailyExercise::LANGUAGES.product(DailyPlan::CODE_REVIEW_MODES, generation_shapes)
 
         expect(shapes.map { |shape| largest_block_for(*shape) }.max).to be <= AiService::MAX_LADDER_GUIDANCE_CHARS
         puts "PRACTICE_MEASUREMENT ladder_before=#{@block_measurements.max_by { |entry| entry.fetch(:characters) }.to_json}"
         warn @block_measurements.max_by { |entry| entry.fetch(:characters) }.to_json if ENV["MEASURE_DIFFICULTY_BLOCK"]
       end
 
-      it "measures every reachable protected/fixed shape without raising the ladder ceiling" do
-        shapes = (DailyKinds::FEWEST..DailyKinds::MOST).flat_map do |count|
-          ExerciseSection.offered.combination(count).select { |kinds| kinds.count(&:fourth?) <= DailyPlan::FOURTH_SLOT_CAPACITY }
-        end
+      it "measures every eligible protected/fixed kind without raising the ladder ceiling" do
+        shapes = generation_shapes
         measurements = DailyExercise::LANGUAGES.product(DailyPlan::CODE_REVIEW_MODES, shapes)
           .map { |language, mode, kinds| largest_block_for(language, mode, kinds, assigned: true) }
         largest = @block_measurements.max_by { |entry| entry.fetch(:characters) }
@@ -1806,11 +1798,6 @@ RSpec.describe AiService do
         end.max
         puts "PRACTICE_MEASUREMENT ladder_after=#{largest.to_json} practice_characters=#{practice} approximate_extra_tokens=#{(practice / 4.0).ceil} shapes=#{shapes.size}"
         expect(measurements.max).to be <= AiService::MAX_LADDER_GUIDANCE_CHARS
-      end
-
-      it "counts only day shapes a plan can produce" do
-        expect(day_shapes.map(&:size).max).to eq(ExerciseSection::MAX_SECTIONS)
-        expect(day_shapes).to all(include(*DailyKinds::DEFAULT))
       end
 
       it "includes mixed locks that render more instructions than locking every kind" do

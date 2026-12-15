@@ -91,7 +91,7 @@ token count or a dollar ceiling. Shorter rungs and shared levels reduce the
 block. A kind without ladder guidance still sends its shared standard and
 concrete expectation; every planned kind is listed. Reference rewrites also
 generate one additional rung, whose actual output-token cost is unmeasured.
-The current #718 measurement and its bounded customized-shape scope live in
+The historical #718 measurement and its bounded customized-shape scope live in
 `docs/decisions/kind-difficulty-expectations.md`; the estimate above describes
 the earlier mid-level addition, not #718.
 
