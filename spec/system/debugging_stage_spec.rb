@@ -125,7 +125,7 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
     end
   end
 
-  it "reloads onto the stage the server holds when this tab has fallen behind" do
+  it "offers reload onto the server stage when this tab has fallen behind" do
     travel_to(a_weekday) do
       user = create_fake_provider_user
       exercise = create_debugging_set(user)
@@ -134,12 +134,21 @@ RSpec.describe "Working through a Debugging case's stages", type: :system do
       row = user.daily_responses.find_or_create_by!(daily_exercise: exercise, date: exercise.date)
       row.freeze_debugging_stage!("debugging", stage: 1, answer: "First.", shown_scope: exercise.draft_scope)
       row.reload.freeze_debugging_stage!("debugging", stage: 2, answer: "Second.", shown_scope: exercise.draft_scope)
+      frozen_stages = row.reload.debugging_stages.deep_dup
 
       lock_in
 
-      expect(page).to have_text(I18n.t("dashboard.exercise.stale_reloaded"))
+      expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.newer"))
+      expect(page).to have_css("#stale-set-banner", text: I18n.t("dashboard.stale_set.unsaved"))
+      expect(page).to have_text("Stage 1 of 3")
+      expect(answer_field["data-stage"]).to eq("1")
+      expect(row.reload.debugging_stages).to eq(frozen_stages)
+      expect(row.frozen_debugging_stages("debugging").pluck("answer")).to eq([ "First.", "Second." ])
+      within("#stale-set-banner") { click_button I18n.t("dashboard.stale_set.reload_and_discard"), exact: true }
+
       expect(page).to have_text("Stage 3 of 3")
       expect(page).to have_css(".debugging-stage .answer-display", text: "Second.")
+      expect(row.reload.debugging_stages).to eq(frozen_stages)
     end
   end
 

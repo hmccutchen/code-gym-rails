@@ -22,7 +22,7 @@ RSpec.describe "Today's phone layout", type: :system do
 
   def window_height = page.evaluate_script("window.innerHeight")
 
-  def cards = rects(".today-page .section")
+  def cards = rects(".today-page details.section")
 
   def submit_row = rect("#submit-row")
 
@@ -35,13 +35,13 @@ RSpec.describe "Today's phone layout", type: :system do
           visit_today(width: width, prefs: prefs)
 
           expect(cards.size).to eq(ExerciseSection::MAX_SECTIONS)
-          edges(".today-page .section").each do |left, right|
+          edges(".today-page details.section").each do |left, right|
             expect(left).to be_within(0.5).of(0)
             expect(right).to be_within(0.5).of(0)
           end
           cards.each_cons(2) { |upper, lower| expect(lower["top"] - upper["bottom"]).to be_within(0.5).of(16) }
-          expect(computed_style(".today-page .section", "borderLeftWidth")).to eq("0px")
-          expect(computed_style(".today-page .section", "borderTopLeftRadius")).to eq("0px")
+          expect(computed_style(".today-page details.section", "borderLeftWidth")).to eq("0px")
+          expect(computed_style(".today-page details.section", "borderTopLeftRadius")).to eq("0px")
           expect(sideways_overflow).to eq(0)
         end
       end
@@ -59,7 +59,7 @@ RSpec.describe "Today's phone layout", type: :system do
       visit_today
 
       expect(cards.size).to eq(ExerciseSection::MAX_SECTIONS)
-      edges(".today-page .section").each do |left, right|
+      edges(".today-page details.section").each do |left, right|
         expect(left).to be_within(0.5).of(20)
         expect(right).to be_within(0.5).of(20)
       end
@@ -73,7 +73,7 @@ RSpec.describe "Today's phone layout", type: :system do
     set_safe_area(left: 44, right: 44)
     visit_today(width: 320)
 
-    edges(".today-page .section").each { |pair| expect(pair).to all(be_within(0.5).of(44)) }
+    edges(".today-page details.section").each { |pair| expect(pair).to all(be_within(0.5).of(44)) }
     expect(rect("#submit-answers")["left"]).to be_within(0.5).of(60)
     expect(rect("#submit-answers")["right"]).to be_within(0.5).of(260)
     expect(page.evaluate_script(%(document.querySelector("#submit-answers").scrollWidth <= document.querySelector("#submit-answers").clientWidth))).to be(true)
@@ -143,12 +143,12 @@ RSpec.describe "Today's phone layout", type: :system do
 
   it "applies the phone rules below 600px, with full-width cards, and not at 600px" do
     visit_today(width: 599)
-    expect(edges(".today-page .section").first.first).to be_within(0.5).of(0)
+    expect(edges(".today-page details.section").first.first).to be_within(0.5).of(0)
     expect(rect("#submit-answers")["width"]).to be_within(0.5).of(cards.first["width"] - 32)
 
     resize(600)
-    expect(edges(".today-page .section").first.first).to be_within(0.5).of(24)
-    expect(computed_style(".today-page .section", "marginBottom")).to eq("24px")
+    expect(edges(".today-page details.section").first.first).to be_within(0.5).of(24)
+    expect(computed_style(".today-page details.section", "marginBottom")).to eq("24px")
     expect(rect("#submit-answers")["width"]).to be < cards.first["width"] / 2
   end
 end

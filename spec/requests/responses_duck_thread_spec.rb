@@ -185,13 +185,18 @@ RSpec.describe "POST /responses/duck_thread", type: :request do
     expect(fake).not_to have_received(:duck_response)
   end
 
-  it "returns a JSON error body on 404, not an empty one — the client always calls res.json() before checking res.ok" do
-    login_as(user)
+  it "returns the full not-current JSON reply on 404" do
+    travel_to(Time.utc(2026, 7, 13, 12)) do
+      login_as(user)
 
-    ask(section: "code_review", message: "hi")
+      ask(section: "code_review", message: "hi")
 
-    expect(response).to have_http_status(:not_found)
-    expect(JSON.parse(response.body)).to include("status" => "error")
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body).to eq(
+        "status" => "not_current", "error" => I18n.t("errors.set_not_current"),
+        "banner" => I18n.t("dashboard.stale_set.starts_generation")
+      )
+    end
   end
 
   it "returns 422 for a blank message, without calling the provider" do
