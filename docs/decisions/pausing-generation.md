@@ -1,6 +1,6 @@
 # Pausing generation
 
-## HELD_SET_LOOKUP retirement (draft CG-05)
+## HELD_SET_LOOKUP retirement (CG-05)
 
 This branch prepares removal of the deployment-wide `HELD_SET_LOOKUP`
 switch and its off path. After merge and deployment, held-set lookup will
@@ -8,10 +8,10 @@ permanently use the former enabled behavior. This is not a claim about
 current main or production. `STALE_SET_BANNER`, including every gate and its
 off behavior, remains unchanged.
 
-Merge prerequisite: the owner must verify the five held-rollover trial
-results requested in #834. Those results are currently unknown, pending the
-asynchronous request; this draft records neither a passed trial nor a
-deployment. Keep the PR in draft until that prerequisite is satisfied.
+On December 15, 2026, the owner authorized merging #1006. This decision
+supersedes the requirement to wait for a separate report of #834's five
+held-rollover checks. It authorizes retirement without asserting that those
+production observations were recorded or independently verified.
 After deployment, the owner may remove the unused Railway
 `HELD_SET_LOOKUP` variable. This change performs no production operation.
 
