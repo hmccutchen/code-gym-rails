@@ -52,14 +52,11 @@ class LevelSuggestion
   def self.stale_steps?(user, steps)
     return false if steps.empty?
 
-    reader = new(levels: steps.to_h { |step| [ step.kind, step.from ] }, locked: [],
+    return true unless user.suggests_level_moves?
+
+    reader = new(levels: user.kind_rungs, locked: user.locked_section_kinds,
       results: Evidence.for(user).results, cutoffs: user.level_suggestion_cutoffs, today: Date.current)
-    steps.any? do |step|
-      upward = LADDER.index(step.to) > LADDER.index(step.from)
-      window = upward ? WINDOW : STEP_BACK_WINDOW
-      reader.contested_window?(step.kind, window: window) ||
-        (upward && !reader.successful_breadth?(step.kind))
-    end
+    steps.any? { |step| !reader.eligible_step?(step) }
   end
 
   def self.cutoff_date(entry, level:)
@@ -80,6 +77,14 @@ class LevelSuggestion
 
   def proposal
     struggling || own
+  end
+
+  def eligible_step?(shown)
+    return false unless candidates.include?(shown.kind) && @levels[shown.kind] == shown.from
+
+    upward = LADDER.index(shown.to) > LADDER.index(shown.from)
+    current = upward ? up_step(shown.kind) : back_step(shown.kind)
+    current&.to == shown.to
   end
 
   def summary(key)

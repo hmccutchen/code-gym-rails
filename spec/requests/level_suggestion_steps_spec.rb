@@ -65,6 +65,123 @@ RSpec.describe "Level suggestion steps the card showed", type: :request do
     expect(user.level_suggestion_events).to be_empty
   end
 
+  describe "current eligibility on Apply" do
+    def offered_up
+      reviewed_level_days(user, "code_review", "junior", 5, ending: Date.current - 1)
+      expect(LevelSuggestion.for(user)).to be_present
+    end
+
+    def expect_stale_apply(from: "junior", to: "mid_level")
+      original = user.reload.attributes
+      records = user.daily_responses.order(:id).map(&:attributes)
+      apply({ "code_review" => to, "pattern" => "senior" }, [ step("code_review", from, to) ])
+      expect(response).to have_http_status(:conflict)
+      expect(user.reload.attributes).to eq(original)
+      expect(user.daily_responses.where(id: records.map { |record| record.fetch("id") }).order(:id).map(&:attributes)).to eq(records)
+      expect(user.level_suggestion_events).to be_empty
+    end
+
+    it "rejects a retained review reducing four favourable results to three despite surviving breadth" do
+      reviewed_level_day(user, Date.current - 6, { "code_review" => { rung: "junior" } })
+      reviewed_level_days(user, "code_review", "junior", 3, ending: Date.current - 2)
+      reviewed_level_day(user, Date.current - 1, { "code_review" => { rung: "junior", ai: "developing" } })
+      expect(LevelSuggestion.for(user)).to be_present
+      reviewed_level_day(user, Date.current, { "code_review" => { rung: "junior", ai: "developing" } })
+      reader = LevelSuggestion.new(levels: user.kind_rungs, locked: [], results: LevelSuggestion::Evidence.for(user).results,
+        cutoffs: {}, today: Date.current)
+      expect(reader.successful_breadth?("code_review")).to be(true)
+      expect_stale_apply
+    end
+
+    it "rejects the second too-hard rating even when both new AI reviews are favourable" do
+      reviewed_level_days(user, "code_review", "junior", 4, ending: Date.current - 2)
+      reviewed_level_day(user, Date.current - 1, { "code_review" => { rung: "junior", self: "too_hard" } })
+      expect(LevelSuggestion.for(user)).to be_present
+      reviewed_level_day(user, Date.current, { "code_review" => { rung: "junior", self: "too_hard" } })
+      expect_stale_apply
+    end
+
+    it "rejects a once-fresh offer after its newest result ages thirty days" do
+      offered_up
+      travel 29.days
+      login_as(user)
+      expect_stale_apply
+    end
+
+    it "rejects evidence consumed by a newer cutoff" do
+      offered_up
+      user.update!(level_suggestion_cutoffs: { "code_review" => { "level" => "junior", "through" => Date.current.iso8601 } })
+      expect_stale_apply
+    end
+
+    it "rejects a lower offer after new reviews displace its too-hard results" do
+      user.update!(skill_level: "mid_level")
+      reviewed_level_days(user, "code_review", "mid_level", 2, ending: Date.current - 3, ai: "developing", self: "too_hard")
+      expect(LevelSuggestion.for(user).basis).to eq(:struggling)
+      reviewed_level_days(user, "code_review", "mid_level", 3)
+      expect_stale_apply(from: "mid_level", to: "junior")
+    end
+
+    it "rejects a lower offer when all remaining too-hard results are AI-favourable" do
+      user.update!(skill_level: "mid_level")
+      reviewed_level_day(user, Date.current - 4, { "code_review" => { rung: "mid_level", ai: "developing", self: "too_hard" } })
+      reviewed_level_day(user, Date.current - 3, { "code_review" => { rung: "mid_level", self: "too_hard" } })
+      reviewed_level_day(user, Date.current - 2, { "code_review" => { rung: "mid_level" } })
+      expect(LevelSuggestion.for(user).basis).to eq(:struggling)
+      reviewed_level_day(user, Date.current, { "code_review" => { rung: "mid_level", self: "too_hard" } })
+      expect_stale_apply(from: "mid_level", to: "junior")
+    end
+
+    it "rejects an offer when the oldest required result passes the evidence date boundary" do
+      [ 0, 1, 2, 3, 179 ].each do |age|
+        reviewed_level_day(user, Date.current - age, { "code_review" => { rung: "junior" } })
+      end
+      expect(LevelSuggestion.for(user)).to be_present
+      travel 1.day
+      expect_stale_apply
+    end
+
+    it "accepts the selected kind even when another kind now has a higher-priority lower offer" do
+      offered_up
+      user.update!(section_kind_levels: { "pattern" => "mid_level" })
+      reviewed_level_days(user, "pattern", "mid_level", 2, ending: Date.current - 7, ai: "developing", self: "too_hard")
+      expect(LevelSuggestion.for(user).basis).to eq(:struggling)
+      apply({ "code_review" => "mid_level", "pattern" => "mid_level" }, [ step("code_review", "junior", "mid_level") ])
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.section_kind_levels["code_review"]).to eq("mid_level")
+    end
+
+    it "accepts a selected move after another rung group becomes the current card" do
+      user.update!(section_kind_levels: { "pattern" => "mid_level" })
+      reviewed_level_days(user, "pattern", "mid_level", 5, ending: Date.current - 6)
+      expect(LevelSuggestion.for(user).steps.map(&:kind)).to eq([ "pattern" ])
+      reviewed_level_days(user, "code_review", "junior", 5, ending: Date.current - 1)
+      expect(LevelSuggestion.for(user).steps.map(&:kind)).to eq([ "code_review" ])
+      apply({ "pattern" => "senior" }, [ step("pattern", "mid_level", "senior") ])
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.section_kind_levels).to eq("pattern" => "senior")
+    end
+
+    it "rechecks evidence written just before acquiring the owner lock" do
+      offered_up
+      expect_any_instance_of(User).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+        reviewed_level_days(user, "code_review", "junior", 2, ending: Date.current, self: "too_hard")
+        original.call(*args, &block)
+      end
+      travel 1.day
+      expect_stale_apply
+    end
+
+    [ :level_suggestions, :locked_section_kinds ].each do |setting|
+      it "rejects a shown offer after #{setting} changes" do
+        offered_up
+        user.update!(section_kind_levels: { "code_review" => "junior" }) if setting == :locked_section_kinds
+        user.update!(setting => (setting == :level_suggestions ? false : [ "code_review" ]))
+        expect_stale_apply
+      end
+    end
+  end
+
   describe "Apply" do
     it "writes one target on an account without targets and leaves the skill level alone" do
       reviewed_level_days(user, "code_review", "junior", 5)

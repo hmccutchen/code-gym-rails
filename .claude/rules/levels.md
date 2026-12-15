@@ -114,3 +114,10 @@ See level-suggestions.md, Recorded help in suggestion explanations.
 Difficulty-offer demand counts describe the exact active window without changing
 eligibility. See [Level suggestions](../../docs/decisions/level-suggestions.md),
 Demand observations in suggestion explanations.
+
+Shown-step Apply reuses the existing per-kind, direction-specific offer predicate
+under the owner lock, including current availability and suggestion opt-out.
+Any ineligible selected move makes the whole save stale; global card priority
+and rung grouping do not invalidate other eligible selected moves. Manual
+saves without shown steps remain deliberate. See level-suggestions.md,
+Current eligibility when applying a shown move.
