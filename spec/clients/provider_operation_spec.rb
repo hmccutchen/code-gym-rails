@@ -175,12 +175,15 @@ RSpec.describe "Explicit AI model routing" do
   it "attributes malformed draft JSON to the selected provider and purpose" do
     owner.update!(ai_model_preferences: { "default" => { "provider" => "anthropic", "model" => "future-claude" } })
     install_catalog("anthropic", "future-claude", { "generation" => {}, "judging" => { "thinking" => { "type" => "disabled" } } })
-    install_transport(ClaudeService, "x-api-key") { [ 200, {}, provider_success_body(ClaudeService, text: "{") ] }
+    install_transport(ClaudeService, "x-api-key") { [ 200, {}, provider_success_body(ClaudeService, text: "{ PRIVATE REPLY") ] }
 
+    allow(Rails.logger).to receive(:warn).and_call_original
     expect { AiService.for(owner).generate_judged_exercise(owner) }
       .to raise_error(ProviderError::InvalidResponseError) do |error|
         expect(error).to have_attributes(provider: "anthropic", purpose: "generate_exercise")
       end
+    expect(Rails.logger).to have_received(:warn).with(a_string_including("[provider_failure]", "provider=anthropic", 'model="[FILTERED]"', "http_status=200", "failure=invalid_response")).once
+    expect(Rails.logger).not_to have_received(:warn).with(a_string_matching(/future-|explicit-key|AIzaExplicitTest|PRIVATE REPLY/))
     expect(owner.api_usages.sole).to have_attributes(provider: "anthropic", purpose: "generate_exercise")
   end
 
@@ -188,12 +191,15 @@ RSpec.describe "Explicit AI model routing" do
     install_catalog("gemini", "future-gemini", { "assistance" => {} })
     owner.update!(ai_model_preferences: owner.ai_model_preferences.deep_merge(
       "overrides" => { "assistance" => { "provider" => "gemini", "model" => "future-gemini" } }))
-    install_transport(GeminiService, "x-goog-api-key") { [ 200, {}, provider_success_body(GeminiService, text: "{}") ] }
+    install_transport(GeminiService, "x-goog-api-key") { [ 200, {}, provider_success_body(GeminiService, text: '{"tagline":"PRIVATE REPLY"}') ] }
 
+    allow(Rails.logger).to receive(:warn).and_call_original
     expect { AiService.for(owner).generate_concept_reference(owner, "memoization", "ruby_rails") }
       .to raise_error(ProviderError::InvalidResponseError) do |error|
         expect(error).to have_attributes(provider: "gemini", purpose: "generate_concept_reference")
       end
+    expect(Rails.logger).to have_received(:warn).with(a_string_including("[provider_failure]", "provider=gemini", 'model="[FILTERED]"', "http_status=200", "failure=invalid_response")).once
+    expect(Rails.logger).not_to have_received(:warn).with(a_string_matching(/future-|explicit-key|AIzaExplicitTest|PRIVATE REPLY/))
     expect(owner.api_usages.sole).to have_attributes(provider: "gemini", purpose: "generate_concept_reference")
   end
 

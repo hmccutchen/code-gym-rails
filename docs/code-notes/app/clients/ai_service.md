@@ -193,19 +193,34 @@ row. The line holds the purpose, provider, routed model, HTTP status and
 request logs. It never holds the key, prompt, reply text or an answer-key
 field.
 
-A reply that arrives whole but can't be read gets no failure code on its row,
-because the row is written before the reply is read. The shared readers
-(`#text_or_raise`, `#parse_json_response`, `#parse_json_object`) refuse a
-blank reply, unparsable JSON or a JSON value that isn't an object through
-`#invalid_reply!`, which writes the same line with the reply's subject in
-place of the purpose and `failure=invalid_response`, then raises. Both go
-through `#write_failure_line`, the one home of the line's format. So does
-every reply check inside `AiService` itself: a concept reference, ladder or
-recognition guide missing a field, a pseudocode critique with no usable flag
-or gaps, a translation that is too long and a review variant the grader
-refuses. The reply boundaries in the models (`ExplanationReply`, `DuckReply`,
-`LearnerItemsReply`, `ProblemSetIngest`) can't reach `AiService` and still
-write no line (#893).
+A reply that arrives whole but can't be read keeps `failure=nil` on its
+single usage row, because the row is written before reply validation. The
+shared readers (`#text_or_raise`, `#parse_json_response`,
+`#parse_json_object`) refuse a blank reply, unparsable JSON or a JSON value
+that isn't an object through `#invalid_reply!`. The JSON readers forward
+the dispatched reply metadata through explicit `reply:` arguments to that
+check, as do `AiService`'s own
+field checks: a concept reference, ladder or recognition guide missing a
+field, a pseudocode critique with no usable flag or gaps, a translation
+that is too long, a review variant the grader refuses, and the recall and
+immediate finding grade checks.
+
+Each refusal writes one `[provider_failure]` warning with the reply's
+subject in place of the purpose and `failure=invalid_response`, then
+raises. The warning names the provider that actually dispatched the call,
+its routed model (`requested_model`) and reply HTTP status, including when
+an alternative route uses another provider. It does not take the provider
+from the orchestration client's class or the model from provider-reported
+text. Explicit routes redact the model as `[FILTERED]` and suppress invalid
+JSON excerpts and parser causes. The diagnostic does not dispatch another
+call or write or update a usage row. `#write_failure_line` remains the one
+home of the warning's format.
+
+This bounded #893 slice carries metadata through the existing readers and
+`AiService`-owned checks; those checks already emitted diagnostics. Reply
+validation owned by models (`ExplanationReply`, `DuckReply`,
+`LearnerItemsReply`, `ProblemSetIngest`, and judge verdict readers) remains
+outside this boundary and gains no warning here. #893 remains open.
 
 A `duck_thread` reply cut off under `allow_truncated` is shown as a partial
 reply, so it gets no failure code and no line.

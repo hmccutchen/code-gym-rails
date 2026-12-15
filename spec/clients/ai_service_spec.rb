@@ -408,18 +408,23 @@ RSpec.describe AiService do
         }.each do |shape, (text, invoke)|
           it "writes an invalid_response line for #{shape} without its text or the key" do
             svc = ClaudeService.new("sk-ant-secret-key")
-            allow(svc).to receive(:call).and_return(text: text, input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-sonnet-5-5")
+            allow(svc).to receive(:call).and_return(text: text, input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-haiku-4-5", http_status: 200)
 
             expect { invoke.call(svc, user, reference) }.to raise_error(ProviderError::InvalidResponseError)
-            line = logged.find { |message| message.include?("[provider_failure]") }
+            lines = logged.grep(/\[provider_failure\]/)
+            expect(lines.size).to eq(1)
+            line = lines.sole
             expect(line).to match(/\[provider_failure\].*failure=invalid_response/)
-            expect(line).not_to include("SECRET REPLY", "sk-ant-secret-key")
+            expect(line).to include("provider=anthropic", "model=#{svc.model_for("generate_recognition_guide").inspect}", "http_status=200")
+            expect(line).not_to include("SECRET REPLY", "sk-ant-secret-key", "claude-haiku-4-5")
+            expect(user.api_usages.sole).to have_attributes(failure: nil, tokens_in: 5, tokens_out: 0, http_status: 200,
+                                                          requested_model: svc.model_for("generate_recognition_guide"), model: "claude-haiku-4-5")
           end
         end
 
         it "leaves the usage row without a failure code" do
           svc = ClaudeService.new("test-key")
-          allow(svc).to receive(:call).and_return(text: "  ", input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-sonnet-5-5")
+          allow(svc).to receive(:call).and_return(text: "  ", input_tokens: 5, output_tokens: 0, truncated: false, model: "claude-haiku-4-5", http_status: 200)
 
           expect { svc.explain_concept_differently(user, reference) }.to raise_error(ProviderError::InvalidResponseError)
           expect(ApiUsage.last.failure).to be_nil
