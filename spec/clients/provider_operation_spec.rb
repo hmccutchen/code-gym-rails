@@ -187,6 +187,27 @@ RSpec.describe "Explicit AI model routing" do
     expect(owner.api_usages.sole).to have_attributes(provider: "anthropic", purpose: "generate_exercise")
   end
 
+  it "logs terminal ingest from an alternative generation route with private model redaction" do
+    install_catalog("gemini", "future-gemini", { "generation" => { "thinking_level" => "low" } })
+    owner.update!(ai_model_preferences: owner.ai_model_preferences.deep_merge(
+      "overrides" => { "generation" => { "provider" => "gemini", "model" => "future-gemini" } }))
+    install_transport(GeminiService, "x-goog-api-key") { [ 200, {}, provider_success_body(GeminiService, text: "{}") ] }
+    logged = []
+    allow(Rails.logger).to receive(:warn) { |line| logged << line }
+    service = AiService.for(owner)
+
+    expect { ExerciseDraft.call(owner, language: "ruby_rails", provider: service.exercise_draft_provider) }
+      .to raise_error(ProviderError::InvalidResponseError) do |error|
+        expect(error).to have_attributes(provider: "gemini", purpose: "generate_exercise")
+      end
+    expect(logged.grep(/provider_failure/)).to eq([
+      '[provider_failure] subject="problem set" provider=gemini model="[FILTERED]" http_status=200 failure=invalid_response'
+    ])
+    expect(logged.join).not_to match(/future-|explicit-key|AIzaExplicitTest/)
+    expect(requests.map(&:first)).to eq([ "gemini" ])
+    expect(owner.api_usages.sole).to have_attributes(provider: "gemini", purpose: "generate_exercise", failure: nil)
+  end
+
   it "logs a model boundary refusal from an alternative grading route safely" do
     install_catalog("gemini", "future-gemini", { "grading" => { "thinking_level" => "low" } })
     owner.update!(ai_model_preferences: owner.ai_model_preferences.deep_merge(

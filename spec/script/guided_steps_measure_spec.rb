@@ -57,6 +57,34 @@ RSpec.describe GuidedStepsMeasure do
     allow_any_instance_of(ClaudeService).to receive(:build_connection).and_return(connection)
   end
 
+  it "tallies the parsed draft before running the supplied reader inside the diagnostic boundary" do
+    tally = double("tally", call_time: nil)
+    recorder.tally = tally
+    allow(tally).to receive(:draft)
+    logged = []
+    allow(Rails.logger).to receive(:warn) { |line| logged << line }
+    failure = ProviderError::UnusableSectionError.new("private refusal", code: "pattern.parts_unusable")
+
+    expect {
+      service.send(:generate_problem_set, nil, "generate_exercise", "ruby_rails", "prompt", subject: "problem set") do |reply|
+        expect(tally).to have_received(:draft).with(reply).once
+        expect(reply).to be_a(Hash)
+        raise failure
+      end
+    }.to raise_error { |error| expect(error).to equal(failure) }
+    expect(logged.grep(/provider_failure/).size).to eq(1)
+    expect(usage.size).to eq(1)
+  end
+
+  it "keeps the parsed reply and draft tally for calls without a reader" do
+    tally = double("tally", draft: nil, call_time: nil)
+    recorder.tally = tally
+    reply = service.send(:generate_problem_set, nil, "generate_exercise", "ruby_rails", "prompt", subject: "problem set")
+
+    expect(reply).to be_a(Hash)
+    expect(tally).to have_received(:draft).with(reply).once
+  end
+
   it "measures the kinds --kinds names, offered or not" do
     expect(described_class.kinds(%w[architecture])).to eq([ ExerciseSection::Architecture ])
     expect(described_class.kinds(%w[pattern system_design])).to eq([ ExerciseSection::Pattern, ExerciseSection::SystemDesign ])

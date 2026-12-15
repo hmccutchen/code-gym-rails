@@ -54,10 +54,13 @@ even though the caller raises `InvalidResponseError`. It writes one subject
 dispatched provider, routed model and HTTP status; an explicit route
 redacts the model. This diagnostic neither writes another row nor updates
 the existing row. The model-reader wrapper runs after the shared readers
-and re-raises the same exception, so a refusal logs once. `ProblemSetIngest` and
-judge verdict readers remain outside this bounded diagnostic slice, and
-#893 remains open. Ingest runs outside `call_and_read`; its terminal failures
-and dropped section refusals need a separate explicit scope.
+and re-raises the same exception, so a refusal logs once. Generation passes
+ingest as an optional block to its provider callable, inside that wrapper
+after JSON parsing. Terminal ingest refusals, including an unusable final
+section and invalid immediate practice, get the same diagnostic without
+changing the exception or its code. Recovered section refusals keep their
+existing `[unusable_section]` diagnostics and add no provider failure. Judge
+verdict readers remain outside this boundary.
 
 A changed credential before the first HTTP attempt writes no usage row.
 If it stops a retry, the earlier attempt is recorded once with unknown cost.

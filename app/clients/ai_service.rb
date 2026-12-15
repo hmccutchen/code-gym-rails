@@ -412,7 +412,7 @@ class AiService
   def exercise_draft_provider
     ExerciseDraft::Provider.new(
       prompt: ->(*args, **options) { generation_prompt(*args, **options) },
-      generate: ->(*args, **options) { generate_problem_set(*args, **options) },
+      generate: ->(*args, **options, &reader) { generate_problem_set(*args, **options, &reader) },
       record_suggestion: ->(suggestion) { record_suggested_concept(suggestion) }
     )
   end
@@ -455,7 +455,8 @@ class AiService
   def generate_problem_set(user, purpose, language, prompt, subject:, deadline: GenerationDeadline::NONE)
     request = AiService.request_for(purpose, system: build_system_prompt(language), prompt: prompt)
     call_and_read(user, request, deadline: deadline) do |result|
-      parse_json_object(result[:text], reply: result, subject: subject, log_raw: false)
+      parsed = parse_json_object(result[:text], reply: result, subject: subject, log_raw: false)
+      block_given? ? read_model_reply(result, subject: subject) { yield parsed } : parsed
     end
   end
 

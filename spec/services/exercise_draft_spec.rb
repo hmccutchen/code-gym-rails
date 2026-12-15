@@ -19,9 +19,9 @@ RSpec.describe ExerciseDraft do
   let(:provider) do
     described_class::Provider.new(
       prompt: ->(*, **) { prompt },
-      generate: lambda { |generating_user, purpose, language, text, **options|
+      generate: lambda { |generating_user, purpose, language, text, **options, &reader|
         generated << { user: generating_user, purpose: purpose, language: language, prompt: text, **options }
-        reply
+        reader.call(reply)
       },
       record_suggestion: ->(suggestion) { recorded << suggestion.name }
     )
@@ -206,7 +206,7 @@ RSpec.describe ExerciseDraft do
         "evidence" => [ { "path" => "app/models/product.rb", "quote" => "def visible? = Availability.new.available?" } ] }
     }
 
-    fresh_provider = provider.with(generate: ->(*args, **options) { provider.generate.call(*args, **options).deep_dup })
+    fresh_provider = provider.with(generate: ->(*args, **options, &reader) { provider.generate.call(*args, **options) { |reply| reader.call(reply.deep_dup) } })
     draft = described_class.call(user, language: "ruby_rails", provider: fresh_provider)
     described_class.retry_section(draft, ExerciseSection::CodeReview, "service_objects", provider: fresh_provider)
 
@@ -256,7 +256,7 @@ RSpec.describe ExerciseDraft do
     original = KindDifficulty.for(user).rungs(skill_level: user.skill_level)
     reply["kind_rungs"] = { "code_review" => "principal_engineer" }
     reply["code_review"]["pitched_at"] = "principal_engineer"
-    changing = provider.with(generate: ->(*, **) { user.skill_level = "junior"; reply })
+    changing = provider.with(generate: ->(*, **, &reader) { user.skill_level = "junior"; reader.call(reply) })
     draft = described_class.call(user, language: "ruby_rails", provider: changing)
     expect(draft.kind_rungs).to eq(original)
     expect(draft.problem_set["code_review"]["pitched_at"]).to eq("senior")
@@ -301,8 +301,8 @@ RSpec.describe ExerciseDraft do
         prompt: ->(person, language, **options) {
           GenerationPrompt.new(person, language, **options, retention_annotation: generation_retention_annotation)
         },
-        generate: ->(*args, **options) {
-          provider.generate.call(*args, **options).tap { user.skill_level = "junior" }
+        generate: ->(*args, **options, &reader) {
+          provider.generate.call(*args, **options) { |reply| user.skill_level = "junior"; reader.call(reply) }
         })
       captured = described_class.call(user, language: "ruby_rails", provider: capturing)
       retried = described_class.retry_section(captured, ExerciseSection::CodeReview, "n_plus_one", provider: capturing)

@@ -224,10 +224,12 @@ reply metadata, then uses bare `raise` to preserve the same exception. A
 shared-reader failure therefore logs once, before the model reader runs.
 The models gain no logging responsibility.
 
-`ProblemSetIngest` and judge verdict readers remain outside this diagnostic
-boundary, and #893 remains open. Ingest runs outside `call_and_read` and
-swallows some section refusals; covering it needs a separate explicit scope
-distinguishing terminal failures from dropped sections.
+Generation runs its supplied ingest block through the same wrapper after
+JSON parsing. Terminal `InvalidResponseError` refusals, including its
+`UnusableSectionError` subclass, log once and re-raise unchanged. A section
+refusal recovered by ingest keeps the existing `[unusable_section]`
+diagnostic and adds no provider failure. Judge verdict readers remain outside
+this diagnostic boundary.
 
 A `duck_thread` reply cut off under `allow_truncated` is shown as a partial
 reply, so it gets no failure code and no line.
@@ -266,7 +268,7 @@ script can draft a set without judging it. A draft always runs on the
 `generate_exercise` profile's timeout.
 
 `ExerciseDraft` does the drafting and reaches this class only through the
-provider's two callables. `#generation_prompt` is the one place a
+provider's callables. `#generation_prompt` is the one place a
 `GenerationPrompt` is built: it binds `#annotate_retention_concept` as the
 retention callable, which stays here because `RealSource` lists it as a
 curated excerpt. The `prompt` callable calls the method each time rather than
@@ -274,8 +276,12 @@ capturing it, so `script/forced_concept_drafts.rb` can wrap the factory on one
 service instance to add a line to that instance's prompts alone, and the
 override never reaches `GenerationPrompt` itself. `#generate_problem_set` is
 the `generate` callable: it builds the request, calls, and parses the reply
-with `log_raw: false`. `#record_suggested_concept` is the `record_suggestion`
-callable, kept here so a script's subclass can override it.
+with `log_raw: false`. It forwards an optional ingest block, invokes it with
+the parsed hash inside `#read_model_reply` while dispatch metadata is
+available, and returns its result. Without a block it returns the parsed
+hash. Script adapters must forward the block; measurement adapters tally raw
+parsed output before invoking it. `#record_suggested_concept` is the
+`record_suggestion` callable, kept here so a script's subclass can override it.
 
 ## `#normalize_optional_reference_fields!`
 

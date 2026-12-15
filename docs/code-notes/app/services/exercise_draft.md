@@ -4,6 +4,16 @@ Moved out of `AiService` (#431). It drafts a day's set and retries one
 section, reaching the provider only through `ExerciseDraft::Provider`, so its
 specs drive it with lambdas. The draft carries its user and language, so a
 retry needs only the draft, the kind and the concept.
+
+The `generate` callable accepts an optional block and returns its result,
+or the parsed hash when no block is supplied. Ordinary drafting, section
+retry and immediate practice supply their ingest work as that block.
+`AiService` runs it after JSON parsing while dispatched reply metadata is
+available, so terminal ingest refusals log once without changing their
+exception, code, usage row or retry policy. Recovered section refusals retain
+the existing `[unusable_section]` diagnostics. Script adapters forward the
+block and tally raw parsed output before invoking it.
+
 When the call uses `AiService`, the draft also carries the observed model
 identifier for solve records. It never becomes part of a provider prompt.
 
