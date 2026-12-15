@@ -1,6 +1,6 @@
 # Design notes: docs/code-notes/app/models/daily_kind_swap.md
 class DailyKindSwap
-  Outcome = Data.define(:status, :reason, :message, :want_it_today, :daily_kinds, :version)
+  Outcome = Data.define(:status, :reason, :generation_paused, :offer_today, :daily_kinds, :version)
 
   def self.call(user, place:, kind:, version:)
     new(user, place: place, kind: kind, version: version).call
@@ -85,19 +85,11 @@ class DailyKindSwap
   def response = exercise&.daily_response
 
   def outcome(status, reason = nil)
-    Outcome.new(status: status, reason: reason, message: message(status, reason), want_it_today: want_it_today(status),
+    Outcome.new(status: status, reason: reason, generation_paused: @user.paused_generation_at?, offer_today: offer_today?(status),
                 daily_kinds: DailyKinds.for(@user).map(&:key), version: @user.section_kind_preferences_version)
   end
 
-  def message(status, reason)
-    return I18n.t(@user.paused_generation_at? ? "daily_kinds.swap.saved_paused" : "daily_kinds.swap.saved") if status == :saved
-
-    I18n.t("daily_kinds.swap.refused.#{reason}")
-  end
-
-  def want_it_today(status)
-    return unless status == :saved && exercise&.regeneration_offered?(response) && !response&.submitted?
-
-    I18n.t("daily_kinds.swap.want_it_today")
+  def offer_today?(status)
+    status == :saved && !!(exercise&.regeneration_offered?(response) && !response&.submitted?)
   end
 end

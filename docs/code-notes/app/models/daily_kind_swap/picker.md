@@ -1,7 +1,7 @@
 # app/models/daily_kind_swap/picker.rb
 
-What one daily card's swap control shows: the current kind, one option per
-kind with its state, badges and consequences, the future-preferences line, the
+The facts behind one daily card's swap control: the current kind, one option per
+kind with its state, semantic marks and consequences, the future-preference state, the
 first-time hint, and the version a save must post.
 
 ## Cards are matched by membership
@@ -18,12 +18,18 @@ set was planned changes future recommendations and not this set.
 A swap changes future preferences, so after one the card on screen (the row's
 recorded kind) and the place's stored kind differ. The trigger's label names
 the card ("Swap Code Review for another kind"), and a line under the title
-row says which regular preference is now stored (`next_kind_line`, shown unless
+row says which regular preference is now stored (shown unless
 `card_shows_current?`).
+
+`DailyKindsHelper` builds that line and the paused/unpaused future-preference
+copy from the picker's captured facts. It translates the semantic option marks
+and consequence facts too. The picker does no localization, and the helper
+does not query account or exercise state.
 
 ## Badges
 
-`marks_for(kind, refusal)` gives each option its badges, in order:
+`marks_for(kind, refusal)` gives each option semantic marks. The helper renders
+their badges in the same order:
 
 - the place's stored kind gets "Now" when the card shows it, and "Regular preference" when a swap has already changed this place;
 - the card's own kind gets "In today's set" when it is not the stored kind;

@@ -19,6 +19,7 @@ paths:
   - "app/controllers/concerns/exercise_mix_ladders.rb"
   - "app/views/api_keys/**"
   - "app/helpers/api_keys_helper.rb"
+  - "app/helpers/daily_kinds_helper.rb"
   - "app/javascript/controllers/exercise_mix_controller.js"
   - "spec/**/*{daily_plan,competency_gate,day_size,shared_concept,day_hosts,concept_mastery,kind_preferences,kind_difficulty,concept_drills,accounts,user_spec,exercise_mix,generation_ladders,section_kind_settings}*"
   - "app/controllers/dashboard_controller.rb"
@@ -156,6 +157,10 @@ read it before changing that area.
   `SectionKindSettings#keep_unrendered` preserves
   settings Setup does not show. A save from a page rendered for another
   pair returns 409 (`layout_changed`).
+  Swap models return semantic outcome, option-mark and consequence facts.
+  `DailyKindsHelper` owns their localized copy and reads no database state;
+  reply facts remain captured at the existing operation point, preserving
+  the user lock. See the presentation boundary in the daily-kinds decision.
 - **Daily sections setting** (`docs/decisions/daily-sections-setting.md`):
   Setup no longer offers a count. Stored counts and profile validation
   remain for compatibility. A count of 1 to 4 or Automatic has no effect

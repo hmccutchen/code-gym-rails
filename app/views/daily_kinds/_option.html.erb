@@ -13,7 +13,7 @@
                   data: { daily_kind_swap_target: "option", state: option.state,
                           confirm_label: (t("daily_kinds.picker.confirm_kind", kind: name) if option.available?) } %>
     <span class="daily-kind-name" id="<%= id %>-name"><%= name %></span>
-    <% option.marks.zip(badge_ids).each do |mark, badge_id| %>
+    <% daily_kind_option_marks(option).zip(badge_ids).each do |mark, badge_id| %>
       <span class="daily-kind-badge<%= " daily-kind-badge-now" if picker.accent_mark?(option) %>" id="<%= badge_id %>"><%= mark %></span>
     <% end %>
   </span>

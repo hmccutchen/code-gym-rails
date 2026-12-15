@@ -26,6 +26,45 @@ RSpec.describe "Swapping a daily section kind", type: :request do
     expect(user.daily_kind_swap_events.sole).to have_attributes(from_kind: "design_comparison", to_kind: "architecture")
   end
 
+  it "preserves the paused saved reply and nullable offer fields" do
+    user.update!(paused_generation_at: Time.current)
+
+    swap(1, "architecture")
+
+    expect(response).to have_http_status(:ok)
+    expect(body).to eq(
+      "status" => "saved",
+      "message" => "Saved. This starts with your next set. Generation is paused, so that's the next set you generate or the first one after you resume.",
+      "want_it_today" => nil, "want_it_today_link" => nil, "panels" => {},
+      "set_changed" => I18n.t("daily_kinds.picker.set_changed"), "daily_kinds" => %w[code_review architecture],
+      "section_kind_preferences_version" => user.reload.section_kind_preferences_version
+    )
+  end
+
+  it "preserves the captured reply when pause and regeneration state change after the swap" do
+    exercise = DailyExercise.create!(user: user, date: Date.current, language: "ruby_rails", generated_at: Time.current,
+      problem_set: { "code_review" => { "question" => "q" }, "design_comparison" => { "question" => "q" } },
+      plan_notes: { "daily_kinds" => %w[code_review design_comparison], "size" => 2 })
+    allow(DailyKindSwap).to receive(:call).and_wrap_original do |original, owner, **attributes|
+      outcome = original.call(owner, **attributes)
+      owner.update!(paused_generation_at: Time.current)
+      exercise.update!(regenerated_at: Time.current)
+      outcome
+    end
+
+    swap(1, "architecture", exercise: exercise)
+
+    expect(response).to have_http_status(:ok)
+    expect(body).to include(
+      "message" => "Saved. This starts with your next set.",
+      "want_it_today" => "Want it in today's set? Generate a new set. This replaces every answer you've typed so far.",
+      "want_it_today_link" => "Go to Generate new set"
+    )
+    expect(user.reload.paused_generation_at).to be_present
+    expect(exercise.reload.regenerated_at).to be_present
+    expect(user.daily_kind_swap_events.count).to eq(1)
+  end
+
   it "renders a fresh panel for every daily card on today's set, each carrying the new version" do
     exercise = DailyExercise.create!(user: user, date: Date.current, language: "ruby_rails", generated_at: Time.current,
                                      problem_set: { "code_review" => { "question" => "q" }, "design_comparison" => { "question" => "q" } },
@@ -118,12 +157,39 @@ RSpec.describe "Swapping a daily section kind", type: :request do
                             "want_it_today_link" => I18n.t("daily_kinds.picker.generate_link"))
   end
 
+  it "keeps both offer fields null once the shown set has been submitted" do
+    exercise = DailyExercise.create!(user: user, date: Date.current, language: "ruby_rails", generated_at: Time.current,
+      problem_set: { "code_review" => { "question" => "q" } },
+      plan_notes: { "daily_kinds" => %w[code_review design_comparison], "size" => 2 })
+    exercise.create_daily_response!(user: user, date: exercise.date, submitted_at: Time.current,
+      answers: { "code_review" => "An answer already submitted." })
+
+    swap(1, "architecture", exercise: exercise)
+
+    expect(response).to have_http_status(:ok)
+    expect(body).to include("want_it_today" => nil, "want_it_today_link" => nil)
+  end
+
+  [ [ 2, "architecture", "invalid_place", "That daily section doesn't exist." ],
+    [ 1, "retired_kind", "unknown_kind", "That section kind doesn't exist." ],
+    [ 0, "code_review", "unchanged", "That kind is already in this daily section." ] ].each do |place, kind, reason, message|
+    it "preserves the #{reason} refusal reply" do
+      swap(place, kind)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(body).to eq("status" => reason, "error" => message, "daily_kinds" => %w[code_review design_comparison],
+        "section_kind_preferences_version" => user.reload.section_kind_preferences_version)
+      expect(user.daily_kind_swap_events).to be_empty
+    end
+  end
+
   it "refuses a pair the rules do not allow with a 422 naming the reason" do
     swap(0, "design_comparison")
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(body).to include("status" => "already_daily", "error" => "That kind is already a daily section.",
-                            "daily_kinds" => %w[code_review design_comparison])
+    expect(body).to eq("status" => "already_daily", "error" => "That kind is already a daily section.",
+      "daily_kinds" => %w[code_review design_comparison],
+      "section_kind_preferences_version" => user.reload.section_kind_preferences_version)
     expect(user.daily_kind_swap_events).to be_empty
   end
 
@@ -133,7 +199,9 @@ RSpec.describe "Swapping a daily section kind", type: :request do
     swap(1, "architecture")
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(body).to include("status" => "invalid", "daily_kinds" => %w[code_review design_comparison])
+    expect(body).to eq("status" => "invalid", "error" => "That swap couldn't be saved. Reload the page and try again.",
+      "daily_kinds" => %w[code_review design_comparison],
+      "section_kind_preferences_version" => user.reload.section_kind_preferences_version)
   end
 
   it "refuses a page behind the stored version with a 409 carrying the current pair" do
@@ -143,8 +211,10 @@ RSpec.describe "Swapping a daily section kind", type: :request do
     swap(1, "architecture", version: stale)
 
     expect(response).to have_http_status(:conflict)
-    expect(body).to include("status" => "stale", "daily_kinds" => %w[pattern design_comparison],
-                            "section_kind_preferences_version" => user.reload.section_kind_preferences_version)
+    expect(body).to eq("status" => "stale", "error" => "Your daily sections changed in another tab. Reload the page to see them.",
+      "daily_kinds" => %w[pattern design_comparison], "panels" => {},
+      "set_changed" => I18n.t("daily_kinds.picker.set_changed"),
+      "section_kind_preferences_version" => user.reload.section_kind_preferences_version)
     expect(user.daily_section_kinds).to eq(%w[pattern design_comparison])
   end
 

@@ -7,7 +7,7 @@ class DailyKindSwap::Picker
     def available? = state == :available
   end
 
-  attr_reader :place, :current, :card_kind, :options
+  attr_reader :place, :current, :card_kind, :options, :generation_paused
 
   # Keyed by card: membership in the row's pair, never position, so a dropped daily section moves no control.
   def self.for_day(user, exercise:, response:)
@@ -33,6 +33,7 @@ class DailyKindSwap::Picker
     @place     = place
     @exercise  = exercise
     @hint      = hint
+    @generation_paused = user.paused_generation_at?
     @pair      = DailyKinds.pair(user)
     @current   = @pair[place]
     @card_kind = exercise.daily_kinds[place]
@@ -46,14 +47,6 @@ class DailyKindSwap::Picker
   def exercise_id = @exercise.id
 
   def draft_scope = @exercise.draft_scope
-
-  def next_set_line
-    I18n.t(@user.paused_generation_at? ? "daily_kinds.picker.next_set_paused" : "daily_kinds.picker.next_set")
-  end
-
-  def next_kind_line
-    I18n.t("daily_kinds.picker.next_kind", kind: I18n.t("sections.#{@current.key}.name")) unless card_shows_current?
-  end
 
   def card_shows_current? = @current == @card_kind
 
@@ -71,10 +64,10 @@ class DailyKindSwap::Picker
   end
 
   def marks_for(kind, refusal)
-    return [ I18n.t(card_shows_current? ? "daily_kinds.picker.now" : "daily_kinds.picker.next_set_mark") ] if kind == @current
+    return [ card_shows_current? ? :now : :regular ] if kind == @current
 
-    [ (I18n.t("daily_kinds.picker.today_mark") if kind == @card_kind),
-      (I18n.t("daily_kinds.picker.already_daily") if refusal == :already_daily) ].compact
+    [ (:today if kind == @card_kind),
+      (:already_daily if refusal == :already_daily) ].compact
   end
 
   def consequences(kind)

@@ -7,8 +7,8 @@
           data-daily-kind-swap-target="trigger" data-action="daily-kind-swap#open">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>
   </button>
-  <% if picker.next_kind_line %>
-    <p class="daily-kind-note daily-kind-next"><%= picker.next_kind_line %></p>
+  <% unless picker.card_shows_current? %>
+    <p class="daily-kind-note daily-kind-next"><%= daily_kind_next_kind_line(picker) %></p>
   <% end %>
   <% if picker.hint? %>
     <p class="daily-kind-note daily-kind-hint"><%= t("daily_kinds.picker.first_time_hint") %></p>
@@ -24,7 +24,7 @@
         </button>
       </div>
       <div class="daily-kind-choosing" data-daily-kind-swap-target="choosing">
-        <p class="daily-kind-note" id="<%= prefix %>-next-set"><%= picker.next_set_line %></p>
+        <p class="daily-kind-note" id="<%= prefix %>-next-set"><%= daily_kind_next_set_line(picker) %></p>
         <div class="daily-kind-list">
           <fieldset id="<%= prefix %>-picker" class="daily-kind-picker" data-daily-kind-swap-target="picker"
                     data-action="change->daily-kind-swap#choose">
