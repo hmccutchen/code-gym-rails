@@ -2291,24 +2291,17 @@ RSpec.describe User, "#current_exercise!", type: :model do
     held = hold(Date.current - 1)
     today = exercise_on(Date.current)
 
-    expect(user.current_exercise!(carry: true)).to eq(today)
+    expect(user.current_exercise!).to eq(today)
     expect(held.reload.date).to eq(Date.current - 1)
   end
 
-  it "carries the held set and its draft forward and returns it when told to" do
+  it "carries the held set and its draft forward and returns it" do
     held = hold(Date.current - 1)
     draft = user.daily_responses.create!(daily_exercise: held, date: Date.current - 1, answers: { "code_review" => "wip" })
 
-    expect(user.current_exercise!(carry: true)).to eq(held)
+    expect(user.current_exercise!).to eq(held)
     expect(held.reload.date).to eq(Date.current)
     expect(draft.reload.date).to eq(Date.current)
-  end
-
-  it "is today's date lookup with no move when told not to carry" do
-    held = hold(Date.current - 1)
-
-    expect(user.current_exercise!(carry: false)).to be_nil
-    expect(held.reload.date).to eq(Date.current - 1)
   end
 
   it "returns nil when nothing is held and the last set was submitted on its own day" do
@@ -2316,14 +2309,13 @@ RSpec.describe User, "#current_exercise!", type: :model do
     user.daily_responses.create!(daily_exercise: finished, date: finished.date, answers: { "code_review" => "a" * 20 },
                                  submitted_at: 1.day.ago)
 
-    expect(user.current_exercise!(carry: true)).to be_nil
+    expect(user.current_exercise!).to be_nil
   end
 
-  it "returns a running account's unsubmitted earlier set without moving it, whether or not told to carry" do
+  it "returns a running account's unsubmitted earlier set without moving it" do
     open_set = exercise_on(Date.current - 1)
 
-    expect(user.current_exercise!(carry: false)).to eq(open_set)
-    expect(user.current_exercise!(carry: true)).to eq(open_set)
+    expect(user.current_exercise!).to eq(open_set)
     expect(open_set.reload.date).to eq(Date.current - 1)
   end
 
@@ -2336,7 +2328,7 @@ RSpec.describe User, "#current_exercise!", type: :model do
     end
     allow(user).to receive(:held_exercise).and_return(held)
 
-    expect(user.current_exercise!(carry: true)).to be_nil
+    expect(user.current_exercise!).to be_nil
     expect(held.reload.date).to eq(Date.current - 1)
     expect(response.reload.date).to eq(Date.current - 1)
   end

@@ -2,7 +2,7 @@
 
 ## Finding the set
 
-`#create`, `#load_duck_section` (the duck send and Clear) and `#load_pseudocode_context` find their set through `CurrentSetLookup#current_set`, and answer `#render_set_not_current` when it finds none: `errors.set_not_current` with a 404, never a bare `head :not_found`. `#start_over` calls `#carry_held_set_forward_if_named` before `DailyExercise#start_over!`. Under `HELD_SET_LOOKUP` it moves the held set to today only when that set is the response's own (`User#carry_held_set_forward!(only:)`), so a held set's response is dated today before the model's not-today check. Start over on an older stray set moves nothing, and the not-today check still refuses it. The `A held set stays current` entry in `.claude/rules/answers.md` states the rule. A running account's overrun set is current with no switch and never moves, so `#persisted_response_for` and the duck's submitted check find or create its response by the set, dated with the set rather than `Date.current`; the `An overrun set stays current` entry states that rule.
+`#create`, `#load_duck_section` (the duck send and Clear) and `#load_pseudocode_context` find their set through `CurrentSetLookup#current_set`, and answer `#render_set_not_current` when it finds none: `errors.set_not_current` with a 404, never a bare `head :not_found`. `#start_over` calls `#carry_held_set_forward_if_named` before `DailyExercise#start_over!`. It moves the held set to today only when that set is the response's own (`User#carry_held_set_forward!(only:)`), so a held set's response is dated today before the model's not-today check. Start over on an older stray set moves nothing, and the not-today check still refuses it. The `A held set stays current` entry in `.claude/rules/answers.md` states the rule. A running account's overrun set is current with no switch and never moves, so `#persisted_response_for` and the duck's submitted check find or create its response by the set, dated with the set rather than `Date.current`; the `An overrun set stays current` entry states that rule.
 
 ## `MAX_DUCK_TURNS_PER_SECTION`
 
@@ -68,8 +68,7 @@ all, so it gets the same refusal, and its reload loads the new script.
 
 The pseudocode critique uses the same check, through `#stale_page_refusal`,
 which answers the way a stale autosave does: 409, `status: "stale"`, and
-under `STALE_SET_BANNER` the `banner:` from `#stale_set_banner`. Under
-`HELD_SET_LOOKUP` a paused user can have generated a newer set after opening
+under `STALE_SET_BANNER` the `banner:` from `#stale_set_banner`. A paused user can have generated a newer set after opening
 an older one, and `#current_set` then carries the newer one forward; without
 this check the older page's plan would be sent to the provider and would use
 up the newer set's single critique.

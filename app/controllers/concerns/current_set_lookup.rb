@@ -3,7 +3,7 @@ module CurrentSetLookup
 
   private
 
-  def current_set = current_user.current_exercise!(carry: HeldSetLookup.enabled?)
+  def current_set = current_user.current_exercise!
 
   def render_set_not_current
     render_json_error(t("errors.set_not_current"), status: :not_found, **not_current_banner)

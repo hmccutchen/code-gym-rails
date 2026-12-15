@@ -511,7 +511,7 @@ class ResponsesController < ApplicationController
   end
 
   def carry_held_set_forward_if_named
-    current_user.carry_held_set_forward!(only: @response.daily_exercise_id) if HeldSetLookup.enabled?
+    current_user.carry_held_set_forward!(only: @response.daily_exercise_id)
   end
 
   def require_reviewed_section!

@@ -243,7 +243,6 @@ RSpec.describe "Additional exercise requests", type: :request do
   end
 
   it "moves only the shown paused set on Add while polling leaves its date alone" do
-    allow(HeldSetLookup).to receive(:enabled?).and_return(true)
     user.update!(paused_generation_at: 3.days.ago)
     exercise.update!(date: Date.yesterday)
     original_scope = exercise.draft_scope
@@ -264,13 +263,12 @@ RSpec.describe "Additional exercise requests", type: :request do
     expect(exercise.exercise_additions.sole.date).to eq(Date.current)
   end
 
-  describe "an unpaused set left open past midnight, with HELD_SET_LOOKUP off" do
+  describe "an unpaused set left open past midnight" do
     let(:yesterday) { Date.new(2026, 11, 17) }
 
     around { |example| travel_to(Time.utc(2026, 11, 18, 2)) { example.run } }
 
     before do
-      stub_env("HELD_SET_LOOKUP" => nil)
       exercise.update!(date: yesterday)
       exercise.create_daily_response!(user: user, date: yesterday, answers: { "pattern" => "draft" })
     end

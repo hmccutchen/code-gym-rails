@@ -136,12 +136,13 @@ read it before changing that area.
   under `DailyExercise#with_response_locked`. A review in flight
   (`#reviewing?`) blocks too; a claim past its stale window does not.
 - **A held set stays current**: the owner decided it on 2026-11-18, and on
-  2026-11-19 for #829 and the regenerate guard. Two switches, each on only
-  when exactly `"1"` and deleted after its trial passes: `HELD_SET_LOOKUP`
-  and `STALE_SET_BANNER`. Every action an open dashboard sends finds its set
+  2026-11-19 for #829 and the regenerate guard. Held-set lookup is unconditional in this branch;
+  retirement awaits the merge prerequisites in
+  `docs/decisions/pausing-generation.md`. `STALE_SET_BANNER` remains on only
+  when exactly `"1"`. Every action an open dashboard sends finds its set
   through the one lookup, `CurrentSetLookup#current_set`
   (`User#current_exercise!`), which carries a paused user's held set forward
-  only under `HELD_SET_LOOKUP`, with the move and locks unchanged. Start over
+  with the move and locks unchanged. Start over
   finds its response by id, so it moves the held set only when that is the
   response's own set. Regenerate posts the page's draft scope, refuses a
   missing or mismatched one before moving anything

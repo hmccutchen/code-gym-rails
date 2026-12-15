@@ -11,7 +11,6 @@ RSpec.describe "Two requests moving one held set on PostgreSQL", type: :request 
   let!(:draft) { user.daily_responses.create!(daily_exercise: held, date: held.date, answers: { "code_review" => "Before." }) }
 
   before do
-    stub_env("HELD_SET_LOOKUP" => "1")
     user.update!(paused_generation_at: Time.current - 1.day)
     login_as(user)
   end
@@ -82,8 +81,7 @@ RSpec.describe "Two requests moving one held set on PostgreSQL", type: :request 
     saving&.join
   end
 
-  it "shows the moved set on a dashboard load that loses the move to another tab, whatever the switch" do
-    stub_env("HELD_SET_LOOKUP" => nil)
+  it "shows the moved set on a dashboard load that loses the move to another tab" do
     scope = held.draft_scope
     saving_tab, raced, saving = another_tab, false, nil
     allow_any_instance_of(User).to receive(:carry_held_set_forward!).and_wrap_original do |original, *args|
@@ -109,7 +107,7 @@ RSpec.describe "Two requests moving one held set on PostgreSQL", type: :request 
   it "keeps the user, exercise, response lock order when two threads call #current_exercise! at once" do
     start = Queue.new
     callers = ActiveSupport::Dependencies.interlock.permit_concurrent_loads do
-      workers = 2.times.map { in_another_connection(start) { User.find(user.id).current_exercise!(carry: true)&.id } }
+      workers = 2.times.map { in_another_connection(start) { User.find(user.id).current_exercise!&.id } }
       2.times { start << true }
       workers.map(&:value)
     end

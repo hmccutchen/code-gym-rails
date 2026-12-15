@@ -47,7 +47,7 @@ class DailyExercisesController < ApplicationController
     shown = shown_set_at(params[:draft_scope])
     return [ nil, "flash.daily_exercises.regenerate_stale" ] unless shown
 
-    current_user.carry_held_set_forward!(only: shown.id) if HeldSetLookup.enabled?
+    current_user.carry_held_set_forward!(only: shown.id)
     today = DailyExercise.uncached { current_user.todays_exercise }
     return [ nil, "flash.daily_exercises.nothing_to_regenerate" ] unless today
 

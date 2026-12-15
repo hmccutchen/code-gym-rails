@@ -19,7 +19,7 @@ class ExerciseAdditionsController < ApplicationController
   def create
     @exercise = shown_set_at(params[:draft_scope])
     return stale_reply unless @exercise
-    current_user.carry_held_set_forward!(only: @exercise.id) if HeldSetLookup.enabled?
+    current_user.carry_held_set_forward!(only: @exercise.id)
     @exercise.reload
 
     outcome = ExerciseAdditionRequest.call(user: current_user, exercise: @exercise,
