@@ -175,8 +175,9 @@ widened check after that. See
 [Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).
 
 Guided Code Review's slice B (CG-03.4) ships `AddSectionKindSupportModesToUsers`
-with its readers and no Setup control, so nothing writes the column until
-slice D. A worker that loaded its columns before the migration reads no
+with its readers and no Setup control, so no page writes the column until
+slice D. `PATCH /profile` already accepts a mode for Code Review, which
+changes no plan while `CodeReview.guided_offered?` is false. A worker that loaded its columns before the migration reads no
 standing mode (`SectionKindSettings.for` and `PracticeGeneration::SETTINGS`
 tolerate the missing column). The `down` migration refuses once a learner
 has saved a mode. See

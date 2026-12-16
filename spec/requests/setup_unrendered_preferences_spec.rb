@@ -176,7 +176,7 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
     expect(user.reload.section_kind_variants).to eq({})
   end
 
-  it "stores a Code Review support choice apart from its type, and refuses one Setup could not offer" do
+  it "accepts a Guided mode for Code Review apart from its type while Setup shows no control, and refuses a mode for another kind or a malformed value" do
     save_mix({ section_kind_variants: { "code_review" => "test_file" }, section_kind_support_modes: { "code_review" => "guided" } })
     expect(response).to have_http_status(:ok)
     expect(user.reload).to have_attributes(section_kind_variants: { "code_review" => "test_file" },

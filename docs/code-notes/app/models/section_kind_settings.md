@@ -86,10 +86,13 @@ says which kinds these are, from the kind's own variants: it has support
 variants and none of them is a standing variant. `#support_mode_problems`
 accepts a mode only for such a kind and only a mode the kind offers
 (`.support_mode?`), and like the other checks it looks only at the entries
-a save adds or changes. `ProfileUpdate` permits the field and
+a save adds or changes. The weight, variant and support-mode checks find
+those entries through one private helper, `#changed_entries`. `ProfileUpdate` permits the field and
 `PracticeGeneration::SETTINGS` captures it, but in slice B no Setup control
 posts it: Code Review's Guided mode is dormant until slice D, which adds
-the control. A change bumps `section_kind_preferences_version` like any
+the control. `PATCH /profile` still accepts and stores a Code Review mode
+today; it changes no plan while `CodeReview.guided_offered?` is false, and
+`setup_unrendered_preferences_spec` pins that it is accepted. A change bumps `section_kind_preferences_version` like any
 other field here.
 
 `.for` builds the object only from the columns the user row has loaded.

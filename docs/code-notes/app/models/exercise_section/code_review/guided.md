@@ -56,6 +56,12 @@ runs after `SupportMode`, and for a Guided plan it returns `.stepped_roll`,
 which keeps one file and skips the PR Review roll. Slice E gives multi-file
 and PR Review steps of their own and removes the limit.
 
+The automatic path relies on the roll landing only stepped modes, and the
+demand exclusion names the same modes, so three lists must agree:
+`STEPPED_MODES`, `DailyPlan::CODE_REVIEW_MODE_WEIGHTS`'s keys and the modes
+`CodeReview.demand_supported?` accepts. One table spec in `guided_spec`
+holds them equal.
+
 ## Dormant until slice D
 
 `.guided_offered?` is false, so `.guided_format?` answers no for every

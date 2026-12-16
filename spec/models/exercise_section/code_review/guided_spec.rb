@@ -35,6 +35,17 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.support_choice_apart?).to be(true)
     end
 
+    it "keeps the stepped modes, the automatic roll's modes and the demand-supported modes one list" do
+      every_mode = [ *DailyPlan::CODE_REVIEW_MODES, ExerciseSection::CodeReview::PrReview::MODE ]
+      lists = {
+        "Guided::STEPPED_MODES" => described_class::STEPPED_MODES,
+        "DailyPlan::CODE_REVIEW_MODE_WEIGHTS" => DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys,
+        "CodeReview.demand_supported?" => every_mode.select { |mode| kind.demand_supported?(stored_independent, mode: mode) }
+      }
+
+      lists.each { |name, modes| expect(modes).to match_array(%i[application_code test_file schema_review]), name }
+    end
+
     it "defaults to Guided at junior until the passes in a row, by the shared rule" do
       passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
 
