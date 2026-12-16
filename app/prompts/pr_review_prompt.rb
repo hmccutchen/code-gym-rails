@@ -45,10 +45,11 @@ class PrReviewPrompt
       - underdetermined: The evidence is inadequate or plausible readings lead to different dispositions.
       - reasoning_failure: The design leaks decisive reasoning or makes a defensible review impossible.
 
-      For keep or edit, give your case, a brief reason explaining the trace, and #{PrReview::EVIDENCE_COUNT.min} to #{PrReview::EVIDENCE_COUNT.max} exact code lines that support it. For each evidence item, quote the entire code line using its file path and omit indentation and the line number prefix. Use only a line that occurs exactly once in that file.
-      In the behavior object, #{PrReview::BEHAVIOR_GUIDANCE}
-      For edit, also name at least one issue and return only rewritten scenario or question fields. Issues, the only #{JudgeVerdict::ISSUE_TYPES.size}: #{JudgeVerdict::ISSUE_TYPES.join(", ")}.
-      For reject, give a principle, brief evidence, and a brief reason. Omit the case.
+      For keep or edit, give your case, a reason explaining the trace in #{within(PrReview::MAX_REASON_LENGTH)}, and #{PrReview::EVIDENCE_COUNT.min} to #{PrReview::EVIDENCE_COUNT.max} exact code lines that support it. For each evidence item, quote the entire code line, at most #{PrReview::MAX_QUOTE_LENGTH} characters, using its file path and omit indentation and the line number prefix. Use only a line that occurs exactly once in that file.
+      In the behavior object, #{PrReview::BEHAVIOR_GUIDANCE} Give "expected" and "observed" as JSON strings of #{within(PrReview::MAX_OUTCOME_LENGTH)} each.
+      For edit, also name at least one issue, each issue's evidence #{within(PrReview::MAX_REASON_LENGTH)}, and return only rewritten scenario or question fields, #{edit_limits}. Issues, the only #{JudgeVerdict::ISSUE_TYPES.size}: #{JudgeVerdict::ISSUE_TYPES.join(", ")}.
+      For reject, give a principle, then evidence and a reason of #{within(PrReview::MAX_REASON_LENGTH)} each. Omit the case.
+      Write every text value on one line, with no line break or other control character.
 
       For prose edits:
       #{PromptStandards::PLAIN_LANGUAGE_STANDARD}
@@ -75,7 +76,7 @@ class PrReviewPrompt
 
       #{PromptStandards::PLAIN_LANGUAGE_STANDARD}
 
-      Return only JSON. Write a short statement for each qualitative dimension. For a valid grade use:
+      Return only JSON. Write each qualitative dimension as one statement on one line, with no line break or other control character, in #{within(PrReview::MAX_REASON_LENGTH)}. For a valid grade use:
       {"ungradable":false,"artifact_case":"acceptable or flawed","assessment":"sound, essential_gap, or main_point_missed","rating":"#{ConceptMastery::AI_RATING_RANK.keys.to_sentence(locale: :en)}","comprehension":"...","evidence":"...","disposition":"..."}
       "artifact_case" classifies the public artifact independently of the learner's disposition. Use "essential_gap" when the central behavior is understood but an essential point is missing or wrong. Use "main_point_missed" when the central task is missed. Use "sound" only when all essentials are supported.
       When assessment is unavailable use, with no rating:
@@ -86,5 +87,9 @@ class PrReviewPrompt
     PROMPT
   end
 
-  private_class_method :judge_system, :guided_judge_block, :written_prompt_lines
+  def self.within(limit) = "at most #{PrReview.prose_target(limit)} characters"
+
+  def self.edit_limits = PrReview::Judgment::EDIT_LIMITS.map { |field, limit| "the #{field} #{within(limit)}" }.join(" and ")
+
+  private_class_method :judge_system, :guided_judge_block, :written_prompt_lines, :within, :edit_limits
 end
