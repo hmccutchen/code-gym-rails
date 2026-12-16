@@ -1157,8 +1157,11 @@ owner approved one paid run of 10 sections per type, across the four rungs.
   every concept at every rung.
 - **What was refused.** In the `schema_review` re-run the boundary refused
   one first draft as `parts_unusable` (its step 3 "why" ran 1616
-  characters, past 1500); the script makes no retry after a refused first
-  draft, and a judged retry would have kept it. One judge reply was
+  characters, past 1500). The script still sent it through the judged
+  retries, which kept it, and billed those calls; the report counts it as
+  "first draft refused, saved by a judged retry" and leaves it out of the
+  kept rate, so 9 of 9 counts only first drafts the boundary accepted. One
+  judge reply was
   invalid, so that section was kept unjudged. `test_file`'s one rejection
   was `scope_mismatch`; its judged retry, on the same concept, was kept.
 - **Shape.** Every kept section had three steps (one written, two choices)
