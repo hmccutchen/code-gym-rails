@@ -21,6 +21,14 @@ boundary's step checks are the same as every other Code Review format.
   anything.
 - Step 3 is a choice about what the review should ask for.
 
+Steps 2 and 3 carry the same rule for their prompts, worded once as
+`NEUTRAL`. The blind judge never sees those prompts (the owner's decision),
+so the generation prompt is the only place the rule can be stated; without
+it a step 2 such as "What goes wrong when an empty list reaches
+`available?`" would tell the learner there is a problem and where. The
+owner chose this over showing the judge the choice steps (round 1 of
+PR #1014).
+
 ## The two fixed phrases
 
 `FIXED_OPTIONS` maps each choice step to the one phrase that says nothing

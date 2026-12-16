@@ -4,11 +4,12 @@ module ExerciseSection::CodeReview::PrReview::Guided
   GuidedSteps = ExerciseSection::GuidedSteps
   Role = GuidedSteps::Role
 
+  NEUTRAL = "reads the same whether or not anything blocks merging, and never names, quotes or points at a file, line or construct".freeze
+
   STEP_ORDER = [
-    Role.new(name: "where", choice: false, asks: "whether anything blocks merging and, if so, where",
-             rule: "it reads the same whether or not anything blocks merging, and never names, quotes or points at a file, line or construct"),
-    Role.new(name: "consequence", choice: true, asks: "what goes wrong against the requirements, if anything"),
-    Role.new(name: "fix", choice: true, asks: "what the review should ask for")
+    Role.new(name: "where", choice: false, asks: "whether anything blocks merging and, if so, where", rule: "it #{NEUTRAL}"),
+    Role.new(name: "consequence", choice: true, asks: "what goes wrong against the requirements, if anything", rule: "its prompt #{NEUTRAL}"),
+    Role.new(name: "fix", choice: true, asks: "what the review should ask for", rule: "its prompt #{NEUTRAL}")
   ].freeze
 
   STEPS = ExerciseSection::CodeReview::Guided::STEPS.with(step_order: STEP_ORDER, fit_basis: "the change against its stated requirements",

@@ -39,7 +39,7 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
       expect(steps.step_order.map(&:asks)).to eq([ "whether anything blocks merging and, if so, where",
                                                    "what goes wrong against the requirements, if anything",
                                                    "what the review should ask for" ])
-      expect(steps.step_order.first.rule).to include("reads the same whether or not anything blocks merging")
+      expect(steps.step_order.map(&:rule)).to all(include("reads the same whether or not anything blocks merging"))
     end
 
     it "reads a PR Review section's steps before its files would make it multi-file" do
@@ -69,8 +69,10 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
         "breaks the review into 3 steps",
         "Step 1 is a written step asking whether anything blocks merging and, if so, where; it reads the same whether or not " \
         "anything blocks merging, and never names, quotes or points at a file, line or construct.",
-        "Step 2 is a choice about what goes wrong against the requirements, if anything.",
-        "Step 3 is a choice about what the review should ask for.",
+        "Step 2 is a choice about what goes wrong against the requirements, if anything; its prompt reads the same whether or not " \
+        "anything blocks merging, and never names, quotes or points at a file, line or construct.",
+        "Step 3 is a choice about what the review should ask for; its prompt reads the same whether or not " \
+        "anything blocks merging, and never names, quotes or points at a file, line or construct.",
         described_class::STEPS_LINE,
         %(- Step 2 offers "Nothing: it meets every requirement" and step 3 offers "Approve: nothing blocks merging", each exactly once ) +
         %(and word for word. For this flawed target, each goes in its step's "other_options".)
