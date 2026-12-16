@@ -102,19 +102,26 @@ RSpec.describe "PR Review blind judgment" do
       keep.merge("case" => "flawed", "behavior" => { "requirement" => 2, "expected" => "status :open", "observed" => "returns :unavailable" })
     end
 
-    def agrees?(payload) = ExerciseSection::CodeReview::PrReview::Judgment.matches_key?(keyed, parse(payload, artifact: keyed))
-
-    it "agrees when the case, the requirement and an evidence line match, whatever the results' wording" do
-      expect(agrees?(blind)).to be(true)
+    let(:acceptable_keyed) do
+      section.merge("answer_key" => { "case" => "acceptable", "reason" => "KEY_REASON_SENTINEL", "evidence" => evidence,
+                                       "behavior" => behavior })
     end
 
-    it "disagrees on a different case, requirement or evidence line" do
+    it "agrees on the case, the requirement and, for a flawed case, an evidence line, whatever the results' wording" do
+      reworded = { "requirement" => 1, "expected" => "returns true", "observed" => "returns true" }
       other_line = [ { "path" => "app/controllers/bookings_controller.rb", "quote" => "available? ? :unavailable : :open" } ]
-      acceptable = keep.merge("behavior" => behavior.merge("expected" => ":open", "observed" => ":open"))
+      rows = [
+        [ "acceptable, results reworded", acceptable_keyed, keep.merge("behavior" => reworded), true ],
+        [ "flawed, results reworded", keyed, blind, true ],
+        [ "flawed, different requirement", keyed, blind.merge("behavior" => blind.fetch("behavior").merge("requirement" => 1)), false ],
+        [ "flawed, different evidence line", keyed, blind.merge("evidence" => other_line), false ],
+        [ "different case", keyed, keep.merge("behavior" => behavior.merge("expected" => ":open", "observed" => ":open")), false ]
+      ]
 
-      expect(agrees?(acceptable)).to be(false)
-      expect(agrees?(blind.merge("behavior" => blind.fetch("behavior").merge("requirement" => 1)))).to be(false)
-      expect(agrees?(blind.merge("evidence" => other_line))).to be(false)
+      rows.each do |label, artifact, payload, agrees|
+        verdict = parse(payload, artifact: artifact)
+        expect(ExerciseSection::CodeReview::PrReview::Judgment.matches_key?(artifact, verdict)).to be(agrees), label
+      end
     end
   end
 
