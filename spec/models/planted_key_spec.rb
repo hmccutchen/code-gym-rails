@@ -30,6 +30,16 @@ RSpec.describe PlantedKey do
     end
   end
 
+  describe ".read!" do
+    it "gives the planted key, and fails loudly when a section has none" do
+      planted = { "case" => "flawed", "evidence" => [] }
+
+      expect(described_class.read!("answer_key" => planted.merge("parts" => {}))).to eq(planted)
+      expect { described_class.read!({}) }.to raise_error(KeyError, /answer_key/)
+      expect { ExerciseSection::CodeReview::PrReview::Grading.parse({ "ungradable" => true }, section: {}) }.to raise_error(KeyError)
+    end
+  end
+
   describe ".too_long?" do
     it "is true when any text in a cleaned key, however nested, runs past the limit" do
       long = "x" * (described_class::MAX_LENGTH + 1)

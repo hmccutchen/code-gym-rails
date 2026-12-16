@@ -20,8 +20,16 @@ so `.read` leaves `parts` out and gives nil when nothing else is left. It
 returns the stored value untouched otherwise, so a section with no steps
 reads exactly as before. `ProblemSetIngest#key_note`, `PlantedKey::Kind#quote_tally`,
 `CodeReview::PrReview.valid_key?` (which checks the key's exact size, so a
-stray `parts` would break it) and the key scripts (`key_sample_drafts`,
-`key_sheet_export`, `key_triage`) read through it. A reader that grades
+stray `parts` would break it), PR Review's grading and judgment, and the
+key scripts (`key_sample_drafts`, `key_sheet_export`, `key_triage`) read
+through it, as does `GuidedSteps::Kind#arrange_guided_steps!` for the key
+it keeps. `.read!` is `.read` that raises `KeyError` when no key is left,
+for a reader that must fail loudly, as a `fetch` did: `PrReview::Grading.parse`
+and `PrReviewPrompt`. Only the ingest cleaning step, each kind's
+`.normalize_planted_key`, reads `section[PlantedKey::FIELD]` itself, since
+it runs before any steps are arranged, and
+`spec/conventions/planted_key_readers_spec.rb` fails on a raw read anywhere
+else under `app/`, `lib/` or `script/`. A reader that grades
 the steps reads `answer_key.parts` through `GuidedSteps.read` instead.
 
 `MAX_LENGTH` (1,500) bounds one field, and `.too_long?` checks every text

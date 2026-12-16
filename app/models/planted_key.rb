@@ -93,6 +93,8 @@ module PlantedKey
     key.except(ExerciseSection::GuidedSteps::KEY_FIELD).presence
   end
 
+  def self.read!(section) = read(section) || raise(KeyError, "key not found: #{FIELD.inspect}")
+
   def self.store!(section, cleaned)
     cleaned ? section[FIELD] = cleaned : section.delete(FIELD)
   end
