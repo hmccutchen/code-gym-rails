@@ -120,8 +120,8 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.behavior_requirement(behavior, section:, review_case:)
-    signature = behavior_check(behavior, section, review_case)
-    signature.first if signature.is_a?(Array)
+    requirement = behavior_check(behavior, section, review_case)
+    requirement if requirement.is_a?(Integer)
   end
 
   def self.evidence_locations(evidence, section:)
@@ -142,7 +142,7 @@ module ExerciseSection::CodeReview::PrReview
     when "acceptable" then number == 1 && expected == observed
     when "flawed" then expected != observed
     end
-    matches ? [ number, expected, observed ] : "behavior_case_mismatch"
+    matches ? number : "behavior_case_mismatch"
   end
 
   def self.evidence_check(evidence, section)

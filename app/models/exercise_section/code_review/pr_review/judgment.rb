@@ -35,7 +35,7 @@ module ExerciseSection::CodeReview::PrReview::Judgment
     return false unless blind
 
     requirement = PrReview.behavior_requirement(verdict.behavior, section: section, review_case: verdict.review_case)
-    return false unless requirement && requirement == PrReview.behavior_requirement(key["behavior"], section: section, review_case: verdict.review_case)
+    return false unless requirement == PrReview.behavior_requirement(key["behavior"], section: section, review_case: verdict.review_case)
 
     verdict.review_case == "acceptable" || blind.intersect?(PrReview.evidence_locations(key["evidence"], section: section))
   end
