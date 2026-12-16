@@ -33,6 +33,9 @@ go for this target, and `.steps_mismatch` checks it at ingest, comparing
 each option word for word after trimming whitespace. A mismatch is refused
 as `pr_review_steps_mismatch` (`CodeReview::Checks`), with its own retry
 line. The step numbers in every message come from `.step_number`.
+Every message reads the same whichever case was requested: a refusal is
+logged before review, and a message that said where the phrase belonged
+would write the section's private case into the log.
 
 ## Generation
 

@@ -162,12 +162,33 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
 
       expect(refusal(swapped_flawed, target: "flawed")).to eq(
         [ "code_review.pr_review_steps_mismatch",
-          %(No usable section left: Guided PR Review step 3 makes "#{approve}" its best option, and the change has a blocker) ]
+          %(No usable section left: Guided PR Review step 3 places "#{approve}" wrongly for the requested case) ]
       )
       expect(refusal(swapped_acceptable, target: "acceptable")).to eq(
         [ "code_review.pr_review_steps_mismatch",
-          %(No usable section left: Guided PR Review step 2 does not make "#{nothing_wrong}" its best option, and nothing blocks merging) ]
+          %(No usable section left: Guided PR Review step 2 places "#{nothing_wrong}" wrongly for the requested case) ]
       )
+    end
+
+    it "words every step refusal the same whichever case was requested" do
+      described_class::FIXED_OPTIONS.each do |name, phrase|
+        number = described_class.step_number(name)
+        other = FakeService::PrReview::STEP_OPTIONS.fetch(name)
+        cases = {
+          "misplaced" => { "flawed" => with_step(flawed, number, best_option: phrase, other_options: [ other ]),
+                           "acceptable" => with_step(acceptable, number, best_option: other, other_options: [ phrase ]) },
+          "missing" => { "flawed" => with_step(flawed, number, other_options: [ "Something else." ]),
+                         "acceptable" => with_step(acceptable, number, best_option: other, other_options: [ "Something else." ]) },
+          "twice" => { "flawed" => with_step(flawed, number, other_options: [ phrase, phrase ]),
+                       "acceptable" => with_step(acceptable, number, other_options: [ phrase, other ]) }
+        }
+
+        cases.each do |problem, by_target|
+          messages = by_target.map { |target, section| refusal(section, target: target) }
+          expect(messages.compact.size).to eq(2), "#{name} #{problem}"
+          expect(messages.uniq.size).to eq(1), "#{name} #{problem}: #{messages.inspect}"
+        end
+      end
     end
 
     it "accepts the steps and synthesis as public context only on a Guided section" do

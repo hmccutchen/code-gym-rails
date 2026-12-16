@@ -44,11 +44,9 @@ module ExerciseSection::CodeReview::PrReview::Guided
     count = [ part["best_option"], *part["other_options"] ].count { |option| option.strip == phrase }
     return %(step #{number} offers "#{phrase}" #{count} times, and it must offer it once) unless count == 1
 
-    best = part["best_option"].strip == phrase
-    return if best == (target == ACCEPTABLE)
+    return if (part["best_option"].strip == phrase) == (target == ACCEPTABLE)
 
-    best ? %(step #{number} makes "#{phrase}" its best option, and the change has a blocker) :
-      %(step #{number} does not make "#{phrase}" its best option, and nothing blocks merging)
+    %(step #{number} places "#{phrase}" wrongly for the requested case)
   end
 
   def self.step_number(name) = STEP_ORDER.index { |role| role.name == name } + 1
