@@ -11,7 +11,7 @@
         <% end %>
       </ol>
     <% end %>
-    <% unless submitted %><p><%= t("sections.pr_review.instructions") %></p><% end %>
+    <% unless submitted %><p><%= t(ExerciseSection::SupportModes.guided?(data) ? "sections.pr_review.guided_instructions" : "sections.pr_review.instructions") %></p><% end %>
   </div>
 <% end %>
 <% if ExerciseSection::CodeReview.bug_hunt?(data) %>

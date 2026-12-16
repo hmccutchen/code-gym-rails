@@ -802,6 +802,7 @@ en:
       placeholder: "Describe the change, give your decision, and support it with evidence."
       requirements: "Requirements"
       instructions: "Briefly explain what changes and how the files work together. Choose Approve, Comment, or Request changes and support your decision with evidence from the change. Aim for about five minutes."
+      guided_instructions: "Work through the steps below: say whether anything blocks merging and where, choose what goes wrong and what your review asks for, then give your decision and its evidence in your own words. Aim for about five minutes."
       feedback:
         comprehension: "Comprehension"
         evidence: "Evidence"
