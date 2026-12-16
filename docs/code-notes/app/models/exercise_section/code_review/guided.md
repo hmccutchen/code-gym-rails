@@ -54,6 +54,34 @@ stored exactly as before. Every reader of the planted key goes through
 `PlantedKey.read`, which leaves `parts` out; only the ingest cleaning step
 reads the raw key, and `planted_key_readers_spec` holds that.
 
+## Multi-file steps (slice E, not offered yet)
+
+A multi-file section keeps the same three steps and synthesis, worded for
+files. `MULTI_FILE_STEP_ORDER` shares the two choice roles
+(`CHOICE_ROLES`) and replaces step 1: it asks which file or files hold the
+problem and where in them, and its rule says it never names, quotes or
+points at the file, line or construct that holds the issue. Both "where"
+roles come from `.where_role`, so the rule is written once with the thing
+it must not point at (`SNIPPET_HOLDER` or `FILES_HOLDER`) filled in.
+`MULTI_FILE_STEPS` is `STEPS` with that order and fit and miss bases about
+how the files fit together; its shape, lengths and reveal are the same, so
+the boundary, the stored keys, the page and the retry line read `STEPS`
+for both formats.
+
+`.steps_for(file_range:)` picks the config for a prompt and
+`.steps_for_section` for a stored section, by whether it has files. The
+generation guidance, judge lines and grading sentence take the config
+they are given, and `HOLDERS` gives `#unpointed_line` the same holder as
+step 1's rule. The multi-file prompt adds the guided lines after its own
+key lines (`MultiFile.guidance`'s `guided:`), and its schema puts the steps
+and synthesis before the answer key. The planted key keeps `files` and
+`evidence` beside `answer_key.parts`. If step 1 names the file that holds
+the problem, the judge catches it, as for a single file; ingest adds no
+check (owner, 2026-12-16).
+
+PR Review gets its own steps later in slice E; `.steps_for` has no PR
+Review case yet, since no Guided PR Review prompt is built.
+
 ## Which formats can be guided
 
 `.guided_format?(plan:)` answers before any other input to
@@ -84,13 +112,16 @@ whose judge fails is dropped (`CodeReview.ships_unjudged?`).
 ## Where Code Review routes for itself
 
 `GuidedSteps::Kind#judge_task_for` and `#judge_guidance_for` don't call
-`super`, so `CodeReview` routes each case itself: files to `MultiFile`, a
-Guided section to the shared guided task and `#guided_judge_guidance`, and everything else
+`super`, so `CodeReview` routes each case itself: a Guided section to the
+shared guided task and `#guided_judge_guidance` for its config, after
+`MultiFile::JUDGE_GUIDANCE` when it has files; an Independent section with
+files to `MultiFile`; and everything else
 through `super` to `BugHunt::KindHooks`. `CodeReview.demand_supported?`
 answers false for a Guided section, since demand observations describe
 normal-demand work. Mastery, rung, level suggestions, recall and targeted
 sections already leave out a Guided section through the shared
 `mastery_evidence?` and `SectionDemand` rules, so they needed no change.
 
-`.guided_grading_line` appends `GuidedSteps::Kind#guided_grading_sentence`
-to Code Review's single-file grading note for a Guided section only.
+`.guided_grading_line` appends `GuidedSteps::Kind#guided_grading_sentence`,
+for the section's config, to Code Review's single-file or multi-file grading
+note for a Guided section only.

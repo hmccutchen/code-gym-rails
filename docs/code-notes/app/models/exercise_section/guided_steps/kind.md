@@ -58,7 +58,11 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
 - **Shared prompt text.** `.guided_generation_guidance`,
   `.guided_schema_fields`, `.guided_judge_task`, `.guided_judge_line` and
   `.guided_grading_sentence` are the lines every stepped kind shares,
-  filled in from the config. The kind places them in its own guidance,
+  filled in from the config. The generation guidance, judge line, judge
+  guidance and grading sentence take a config as an optional argument,
+  defaulting to `.guided_steps`, so a kind whose formats word their steps
+  differently (Code Review's multi-file steps, `code_review/guided.md`)
+  passes the one for the section. The kind places them in its own guidance,
   schema, judge and grading note, so its text stays on the kind beside
   every other kind's. With `choices` false they leave out every sentence
   about options. With a `step_order`, `.guided_judge_line` drops the

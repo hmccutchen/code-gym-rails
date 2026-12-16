@@ -58,7 +58,7 @@ A `RealSource` day is always single-file, so the multi-file guidance never meets
 
 ## The judge
 
-A section with files gets its own task and paragraph (`MultiFile::JUDGE_TASK`, `MultiFile::JUDGE_GUIDANCE`) through `.judge_task_for` and `.judge_guidance_for`. A Guided section (CG-03.4 slice B) gets the shared guided task and lines from `GuidedSteps::Kind`, and every other section falls back through `super` to the bug-hunt hooks and then the base, so an Independent single-file or bug-hunt section's judge prompt is unchanged. The guided module's own methods don't call `super`, which is why Code Review routes all three cases here (`code_review/guided.md`). The paragraph asks the judge to solve the section first, to reject one that a single file explains, or whose problem is an exploit rather than a broken contract between files, and never to change a path, a file's code or its changed lines. The judge is that guard, so a section with files never ships without it: every set is judged, files never roll on a `bug_hunt` or `RealSource` day, and `.ships_unjudged?` is false for a section with files, so a judge failure drops it, as it drops a bug hunt. It is false for a Guided section too (CG-03.4 slice D): the judge edited 17 of 30 Guided sections in the paid run, mostly for prose that pointed at the issue, so a Guided section the judge could not read is dropped rather than shipped unchecked. The blind solve stays off for `code_review`.
+A section with files gets its own task and paragraph (`MultiFile::JUDGE_TASK`, `MultiFile::JUDGE_GUIDANCE`) through `.judge_task_for` and `.judge_guidance_for`. A Guided section (CG-03.4 slice B) gets the shared guided task and lines from `GuidedSteps::Kind`; a Guided section with files (slice E) gets the guided task too, and `MultiFile::JUDGE_GUIDANCE` followed by the guided lines worded for files (`.steps_for_section`). Every other section falls back through `super` to the bug-hunt hooks and then the base, so an Independent single-file, multi-file or bug-hunt section's judge prompt is unchanged. The guided module's own methods don't call `super`, which is why Code Review routes every case here (`code_review/guided.md`). The paragraph asks the judge to solve the section first, to reject one that a single file explains, or whose problem is an exploit rather than a broken contract between files, and never to change a path, a file's code or its changed lines. The judge is that guard, so a section with files never ships without it: every set is judged, files never roll on a `bug_hunt` or `RealSource` day, and `.ships_unjudged?` is false for a section with files, so a judge failure drops it, as it drops a bug hunt. It is false for a Guided section too (CG-03.4 slice D): the judge edited 17 of 30 Guided sections in the paid run, mostly for prose that pointed at the issue, so a Guided section the judge could not read is dropped rather than shipped unchecked. The blind solve stays off for `code_review`.
 
 The judge sees each file through `File#prompt_text`, after the section's JSON: `.judge_hidden_fields` names every `file_N_*` field, which `SectionJudgePrompt` leaves out of the JSON, and `.judge_attachment` returns the numbered files under a line saying "Changed lines" are the lines the page marks (#630). So the judge sees the changed line numbers the page marks and never the provider's quotes (#625): a quote that matched no line, or several, marks nothing on the page, so showing it would describe a change the engineer never sees. `section_judge_prompt_spec` snapshots the prompt for an ingested multi-file section.
 
@@ -68,7 +68,7 @@ The judge sees each file through `File#prompt_text`, after the section's JSON: `
 
 ## Grading a section with files
 
-Until keyed grading reads multi-file keys, `MultiFile::GRADING_NOTE` grades on the code alone: the interaction across files, both sides of it and a fix in the right file earn full credit, a finding confined to one file earns credit as far as it goes, and the changed lines say where the change is, never where the problem is.
+Until keyed grading reads multi-file keys, `MultiFile::GRADING_NOTE` grades on the code alone: the interaction across files, both sides of it and a fix in the right file earn full credit, a finding confined to one file earns credit as far as it goes, and the changed lines say where the change is, never where the problem is. A Guided section with files adds the guided grading sentence after it, worded for files; an Independent one gets the note alone.
 
 ## `bug_hunt`: a puzzle that is not mastery evidence
 
@@ -77,7 +77,8 @@ A `bug_hunt` section (`.bug_hunt?`, read from its `purpose` field through `CodeR
 ## Guided Code Review
 
 `CodeReview` extends `CodeReview::Guided` (CG-03.4 slice B), which holds the
-Guided mode for the single-file types, offered since slice D. The hooks
+Guided mode for the single-file types, offered since slice D, and the
+multi-file steps slice E builds while they stay unoffered. The hooks
 here call into it only for a section planned or stamped Guided:
 `.reject_unusable!` checks steps first on every shape, so steps on an
 Independent section, a Bug Hunt included, are refused as `parts_unexpected`;
