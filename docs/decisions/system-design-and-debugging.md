@@ -1051,3 +1051,36 @@ The work comes in slices:
   default, and the docs.
 - **E.** Multi-file and PR Review, with their own step wording and the
   "nothing blocks merging" case.
+
+### What slice B built (2026-12-16)
+
+- **The Guided module.** `ExerciseSection::CodeReview::Guided` holds the
+  steps' `GuidedSteps::Config` (three parts: a written step, a consequence
+  choice and a fix choice, then the synthesis), the generation line, the
+  step-order check and the grading line. Ingest refuses a Guided section
+  whose step 1 offers options or whose later steps are written, as
+  `parts_unusable`, and refuses steps on an Independent section as
+  `parts_unexpected`; each has its own `RetryReasons` line. The step keys
+  sit under `answer_key.parts`, beside the planted key.
+- **Dormancy.** `CodeReview.guided_format?` asks `guided_offered?`, which
+  is false until slice D, so `DailyPlan::SupportMode` plans every Code
+  Review section Independent and no Guided line reaches a live prompt.
+  Specs turn the seam on to drive the Guided path. Every Code Review
+  section is now stamped `support_mode: "independent"`, which Progress
+  reads as "without built-in guidance" in place of "not recorded".
+- **Storage.** The standing choice is the new column
+  `users.section_kind_support_modes`, holding the mode (`guided` or
+  `independent`) for a kind whose variant slot holds something else
+  (`ExerciseSection.support_choice_apart?`). `SectionKindSettings` checks
+  it, `ProfileUpdate` accepts it, and `SupportMode.standing` reads it from
+  the captured settings. Setup shows no control until slice D.
+- **The automatic limit.** On a Guided plan whose type was not chosen,
+  `select_delivery_variant` rolls only one file, so a Guided automatic
+  day never lands multi-file or PR Review. Slice E removes it.
+- **The planted-key reader.** `PlantedKey.read` returns the key without
+  `parts`. Besides the callers the plan named, the quote tally and the
+  key sheet and triage scripts read through it.
+- **Judging and demand.** Code Review routes its own judge task and
+  guidance: files to `MultiFile`, a Guided section to `GuidedSteps`,
+  otherwise the kind's hooks. `CodeReview.demand_supported?` is false for
+  a Guided section.
