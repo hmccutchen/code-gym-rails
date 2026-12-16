@@ -86,3 +86,7 @@ guidance and schema add the guided lines; `.review_context` and
 `.grading_note` grade step by step; `.demand_supported?` leaves a Guided
 section out; and `.select_delivery_variant` keeps a Guided automatic day to
 one file with no PR Review roll. `code_review/guided.md` has the details.
+
+## Where the class methods live
+
+The class reached RuboCop's class length limit, so two groups of its class methods live in modules extended into it, the way `BugHunt::Checks` and `BugHunt::KindHooks` are. Each method still answers as `CodeReview.<name>`, so no caller changed. `CodeReview::Checks` holds the provider boundary: `.reject_unusable!`, the checks it runs, `.refusal_codes` and `.file_line_counts`. The constants stay on the class, because `MultiFile::ANSWER_KEY_SCHEMA` and PR Review read them through `CodeReview`, and a module named `ExerciseSection::CodeReview::Checks` can't see the class's constants by name, so it reads them through its `Kind` alias. `.files` and `.file_parts` stay on the class, since the page and the review read files through them too.
