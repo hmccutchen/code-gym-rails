@@ -336,6 +336,20 @@ RSpec.describe GuidedStepsMeasure do
     expect(pass["section"]).to include("review_variant" => "pr_review", "answer_key" => a_kind_of(Hash))
   end
 
+  it "saves the judged drafts and replies of a dropped section whose first draft the boundary refused" do
+    drafted.push(->(section) { section.except("parts") })
+    verdicts.push(reject, reject)
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1).call("ignored")
+
+    entry = kept.last["sections"].sole
+    expect([ entry["outcome"], entry["section"] ]).to eq([ "first draft refused", nil ])
+    expect(entry["judge"]["passes"]).to be_present
+    expect(entry["judge"]["passes"]).to all(include("section", "reply"))
+  end
+
   it "keeps only each pass's status and principle for a section that shipped, with no draft or reply" do
     kept = []
     allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }

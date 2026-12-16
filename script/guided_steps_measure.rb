@@ -217,7 +217,7 @@ class GuidedStepsMeasure
     name = @recorder.tally.section(rung, outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, failure: failure)
     { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section, "refusals" => @recorder.tally.take_section_refusals,
       "judge" => { "principle" => outcome&.dig(:principle), "fallback" => outcome&.dig(:fallback),
-                   "passes" => @recorder.tally.take_judge_passes(dropped: name == "dropped") } }
+                   "passes" => @recorder.tally.take_judge_passes(dropped: section.nil?) } }
   end
 
   # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.

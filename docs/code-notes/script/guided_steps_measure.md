@@ -202,7 +202,8 @@ of an edited variant included. The outcome's principle can differ from
 every pass's: `JudgedGeneration#admit_variant` turns a PR Review verdict
 that disagrees with the key into `underdetermined`. A pass of a section
 that shipped keeps only its status and principle, or its fallback and
-detail. A pass of a dropped section also keeps the section the judge was
+detail. A pass of a section that did not ship, whatever its outcome name
+(a first draft refused and then dropped included), also keeps the section the judge was
 handed and the judge's parsed reply, keys included, so a rerun shows why
 a section was lost without changing `JudgedGeneration` or
 `PrReview::Judgment` (owner, 2026-12-16). The same file already holds
