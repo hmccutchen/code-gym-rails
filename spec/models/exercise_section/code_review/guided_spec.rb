@@ -44,6 +44,13 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       lists.each { |name, modes| expect(modes).to match_array(%i[application_code test_file schema_review]), name }
     end
 
+    it "has steps built for every standing type, since Bug Hunt, the one type with none, is never a standing type" do
+      expect(kind.addition_variants - kind.standing_variants).to eq([ ExerciseSection::CodeReview::BugHunt ])
+      expect(kind.steps_built_types).to eq(%w[application_code test_file schema_review multi_file pr_review])
+      expect(kind.steps_built?(plan_for(code_review_mode: :pr_review, code_review_files: :multi))).to be(true)
+      expect(kind.steps_built?(plan_for(code_review_mode: :bug_hunt))).to be(false)
+    end
+
     it "defaults to Guided at junior until the passes in a row, by the shared rule" do
       passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
 

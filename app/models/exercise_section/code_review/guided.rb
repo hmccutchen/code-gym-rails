@@ -58,6 +58,10 @@ module ExerciseSection::CodeReview::Guided
 
   def stepped_format?(plan) = STEPPED_MODES.include?(plan.code_review_mode) && plan.code_review_files == :single
 
+  def steps_built_types = standing_variants.map(&:key)
+
+  def steps_built?(plan) = !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode)
+
   def guided_plan?(plan) = plan.support_modes[key] == ExerciseSection::SupportModes::GUIDED
 
   def stepped_roll(plan) = plan.code_review_files == :single ? plan : plan.with(code_review_files: :single)

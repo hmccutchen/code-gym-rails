@@ -23,7 +23,7 @@ class GuidedStepsMeasure
     return if key.nil?
     raise ArgumentError, "--review-type needs code_review alone in --kinds" unless kinds == [ ExerciseSection::CodeReview ]
 
-    stepped = ExerciseSection::CodeReview::Guided::STEPPED_MODES.map(&:to_s)
+    stepped = ExerciseSection::CodeReview.steps_built_types
     stepped.include?(key) ? key : raise(ArgumentError, "#{key} has no Guided steps to measure: #{stepped.join(', ')}")
   end
 
@@ -182,7 +182,7 @@ class GuidedStepsMeasure
     return ForcedConceptDrafts.todays_plan(user, @language) unless @review_type
 
     plan = ForcedConceptDrafts.todays_plan(user, @language, requested_kind: kind.key, requested_variant: @review_type)
-    kind.stepped_format?(plan) ? plan : raise(ArgumentError, "#{@review_type} planned a format with no Guided steps")
+    kind.steps_built?(plan) ? plan : raise(ArgumentError, "#{@review_type} planned a format with no Guided steps")
   end
 
   def measure_one(kind, index)

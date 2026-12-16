@@ -109,12 +109,12 @@ RSpec.describe GuidedStepsMeasure do
     expect(described_class.kinds).to eq([ ExerciseSection::Pattern ])
   end
 
-  it "pins Code Review to a single-file review type with Guided steps, and refuses any other type or kind" do
-    expect(described_class.review_type("test_file", [ ExerciseSection::CodeReview ])).to eq("test_file")
-    %w[multi_file pr_review bug_hunt].each do |type|
-      expect { described_class.review_type(type, [ ExerciseSection::CodeReview ]) }
-        .to raise_error(ArgumentError, /#{type} has no Guided steps to measure: application_code, test_file, schema_review/)
+  it "pins Code Review to a review type with Guided steps, offered or not, and refuses Bug Hunt or any other kind" do
+    %w[test_file multi_file pr_review].each do |type|
+      expect(described_class.review_type(type, [ ExerciseSection::CodeReview ])).to eq(type)
     end
+    expect { described_class.review_type("bug_hunt", [ ExerciseSection::CodeReview ]) }
+      .to raise_error(ArgumentError, /bug_hunt has no Guided steps to measure: application_code, test_file, schema_review, multi_file, pr_review/)
     expect { described_class.review_type("test_file", [ ExerciseSection::Pattern ]) }.to raise_error(ArgumentError, /--review-type needs code_review alone/)
     expect(described_class.review_type(nil, [ ExerciseSection::Pattern ])).to be_nil
   end
@@ -138,6 +138,33 @@ RSpec.describe GuidedStepsMeasure do
     expect(sections.map { |entry| entry["section"] }).to all(include("support_mode" => "guided", "snippet" => a_kind_of(String)))
     expect(sections.flat_map { |entry| entry["section"].keys.grep(/\Afile_/) }).to be_empty
     expect(run.report.first).to include("code_review test_file")
+  end
+
+  it "drafts every pinned PR Review as a Guided PR Review, while the format is not offered" do
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    run = measure(count: 2, kinds: [ ExerciseSection::CodeReview ], review_type: "pr_review")
+    run.call("ignored")
+
+    sections = kept.last["sections"]
+    expect(sections.map { |entry| entry["outcome"] }).to eq([ "kept first try" ] * 2)
+    expect(sections.map { |entry| entry["section"] }).to all(include("support_mode" => "guided", "review_variant" => "pr_review"))
+    expect(sections.map { |entry| entry["section"]["parts"].last["id"] }).to all(eq("synthesis"))
+    expect(run.report.first).to include("code_review pr_review")
+  end
+
+  it "drafts every pinned multi-file section in Guided mode, with files from mid-level up" do
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 2, kinds: [ ExerciseSection::CodeReview ], review_type: "multi_file").call("ignored")
+
+    junior, mid_level = kept.last["sections"]
+    expect([ junior["rung"], mid_level["rung"] ]).to eq(%w[junior mid_level])
+    expect([ junior, mid_level ].map { |entry| entry["outcome"] }).to eq([ "kept first try" ] * 2)
+    expect(mid_level["section"]).to include("support_mode" => "guided", "file_2_path" => a_kind_of(String))
+    expect(ExerciseSection::GuidedSteps.read(mid_level["section"]).map(&:id)).to eq(%w[part_1 part_2 part_3 synthesis])
   end
 
   ExerciseSection::CodeReview::Guided::STEPPED_MODES.each do |mode|

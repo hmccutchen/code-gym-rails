@@ -8,9 +8,9 @@ USAGE = <<~TEXT.freeze
 
   --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet;
               since CG-03.4 slice D every such kind offers it, so name them: #{GuidedStepsMeasure.guided.map(&:key).join(', ')})
-  --review-type TYPE  with code_review alone: plan every section as that type on one file, as a learner's Add of
-              the type does: #{ExerciseSection::CodeReview::Guided::STEPPED_MODES.join(', ')}. Without it, each section keeps
-              the format its plan rolled
+  --review-type TYPE  with code_review alone: plan every section as that type, as a learner's Add of the type
+              does, offered in Guided mode or not: #{ExerciseSection::CodeReview.steps_built_types.join(', ')}. A junior's
+              multi_file is one file. Without it, each section keeps the format its plan rolled
   --count N   Guided sections per kind, 1 to #{GuidedStepsMeasure::COUNTS[:most]} (default #{GuidedStepsMeasure::COUNTS[:default]}),
               with rungs in turn, each drafted for a user at that rung, and concepts spread across the kind's vocabulary
   (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call

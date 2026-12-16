@@ -241,12 +241,14 @@ RSpec.describe FakeService do
       source = ([ "app/clients/ai_service.rb" ] + Dir[Rails.root.join("app/prompts/**/*.rb")]).map { |path| Rails.root.join(path).read }.join
 
       expect(FakeReplies::SYSTEM_PROMPT_MARKERS.keys.sort).to eq(ApiUsage::PURPOSES.sort)
-      FakeReplies::SYSTEM_PROMPT_MARKERS.each_value { |marker| expect(source).to include(marker) }
+      FakeReplies::SYSTEM_PROMPT_MARKERS.values.flatten.each { |marker| expect(source).to include(marker) }
     end
 
     it "finds the purpose whose marker a real system prompt carries" do
       expect(purpose_for(DuckPrompt::SYSTEM)).to eq("duck_thread")
       expect(purpose_for(ReviewProseJudgePrompt::SYSTEM)).to eq("judge_review")
+      expect(purpose_for(PrReviewPrompt.judge(section: FakeService::PrReview.section("flawed"), attachment: "", rung: "junior")[:system]))
+        .to eq("judge_section")
       expect(purpose_for(FakeService.new(user.api_key).send(:build_system_prompt, "ruby_rails"))).to eq("generate_exercise")
     end
 
