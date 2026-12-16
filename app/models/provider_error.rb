@@ -95,12 +95,17 @@ class ProviderError < StandardError
   end
 
   class UnusableSectionError < InvalidResponseError
-    attr_reader :code
+    attr_reader :code, :failure
 
-    def initialize(message = nil, code: nil, **options)
+    def self.retry_cause(code, failure) = failure && code ? "#{code}.#{failure}" : code
+
+    def initialize(message = nil, code: nil, failure: nil, **options)
       super(message, **options)
       @code = code
+      @failure = failure
     end
+
+    def retry_cause = self.class.retry_cause(code, failure)
   end
 
   class TruncatedResponseError < InvalidResponseError

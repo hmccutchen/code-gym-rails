@@ -1,3 +1,4 @@
+# Design notes: docs/code-notes/app/models/exercise_section/code_review/pr_review.md
 module ExerciseSection::CodeReview::PrReview
   MODE = :pr_review
   FIELD = "review_variant".freeze
@@ -5,12 +6,19 @@ module ExerciseSection::CodeReview::PrReview
   REQUIREMENTS = "requirements".freeze
   FIELDS = [ FIELD, REQUIREMENTS ].freeze
   FILE_RANGE = (2..2).freeze
+  LANGUAGE = "ruby_rails".freeze
   MAX_SCENARIO_LENGTH = 400
   MAX_QUESTION_LENGTH = 300
   MAX_REQUIREMENT_LENGTH = 240
   MAX_REASON_LENGTH = 400
   MAX_QUOTE_LENGTH = 240
   MAX_OUTCOME_LENGTH = 80
+  REQUIREMENT_COUNT = (1..3).freeze
+  EVIDENCE_COUNT = (1..2).freeze
+  PATH_PATTERN = %r{\Aapp/(?:[\w-]+/)+[\w-]+\.rb\z}
+  PATH_EXAMPLE = "app/services/order_total.rb".freeze
+  PATH_RULE = "a .rb file inside a folder under app/, each folder and file name only letters, digits, underscores or hyphens, " \
+              "such as #{PATH_EXAMPLE}".freeze
   CASES = %w[acceptable flawed].freeze
   CASE_WEIGHTS = CASES.index_with { 0.20 }.freeze
   SELECTION_WEIGHTS = CASE_WEIGHTS.merge("ordinary" => 0.60).freeze
@@ -18,6 +26,14 @@ module ExerciseSection::CodeReview::PrReview
   GUIDED_FIELDS = [ ExerciseSection::GuidedSteps::FIELD, ExerciseSection::GuidedSteps::SYNTHESIS_FIELD ].freeze
   KEY_FIELDS = %w[case evidence reason behavior].freeze
   BEHAVIOR_FIELDS = %w[requirement expected observed].freeze
+  EVIDENCE_FIELDS = %w[path quote].freeze
+  PROSE_TARGET_SHARE = 0.8
+  FAILURES = {
+    "pr_review_artifact_invalid" => %w[unexpected_field scenario_unusable question_unusable concept_unusable requirements_unusable files_invalid],
+    "pr_review_key_invalid" => %w[key_fields_wrong case_mismatch reason_unusable evidence_count_wrong evidence_entry_malformed
+                                  evidence_quote_unusable evidence_path_unknown evidence_quote_unresolved evidence_repeated
+                                  behavior_fields_wrong behavior_requirement_invalid behavior_outcome_unusable behavior_case_mismatch]
+  }.transform_values(&:freeze).freeze
   RUNG_GUIDANCE = {
     "junior" => "Trace the behavior across both files along a short, direct path, check it against each requirement, and support a review disposition.",
     "mid_level" => "Trace the behavior across both files, evaluate it against the requirements, and support a review disposition.",
@@ -30,6 +46,8 @@ module ExerciseSection::CodeReview::PrReview
                       "For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results.".freeze
 
   def self.key = VALUE
+
+  def self.prose_target(limit) = (limit * PROSE_TARGET_SHARE).floor
 
   def self.family = ExerciseSection::CodeReview.family
 
@@ -53,77 +71,91 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.eligible_context?(language:, rung:, source: nil, **)
-    language == "ruby_rails" && KindDifficulty::LEVELS.include?(rung) && source.nil?
+    language == LANGUAGE && KindDifficulty::LEVELS.include?(rung) && source.nil?
   end
 
-  def self.valid_context?(section, file_parts:, guided: false)
+  def self.valid_context?(section, **) = context_failure(section, **).nil?
+
+  def self.context_failure(section, file_parts:, guided: false)
     file_fields = FILE_RANGE.end.times.flat_map { |index| file_parts.map { |part| "file_#{index + 1}_#{part}" } }
-    (section.keys - INPUT_FIELDS - file_fields - (guided ? GUIDED_FIELDS : [])).empty? &&
-      short_line?(section["scenario"], MAX_SCENARIO_LENGTH) &&
-      short_line?(section["question"], MAX_QUESTION_LENGTH) &&
-      (!section.key?("concept") || short_line?(section["concept"], MAX_REQUIREMENT_LENGTH)) &&
-      public_requirements(section).any?
+    return "unexpected_field" unless (section.keys - INPUT_FIELDS - file_fields - (guided ? GUIDED_FIELDS : [])).empty?
+    return "scenario_unusable" unless short_line?(section["scenario"], MAX_SCENARIO_LENGTH)
+    return "question_unusable" unless short_line?(section["question"], MAX_QUESTION_LENGTH)
+    return "concept_unusable" if section.key?("concept") && !short_line?(section["concept"], MAX_REQUIREMENT_LENGTH)
+
+    "requirements_unusable" if public_requirements(section).empty?
   end
 
   def self.public_requirements(section)
     requirements = section[REQUIREMENTS]
-    return [] unless requirements.is_a?(Array) && (1..3).cover?(requirements.size)
+    return [] unless requirements.is_a?(Array) && REQUIREMENT_COUNT.cover?(requirements.size)
     return [] unless requirements.all? { |requirement| short_line?(requirement, MAX_REQUIREMENT_LENGTH) }
 
     requirements
   end
 
   def self.valid_files?(files)
-    files.all? { |file| file.path.match?(%r{\Aapp/(?:[\w-]+/)+[\w-]+\.rb\z}) && Prism.parse(file.code).success? }
+    files.all? { |file| file.path.match?(PATH_PATTERN) && Prism.parse(file.code).success? }
   end
 
   def self.short_line?(value, max)
     value.is_a?(String) && value.present? && value.length <= max && !value.match?(/[[:cntrl:]]/)
   end
 
-  def self.valid_key?(section, target:)
+  def self.valid_key?(section, target:) = key_failure(section, target: target).nil?
+
+  def self.key_failure(section, target:)
     key = PlantedKey.read(section)
-    key.is_a?(Hash) && key.size == KEY_FIELDS.size && KEY_FIELDS.all? { |field| key.key?(field) } && CASES.include?(target) &&
-      key["case"] == target && short_line?(key["reason"], MAX_REASON_LENGTH) &&
-      evidence_locations(key["evidence"], section: section).present? &&
-      behavior_signature(key["behavior"], section: section, review_case: target).present?
+    return "key_fields_wrong" unless key.is_a?(Hash) && key.size == KEY_FIELDS.size && KEY_FIELDS.all? { |field| key.key?(field) }
+    return "case_mismatch" unless CASES.include?(target) && key["case"] == target
+    return "reason_unusable" unless short_line?(key["reason"], MAX_REASON_LENGTH)
+
+    [ evidence_check(key["evidence"], section), behavior_check(key["behavior"], section, target) ].find { |result| result.is_a?(String) }
   end
 
   def self.behavior_signature(behavior, section:, review_case:)
-    return unless behavior.is_a?(Hash) && behavior.size == BEHAVIOR_FIELDS.size && BEHAVIOR_FIELDS.all? { |field| behavior.key?(field) }
+    signature = behavior_check(behavior, section, review_case)
+    signature if signature.is_a?(Array)
+  end
+
+  def self.evidence_locations(evidence, section:)
+    locations = evidence_check(evidence, section)
+    locations if locations.is_a?(Array)
+  end
+
+  def self.behavior_check(behavior, section, review_case)
+    return "behavior_fields_wrong" unless behavior.is_a?(Hash) && behavior.size == BEHAVIOR_FIELDS.size && BEHAVIOR_FIELDS.all? { |field| behavior.key?(field) }
 
     number, expected, observed = behavior.values_at(*BEHAVIOR_FIELDS)
     requirements = section[REQUIREMENTS]
-    return unless requirements.is_a?(Array) && number.is_a?(Integer) && (1..requirements.size).cover?(number)
-    return unless short_line?(expected, MAX_OUTCOME_LENGTH) && short_line?(observed, MAX_OUTCOME_LENGTH)
+    return "behavior_requirement_invalid" unless requirements.is_a?(Array) && number.is_a?(Integer) && (1..requirements.size).cover?(number)
+    return "behavior_outcome_unusable" unless short_line?(expected, MAX_OUTCOME_LENGTH) && short_line?(observed, MAX_OUTCOME_LENGTH)
 
     expected, observed = expected.strip, observed.strip
     matches = case review_case
     when "acceptable" then number == 1 && expected == observed
     when "flawed" then expected != observed
     end
-    [ number, expected, observed ] if matches
+    matches ? [ number, expected, observed ] : "behavior_case_mismatch"
   end
 
-  def self.evidence_locations(evidence, section:)
-    return unless evidence.is_a?(Array) && (1..2).cover?(evidence.size)
+  def self.evidence_check(evidence, section)
+    return "evidence_count_wrong" unless evidence.is_a?(Array) && EVIDENCE_COUNT.cover?(evidence.size)
 
     files = ExerciseSection::CodeReview.files(section).index_by(&:path)
-    locations = evidence.filter_map { |entry| evidence_location(entry, files) }
-    locations if locations.size == evidence.size && locations.uniq.size == locations.size
+    locations = evidence.map { |entry| evidence_location(entry, files) }
+    locations.find { |location| location.is_a?(String) } || (locations.uniq.size == locations.size ? locations : "evidence_repeated")
   end
 
   def self.evidence_location(entry, files)
-    return unless entry.is_a?(Hash) && entry.size == 2 && entry.key?("path") && entry.key?("quote")
-    return unless short_line?(entry["quote"], MAX_QUOTE_LENGTH)
+    return "evidence_entry_malformed" unless entry.is_a?(Hash) && entry.keys.sort == EVIDENCE_FIELDS.sort
+    return "evidence_quote_unusable" unless short_line?(entry["quote"], MAX_QUOTE_LENGTH)
 
     file = files[entry["path"]]
-    return unless file
+    return "evidence_path_unknown" unless file
 
-    quote = entry["quote"].strip
-    lines = file.code.lines
-    matches = lines.each_index.select { |index| lines[index].strip == quote }
-    [ file.path, matches.sole + 1 ] if matches.one?
+    line = KeyQuote.line(file.code, entry["quote"], language: LANGUAGE)
+    line ? [ file.path, line.begin ] : "evidence_quote_unresolved"
   end
-  private_class_method :evidence_location
+  private_class_method :behavior_check, :evidence_check, :evidence_location
 end

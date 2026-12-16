@@ -39,3 +39,13 @@ The spec lists every class with its four codes and fails when
 `ProviderError.descendants` holds a class the table doesn't. A new subclass
 inherits its parent's codes, so it would never fail silently, but its author
 still has to say in the table which codes it carries.
+
+## `UnusableSectionError#failure` and `#retry_cause`
+
+A refusal's `code` is `<kind>.<check>`. A check that names what failed, such
+as PR Review's key and context checks, also sets `failure`, one name from the
+kind's `.refusal_failures`. `.retry_cause(code, failure)` joins them as
+`<code>.<failure>`, or answers the code alone, and is the one place that
+format lives: the error's `#retry_cause` and `JudgedGeneration`'s cause for a
+section the draft refused (from its `ProblemSetIngest::Unusable` entry) both
+call it, and `GenerationPrompt::RetryReasons::LINES` is keyed by it.

@@ -62,6 +62,20 @@ sets to Guided. The prompt is the Guided one, ingest stamps
 `support_mode: "guided"` and arranges the steps under `answer_key.parts`,
 and the judge and its retries read the stamp on the section.
 
+## `--support`
+
+`--support` takes `guided` (the default) or `independent`, from
+`SupportModes::MODES` through `.support`, which refuses any other value.
+The mode is set in the plan's `support_modes`, so the prompt, ingest's
+stamp and the judge follow it, and the plan bound's fake section is
+arranged and stamped in it too. An Independent run skips the check that
+the pinned format has Guided steps, since it asks for none, and a kept
+section with no steps adds nothing to the step counts. The mode is named
+in the headers only when it is `independent`, so a Guided report reads as
+before. It exists so the paid rerun after the PR Review limits fix
+(2026-12-16) can measure about 5 Independent and 5 Guided PR Reviews in
+the same run style and compare them.
+
 ## The path
 
 Each section is made the way a judged day would make one learner's
@@ -70,8 +84,9 @@ section, except where the steps below say otherwise:
 1. The draft user is a new, unsaved `User` whose skill level is the
    section's rung, so the prompt and the judge are told the level the
    section is pitched at. The plan is that user's own plan with only the
-   measured kind selected and `support_modes` set to Guided for it, so
-   the prompt asks for steps and ingest stamps `support_mode: "guided"`.
+   measured kind selected and `support_modes` set to the `--support` mode
+   for it, so a Guided prompt asks for steps and ingest stamps
+   `support_mode: "guided"`.
    The kind is also locked at the rung through
    `ForcedConceptDrafts.rung_draft`, so the rung holds exactly. Rungs go
    in turn through `KeySampleDrafts.rung_for`. Each section's fixed
@@ -110,7 +125,7 @@ section, except where the steps below say otherwise:
 
 `.service` subclasses `KeySampleDrafts.service_class`, so usage stays in
 memory (`InMemoryUsage`), no suggested concept is recorded and the spend
-cap is the same one. Four hooks write to the current kind's `Tally`:
+cap is the same one. Five hooks write to the current kind's `Tally`:
 
 - `generate_problem_set` counts each draft received and whether its reply
   held `answer_scaffold`. A Guided schema leaves the scaffold out and the
@@ -121,10 +136,20 @@ cap is the same one. Four hooks write to the current kind's `Tally`:
   or `refusal`. A boundary refusal (`UnusableSectionError`) also records
   its message, for the first draft and for each retry alike, through
   `.boundary_message`, which reads the error class and so needs no branch
-  per kind. The other failures record no message, since a parse error's
-  text can quote the reply.
+  per kind. The refusal also records the failed check it names
+  (`.failure`, the error's `failure`, such as PR Review's
+  `reason_unusable`), or nil for a code with no list of checks. The other
+  failures record no message, since a parse error's text can quote the
+  reply.
 - `judge_section` counts each verdict, its issue types and a rejection's
-  principle.
+  principle. It also opens a judge pass for the section it was handed and
+  records on it the verdict's status and principle, or, when the judge
+  failed, the fallback reason (`AiService.judge_fallback_reason`) and the
+  error's message as its detail, such as `invalid PR Review verdict
+  fields`.
+- `parse_json_object` puts each parsed verdict reply (a subject ending in
+  ` verdict`) on the open pass, so a reply the verdict check refused is
+  still saved.
 - `call_and_log` notes when each call starts, and `log_usage` records its
   time by purpose when the call's usage row is written, so a declined,
   cut-off or timed-out reply is timed and each purpose has as many latency
@@ -158,13 +183,31 @@ an option or a step's text. It does print each boundary refusal's message
 beside its code, with how many times it came: those messages hold only
 field names, sizes and counts, such as `reference_design runs 1616
 characters, past 1500`, never draft text. `--out` writes every section's
-kind, rung, outcome and the boundary refusals it met (code and message,
-in order, empty when none), with the section itself, keys included, only
-when it was kept, to a new file outside the repository through
+kind, rung, outcome and the boundary refusals it met, in order, empty
+when none. Each refusal holds its code, message, failed check and the
+refused draft's section as the provider sent it, before ingest re-indented
+its code, keys included, which `generate_problem_set` keeps through
+`Tally#draft` until the refusal takes it. So a run shows exactly which
+check fired on which text. The terminal shows the failed check only as the
+name inside the message. The section itself, keys included, is written
+only when it was kept, to a new file outside the repository through
 `KeySampleDrafts.reserve_out_path!`. The file holds an empty list from the
 start of the run and is rewritten after each section, so on every exit it is
 valid JSON with every section finished so far. It is deleted after the read
 like the key sheet.
+
+Each section's `judge` entry holds the outcome's `principle` and
+`fallback` and the judge passes in order, one per judge call, the check
+of an edited variant included. The outcome's principle can differ from
+every pass's: `JudgedGeneration#admit_variant` turns a PR Review verdict
+that disagrees with the key into `underdetermined`. A pass of a section
+that shipped keeps only its status and principle, or its fallback and
+detail. A pass of a section that did not ship, whatever its outcome name
+(a first draft refused and then dropped included), also keeps the section the judge was
+handed and the judge's parsed reply, keys included, so a rerun shows why
+a section was lost without changing `JudgedGeneration` or
+`PrReview::Judgment` (owner, 2026-12-16). The same file already holds
+keys, so these add no new kind of private text to it.
 
 ## Failures and the cap
 

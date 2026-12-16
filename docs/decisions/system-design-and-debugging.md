@@ -1337,9 +1337,10 @@ answers of 2026-12-16 split it in three:
   drive the Guided path by passing `support_modes` directly, and
   `script/measure_guided_steps.rb --review-type` now takes `multi_file`
   and `pr_review`.
-- **E2, the paid measurement. Pending.** About 10 Guided sections of each
-  format, roughly $3 to $5 or a little more, run with the owner's key, as
-  slice C did for the single-file types.
+- **E2, the paid measurement. Run; a PR Review rerun is pending.** About
+  10 Guided sections of each format, run with the owner's key, as slice C
+  did for the single-file types. Multi-file passed and PR Review kept
+  none; see "PR Review limits stated in the prompt (2026-12-16)" below.
 - **E3, the offer. Pending.** `.guided_format?` says yes to both formats,
   the automatic limit goes, and Setup's note and these docs change with it.
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
@@ -1407,3 +1408,78 @@ What E1 built for PR Review (`PrReview::Guided`):
   in place of the Independent instructions, which ask for Approve, Comment
   or Request changes in one answer.
 
+#### PR Review limits stated in the prompt (2026-12-16)
+
+E2 ran on Ruby with 10 sections of each format. Multi-file kept 10 of 10
+on the first try, for $1.42. PR Review kept 0 of 10, for $2.81: 9 first
+drafts were refused at the boundary and the tenth was dropped. Across the
+drafts and their retries the refusals were `pr_review_key_invalid` 14
+times, `pr_review_artifact_invalid` 5, `pr_review_changed_lines_unresolved`
+5 and `file_too_long` once.
+
+The cause was the ingest checks, which enforce limits the generation
+prompt never stated: the reason at most 400 characters, each behavior
+result at most 80, the scenario 400, the question 300, each requirement
+240, the requirement number an integer, one or two evidence entries, a key
+with exactly its four fields, each evidence quote one whole line of the
+code, and no field beyond the schema. Breaking each limit by hand
+reproduced every refusal code from the run. One check was also stricter
+than it meant to be: ingest re-indents the code before checking it, so an
+evidence quote copied from the provider's own layout (`{|s| s[:open]}`) no
+longer matched the formatted line (`{ |s| s[:open] }`). None of this is
+Guided-specific, so live Independent PR Reviews could fail the same way; a
+read of production's logs found no PR Review refusal either way.
+
+The owner's decisions of 2026-12-16:
+
+- **State every limit in the prompt.** `PrReview::Generation` states each
+  limit the checks enforce, for Independent and Guided PR Review alike,
+  read from the constant or range the check uses (`MAX_*_LENGTH`,
+  `REQUIREMENT_COUNT`, `EVIDENCE_COUNT`, `KEY_FIELDS`, `BEHAVIOR_FIELDS`,
+  `PATH_EXAMPLE`, which `PATH_PATTERN` accepts), so a changed limit changes
+  the prompt. The review below replaced the exact prose limits with an 80%
+  target.
+- **Evidence quotes ignore spacing.** They resolve through `KeyQuote.line`,
+  the rule changed-line quotes already used, so re-indenting can't break a
+  correct key. A quote of part of a line is still refused.
+- **The retry names the failed check.** The context and key checks return
+  a failure name from `PrReview::FAILURES` instead of only true or false.
+  The refusal carries it, its message ends with it, and the retry's cause
+  becomes `code.failure`, whose `RetryReasons` line names the check and its
+  limit. No line names a case, so a refusal reads the same whichever case
+  was requested.
+- **The measurement keeps what fired.** `--out` saves each refused draft
+  and its failed check, and `--support independent` measures Independent
+  PR Review in the same run style.
+- **A rerun once this merges.** About 5 Independent and 5 Guided PR
+  Reviews, pre-approved with the same key; E3 waits on it.
+
+Review of the change (PR #1015) found that stating each limit exactly
+repeated a mistake this doc records twice: Guided steps ran 255 characters
+against a stated 240, and `reference_design` 1616 and 1503 against a stated
+1500. The owner's further decisions of 2026-12-16:
+
+- **Ask for 80%, check the limit.** Each prose limit is asked for at
+  `PrReview.prose_target`, 80% of the constant (`PROSE_TARGET_SHARE`, the
+  share `REFERENCE_DESIGN_TARGET` uses): the scenario and the reason 320,
+  the question 240, each requirement 192 and each behavior result 64. The
+  checks and the retry lines keep 400, 300, 240 and 80. Copied text keeps
+  its real limit, since a provider cannot shorten it: an evidence quote
+  240 and a file path `CodeReview::MAX_PATH_LENGTH`.
+- **The judge and the grader are told their limits.** The judge's reply
+  passes the same one-line and length checks (`PrReview::Judgment.parse`),
+  and a reply that fails one drops the section with no retry, since a PR
+  Review never ships unjudged; the grader's three feedback fields are
+  held to `MAX_REASON_LENGTH` (`PrReview::Grading.parse`). `PrReviewPrompt`
+  now states each from the same constants and the same 80% rule: the
+  reason, a rejection's evidence and each issue's evidence 320, an edited
+  scenario 320 and question 240 (`Judgment::EDIT_LIMITS`), each behavior
+  result 64 as a JSON string, a quoted line 240, and each feedback field
+  320, all on one line.
+- **The path rule is stated.** `PrReview::PATH_RULE`, beside
+  `PATH_PATTERN`, says what the pattern holds, and both the schema line
+  and the `files_invalid` retry line read it.
+- **A rerun says why the judge lost a section.** `--out` lists each
+  section's judge passes, and for a dropped section the draft the judge saw
+  and its parsed reply. `PrReview::Judgment` still raises one message per
+  check group; the owner chose to change the script only.

@@ -693,6 +693,20 @@ RSpec.describe JudgedGeneration do
 
       expect(retry_causes).to eq([ "code_review.snippet_missing", nil ])
     end
+
+    it "hands a retry the failed check a refusal names, from the draft or from a refused retry" do
+      key_invalid = "code_review.pr_review_key_invalid"
+      verdicts["pattern"] = [ reject("scope_mismatch"), { "status" => "keep" } ]
+      retried_sections["pattern"] = [ ProviderError::UnusableSectionError.new("No usable section left", code: key_invalid, failure: "reason_unusable"),
+                                      drafted["pattern"].merge("question" => "Retried") ]
+      retried_sections["challenge"] = drafted.delete("challenge").merge("question" => "Retried")
+      draft.unusable_sections = [ ProblemSetIngest::Unusable.new(key: "challenge", concept: "memoization", reason: "bad", code: key_invalid,
+                                                                   failure: "evidence_quote_unresolved") ]
+
+      run
+
+      expect(retry_causes).to contain_exactly("scope_mismatch", "#{key_invalid}.reason_unusable", "#{key_invalid}.evidence_quote_unresolved")
+    end
   end
 
   describe "a retry ingest refused as unusable" do

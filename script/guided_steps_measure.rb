@@ -5,6 +5,7 @@ require_relative "design_comparison_replay"
 class GuidedStepsMeasure
   COUNTS = { default: 10, most: 30 }.freeze
   GUIDED = ExerciseSection::SupportModes::GUIDED
+  SUPPORTS = ExerciseSection::SupportModes::MODES
   OUTCOMES = [ "kept first try", "kept after retry", "kept unjudged", "dropped", "first draft refused", "first draft failed" ].freeze
   KEPT = OUTCOMES.first(3).freeze
   Stopped = Class.new(StandardError)
@@ -25,6 +26,12 @@ class GuidedStepsMeasure
 
     stepped = ExerciseSection::CodeReview.steps_built_types
     stepped.include?(key) ? key : raise(ArgumentError, "#{key} has no Guided steps to measure: #{stepped.join(', ')}")
+  end
+
+  def self.support(mode)
+    return GUIDED if mode.nil?
+
+    SUPPORTS.include?(mode) ? mode : raise(ArgumentError, "--support must be #{SUPPORTS.join(' or ')}")
   end
 
   def self.unoffered
@@ -61,11 +68,18 @@ class GuidedStepsMeasure
       define_method(:retry_section) do |*args, **options|
         super(*args, **options)
       rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
-        recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e), GuidedStepsMeasure.boundary_message(e))
+        recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e), GuidedStepsMeasure.boundary_message(e), failure: GuidedStepsMeasure.failure(e))
         raise
       end
-      define_method(:judge_section) do |*args, **options|
-        super(*args, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
+      define_method(:judge_section) do |user, kind, section, **options|
+        recorder.tally&.judging(section)
+        super(user, kind, section, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
+      rescue JudgeVerdict::Invalid, ProviderError => e
+        recorder.tally&.judge_failed(AiService.judge_fallback_reason(e), e.message)
+        raise
+      end
+      define_method(:parse_json_object) do |text, subject:, **options|
+        super(text, subject: subject, **options).tap { |raw| recorder.tally&.judge_reply(raw) if subject.end_with?(" verdict") }
       end
       define_method(:call_and_log) do |user, request, **options|
         @call_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -79,7 +93,7 @@ class GuidedStepsMeasure
         super(user, result, purpose: purpose)
         recorder.tally&.call_time(purpose, Process.clock_gettime(Process::CLOCK_MONOTONIC) - @call_started)
       end
-      private :retry_section, :call_and_log, :log_usage
+      private :retry_section, :call_and_log, :log_usage, :parse_json_object
     end.new(api_key)
   end
 
@@ -91,14 +105,17 @@ class GuidedStepsMeasure
 
   def self.boundary_message(error) = (error.message if error.is_a?(ProviderError::UnusableSectionError))
 
+  def self.failure(error) = (error.failure if error.is_a?(ProviderError::UnusableSectionError))
+
   Recorder = Struct.new(:tally)
 
   attr_reader :tallies
 
-  def initialize(kinds:, language:, count:, service:, recorder:, usage:, out:, review_type: nil)
+  def initialize(kinds:, language:, count:, service:, recorder:, usage:, out:, review_type: nil, support: GUIDED)
     raise ArgumentError, "--count must be 1 to #{COUNTS[:most]}" unless count.between?(1, COUNTS[:most])
 
     @kinds    = kinds
+    @support  = self.class.support(support)
     @review_type = review_type
     @language = language
     @count    = count
@@ -110,7 +127,7 @@ class GuidedStepsMeasure
   end
 
   def plan
-    @out.puts "=== measure_guided_steps plan: #{measured}, #{@language} · #{@count} Guided sections each · " \
+    @out.puts "=== measure_guided_steps plan: #{measured}, #{@language} · #{@count} #{@support == GUIDED ? 'Guided' : @support} sections each · " \
               "no provider call made ==="
     @kinds.each do |kind|
       plan = draft_for(kind, rung_for(0)).plan
@@ -157,14 +174,14 @@ class GuidedStepsMeasure
 
   def report(stopped = nil)
     ends = @tallies.drop(1).map(&:first_call) + [ @usage.size ]
-    [ "=== measure_guided_steps: #{"#{measured}, " if @review_type}#{@language} · #{KeySampleDrafts.cost_line(@usage)} ===",
+    [ "=== measure_guided_steps: #{"#{measured}, " if @review_type || @support != GUIDED}#{@language} · #{KeySampleDrafts.cost_line(@usage)} ===",
       *@tallies.zip(ends).flat_map { |tally, last| Report.lines(tally, @usage[tally.first_call...last]) },
       *([ stopped, "the section in flight at the stop: its calls are counted above, its outcome is not" ] if stopped) ]
   end
 
   private
 
-  def measured = [ @kinds.map(&:key).join(", "), @review_type ].compact.join(" ")
+  def measured = [ @kinds.map(&:key).join(", "), @review_type, (@support unless @support == GUIDED) ].compact.join(" ")
 
   def rung_for(index) = KeySampleDrafts.rung_for(index)
 
@@ -176,7 +193,7 @@ class GuidedStepsMeasure
 
   def draft_for(kind, rung)
     user = user_at(rung)
-    plan = todays_plan(user, kind).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
+    plan = todays_plan(user, kind).with(selected_kinds: [ kind ], support_modes: { kind.key => @support })
     ForcedConceptDrafts.rung_draft(user, @language, rung, kind: kind, plan: plan)
   end
 
@@ -184,7 +201,9 @@ class GuidedStepsMeasure
     return ForcedConceptDrafts.todays_plan(user, @language) unless @review_type
 
     plan = ForcedConceptDrafts.todays_plan(user, @language, requested_kind: kind.key, requested_variant: @review_type)
-    kind.steps_built?(plan) ? plan : raise(ArgumentError, "#{@review_type} planned a format with no Guided steps")
+    return plan if @support != GUIDED || kind.steps_built?(plan)
+
+    raise ArgumentError, "#{@review_type} planned a format with no Guided steps"
   end
 
   def measure_one(kind, index)
@@ -196,7 +215,9 @@ class GuidedStepsMeasure
     outcome = judged&.outcomes&.fetch(kind.key)
     section = judged&.problem_set&.dig(kind.key)
     name = @recorder.tally.section(rung, outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, failure: failure)
-    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section, "refusals" => @recorder.tally.take_section_refusals }
+    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section, "refusals" => @recorder.tally.take_section_refusals,
+      "judge" => { "principle" => outcome&.dig(:principle), "fallback" => outcome&.dig(:fallback),
+                   "passes" => @recorder.tally.take_judge_passes(dropped: section.nil?) } }
   end
 
   # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.
@@ -204,7 +225,8 @@ class GuidedStepsMeasure
     section = ReviewBaselineExport.read_only { @service.send(:retry_section, draft, kind, concept) }
     [ draft.with(problem_set: { kind.key => section }), nil ]
   rescue ProviderError::UnusableSectionError => e
-    [ draft.with(unusable_sections: [ ProblemSetIngest::Unusable.new(key: kind.key, concept: concept, reason: e.message, code: e.code) ]), nil ]
+    [ draft.with(unusable_sections: [ ProblemSetIngest::Unusable.new(key: kind.key, concept: concept, reason: e.message, code: e.code,
+                                                                                failure: e.failure) ]), nil ]
   rescue ProviderError::InvalidResponseError, ProviderError::RefusalError => e
     [ nil, AiService.failure_code_for(e) ]
   end
@@ -252,8 +274,8 @@ class GuidedStepsMeasure
     text = FakeService.new("plan-only").send(:call, AiService.request_for("retry_section", system: system, prompt: prompt))[:text]
     section = JSON.parse(text).fetch(kind.key)
     kind.stamp_ingest_variant!(section) if kind.ingest_variant?(mode: plan.code_review_mode)
-    kind.arrange!(section, support_mode: GUIDED)
-    section.merge("support_mode" => GUIDED)
+    kind.arrange!(section, support_mode: @support)
+    section.merge("support_mode" => @support)
   end
 
   def purpose_bound(purpose, input_chars)
@@ -280,6 +302,8 @@ class GuidedStepsMeasure
       @outcomes, @first_draft_failures, @judge_failures, @refusals, @verdicts, @issue_types, @principles, @step_counts, @refusal_messages =
         Array.new(9) { Hash.new(0) }
       @section_refusals = []
+      @judge_passes = []
+      @last_draft = nil
       @by_rung = Hash.new { |hash, rung| hash[rung] = Hash.new(0) }
       @section_seconds = []
       @call_seconds = Hash.new { |hash, purpose| hash[purpose] = [] }
@@ -290,17 +314,19 @@ class GuidedStepsMeasure
       @lock.synchronize do
         @drafts += 1
         @scaffolds += 1 if section.is_a?(Hash) && section.key?(ExerciseSection::GuidedSteps::SCAFFOLD_FIELD)
+        @last_draft = section.deep_dup if section.is_a?(Hash)
       end
     end
 
-    def refusal(code, message = nil)
+    def refusal(code, message = nil, failure: nil)
       short = code.delete_prefix("#{@kind.key}.")
       @lock.synchronize do
         @refusals[short] += 1
         next unless message
 
         @refusal_messages["#{short}: #{message}"] += 1
-        @section_refusals << { "code" => short, "message" => message }
+        @section_refusals << { "code" => short, "message" => message, "failure" => failure, "draft" => @last_draft }
+        @last_draft = nil
       end
     end
 
@@ -312,8 +338,23 @@ class GuidedStepsMeasure
       end
     end
 
+    def judging(section) = @lock.synchronize { @judge_passes << { "section" => section.deep_dup } }
+
+    def judge_reply(raw) = @lock.synchronize { @judge_passes.last&.store("reply", raw.deep_dup) }
+
+    def judge_failed(reason, detail) = @lock.synchronize { @judge_passes.last&.merge!("fallback" => reason, "detail" => detail) }
+
+    def take_judge_passes(dropped:)
+      @lock.synchronize do
+        taken = @judge_passes
+        @judge_passes = []
+        dropped ? taken : taken.map { |pass| pass.except("section", "reply") }
+      end
+    end
+
     def verdict(verdict)
       @lock.synchronize do
+        @judge_passes.last&.merge!("status" => verdict.status.to_s, "principle" => verdict.principle)
         @verdicts[verdict.status.to_s] += 1
         verdict.issues.each { |issue| @issue_types[issue[:type].to_s] += 1 }
         @principles[verdict.principle.to_s] += 1 if verdict.reject? && verdict.principle
@@ -347,6 +388,8 @@ class GuidedStepsMeasure
 
     def count_steps(section)
       steps = ExerciseSection::GuidedSteps.read(section)
+      return if steps.empty?
+
       asked = steps.reject { |step| step.id == ExerciseSection::GuidedSteps::SYNTHESIS_ID }
       @synthesis += 1 if asked.size < steps.size
       @step_counts[asked.size] += 1

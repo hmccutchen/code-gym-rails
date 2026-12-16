@@ -33,9 +33,14 @@ Instructions:
 - Show exactly two related Ruby application excerpts after one bounded change to a service and caller or a model and service. Include the context needed to assess the requirements. An unchanged file may have an empty changed-line list. At least one file must mark a change.
 - Choose the code_review concept from this vocabulary, exactly one: n_plus_one, transaction_safety, memoization, service_objects, scope_chaining, idempotency, authorization, background_jobs, caching, validations, callbacks_vs_service, query_objects, policy_objects, indexing, concurrency, error_handling, mass_assignment_protection, sql_injection_prevention, over_mocking, testing_implementation_not_behavior, array_mutation_pitfalls, reading_for_intent, spotting_unstated_assumptions, separating_symptom_from_cause, god_object, primitive_obsession, shotgun_surgery, feature_envy, open_closed, dependency_inversion, composition_over_inheritance, shallow_module, pass_through_method, temporal_decomposition, allocation_rounding, semantic_input_validation, cache_key_completeness, deterministic_ordering, ubiquitous_language, aggregate_boundaries
 - Keep the public question neutral for either target. Ask what changed, what the code does across the two files, and what effect it has against the requirements. Ask the reviewer to support approval, an evidence-based nonblocking concern, or a blocker. A concise supported approval can fully answer the prompt.
-- State the intent in one short scenario and give one to three checkable requirements. Give each requirement one concrete condition and outcome. The question, scenario, requirements, and code comments must not label the case, hint at a defect, or disclose a verdict. Do not add a hint, diagram, public finding, or variant marker.
-- Use answer_key for the private target, reason, evidence, and behavior record. For a flawed case, state the blocker and its worked outcome. For an acceptable case, explain why approval is supported. Anchor the reason in one or two exact shown lines, each uniquely identifiable in the named file.
+- State the intent in one short scenario and give 1 to 3 checkable requirements. Give each requirement one concrete condition and outcome. The question, scenario, requirements, and code comments must not label the case, hint at a defect, or disclose a verdict. Leave out "teaching_note" and "diagram" even where other guidance asks for them, and add no hint, public finding, or variant marker.
+- Use answer_key for the private target, reason, evidence, and behavior record. For a flawed case, state the blocker and its worked outcome. For an acceptable case, explain why approval is supported. Anchor the reason in exact shown lines.
 - In the private behavior record, Record the one-based requirement number and the expected and observed results for its condition. Use short values in the same form, such as Ruby literals when the excerpts show them. For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results.
+- Write the question, the scenario, each requirement, the reason and each behavior result on one line, with no line break, within the character limits the schema states.
+- The answer_key holds exactly "case", "evidence", "reason" and "behavior", and its behavior holds exactly "requirement", "expected" and "observed". The behavior's "requirement" is a whole number from 1 to the number of requirements, never a string. Its "expected" and "observed" are JSON strings, even when they hold a number or a Ruby literal.
+- Give 1 to 2 evidence entries, each holding exactly "path" and "quote", no two quoting the same line. The path is one of the file paths exactly as given. The quote is one whole line copied from that file's code, without backticks and never part of a line, and a line that appears only once in that file.
+- Each changed-line entry is one whole line copied from its file's code, a line that appears only once in that file.
+- Return only the code_review fields the schema shows, and no other field.
 - The "design_comparison" section is a DESIGN COMPARISON: "better_piece" and "other_piece" are two pieces of Ruby/Rails code, 12-15 lines each, that meet the same stated behavior, including its retry and failure cases, and differ on exactly one design principle: the tagged concept. Compare what they cost to change or to run, never correct behavior against a defect; a worse piece that is incorrect turns this into a code review.
 - Surface parity: the pieces behave identically, are about the same length, and are equally clean, named and commented. Any difference other than the tested principle is a defect.
 - The deciding fact must be stated in the section. A hypothetical condition the section never states does not decide anything.
@@ -75,21 +80,21 @@ Unlocked (code_review, design_comparison, pattern): tier annotations and rating 
 Return JSON matching this schema exactly:
 {
   "code_review": {
-    "question": "string — the same neutral question for either private target",
+    "question": "string — the same neutral question for either private target, at most 240 characters",
     "concept": "string — exactly one concept from the provided vocabulary",
-    "scenario": "string — the concrete business-domain framing and intent of the change",
-    "requirements": ["string — one to three short and checkable requirements in total"],
-    "file_1_path": "string — the relative application path for file 1",
+    "scenario": "string — the concrete business-domain framing and intent of the change, at most 320 characters",
+    "requirements": ["string — 1 to 3 short and checkable requirements in total, each at most 192 characters"],
+    "file_1_path": "string — the path for file 1, a .rb file inside a folder under app/, each folder and file name only letters, digits, underscores or hyphens, such as app/services/order_total.rb, at most 120 characters",
     "file_1_code": "string — the parseable Ruby excerpt after the change, at most 15 lines",
     "file_1_changed": ["string — each changed line in file 1, copied exactly"],
-    "file_2_path": "string — the relative application path for file 2",
+    "file_2_path": "string — the path for file 2, a .rb file inside a folder under app/, each folder and file name only letters, digits, underscores or hyphens, such as app/services/order_total.rb, at most 120 characters",
     "file_2_code": "string — the parseable Ruby excerpt after the change, at most 15 lines",
     "file_2_changed": ["string — each changed line in file 2, copied exactly"],
     "answer_key": {
         "case": "string — the private target, acceptable or flawed",
-        "reason": "string — a bounded explanation of evidence for approval or a meaningful blocker and its outcome",
-        "behavior": { "requirement": 1, "expected": "string — required result", "observed": "string — actual result" },
-        "evidence": [{ "path": "string — the exact shown application file path", "quote": "string — one exact visible code line" }]
+        "reason": "string — evidence for approval or a meaningful blocker and its outcome, at most 320 characters",
+        "behavior": { "requirement": 1, "expected": "string — required result, at most 64 characters", "observed": "string — actual result, at most 64 characters" },
+        "evidence": [{ "path": "string — one shown file path, exactly as given", "quote": "string — one whole code line from that file, at most 240 characters" }]
     }
   },
   "design_comparison": {

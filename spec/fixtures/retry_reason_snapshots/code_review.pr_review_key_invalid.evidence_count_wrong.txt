@@ -1,0 +1,1 @@
+- This section replaces one that was turned down. Its concept must be exactly `service_objects`, which the day's plan already placed here. It was turned down because its answer_key evidence did not hold 1 to 2 entries. Write a new section for the same concept.

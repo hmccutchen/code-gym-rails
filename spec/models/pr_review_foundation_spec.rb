@@ -161,6 +161,88 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     end
   end
 
+  describe "evidence quotes after ingest re-indents the code" do
+    let(:spaced) do
+      section.merge("file_1_code" => "def available?\n  slots.any? {|s| s[:open]}\nend", "file_1_changed" => [ "slots.any? {|s| s[:open]}" ])
+    end
+
+    def with_quote(quote)
+      spaced.merge("answer_key" => spaced.fetch("answer_key").merge("evidence" => [ { "path" => "app/services/availability.rb", "quote" => quote } ]))
+    end
+
+    it "accepts a quote whose spacing differs from the formatted line, as changed-line quotes do" do
+      allow(CodeFormat).to receive(:all).and_call_original
+      stored = ingest_review({ "code_review" => with_quote("slots.any? {|s| s[:open]}") })
+
+      expect(stored.fetch("file_1_code")).to include("slots.any? { |s| s[:open] }")
+      expect(stored.dig("answer_key", "evidence", 0, "quote")).to eq("slots.any? {|s| s[:open]}")
+    end
+
+    it "still refuses a quote of part of a line or of a line the code does not show" do
+      [ "slots.any?", "slots.none? { |s| s[:open] }" ].each do |quote|
+        expect { ingest_review({ "code_review" => with_quote(quote) }) }
+          .to raise_error(ProviderError::UnusableSectionError) { |error| expect(error.code).to eq("code_review.pr_review_key_invalid") }
+      end
+    end
+  end
+
+  describe "the failed check a refusal names" do
+    def key_with(**changes) = section.merge("answer_key" => section.fetch("answer_key").merge(changes.transform_keys(&:to_s)))
+
+    def behavior_with(**changes) = key_with(behavior: section.dig("answer_key", "behavior").merge(changes.transform_keys(&:to_s)))
+
+    def evidence(*entries) = key_with(evidence: entries)
+
+    let(:quoted) { section.dig("answer_key", "evidence", 0) }
+
+    def refusal(candidate, target: "acceptable")
+      ingest_review({ "code_review" => candidate }, pr_review_target: target)
+      nil
+    rescue ProviderError::UnusableSectionError => error
+      error
+    end
+
+    it "names one failure from the fixed list for each broken context and key check" do
+      {
+        section.merge("teaching_note" => "A hint.") => [ "pr_review_artifact_invalid", "unexpected_field" ],
+        section.merge("scenario" => "s" * 401) => [ "pr_review_artifact_invalid", "scenario_unusable" ],
+        section.merge("question" => "q" * 301) => [ "pr_review_artifact_invalid", "question_unusable" ],
+        section.merge("concept" => []) => [ "pr_review_artifact_invalid", "concept_unusable" ],
+        section.merge("requirements" => []) => [ "pr_review_artifact_invalid", "requirements_unusable" ],
+        section.merge("file_2_path" => "spec/services/booking_spec.rb") => [ "pr_review_artifact_invalid", "files_invalid" ],
+        key_with(extra: "x") => [ "pr_review_key_invalid", "key_fields_wrong" ],
+        key_with(case: "flawed") => [ "pr_review_key_invalid", "case_mismatch" ],
+        key_with(reason: "r" * 401) => [ "pr_review_key_invalid", "reason_unusable" ],
+        evidence => [ "pr_review_key_invalid", "evidence_count_wrong" ],
+        evidence(quoted, quoted, quoted) => [ "pr_review_key_invalid", "evidence_count_wrong" ],
+        evidence(quoted.merge("line" => 2)) => [ "pr_review_key_invalid", "evidence_entry_malformed" ],
+        evidence(quoted.merge("quote" => "q" * 241)) => [ "pr_review_key_invalid", "evidence_quote_unusable" ],
+        evidence(quoted.merge("path" => "./app/services/booking.rb")) => [ "pr_review_key_invalid", "evidence_path_unknown" ],
+        evidence(quoted.merge("quote" => "`#{quoted.fetch('quote')}`")) => [ "pr_review_key_invalid", "evidence_quote_unresolved" ],
+        evidence(quoted, quoted) => [ "pr_review_key_invalid", "evidence_repeated" ],
+        behavior_with(extra: "x") => [ "pr_review_key_invalid", "behavior_fields_wrong" ],
+        behavior_with(requirement: "1") => [ "pr_review_key_invalid", "behavior_requirement_invalid" ],
+        behavior_with(requirement: 2) => [ "pr_review_key_invalid", "behavior_requirement_invalid" ],
+        behavior_with(expected: "e" * 81) => [ "pr_review_key_invalid", "behavior_outcome_unusable" ],
+        behavior_with(observed: ":available") => [ "pr_review_key_invalid", "behavior_case_mismatch" ]
+      }.each do |candidate, (code, failure)|
+        error = refusal(candidate)
+
+        expect([ error&.code, error&.failure ]).to eq([ "code_review.#{code}", failure ])
+        expect(error.retry_cause).to eq("code_review.#{code}.#{failure}")
+        expect(error.message).to end_with("(#{failure})")
+        expect(kind.refusal_failures.fetch(code)).to include(failure)
+      end
+    end
+
+    it "words a refusal the same whichever case was requested" do
+      %w[acceptable flawed].map do |target|
+        broken = FakeService::PrReview.section(target).deep_dup.tap { |copy| copy["answer_key"]["reason"] = "r" * 401 }
+        refusal(broken, target: target)
+      end.then { |errors| expect(errors.map { |error| [ error.code, error.failure, error.message ] }.uniq.size).to eq(1) }
+    end
+  end
+
   it "checks the planted key's exact size apart from step keys stored beside it" do
     stored = ingest_review
     stepped = stored.merge("answer_key" => stored.fetch("answer_key").merge("parts" => { "part_2" => { "best" => "a", "why" => "W." } }))
@@ -243,6 +325,17 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
 
     expect(texts).to all(match(/\b(?:two|both)\b/))
     expect(kind::PrReview::FILE_RANGE).to eq(2..2)
+  end
+
+  it "reads its requirement and evidence counts from the ranges the prompt states" do
+    two_requirements = section.merge("requirements" => [ "One requirement.", "Another requirement." ])
+    expect(ingest_review({ "code_review" => two_requirements })).to be_present
+
+    stub_const("ExerciseSection::CodeReview::PrReview::REQUIREMENT_COUNT", 1..1)
+    stub_const("ExerciseSection::CodeReview::PrReview::EVIDENCE_COUNT", 2..2)
+    [ two_requirements, section ].each do |candidate|
+      expect { ingest_review({ "code_review" => candidate }) }.to raise_error(ProviderError::UnusableSectionError)
+    end
   end
 
   it "refuses malformed artifacts instead of shipping ordinary Code Review" do

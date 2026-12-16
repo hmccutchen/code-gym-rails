@@ -226,14 +226,16 @@ class ExerciseSection
 
     def refusal_codes = []
 
+    def refusal_failures = {}
+
     def shown_lines(code) = code.lines.count { |line| line.strip.present? }
 
     def usable_text?(value) = !PlantedKey.text(value).nil?
 
-    def refuse!(code, message)
-      raise ArgumentError, "#{code} is not one of #{name}'s refusal codes" unless refusal_codes.include?(code)
+    def refuse!(code, message, failure: nil)
+      raise ArgumentError, "#{code} with failure #{failure.inspect} is not a refusal #{name} lists" unless refusal_codes.include?(code) && refusal_failures.fetch(code, [ nil ]).include?(failure)
 
-      raise ProviderError::UnusableSectionError.new(message, code: "#{key}.#{code}")
+      raise ProviderError::UnusableSectionError.new(failure ? "#{message} (#{failure})" : message, code: "#{key}.#{code}", failure: failure)
     end
 
     # Indentation is part of the contract: first line unindented, fields at 4, closing brace at 2.

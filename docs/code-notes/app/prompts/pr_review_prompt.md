@@ -21,6 +21,17 @@ pass without being re-recorded.
 - `PrReview::BEHAVIOR_GUIDANCE` stays on `PrReview`, since both the
   generation guidance and the judge read it.
 
+## The reply limits each prompt states
+
+`PrReview::Judgment.parse` and `PrReview::Grading.parse` hold the judge's
+and the grader's replies to `PrReview.short_line?` and the `MAX_*_LENGTH`
+constants, and a judge reply that fails drops the section with no retry.
+So `.judge_system` and `.grading` state those limits, read from the same
+constants, at `PrReview.prose_target` (80%) for prose and at the real
+limit for a quoted code line, plus the one-line rule (2026-12-16). The
+edited fields' limits come from `Judgment::EDIT_LIMITS`, the map the edit
+check reads. Both prompt families' snapshots were re-recorded for this.
+
 ## The private cross-check
 
 `.grading` reads the section's key through `PlantedKey.read!`, which raises

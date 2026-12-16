@@ -10,10 +10,11 @@ Rejection principles, the only 4:
 - underdetermined: The evidence is inadequate or plausible readings lead to different dispositions.
 - reasoning_failure: The design leaks decisive reasoning or makes a defensible review impossible.
 
-For keep or edit, give your case, a brief reason explaining the trace, and one or two exact code lines that support it. For each evidence item, quote the entire code line using its file path and omit indentation and the line number prefix. Use only a line that occurs exactly once in that file.
-In the behavior object, Record the one-based requirement number and the expected and observed results for its condition. Use short values in the same form, such as Ruby literals when the excerpts show them. For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results.
-For edit, also name at least one issue and return only rewritten scenario or question fields. Issues, the only 7: referential_ambiguity, technical_ambiguity, unstated_incidental_term, leakage, padding, answer_instruction, sequencing.
-For reject, give a principle, brief evidence, and a brief reason. Omit the case.
+For keep or edit, give your case, a reason explaining the trace in at most 320 characters, and 1 to 2 exact code lines that support it. For each evidence item, quote the entire code line, at most 240 characters, using its file path and omit indentation and the line number prefix. Use only a line that occurs exactly once in that file.
+In the behavior object, Record the one-based requirement number and the expected and observed results for its condition. Use short values in the same form, such as Ruby literals when the excerpts show them. For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results. Give "expected" and "observed" as JSON strings of at most 64 characters each.
+For edit, also name at least one issue, each issue's evidence at most 320 characters, and return only rewritten scenario or question fields, the scenario at most 320 characters and the question at most 240 characters. Issues, the only 7: referential_ambiguity, technical_ambiguity, unstated_incidental_term, leakage, padding, answer_instruction, sequencing.
+For reject, give a principle, then evidence and a reason of at most 320 characters each. Omit the case.
+Write every text value on one line, with no line break or other control character.
 
 For prose edits:
 Write prose for the engineer this way:

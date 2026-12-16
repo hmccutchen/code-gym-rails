@@ -17,6 +17,43 @@ module GenerationPrompt::RetryReasons
   end
   private_class_method :step_order_clause
 
+  PrReview = ExerciseSection::CodeReview::PrReview
+
+  def self.unusable(limit) = "was blank, was not text, ran past #{limit} characters, or held a line break or another control character."
+
+  def self.fields(names) = names.map { |name| %("#{name}") }.to_sentence(last_word_connector: " and ")
+
+  PR_REVIEW_FAILURE_LINES = {
+    "pr_review_artifact_invalid" => {
+      "unexpected_field" => "it returned a field the schema does not show.",
+      "scenario_unusable" => "its scenario #{unusable(PrReview::MAX_SCENARIO_LENGTH)}",
+      "question_unusable" => "its question #{unusable(PrReview::MAX_QUESTION_LENGTH)}",
+      "concept_unusable" => "its concept #{unusable(PrReview::MAX_REQUIREMENT_LENGTH)}",
+      "requirements_unusable" => "it did not give #{PrReview::REQUIREMENT_COUNT.min} to #{PrReview::REQUIREMENT_COUNT.max} requirements, " \
+                                 "or a requirement #{unusable(PrReview::MAX_REQUIREMENT_LENGTH)}",
+      "files_invalid" => "a file path was not #{PrReview::PATH_RULE}, or a file's code was not valid Ruby."
+    },
+    "pr_review_key_invalid" => {
+      "key_fields_wrong" => "its answer_key did not hold exactly #{fields(PrReview::KEY_FIELDS)}.",
+      "case_mismatch" => %(its answer_key "case" was not the private target the instructions named.),
+      "reason_unusable" => "its answer_key reason #{unusable(PrReview::MAX_REASON_LENGTH)}",
+      "evidence_count_wrong" => "its answer_key evidence did not hold #{PrReview::EVIDENCE_COUNT.min} to #{PrReview::EVIDENCE_COUNT.max} entries.",
+      "evidence_entry_malformed" => "an evidence entry did not hold exactly #{fields(PrReview::EVIDENCE_FIELDS)}.",
+      "evidence_quote_unusable" => "an evidence quote #{unusable(PrReview::MAX_QUOTE_LENGTH)}",
+      "evidence_path_unknown" => "an evidence path was not one of its file paths exactly as given.",
+      "evidence_quote_unresolved" => "an evidence quote was not one whole line of its file's code that appears only once there.",
+      "evidence_repeated" => "two evidence entries quoted the same line.",
+      "behavior_fields_wrong" => "its behavior record did not hold exactly #{fields(PrReview::BEHAVIOR_FIELDS)}.",
+      "behavior_requirement_invalid" => %(its behavior "requirement" was not a whole number from 1 to the number of requirements.),
+      "behavior_outcome_unusable" => "a behavior result #{unusable(PrReview::MAX_OUTCOME_LENGTH)}",
+      "behavior_case_mismatch" => "its behavior record did not fit the private target: no blocker needs requirement 1 with matching results, " \
+                                  "and a blocker needs different results."
+    }
+  }.flat_map { |code, lines| lines.map { |failure, line| [ ProviderError::UnusableSectionError.retry_cause("code_review.#{code}", failure), line ] } }
+   .to_h.freeze
+
+  private_class_method :unusable, :fields
+
   LINES = {
     "scope_mismatch" => "answering it correctly did not need the tagged concept, or the question asked for something the concept does not cover.",
     "unstated_prerequisite" => "solving it needed important knowledge that was neither the tagged concept nor given in the problem.",
@@ -31,13 +68,12 @@ module GenerationPrompt::RetryReasons
     "code_review.path_invalid" => "one of its file paths ran past #{ExerciseSection::CodeReview::MAX_PATH_LENGTH} characters or " \
                                   "held a line break or another control character, or two of its files had the same path.",
     "code_review.changed_lines_unresolved" => "none of its quoted changed lines matched exactly one line of its file.",
-    "code_review.pr_review_key_invalid" => "its private key did not match the requested case or lacked valid evidence.",
-    "code_review.pr_review_artifact_invalid" => "its public context was invalid or its files were not valid Ruby application excerpts.",
     "code_review.pr_review_steps_mismatch" => ExerciseSection::CodeReview::PrReview::Guided::FIXED_OPTIONS.map { |name, phrase|
       %(step #{ExerciseSection::CodeReview::PrReview::Guided.step_number(name)} did not offer "#{phrase}")
     }.join(" or ") + " exactly once, word for word, or offered it as the best option when something blocked merging, " \
                      "or not as the best option when nothing did.",
     "code_review.pr_review_changed_lines_unresolved" => "at least one quoted changed line did not match exactly one line of its file.",
+    **PR_REVIEW_FAILURE_LINES,
     "code_review.purpose_missing" => "it had no purpose line, or its purpose ran over more than one line.",
     "code_review.purpose_too_long" => "its purpose line ran past #{ExerciseSection::CodeReview::BugHunt::MAX_PURPOSE_LENGTH} characters.",
     "code_review.bug_hunt_too_long" => "its code snippet ran past #{ExerciseSection::CodeReview::BugHunt::MAX_LINES} lines.",
