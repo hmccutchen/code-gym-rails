@@ -91,6 +91,18 @@ RSpec.describe GenerationPrompt::RetryReasons do
       expect(lines.fetch("requirements_unusable")).to include("#{pr_review::REQUIREMENT_COUNT.min} to #{pr_review::REQUIREMENT_COUNT.max}")
       expect(lines.fetch("evidence_count_wrong")).to include("#{pr_review::EVIDENCE_COUNT.min} to #{pr_review::EVIDENCE_COUNT.max}")
     end
+
+    it "states the path rule from the wording PATH_PATTERN keeps beside it" do
+      expect(described_class::LINES.fetch("code_review.pr_review_artifact_invalid.files_invalid")).to include(pr_review::PATH_RULE)
+    end
+
+    it "names every way the short text check refuses a value, as the path line does" do
+      %w[scenario_unusable question_unusable concept_unusable requirements_unusable].map { |failure| "pr_review_artifact_invalid.#{failure}" }
+        .concat(%w[reason_unusable evidence_quote_unusable behavior_outcome_unusable].map { |failure| "pr_review_key_invalid.#{failure}" })
+        .each do |cause|
+          expect(described_class::LINES.fetch("code_review.#{cause}")).to include("was blank, was not text,", "a line break or another control character")
+        end
+    end
   end
 
   it "gives no reason when none was recorded, only a new section for the same concept" do

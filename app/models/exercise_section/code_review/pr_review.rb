@@ -17,6 +17,8 @@ module ExerciseSection::CodeReview::PrReview
   EVIDENCE_COUNT = (1..2).freeze
   PATH_PATTERN = %r{\Aapp/(?:[\w-]+/)+[\w-]+\.rb\z}
   PATH_EXAMPLE = "app/services/order_total.rb".freeze
+  PATH_RULE = "a .rb file inside a folder under app/, each folder and file name only letters, digits, underscores or hyphens, " \
+              "such as #{PATH_EXAMPLE}".freeze
   CASES = %w[acceptable flawed].freeze
   CASE_WEIGHTS = CASES.index_with { 0.20 }.freeze
   SELECTION_WEIGHTS = CASE_WEIGHTS.merge("ordinary" => 0.60).freeze
@@ -24,6 +26,8 @@ module ExerciseSection::CodeReview::PrReview
   GUIDED_FIELDS = [ ExerciseSection::GuidedSteps::FIELD, ExerciseSection::GuidedSteps::SYNTHESIS_FIELD ].freeze
   KEY_FIELDS = %w[case evidence reason behavior].freeze
   BEHAVIOR_FIELDS = %w[requirement expected observed].freeze
+  EVIDENCE_FIELDS = %w[path quote].freeze
+  PROSE_TARGET_SHARE = 0.8
   FAILURES = {
     "pr_review_artifact_invalid" => %w[unexpected_field scenario_unusable question_unusable concept_unusable requirements_unusable files_invalid],
     "pr_review_key_invalid" => %w[key_fields_wrong case_mismatch reason_unusable evidence_count_wrong evidence_entry_malformed
@@ -42,6 +46,8 @@ module ExerciseSection::CodeReview::PrReview
                       "For an acceptable change use requirement 1 and matching results. For a blocker use the violated requirement and different results.".freeze
 
   def self.key = VALUE
+
+  def self.prose_target(limit) = (limit * PROSE_TARGET_SHARE).floor
 
   def self.family = ExerciseSection::CodeReview.family
 
@@ -142,7 +148,7 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.evidence_location(entry, files)
-    return "evidence_entry_malformed" unless entry.is_a?(Hash) && entry.size == 2 && entry.key?("path") && entry.key?("quote")
+    return "evidence_entry_malformed" unless entry.is_a?(Hash) && entry.keys.sort == EVIDENCE_FIELDS.sort
     return "evidence_quote_unusable" unless short_line?(entry["quote"], MAX_QUOTE_LENGTH)
 
     file = files[entry["path"]]

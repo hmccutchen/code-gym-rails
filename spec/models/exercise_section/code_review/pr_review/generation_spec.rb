@@ -16,20 +16,45 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Generation do
 
   {
     "MAX_QUESTION_LENGTH" => "question", "MAX_SCENARIO_LENGTH" => "scenario", "MAX_REQUIREMENT_LENGTH" => "requirements",
-    "MAX_REASON_LENGTH" => "reason", "MAX_OUTCOME_LENGTH" => "expected", "MAX_QUOTE_LENGTH" => "quote"
+    "MAX_REASON_LENGTH" => "reason"
   }.each do |constant, field|
-    it "states the #{field} limit from #{constant}, so changing the constant changes the prompt" do
-      stub_const("ExerciseSection::CodeReview::PrReview::#{constant}", 987)
+    it "asks for 80% of #{constant} on the #{field}, so changing the constant changes the prompt and the check keeps the limit" do
+      stub_const("ExerciseSection::CodeReview::PrReview::#{constant}", 1000)
 
-      expect(schema_line(field)).to include("at most 987 characters")
-      modes.each { |mode| expect(prompt(mode)).to include("at most 987 characters") }
+      expect(schema_line(field)).to include("at most 800 characters")
+      expect(schema_line(field)).not_to include("1000")
+      modes.each { |mode| expect(prompt(mode)).to include("at most 800 characters") }
     end
   end
 
-  it "states both behavior results' limit from MAX_OUTCOME_LENGTH" do
-    behavior = schema_line("behavior")
+  it "asks for 80% of MAX_OUTCOME_LENGTH on both behavior results" do
+    stub_const("ExerciseSection::CodeReview::PrReview::MAX_OUTCOME_LENGTH", 1000)
 
-    expect(behavior.scan("at most #{pr_review::MAX_OUTCOME_LENGTH} characters").size).to eq(2)
+    expect(schema_line("behavior").scan("at most 800 characters").size).to eq(2)
+  end
+
+  it "keeps the real limit on a copied evidence quote" do
+    stub_const("ExerciseSection::CodeReview::PrReview::MAX_QUOTE_LENGTH", 987)
+
+    expect(schema_line("quote")).to include("at most 987 characters")
+  end
+
+  it "derives every prose target from its limit by one rule" do
+    expect(pr_review.prose_target(400)).to eq(320)
+    expect(pr_review.prose_target(pr_review::MAX_OUTCOME_LENGTH)).to eq(64)
+  end
+
+  it "says the behavior results are JSON strings" do
+    modes.each { |mode| expect(prompt(mode)).to include(%(Its "expected" and "observed" are JSON strings)) }
+  end
+
+  it "tells the provider to leave out the hint and diagram fields the PR Review check refuses" do
+    modes.each { |mode| expect(prompt(mode)).to include(%(Leave out "teaching_note" and "diagram")) }
+    section = FakeService::PrReview.section("flawed")
+    expect(pr_review.context_failure(section, file_parts: kind::FILE_PARTS)).to be_nil
+    %w[teaching_note diagram].each do |field|
+      expect(pr_review.context_failure(section.merge(field => "x"), file_parts: kind::FILE_PARTS)).to eq("unexpected_field")
+    end
   end
 
   it "states the requirement and evidence counts from the ranges the checks read" do
@@ -46,9 +71,13 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Generation do
     expect(pr_review::FILE_RANGE.end * kind::MAX_FILE_LINES).to be <= kind::MAX_SNIPPET_LINES
   end
 
-  it "states the path rule with the length limit, and its example path passes the check" do
-    expect(schema_line("file_1_path")).to include(pr_review::PATH_EXAMPLE, "at most #{kind::MAX_PATH_LENGTH} characters")
+  it "states the path rule PATH_PATTERN holds, from the one wording beside it, with the length limit" do
+    expect(schema_line("file_1_path")).to include(pr_review::PATH_RULE, "at most #{kind::MAX_PATH_LENGTH} characters")
+    expect(pr_review::PATH_RULE).to include(pr_review::PATH_EXAMPLE)
     expect(pr_review::PATH_EXAMPLE).to match(pr_review::PATH_PATTERN)
+    %w[lib/order_total.rb app/order_total.rb app/services/order_total.js app/services/order.total.rb].each do |path|
+      expect(path).not_to match(pr_review::PATH_PATTERN)
+    end
   end
 
   it "names the key's and the behavior record's exact fields and the private cases from their constants" do
@@ -65,7 +94,7 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Generation do
   it "states the whole-line rule for evidence and changed-line quotes, and forbids fields beyond the schema" do
     modes.each do |mode|
       expect(prompt(mode)).to include(
-        "each holding exactly \"path\" and \"quote\", no two quoting the same line",
+        "each holding exactly #{pr_review::EVIDENCE_FIELDS.map { |field| %("#{field}") }.join(' and ')}, no two quoting the same line",
         "one whole line copied from that file's code, without backticks and never part of a line, and a line that appears only once in that file",
         "Each changed-line entry is one whole line copied from its file's code, a line that appears only once in that file.",
         "Return only the code_review fields the schema shows, and no other field."

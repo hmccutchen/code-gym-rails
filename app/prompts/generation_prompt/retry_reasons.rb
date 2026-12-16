@@ -19,7 +19,7 @@ module GenerationPrompt::RetryReasons
 
   PrReview = ExerciseSection::CodeReview::PrReview
 
-  def self.unusable(limit) = "was blank, ran past #{limit} characters, or held a line break."
+  def self.unusable(limit) = "was blank, was not text, ran past #{limit} characters, or held a line break or another control character."
 
   def self.fields(names) = names.map { |name| %("#{name}") }.to_sentence(last_word_connector: " and ")
 
@@ -31,14 +31,14 @@ module GenerationPrompt::RetryReasons
       "concept_unusable" => "its concept #{unusable(PrReview::MAX_REQUIREMENT_LENGTH)}",
       "requirements_unusable" => "it did not give #{PrReview::REQUIREMENT_COUNT.min} to #{PrReview::REQUIREMENT_COUNT.max} requirements, " \
                                  "or a requirement #{unusable(PrReview::MAX_REQUIREMENT_LENGTH)}",
-      "files_invalid" => "a file path was not a Ruby file in a folder under app/, such as #{PrReview::PATH_EXAMPLE}, or a file's code was not valid Ruby."
+      "files_invalid" => "a file path was not #{PrReview::PATH_RULE}, or a file's code was not valid Ruby."
     },
     "pr_review_key_invalid" => {
       "key_fields_wrong" => "its answer_key did not hold exactly #{fields(PrReview::KEY_FIELDS)}.",
       "case_mismatch" => %(its answer_key "case" was not the private target the instructions named.),
       "reason_unusable" => "its answer_key reason #{unusable(PrReview::MAX_REASON_LENGTH)}",
       "evidence_count_wrong" => "its answer_key evidence did not hold #{PrReview::EVIDENCE_COUNT.min} to #{PrReview::EVIDENCE_COUNT.max} entries.",
-      "evidence_entry_malformed" => %(an evidence entry did not hold exactly "path" and "quote".),
+      "evidence_entry_malformed" => "an evidence entry did not hold exactly #{fields(PrReview::EVIDENCE_FIELDS)}.",
       "evidence_quote_unusable" => "an evidence quote #{unusable(PrReview::MAX_QUOTE_LENGTH)}",
       "evidence_path_unknown" => "an evidence path was not one of its file paths exactly as given.",
       "evidence_quote_unresolved" => "an evidence quote was not one whole line of its file's code that appears only once there.",
@@ -49,7 +49,8 @@ module GenerationPrompt::RetryReasons
       "behavior_case_mismatch" => "its behavior record did not fit the private target: no blocker needs requirement 1 with matching results, " \
                                   "and a blocker needs different results."
     }
-  }.flat_map { |code, lines| lines.map { |failure, line| [ "code_review.#{code}.#{failure}", line ] } }.to_h.freeze
+  }.flat_map { |code, lines| lines.map { |failure, line| [ ProviderError::UnusableSectionError.retry_cause("code_review.#{code}", failure), line ] } }
+   .to_h.freeze
 
   private_class_method :unusable, :fields
 

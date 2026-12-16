@@ -83,7 +83,8 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
         %(and word for word. For this flawed target, each goes in its step's "other_options".)
       )
       expect(guidance("acceptable", "guided")).to include(%(For this acceptable target, each is its step's "best_option".))
-      expect(guidance("flawed", "guided")).not_to include("the line or construct that holds the issue", '"teaching_note"')
+      step_lines = guidance("flawed", "guided").delete_prefix(guidance("flawed", nil))
+      expect(step_lines).not_to include("the line or construct that holds the issue", '"teaching_note"')
       expect(described_class::STEPS_LINE).to include(%("answer_key" still holds "case", "evidence", "reason" and "behavior"))
     end
 
