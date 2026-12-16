@@ -318,7 +318,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.judge_guidance_for(section)
     return MultiFile::JUDGE_GUIDANCE if files(section).any?
 
-    ExerciseSection::SupportModes.guided?(section) ? "#{guided_judge_line} #{guided_edit_line}" : super
+    ExerciseSection::SupportModes.guided?(section) ? guided_judge_guidance : super
   end
 
   def self.ships_unjudged?(section) = !PrReview.section?(section) && files(section).none? && super

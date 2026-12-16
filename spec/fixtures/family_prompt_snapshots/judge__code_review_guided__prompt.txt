@@ -7,7 +7,7 @@ Level meaning: one clearly visible instance of the concept in a small scenario. 
 Prose fields you may rewrite: scenario, question, teaching_note
 Every other field is the artifact and must not change.
 
-Each choice step must offer one option that is defensible against the planted issue in the code shown and others a reasonable engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd, or if the steps add up to the whole review so the final synthesis needs no thought. When you edit, you may reword the scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
+Each choice step must offer one option that is defensible against the planted issue in the code shown and others a reasonable engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd. Steps 2 and 3 name the consequence and the fix by design, so only the scenario, question, teaching note and step 1 must not name where the issue is. When you edit, you may reword the scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
 
 The section as delivered:
 {

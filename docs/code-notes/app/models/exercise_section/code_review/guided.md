@@ -12,24 +12,37 @@ area, judge lines and grading lines as Pattern. The owner's answers of
 
 ## The steps: find, then choose
 
-`STEPS` asks for exactly three steps and a synthesis. Step 1 is written:
-the learner says where the problem is, and no step lists candidate issues,
-since that would turn finding into recognizing. Step 2 is a choice about
-the consequence and step 3 a choice about the fix. The synthesis asks for
-the issue, why it matters and the fix in the learner's own words.
-`STEPS_LINE` says this to the provider after the shared guidance.
-`GuidedSteps.usable?` checks counts and lengths but not order, so
-`.guided_unusable_reason` adds the order check: a first step that offers
-options, or a later step that offers none, is refused as `parts_unusable`
-with a message naming the step. `RetryReasons` names both causes in the
-`code_review.parts_unusable` line.
+`STEP_ORDER` is the one statement of the steps: a written "where" step,
+then a "consequence" choice and a "fix" choice. `STEPS` takes its step
+count from it and passes it as the config's `step_order`, so the shared
+generation lines, the schema example, the order check, the judge line and
+the `code_review.parts_unusable` retry line are all built from it
+(`guided_steps.md`). Step 1 is written: the learner says where the problem
+is, and its rule says it never names the issue, points at a line or lists
+candidate issues, since that would turn finding into recognizing. The
+synthesis asks for the issue, why it matters and the fix in the learner's
+own words. `STEPS_LINE` adds what the order can't say: no option quotes
+the code, and each best option agrees with the planted key.
+
+The steps cover the whole review by design, so the shared prompts leave
+out "chosen to fit this exercise" and "must not add up to the full
+review". `.guided_judge_line` adds to the shared line that the choice
+steps (2 and 3) name the consequence and the fix by design, so only the
+prose fields and step 1 must not name where the issue is; the step numbers
+and prose fields come from `STEP_ORDER` and `.prose_fields`. The owner
+chose this on 2026-12-16 ("shared step order").
+
+When the page shows a Guided Code Review, steps 2 and 3 would hint at the
+answer to step 1. Slice D shows them only once step 1 has an answer; see
+the decision doc's slice D item.
 
 A Guided section keeps its planted key (`issue`, `why_it_matters`, `fix`)
 under `answer_key` beside the step keys in `answer_key.parts`
 (`GuidedSteps::Kind#arrange_guided_steps!`). `CodeReview.arrange!` arranges
 steps only for a section planned Guided, so an Independent section's key is
 stored exactly as before. Every reader of the planted key goes through
-`PlantedKey.read`, which leaves `parts` out.
+`PlantedKey.read`, which leaves `parts` out; only the ingest cleaning step
+reads the raw key, and `planted_key_readers_spec` holds that.
 
 ## Which formats can be guided
 
@@ -58,7 +71,7 @@ control.
 
 `GuidedSteps::Kind#judge_task_for` and `#judge_guidance_for` don't call
 `super`, so `CodeReview` routes each case itself: files to `MultiFile`, a
-Guided section to the shared guided task and lines, and everything else
+Guided section to the shared guided task and `#guided_judge_guidance`, and everything else
 through `super` to `BugHunt::KindHooks`. `CodeReview.demand_supported?`
 answers false for a Guided section, since demand observations describe
 normal-demand work. Mastery, rung, level suggestions, recall and targeted

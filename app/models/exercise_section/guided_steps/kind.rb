@@ -28,12 +28,14 @@ module ExerciseSection::GuidedSteps::Kind
 
   def guided_judge_line
     config = guided_steps
-    synthesis = "the steps add up to the whole #{config.noun} so the final synthesis needs no thought."
-    return "Reject as reasoning_failure if #{synthesis}" unless config.choices
-
-    "Each choice step must offer one option that is defensible against #{config.fit_basis} and others a " \
-      "reasonable engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd, or if #{synthesis}"
+    rejected = [ ("an option is obviously wrong or absurd" if config.choices),
+                 ("the steps add up to the whole #{config.noun} so the final synthesis needs no thought" unless config.step_order) ]
+    choices = "Each choice step must offer one option that is defensible against #{config.fit_basis} and others a " \
+              "reasonable engineer might pick that fit worse. " if config.choices
+    "#{choices}Reject as reasoning_failure if #{rejected.compact.join(', or if ')}."
   end
+
+  def guided_judge_guidance = "#{guided_judge_line} #{guided_edit_line}"
 
   def guided_edit_line
     fields = prose_fields.map { |field| field.tr("_", " ") }.to_sentence(words_connector: ", ", two_words_connector: " and ", last_word_connector: " and ")
@@ -53,7 +55,7 @@ module ExerciseSection::GuidedSteps::Kind
 
   def judge_task_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_task : judge_task
 
-  def judge_guidance_for(section) = ExerciseSection::SupportModes.guided?(section) ? "#{guided_judge_line} #{guided_edit_line}" : judge_guidance
+  def judge_guidance_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_guidance : judge_guidance
 
   def scaffold_labels(section_data) = StructuredAnswer.steps(section_data) ? [] : super
 
@@ -76,7 +78,7 @@ module ExerciseSection::GuidedSteps::Kind
   private
 
   def kept_planted_key(section)
-    planted = section[PlantedKey::FIELD] if planted_key?
+    planted = PlantedKey.read(section) if planted_key?
     planted.is_a?(Hash) ? planted : {}
   end
 

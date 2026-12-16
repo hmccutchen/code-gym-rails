@@ -7,18 +7,24 @@ module ExerciseSection::CodeReview::Guided
 
   MAX_SHORT_TEXT_LENGTH = 240
 
+  Role = ExerciseSection::GuidedSteps::Role
+
+  STEP_ORDER = [
+    Role.new(name: "where", choice: false, asks: "where the problem is in the code",
+             rule: "it never names the issue, points at a line or lists candidate issues"),
+    Role.new(name: "consequence", choice: true, asks: "what goes wrong because of the issue"),
+    Role.new(name: "fix", choice: true, asks: "the fix")
+  ].freeze
+
   STEPS = ExerciseSection::GuidedSteps::Config.new(
-    noun: "review", part_count: (3..3), other_option_count: (1..2),
+    noun: "review", part_count: (STEP_ORDER.size..STEP_ORDER.size), other_option_count: (1..2), step_order: STEP_ORDER,
     short_text_length: MAX_SHORT_TEXT_LENGTH, key_text_length: PlantedKey::MAX_LENGTH, choices: true,
     step_examples: "where the problem is, what goes wrong because of it and how to fix it",
     fit_basis: "the planted issue in the code shown", miss_basis: "to hold for the code shown"
   )
 
-  STEPS_LINE = %(- Write the three steps in this order. Step 1 is a written step asking where the problem is in the code; it ) +
-    %(never names the issue, points at a line or lists candidate issues. Step 2 is a choice about what goes wrong because of ) +
-    %(the issue, and step 3 a choice about the fix; no option quotes the code. The synthesis asks for the issue, why it ) +
-    %(matters and the fix in the learner's own words. "answer_key" still holds "issue", "why_it_matters" and "fix", and ) +
-    %(each best option agrees with it.)
+  STEPS_LINE = %(- No option quotes the code. The synthesis asks for the issue, why it matters and the fix in the learner's own ) +
+    %(words. "answer_key" still holds "issue", "why_it_matters" and "fix", and each best option agrees with it.)
 
   def guided_steps = STEPS
 
@@ -37,16 +43,16 @@ module ExerciseSection::CodeReview::Guided
 
   def guided_generation_guidance = "#{super}\n#{STEPS_LINE}"
 
-  def guided_unusable_reason(section) = super || step_order_reason(section[ExerciseSection::GuidedSteps::FIELD])
+  def guided_judge_line
+    named, unnamed = STEP_ORDER.partition(&:choice)
+    shown = prose_fields.map { |field| field.tr("_", " ") } + [ "step #{step_numbers(unnamed)}" ]
+    "#{super} #{'Step'.pluralize(named.size)} #{step_numbers(named)} name #{named.map { |role| "the #{role.name}" }.to_sentence} " \
+      "by design, so only the #{shown.to_sentence(last_word_connector: " and ")} must not name where the issue is."
+  end
 
   def guided_grading_line(section) = (" #{guided_grading_sentence}" if ExerciseSection::SupportModes.guided?(section))
 
   private
 
-  def step_order_reason(parts)
-    return "step 1 offers options, and it must be a written answer" if ExerciseSection::GuidedSteps.choice?(parts.first)
-
-    written = parts.drop(1).index { |part| !ExerciseSection::GuidedSteps.choice?(part) }
-    "step #{written + 2} is a written answer, and it must offer options" if written
-  end
+  def step_numbers(roles) = roles.map { |role| STEP_ORDER.index(role) + 1 }.to_sentence
 end

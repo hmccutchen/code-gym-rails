@@ -51,8 +51,16 @@ RSpec.describe GenerationPrompt::RetryReasons do
 
       expect(line.include?("an option")).to eq(config.choices)
       expect(line.include?("offered options to choose from")).to eq(!config.choices)
-      expect(line).to include("ran past #{config.short_text_length} characters.")
+      expect(line).to include("ran past #{config.short_text_length} characters")
+      expect(line.include?(%(hidden "why" ran past #{config.key_text_length} characters))).to eq(config.choices)
     end
+  end
+
+  it "builds Code Review's unusable-steps line with the shared builder, naming the step order its config declares" do
+    line = described_class::LINES.fetch("code_review.parts_unusable")
+
+    expect(line).to eq(described_class.guided_parts_unusable(ExerciseSection::CodeReview.guided_steps))
+    expect(line).to include("step 1 offered options or step 2 or 3 offered none")
   end
 
   it "gives no reason when none was recorded, only a new section for the same concept" do

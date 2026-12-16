@@ -16,15 +16,15 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   with steps (`parts_unexpected`), or nil. Every stepped kind, System
   Design included, calls the private `.reject_unusable_steps!` from its
   `.reject_unusable!`, which raises it with a message naming the kind and, for `parts_unusable`, `.guided_unusable_reason`. That hook is
-  `GuidedSteps.unusable_reason` by default; a kind whose steps must keep a fixed order adds its own check on top, as Code Review
-  does (`code_review/guided.md`); `refusal_codes_spec` reads this file as well as
+  `GuidedSteps.unusable_reason`, which also checks a fixed step order when
+  the config declares one (`code_review/guided.md`); `refusal_codes_spec` reads this file as well as
   the kind's own source for a kind that extends it. Each kind lists both
   codes in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
   and stores the keyed entries under `answer_key.parts`, beside the
   entries the kind built itself and passes as `key:`; anything else under
   `answer_key` is dropped. A kind that plants a key (`.planted_key?`) keeps
-  it by default: `key:` defaults to the section's `answer_key` when that is
-  a Hash, which ingest has already cleaned (`clean_planted_keys!` runs
+  it by default: `key:` defaults to the section's key, read through
+  `PlantedKey.read`, when that is a Hash, which ingest has already cleaned (`clean_planted_keys!` runs
   before `arrange_sections!`), so the step keys land beside it. A kind with
   no planted key still defaults to an empty key, so nothing the provider
   sent survives. CG-03.4 slice A added the default for Code Review, whose
@@ -36,8 +36,9 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   key and stores no `answer_key`, so it can leave `.answer_key_fields`
   empty and stay a recall context.
 - **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`
-  answer with the guided task, and the guided line followed by
-  `.guided_edit_line`, for a section stamped Guided, and with the kind's
+  answer with the guided task, and `.guided_judge_guidance` (the guided
+  line followed by `.guided_edit_line`, composed in that one method, which
+  Code Review's own routing calls too), for a section stamped Guided, and with the kind's
   own task and guidance otherwise, so an Independent judge prompt is
   unchanged. `.guided_edit_line` says which prose the judge may reword,
   named from the kind's `.prose_fields`, keeps a rewritten teaching note
@@ -60,7 +61,10 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   filled in from the config. The kind places them in its own guidance,
   schema, judge and grading note, so its text stays on the kind beside
   every other kind's. With `choices` false they leave out every sentence
-  about options. The judge never sees a key, so none of these lines asks it
+  about options. With a `step_order`, `.guided_judge_line` drops the
+  rejection for steps that add up to the whole task, since fixed roles
+  cover it by design; a kind adds what its order means for the judge by
+  overriding the line and calling `super`. The judge never sees a key, so none of these lines asks it
   to check one.
 - **Review.** `.review_answer_lines` gives a Guided section its steps and
   the self-rating, and any other section the base class's `answer_lines`,

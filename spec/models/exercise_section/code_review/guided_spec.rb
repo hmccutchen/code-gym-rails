@@ -43,8 +43,10 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.default_support_mode("mid_level")).to eq("independent")
     end
 
-    it "takes three steps, a written one and then two choices, and a synthesis" do
+    it "takes three steps in a fixed order, a written one and then two choices, and a synthesis" do
       expect(kind.guided_steps).to have_attributes(noun: "review", part_count: 3..3, choices: true)
+      expect(kind.guided_steps.step_order.map { |role| [ role.name, role.choice ] })
+        .to eq([ [ "where", false ], [ "consequence", true ], [ "fix", true ] ])
     end
   end
 
@@ -169,7 +171,16 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.judge_guidance_for(bug_hunt)).to eq(ExerciseSection::CodeReview::BugHunt::Prompt::JUDGE_GUIDANCE)
       expect(kind.judge_task_for(files)).to eq(ExerciseSection::CodeReview::MultiFile::JUDGE_TASK)
       expect(kind.judge_guidance_for(files)).to eq(ExerciseSection::CodeReview::MultiFile::JUDGE_GUIDANCE)
-      expect(kind.judge_guidance_for(stored_guided)).to eq("#{kind.guided_judge_line} #{kind.guided_edit_line}")
+      expect(kind.judge_guidance_for(stored_guided)).to eq(kind.guided_judge_guidance)
+      expect(kind.guided_judge_guidance).to eq("#{kind.guided_judge_line} #{kind.guided_edit_line}")
+    end
+
+    it "tells the judge that steps 2 and 3 name the consequence and fix by design, and only step 1 must not name the issue" do
+      line = kind.guided_judge_line
+
+      expect(line).not_to include("add up to the whole review")
+      expect(line).to include("Steps 2 and 3 name the consequence and the fix by design, so only the scenario, question, " \
+                              "teaching note and step 1 must not name where the issue is.")
     end
 
     it "asks for steps only in Guided mode, leaving the Independent schema and guidance byte for byte" do
@@ -179,7 +190,12 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(schema.call("guided")).to include('"parts"', '"synthesis"', '"answer_key"')
       expect(schema.call("independent")).to eq(schema.call(nil))
       expect(schema.call("independent")).not_to include('"parts"', '"synthesis"')
-      expect(guidance.call("guided")).to include(described_class::STEPS_LINE, "breaks the review into 3 steps")
+      expect(guidance.call("guided")).to include(described_class::STEPS_LINE, "breaks the review into 3 steps",
+                                                 "Step 1 is a written step asking where the problem is in the code",
+                                                 "Step 2 is a choice about what goes wrong because of the issue.",
+                                                 "Step 3 is a choice about the fix.")
+      expect(guidance.call("guided")).not_to include("chosen to fit this exercise", "must not add up")
+      expect(schema.call("guided").scan(/"string — a (written|choice) step"/).flatten).to eq(%w[written choice choice])
       expect(guidance.call("independent")).to eq(guidance.call(nil))
     end
 

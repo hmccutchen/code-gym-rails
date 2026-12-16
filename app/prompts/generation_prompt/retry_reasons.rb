@@ -2,9 +2,20 @@
 module GenerationPrompt::RetryReasons
   def self.guided_parts_unusable(config)
     too_long = config.choices ? "or a step, an option" : "a step offered options to choose from, or a step"
-    "its steps or synthesis were missing or unusable, it had the wrong number of steps, #{too_long} or the synthesis " \
-      "ran past #{config.short_text_length} characters."
+    why = %(, or a choice's hidden "why" ran past #{config.key_text_length} characters) if config.choices
+    "its steps or synthesis were missing or unusable, it had the wrong number of steps, #{step_order_clause(config.step_order)}" \
+      "#{too_long} or the synthesis ran past #{config.short_text_length} characters#{why}."
   end
+
+  def self.step_order_clause(order)
+    return unless order
+
+    numbers = ->(roles) { roles.map { |role| order.index(role) + 1 }.to_sentence(two_words_connector: " or ", last_word_connector: " or ") }
+    written, chosen = order.reject(&:choice), order.select(&:choice)
+    [ ("step #{numbers.call(written)} offered options" if written.any?), ("step #{numbers.call(chosen)} offered none" if chosen.any?) ]
+      .compact.join(" or ") + ", "
+  end
+  private_class_method :step_order_clause
 
   LINES = {
     "scope_mismatch" => "answering it correctly did not need the tagged concept, or the question asked for something the concept does not cover.",
@@ -27,9 +38,7 @@ module GenerationPrompt::RetryReasons
     "code_review.purpose_too_long" => "its purpose line ran past #{ExerciseSection::CodeReview::BugHunt::MAX_PURPOSE_LENGTH} characters.",
     "code_review.bug_hunt_too_long" => "its code snippet ran past #{ExerciseSection::CodeReview::BugHunt::MAX_LINES} lines.",
     "code_review.output_shown" => "its code showed a result in a comment, and a bug hunt never shows output.",
-    "code_review.parts_unusable" => "its steps or synthesis were missing or unusable, it had the wrong number of steps, its first step " \
-                                    "offered options or a later step offered none, or a step, an option or the synthesis ran past " \
-                                    "#{ExerciseSection::CodeReview.guided_steps.short_text_length} characters.",
+    "code_review.parts_unusable" => guided_parts_unusable(ExerciseSection::CodeReview.guided_steps),
     "code_review.parts_unexpected" => "it broke the review into steps, and this section asks the engineer to do that.",
     "security_review.snippet_missing" => "it had no code snippet.",
     "security_review.snippet_too_long" => "its code snippet ran past #{ExerciseSection::SecurityReview::MAX_SNIPPET_LINES} lines.",

@@ -4,11 +4,17 @@ module ExerciseSection::GuidedSteps
   SYNTHESIS_FIELD = "synthesis".freeze
   SYNTHESIS_ID = "synthesis".freeze
   KEY_FIELD = "parts".freeze
-  ANSWER_KEY_FIELD = "answer_key".freeze
+  ANSWER_KEY_FIELD = PlantedKey::FIELD
   SHORT_TEXT_HEADROOM = 40 # The prompt asks for less than the boundary allows, since a provider overshoots a stated length.
 
+  Role = Data.define(:name, :choice, :asks, :rule) do
+    def initialize(rule: nil, **) = super
+  end
+
   Config = Data.define(:noun, :part_count, :other_option_count, :short_text_length, :key_text_length, :choices,
-                       :step_examples, :fit_basis, :miss_basis) do
+                       :step_examples, :fit_basis, :miss_basis, :step_order) do
+    def initialize(step_order: nil, **) = super
+
     def option_ids = ("a"..).first(other_option_count.max + 1)
 
     def max_written_length = StructuredAnswer.written_share(part_count.max + 1)
@@ -26,7 +32,16 @@ module ExerciseSection::GuidedSteps
     return "has #{counted(parts, 'step')}, needs #{range(config.part_count)}" unless config.part_count.cover?(parts.size)
 
     text_reason("synthesis", section[SYNTHESIS_FIELD], config.short_text_length) ||
-      parts.each_with_index.lazy.filter_map { |part, index| part_reason(part, "step #{index + 1}", config) }.first
+      parts.each_with_index.lazy.filter_map { |part, index| part_reason(part, "step #{index + 1}", config) }.first ||
+      order_reason(parts, config.step_order)
+  end
+
+  def self.order_reason(parts, order)
+    index = order&.each_index&.find { |position| order[position].choice != choice?(parts[position]) }
+    return unless index
+
+    step = "step #{index + 1}"
+    order[index].choice ? "#{step} is a written answer, and it must offer options" : "#{step} offers options, and it must be a written answer"
   end
 
   def self.part_reason(part, step, config)
@@ -63,7 +78,7 @@ module ExerciseSection::GuidedSteps
   def self.counted(list, noun) = "#{list.size} #{noun.pluralize(list.size)}"
 
   def self.range(count) = count.min == count.max ? count.min.to_s : "#{count.min}-#{count.max}"
-  private_class_method :part_reason, :choice_reason, :other_options_reason
+  private_class_method :part_reason, :choice_reason, :other_options_reason, :order_reason
 
   def self.choice?(part) = part.key?("best_option") || part.key?("other_options")
 
