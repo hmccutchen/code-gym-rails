@@ -1,0 +1,35 @@
+# `ExerciseSection::CodeReview::PrReview`
+
+## The checks and their failure names
+
+`.context_failure` checks the public fields and `.key_failure` the private
+key, and each answers nil or one name from `FAILURES`, the first check that
+failed, in a fixed order. `.valid_context?` and `.valid_key?` are those same
+checks answered as true or false, for grading and the judge, so each rule has
+one home. `.evidence_locations` and `.behavior_signature`, which the judge
+reads to compare its blind verdict with the key, wrap the same private checks
+and answer nil where the check names a failure.
+
+`CodeReview::Checks` refuses with the name as `failure:`. Before 2026-12-16
+the two codes said only that the context or the key was invalid, and E2's
+PR Review measurement could not tell which of a dozen checks fired. The
+names describe a check, never the requested case: `case_mismatch` and
+`behavior_case_mismatch` read the same for either target, so a refusal in
+the log says nothing about the case (`docs/decisions/system-design-and-debugging.md`,
+"PR Review limits stated in the prompt (2026-12-16)").
+
+## Limits the prompt states
+
+`REQUIREMENT_COUNT`, `EVIDENCE_COUNT`, the `MAX_*_LENGTH` constants,
+`KEY_FIELDS`, `BEHAVIOR_FIELDS` and `PATH_PATTERN` are read by both the
+checks and `PrReview::Generation`, which states each in the prompt.
+`PATH_EXAMPLE` is the path the prompt shows, and a spec holds that
+`PATH_PATTERN` accepts it.
+
+## Evidence quotes ignore spacing
+
+An evidence quote resolves through `KeyQuote.line`, the rule changed-line
+quotes use, on `LANGUAGE`. Ingest re-indents the code before the checks run,
+so a quote copied from the provider's own spacing must still match the
+formatted line. A quote of part of a line, or of a line that appears twice,
+still fails.

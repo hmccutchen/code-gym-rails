@@ -1,3 +1,4 @@
+# Design notes: docs/code-notes/app/models/exercise_section/code_review/pr_review/generation.md
 module ExerciseSection::CodeReview::PrReview::Generation
   PrReview = ExerciseSection::CodeReview::PrReview
 

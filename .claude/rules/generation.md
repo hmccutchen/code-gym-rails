@@ -107,7 +107,8 @@ read it before changing that area.
   (`UnusableSectionError`) spends one retry and the loop goes on, while any
   other retry failure, a wrong concept or a missing section included, drops
   at once; a retry's prompt names the recorded cause (the judge's principle
-  or the refusal code) through one fixed line in
+  or the refusal code, with the failed check when the refusal names one, as
+  PR Review's key and context checks do) through one fixed line in
   `GenerationPrompt::RetryReasons`, or no reason when none is recorded, and
   never the draft or the judge's own words; a judge failure keeps the draft,
   except where the kind's `.ships_unjudged?` says no (a `bug_hunt` section,

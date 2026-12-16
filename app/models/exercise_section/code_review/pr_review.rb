@@ -1,3 +1,4 @@
+# Design notes: docs/code-notes/app/models/exercise_section/code_review/pr_review.md
 module ExerciseSection::CodeReview::PrReview
   MODE = :pr_review
   FIELD = "review_variant".freeze

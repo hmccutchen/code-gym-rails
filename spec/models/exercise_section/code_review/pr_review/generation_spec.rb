@@ -42,6 +42,10 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Generation do
     end
   end
 
+  it "leaves the files' combined line cap unstated only while two files at the per-file cap stay under it" do
+    expect(pr_review::FILE_RANGE.end * kind::MAX_FILE_LINES).to be <= kind::MAX_SNIPPET_LINES
+  end
+
   it "states the path rule with the length limit, and its example path passes the check" do
     expect(schema_line("file_1_path")).to include(pr_review::PATH_EXAMPLE, "at most #{kind::MAX_PATH_LENGTH} characters")
     expect(pr_review::PATH_EXAMPLE).to match(pr_review::PATH_PATTERN)
