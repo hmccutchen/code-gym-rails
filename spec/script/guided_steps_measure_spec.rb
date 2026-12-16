@@ -139,6 +139,39 @@ RSpec.describe GuidedStepsMeasure do
     expect(run.report.first).to include("code_review test_file")
   end
 
+  ExerciseSection::CodeReview::Guided::STEPPED_MODES.each do |mode|
+    it "draws every pinned #{mode} section's concept from the vocabulary the #{mode} prompt prints" do
+      asked = []
+      allow(ExerciseDraft).to receive(:retry_section) do |draft, kind, concept, **|
+        asked << [ draft.kind_rungs.fetch(kind.key), concept ]
+        raise ProviderError::InvalidResponseError, "stopped before the provider"
+      end
+      run = measure(count: described_class::COUNTS[:most], kinds: [ ExerciseSection::CodeReview ], review_type: mode.to_s)
+
+      run.call
+
+      expect(asked.size).to eq(described_class::COUNTS[:most])
+      asked.each do |rung, concept|
+        expect(ConceptVocabulary.selectable_for_section("code_review", "ruby_rails", mode: mode, rung: rung)).to include(concept)
+      end
+    end
+  end
+
+  it "takes the plan bound's concepts from the same vocabulary the pinned prompt prints" do
+    asked = []
+    allow(ExerciseDraft).to receive(:retry_section).and_wrap_original do |original, draft, kind, concept, **options|
+      asked << [ draft.kind_rungs.fetch(kind.key), concept ]
+      original.call(draft, kind, concept, **options)
+    end
+
+    measure(count: 1, kinds: [ ExerciseSection::CodeReview ], review_type: "schema_review").plan
+
+    expect(asked.map(&:first)).to eq(KindDifficulty::LEVELS)
+    asked.each do |rung, concept|
+      expect(ConceptVocabulary.selectable_for_section("code_review", "ruby_rails", mode: :schema_review, rung: rung)).to include(concept)
+    end
+  end
+
   it "names every section's end from one fixed list" do
     kept = { status: :keep, retries: 0, dropped: false, fallback: nil }
     {

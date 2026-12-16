@@ -164,28 +164,30 @@ class GuidedStepsMeasure
 
   def rung_for(index) = KeySampleDrafts.rung_for(index)
 
-  def concept_for(kind, index, rung) = KeySampleDrafts.concept_for(kind, @language, index, rung)
+  def concept_for(kind, index, draft)
+    KeySampleDrafts.concept_for(kind, @language, index, draft.kind_rungs.fetch(kind.key), mode: draft.plan.code_review_mode)
+  end
 
   def user_at(rung) = User.new(skill_level: rung)
 
   def draft_for(kind, rung)
     user = user_at(rung)
-    plan = todays_plan(user, kind, rung).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
+    plan = todays_plan(user, kind).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
     ForcedConceptDrafts.rung_draft(user, @language, rung, kind: kind, plan: plan)
   end
 
-  def todays_plan(user, kind, rung)
+  def todays_plan(user, kind)
     return ForcedConceptDrafts.todays_plan(user, @language) unless @review_type
 
-    plan = ForcedConceptDrafts.todays_plan(user, @language, schedule: { requested_kind: kind.key, requested_variant: @review_type,
-                                                                        kind_rungs: { kind.key => rung } })
+    plan = ForcedConceptDrafts.todays_plan(user, @language, requested_kind: kind.key, requested_variant: @review_type)
     kind.stepped_format?(plan) ? plan : raise(ArgumentError, "#{@review_type} planned a format with no Guided steps")
   end
 
   def measure_one(kind, index)
     @service.check_section!(section_bound(kind)) if @service.capped?
     rung, started = rung_for(index), Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    draft, failure = first_draft(kind, rung, concept_for(kind, index, rung))
+    planned = draft_for(kind, rung)
+    draft, failure = first_draft(planned, kind, concept_for(kind, index, planned))
     judged = KeptOnEmpty.call(user: draft.user, draft: draft, providers: -> { read_only_provider }, finish: nil) if draft
     outcome = judged&.outcomes&.fetch(kind.key)
     section = judged&.problem_set&.dig(kind.key)
@@ -194,8 +196,7 @@ class GuidedStepsMeasure
   end
 
   # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.
-  def first_draft(kind, rung, concept)
-    draft = draft_for(kind, rung)
+  def first_draft(draft, kind, concept)
     section = ReviewBaselineExport.read_only { @service.send(:retry_section, draft, kind, concept) }
     [ draft.with(problem_set: { kind.key => section }), nil ]
   rescue ProviderError::UnusableSectionError => e
@@ -219,7 +220,7 @@ class GuidedStepsMeasure
     @section_bounds ||= {}
     @section_bounds[kind.key] ||= KindDifficulty::LEVELS.map do |rung|
       draft = draft_for(kind, rung)
-      system, prompt = retry_prompt(draft, kind, concept_for(kind, 0, rung))
+      system, prompt = retry_prompt(draft, kind, concept_for(kind, 0, draft))
       judge = SectionJudgePrompt.generate(kind: kind, section: fake_section(kind, system, prompt), rung: rung, locked: true)
       (1 + draft.plan.judge_retries(kind)) *
         (purpose_bound("retry_section", system.size + prompt.size) +
