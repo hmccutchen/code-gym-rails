@@ -17,13 +17,18 @@ class PrReviewPrompt
   def self.guided_judge_block(section)
     return unless ExerciseSection::SupportModes.guided?(section)
 
-    first, *, synthesis = ExerciseSection::GuidedSteps.read(section)
     <<~BLOCK.chomp.prepend("\n\n")
       This PR Review is Guided. The learner first answers a written step, then choices you are not shown, and last describes the whole review in their own words. Their two written prompts:
-      Step 1: #{first.prompt}
-      Synthesis: #{synthesis.prompt}
+      #{written_prompt_lines(section).join("\n")}
       Reject as reasoning_failure if either prompt hints whether the change is acceptable or flawed, or names, quotes or points at a file, line or construct. Never edit a prompt: if the only issue lies in one, reject the section.
     BLOCK
+  end
+
+  def self.written_prompt_lines(section)
+    steps = ExerciseSection::GuidedSteps.read(section)
+    synthesis = steps.find { |step| step.id == ExerciseSection::GuidedSteps::SYNTHESIS_ID }
+    written = Guided::STEP_ORDER.reject(&:choice).map { |role| steps.fetch(Guided.step_number(role.name) - 1) }
+    [ *written.map { |step| "Step #{step.number}: #{step.prompt}" }, "Synthesis: #{synthesis.prompt}" ]
   end
 
   def self.judge_system(rung)
@@ -81,5 +86,5 @@ class PrReviewPrompt
     PROMPT
   end
 
-  private_class_method :judge_system, :guided_judge_block
+  private_class_method :judge_system, :guided_judge_block, :written_prompt_lines
 end

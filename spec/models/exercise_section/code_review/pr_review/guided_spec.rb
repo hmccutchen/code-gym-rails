@@ -49,6 +49,11 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
       expect(kind.steps_for_section(FakeService::MULTI_FILE_CODE_REVIEW)).to eq(kind.steps_for(file_range: 2..2))
     end
 
+    it "names the case whose best options are the fixed phrases, and it is one of PR Review's cases" do
+      expect(described_class::ACCEPTABLE).to eq("acceptable")
+      expect(pr_review::CASES).to include(described_class::ACCEPTABLE)
+    end
+
     it "fixes one phrase for step 2 and one for step 3" do
       expect(described_class::FIXED_OPTIONS).to eq("consequence" => "Nothing: it meets every requirement",
                                                     "fix" => "Approve: nothing blocks merging")
@@ -264,6 +269,19 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
                                 "Reject as reasoning_failure if either prompt hints whether the change is acceptable or flawed")
       expect(prompt.index("Step 1: ")).to be > prompt.index("1 | class BookingStatus")
       expect(prompt).not_to include(*hidden)
+    end
+
+    it "shows the judge each written step by the number its role holds, then the synthesis, as many as the block's wording counts" do
+      prompt = judge_request(guided)[:prompt]
+      steps = ExerciseSection::GuidedSteps.read(guided)
+      written = described_class::STEP_ORDER.reject(&:choice).map do |role|
+        number = described_class.step_number(role.name)
+        "Step #{number}: #{steps.fetch(number - 1).prompt}"
+      end
+      lines = [ *written, "Synthesis: #{steps.last.prompt}" ]
+
+      expect(prompt).to include("Their two written prompts:\n#{lines.join("\n")}\nReject as reasoning_failure")
+      expect(lines.size).to eq(2)
     end
 
     it "keeps an Independent PR Review's judge request byte for byte" do

@@ -24,9 +24,12 @@ pass without being re-recorded.
 ## The private cross-check
 
 `.grading` reads the section's key through `PlantedKey.read!`, which raises
-`KeyError` when it is missing, as the `fetch` it replaced did. A PR Review
-key never holds Guided `parts`, so the text is unchanged; routing it through
-the one reader keeps `planted_key_readers_spec` true for every reader.
+`KeyError` when it is missing, as the `fetch` it replaced did. A Guided
+PR Review's key also holds the step keys under `parts`; `PlantedKey.read!`
+leaves them out and `.grading` slices `case` and `evidence`, so the
+cross-check prints the same text for a Guided and an Independent section.
+Routing it through the one reader keeps `planted_key_readers_spec` true for
+every reader.
 
 ## How shared code reaches it
 
@@ -59,7 +62,12 @@ byte for byte.
   judge to reject as `reasoning_failure` a prompt that hints whether the
   change is acceptable or flawed or points at where (owner, 2026-12-16).
   The judge can edit only the scenario and question, so a problem in a
-  prompt means a rejection.
+  prompt means a rejection. `.written_prompt_lines` picks the written steps
+  by role from `PrReview::Guided::STEP_ORDER` and numbers each with
+  `Guided.step_number`, then adds the synthesis by its id. The block's
+  wording says "two written prompts" and "first a written step, then
+  choices"; the Guided spec asserts both against `STEP_ORDER`, so a new
+  role there fails it before the wording goes false.
 - **The grader.** `GUIDED_GRADING_LINE` says that choosing step 3's
   approve phrase is an approval and choosing a step 3 option that names a
   blocker is a request for changes, so the grader reads the learner's
