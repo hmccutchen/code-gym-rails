@@ -219,6 +219,35 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(guidance.call("independent")).to eq(guidance.call(nil))
     end
 
+    it "asks a multi-file section for steps worded for files only in Guided mode, leaving the Independent prompt byte for byte" do
+      options = { label: "Ruby on Rails", file_range: 2..3, rung: "senior" }
+      schema = ->(mode) { kind.schema_fragment(**options, support_mode: mode) }
+      guidance = ->(mode) { kind.generation_guidance(vocabulary: [ "n_plus_one" ], **options, support_mode: mode) }
+
+      expect(schema.call("independent")).to eq(schema.call(nil))
+      expect(guidance.call("independent")).to eq(guidance.call(nil))
+      expect(schema.call("guided")).to include('"file_3_changed"', '"files":', '"evidence":')
+      expect(schema.call("guided").scan(/"string — a (written|choice) step"/).flatten).to eq(%w[written choice choice])
+      expect(schema.call("guided").index('"synthesis"')).to be < schema.call("guided").index('"answer_key"')
+      expect(guidance.call("guided")).to start_with(guidance.call(nil))
+      expect(guidance.call("guided")).to include(described_class::STEPS_LINE,
+                                                 "Step 1 is a written step asking which file or files hold the problem and where " \
+                                                 "in them; it never names, quotes or points at the file, line or construct that " \
+                                                 "holds the issue, and never lists candidate issues.",
+                                                 "the option that fits the planted problem in how the files fit together best",
+                                                 '- The "scenario", "question" and "teaching_note" never name, quote or point at the ' \
+                                                 "file, line or construct that holds the issue, since step 1 asks the learner to find it.")
+      expect(guidance.call("guided")).not_to include("where the problem is in the code")
+    end
+
+    it "renders its Guided multi-file generation prompt exactly as recorded" do
+      user = User.new(email: "code-review-guided-multi-file-snapshot@example.com", skill_level: "mid_level", focus_areas: [])
+      text = render_generation_prompt(user, "ruby_rails", code_review_files: :multi, support_modes: { "code_review" => "guided" }, only: kind)
+
+      expect(text).to include('"file_2_path"', "Step 1 is a written step asking which file or files hold the problem")
+      expect_prompt_snapshot("generation_user__code_review__guided_multi_file", text)
+    end
+
     it "renders its Guided generation prompt exactly as recorded" do
       user = User.new(email: "code-review-guided-snapshot@example.com", skill_level: "junior", focus_areas: [])
       text = render_generation_prompt(user, "ruby_rails", support_modes: { "code_review" => "guided" }, only: kind)

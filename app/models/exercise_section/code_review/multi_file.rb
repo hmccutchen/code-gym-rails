@@ -39,7 +39,7 @@ module ExerciseSection::CodeReview::MultiFile
     "principal_engineer" => "- The broken assumption is implicit, such as a callback, a default or a database constraint, and every fix has a cost on each side."
   }.freeze
 
-  def self.guidance(file_range:, label:, mode:, artifact:, test_framework:, rung:, code_style:, vocabulary:, shared_lines:)
+  def self.guidance(file_range:, label:, mode:, artifact:, test_framework:, rung:, code_style:, vocabulary:, shared_lines:, guided: nil)
     [
       shape_line(mode, file_count(file_range), label, artifact, test_framework),
       SUBTLETY[rung],
@@ -52,7 +52,8 @@ module ExerciseSection::CodeReview::MultiFile
       *shared_lines,
       KEY_LINE,
       ("- An `authorization` flaw here is a broken contract between files, never an injection or mass-assignment exploit." if
-        vocabulary.include?("authorization"))
+        vocabulary.include?("authorization")),
+      guided
     ].compact.join("\n")
   end
 
@@ -90,14 +91,14 @@ module ExerciseSection::CodeReview::MultiFile
     end
   end
 
-  def self.schema_fragment(file_range:, answer_key:)
+  def self.schema_fragment(file_range:, answer_key:, guided_fields: nil)
     <<~SCHEMA.chomp
       "code_review": {
           "question": "string — what to review, never where the problem is",
           "teaching_note": "string — 1-2 sentence hint toward the key insight, never the answer",
           "concept": "string — exactly one concept from the provided vocabulary",
           "scenario": "string — the concrete business-domain framing and what the change is for",
-          #{(1..file_range.max).map { |number| file_fields(number, optional: number > file_range.min) }.join(",\n    ")},
+          #{(1..file_range.max).map { |number| file_fields(number, optional: number > file_range.min) }.join(",\n    ")},#{guided_fields}
           #{answer_key}
         }
     SCHEMA

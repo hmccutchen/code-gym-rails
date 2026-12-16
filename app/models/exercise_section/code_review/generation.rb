@@ -12,21 +12,25 @@ module ExerciseSection::CodeReview::Generation
     return Kind::BugHunt::Prompt.guidance(gotcha: gotcha, rung: rung, vocabulary: vocabulary) if Kind::BugHunt.mode?(mode)
 
     vocabulary_line = "- Choose the code_review concept from this vocabulary, exactly one: #{vocabulary.join(", ")}"
+    guided = guided_generation_guidance(steps_for(file_range: file_range)) if guided_mode?(support_mode)
     if multi_file_range?(file_range)
       return Kind::MultiFile.guidance(file_range: file_range, label: label, mode: mode, artifact: artifact, test_framework: test_framework,
                                       rung: rung, code_style: code_style, vocabulary: vocabulary,
-                                      shared_lines: [ vocabulary_line, Kind::MultiFile::HIDDEN_KEY_LINE ])
+                                      shared_lines: [ vocabulary_line, Kind::MultiFile::HIDDEN_KEY_LINE ], guided: guided)
     end
 
     [ source ? source.instruction : content_instruction(label, mode, artifact, test_framework), vocabulary_line, Kind::HIDDEN_KEY_LINE,
-      (guided_generation_guidance if guided_mode?(support_mode)) ].compact.join("\n")
+      guided ].compact.join("\n")
   end
 
   # Keep the snippet's language out of here: the instruction line above is its one authoritative statement.
   def schema_fragment(label:, file_range: 1..1, mode: nil, support_mode: nil, **)
     return Kind::PrReview::Generation.schema_fragment if ingest_variant?(mode: mode)
     return Kind::BugHunt::Prompt.schema_fragment if Kind::BugHunt.mode?(mode)
-    return Kind::MultiFile.schema_fragment(file_range: file_range, answer_key: Kind::MultiFile::ANSWER_KEY_SCHEMA) if multi_file_range?(file_range)
+    if multi_file_range?(file_range)
+      return Kind::MultiFile.schema_fragment(file_range: file_range, answer_key: Kind::MultiFile::ANSWER_KEY_SCHEMA,
+                                             guided_fields: (guided_schema_fields if guided_mode?(support_mode)))
+    end
 
     <<~SCHEMA.chomp
       "code_review": {
