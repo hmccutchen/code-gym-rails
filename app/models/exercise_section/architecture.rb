@@ -62,7 +62,7 @@ class ExerciseSection::Architecture < ExerciseSection
 
   def self.reference_opens_before_answer?(section) = !reference_held_until_submitted?(section)
 
-  def self.visible(section, through: nil) = without_held_reference(section, super)
+  def self.visible(section, through: nil, **) = without_held_reference(section, super)
 
   def self.judge_visible(section) = without_held_reference(section, super)
 

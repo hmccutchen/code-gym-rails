@@ -2,9 +2,9 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["field", "choice", "written"]
+  static targets = ["field", "choice", "written", "held", "heldNote"]
 
-  static values = { prefix: String }
+  static values = { prefix: String, lead: String }
 
   // Every step is editable before this module loads, so adopt anything already typed or picked.
   connect() {
@@ -18,6 +18,15 @@ export default class extends Controller {
     const parts = this.decode(this.fieldTarget.value)
     this.choiceTargets.forEach((radio) => { radio.checked = parts[radio.dataset.part] === radio.value })
     this.writtenTargets.forEach((area) => { area.value = parts[area.dataset.part] || "" })
+    this.revealHeld()
+  }
+
+  // Matches GuidedSteps.held_ids: the later steps stay hidden until the lead step has an answer.
+  revealHeld() {
+    if (!this.hasLeadValue) return
+    const held = this.valueFor(this.leadValue).trim() === ""
+    this.heldTargets.forEach((step) => { step.hidden = held })
+    this.heldNoteTargets.forEach((note) => { note.hidden = !held })
   }
 
   // Matches StructuredAnswer.encode: the steps in page order, only those with an answer.
@@ -29,6 +38,7 @@ export default class extends Controller {
     })
     this.fieldTarget.value = Object.keys(parts).length ? this.prefixValue + JSON.stringify(parts) : ""
     this.fieldTarget.dispatchEvent(new Event("input", { bubbles: true }))
+    this.revealHeld()
   }
 
   stepIds() {

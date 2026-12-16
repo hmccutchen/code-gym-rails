@@ -20,7 +20,7 @@ module ExerciseSection::CodeReview::Guided
     noun: "review", part_count: (STEP_ORDER.size..STEP_ORDER.size), other_option_count: (1..2), step_order: STEP_ORDER,
     short_text_length: MAX_SHORT_TEXT_LENGTH, key_text_length: PlantedKey::MAX_LENGTH, choices: true,
     step_examples: "where the problem is, what goes wrong because of it and how to fix it",
-    fit_basis: "the planted issue in the code shown", miss_basis: "to hold for the code shown"
+    fit_basis: "the planted issue in the code shown", miss_basis: "to hold for the code shown", reveal_after_first: true
   )
 
   STEPS_LINE = %(- No option quotes the code. The synthesis asks for the issue, why it matters and the fix in the learner's own ) +
