@@ -57,7 +57,7 @@ module ExerciseSection::GuidedSteps::Kind
 
   def judge_guidance_for(section) = ExerciseSection::SupportModes.guided?(section) ? guided_judge_guidance : judge_guidance
 
-  def visible(section, answer: nil, **) = GuidedSteps.visible(super(section, **), answer, guided_steps)
+  def visible(section, through: nil, answer: nil) = GuidedSteps.visible(super(section, through: through), answer, guided_steps)
 
   def scaffold_labels(section_data) = StructuredAnswer.steps(section_data) ? [] : super
 

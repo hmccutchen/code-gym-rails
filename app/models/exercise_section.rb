@@ -416,7 +416,7 @@ class ExerciseSection
 
     def open_stage(_section, _frozen_count) = 1
 
-    def visible(section, through: nil, **) = section.is_a?(Hash) ? ExerciseSection.section_without_answer_keys(section) : section
+    def visible(section, through: nil, answer: nil) = section.is_a?(Hash) ? ExerciseSection.section_without_answer_keys(section) : section
 
     def with_frozen_stages(section_data, _stages) = section_data
 

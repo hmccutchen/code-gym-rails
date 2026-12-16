@@ -130,6 +130,10 @@ RSpec.describe ExerciseSection do
         end
       end
 
+      it "#{kind.key}: raises on a .visible keyword it does not name" do
+        expect { kind.visible(sample(kind), through: 1, anwser: nil) }.to raise_error(ArgumentError, /anwser/)
+      end
+
       next if kind == ExerciseSection::Debugging
 
       it "#{kind.key}: has one stage, opens stage 1 and is not staged, whatever is frozen" do
