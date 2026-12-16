@@ -88,7 +88,7 @@ module FakeService::PrReview
   def self.choice(prompt, name, target, fixed, distractor)
     best, other = target == "acceptable" ? [ fixed.fetch(name), STEP_OPTIONS.fetch(name) ] : [ STEP_OPTIONS.fetch(name), fixed.fetch(name) ]
     { "prompt" => prompt, "best_option" => best, "other_options" => [ other, distractor ],
-      "why" => "With no open slots the check is false, so the caller's first result shows whether the requirement holds." }
+      "why" => "With no open slots the check is false, so the caller's second result shows whether the requirement holds." }
   end
 
   private_class_method :assessment, :steps, :choice
