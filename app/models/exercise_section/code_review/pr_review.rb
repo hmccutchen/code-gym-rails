@@ -12,6 +12,10 @@ module ExerciseSection::CodeReview::PrReview
   MAX_REASON_LENGTH = 400
   MAX_QUOTE_LENGTH = 240
   MAX_OUTCOME_LENGTH = 80
+  REQUIREMENT_COUNT = (1..3).freeze
+  EVIDENCE_COUNT = (1..2).freeze
+  PATH_PATTERN = %r{\Aapp/(?:[\w-]+/)+[\w-]+\.rb\z}
+  PATH_EXAMPLE = "app/services/order_total.rb".freeze
   CASES = %w[acceptable flawed].freeze
   CASE_WEIGHTS = CASES.index_with { 0.20 }.freeze
   SELECTION_WEIGHTS = CASE_WEIGHTS.merge("ordinary" => 0.60).freeze
@@ -68,14 +72,14 @@ module ExerciseSection::CodeReview::PrReview
 
   def self.public_requirements(section)
     requirements = section[REQUIREMENTS]
-    return [] unless requirements.is_a?(Array) && (1..3).cover?(requirements.size)
+    return [] unless requirements.is_a?(Array) && REQUIREMENT_COUNT.cover?(requirements.size)
     return [] unless requirements.all? { |requirement| short_line?(requirement, MAX_REQUIREMENT_LENGTH) }
 
     requirements
   end
 
   def self.valid_files?(files)
-    files.all? { |file| file.path.match?(%r{\Aapp/(?:[\w-]+/)+[\w-]+\.rb\z}) && Prism.parse(file.code).success? }
+    files.all? { |file| file.path.match?(PATH_PATTERN) && Prism.parse(file.code).success? }
   end
 
   def self.short_line?(value, max)
@@ -107,7 +111,7 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.evidence_locations(evidence, section:)
-    return unless evidence.is_a?(Array) && (1..2).cover?(evidence.size)
+    return unless evidence.is_a?(Array) && EVIDENCE_COUNT.cover?(evidence.size)
 
     files = ExerciseSection::CodeReview.files(section).index_by(&:path)
     locations = evidence.filter_map { |entry| evidence_location(entry, files) }

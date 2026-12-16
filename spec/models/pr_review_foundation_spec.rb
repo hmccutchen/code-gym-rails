@@ -270,6 +270,17 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     expect(kind::PrReview::FILE_RANGE).to eq(2..2)
   end
 
+  it "reads its requirement and evidence counts from the ranges the prompt states" do
+    two_requirements = section.merge("requirements" => [ "One requirement.", "Another requirement." ])
+    expect(ingest_review({ "code_review" => two_requirements })).to be_present
+
+    stub_const("ExerciseSection::CodeReview::PrReview::REQUIREMENT_COUNT", 1..1)
+    stub_const("ExerciseSection::CodeReview::PrReview::EVIDENCE_COUNT", 2..2)
+    [ two_requirements, section ].each do |candidate|
+      expect { ingest_review({ "code_review" => candidate }) }.to raise_error(ProviderError::UnusableSectionError)
+    end
+  end
+
   it "refuses malformed artifacts instead of shipping ordinary Code Review" do
     [
       marker, { "requirements" => [] }, { "requirements" => [ " " ] },
