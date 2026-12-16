@@ -1346,7 +1346,10 @@ answers of 2026-12-16 split it in three:
   the automatic limit goes, and Setup's note and these docs change with it.
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
   measurement script reads, are removed at the offer, since
-  `.guided_format?` then gives the same answer.
+  `.guided_format?` then gives the same answer. Before the offer, check
+  that a Guided PR Review's step 2 option agrees with what the code does:
+  no judge sees it, and since "PR Review judge agreement (2026-12-16)" a
+  key whose results are wrong can still be kept.
 
 The owner's four decisions of 2026-12-16:
 
@@ -1516,8 +1519,14 @@ The owner's decisions of 2026-12-16:
   pass the shape and length checks (`behavior_check`), but are not compared
   with the key's. The edit's confirming keep is held to the same rule. A
   real disagreement on the result, like 3 books against 4, now passes when
-  the case, requirement and evidence agree; grading still reads the key's
-  own results.
+  the case, requirement and evidence agree. Grading is unchanged: the
+  grader traces the code itself, and its private cross-check is the key's
+  case and evidence only, so nothing reads the key's results after the
+  judge. For an acceptable case the requirement is always 1, so a keep
+  agrees on the case alone. A Guided section's step 2 option and its "why"
+  are written to agree with the key and are not shown to the blind judge,
+  so a wrong key result would show there as the sample choice after a
+  graded review; E3 checks this before the offer.
 - **An unreadable judge reply names its check.** `PrReview.assessment_failure`
   runs the case, evidence and behavior checks the key uses and answers a
   `PrReview::FAILURES` name, and the judge's "invalid or ungrounded PR
@@ -1525,4 +1534,6 @@ The owner's decisions of 2026-12-16:
   refusal does. The `[judge_fallback]` log and the script's pass detail
   carry it. The message holds no key or reply text.
 - **Another rerun after this merges.** About 5 Independent and 5 Guided PR
-  Reviews with the same key, capped lower than before.
+  Reviews with the same key, capped lower than before. The measurement
+  script now keeps the judge's reply on a kept section's passes, so the
+  rerun can count kept sections whose results disagree with the key's.

@@ -267,7 +267,8 @@ The blind judge receives only the public intent, requirements, question,
 and numbered excerpts. It can reject insufficient context or a material
 ambiguity. A keep requires a supported classification that agrees with the
 key on the requirement number. For a blocker, at least one evidence line
-must also agree. The judge's expected and observed outcomes must be well
+must also agree. An acceptable case's requirement is always 1, so an
+acceptable keep agrees on the case alone. The judge's expected and observed outcomes must be well
 formed but are not compared with the key's, since a paid rerun found the
 judge wording the same result differently (owner, 2026-12-16; see
 `docs/decisions/system-design-and-debugging.md`, "PR Review judge
