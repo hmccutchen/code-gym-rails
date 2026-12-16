@@ -1048,9 +1048,34 @@ The work comes in slices:
   a type only.
 - **C.** One paid measurement run per single-file type.
 - **D.** Offer the single-file types' Guided mode, with Guided at junior by
-  default, and the docs.
+  default, and the docs. Slice D also does these, recorded in slice B's
+  review (2026-12-16):
+  - **Reveal after step 1** (the owner's answer of 2026-12-16). On the page
+    all steps show at once, so the options for steps 2 and 3 (the
+    consequence and the fix) would hint at where the problem is, which
+    step 1 asks the learner to find. The page shows steps 2 and 3, and
+    gives their options to the duck, only once step 1 has an answer. A
+    page rule in the shared Guided steps controller does it, switched on
+    by a `GuidedSteps::Config` flag that only Code Review sets; slice B
+    records the choice and builds none of it.
+  - **The Setup control and its reply.** `ProfileController#preference_state`
+    returns `section_kind_support_modes` in the preference reply,
+    `MIX_FIELDS` in `exercise_mix_controller.js` names it, and
+    `SectionKindSettings#keep_unrendered` keeps it when a save comes from a
+    page that doesn't render it.
+  - **The measurement script.** `GuidedStepsMeasure.offers_guided?` reads
+    the new column's offer (`guided_offered?`), not only the variants, so
+    it stops treating Code Review as the kind with nothing offered.
+  - **One table spec** ties the five lists that name the settings columns
+    (`ProfileUpdate`'s permitted fields, `PracticeGeneration::SETTINGS`,
+    `preference_state`, `MIX_FIELDS` and `keep_unrendered`), so a column
+    added to one is added to all.
 - **E.** Multi-file and PR Review, with their own step wording and the
-  "nothing blocks merging" case.
+  "nothing blocks merging" case. At the start of slice E, before adding
+  to it, extract `ExerciseSection::CodeReview`'s ingest checks and its
+  generation and schema text into modules of their own (as `BugHunt::Checks`
+  is), since the class sits at its `ClassLength` limit (the owner's answer
+  of 2026-12-16: split at slice E, with no `.rubocop_todo.yml` exemption).
 
 ### What slice B built (2026-12-16)
 
@@ -1084,3 +1109,14 @@ The work comes in slices:
   guidance: files to `MultiFile`, a Guided section to `GuidedSteps`,
   otherwise the kind's hooks. `CodeReview.demand_supported?` is false for
   a Guided section.
+- **Review round 1 (2026-12-16).** The shared Guided prompt lines assumed
+  steps chosen per exercise that must not add up to the whole answer, which
+  Code Review's fixed steps do by design. `GuidedSteps::Config#step_order`
+  now states Code Review's order once (`CodeReview::Guided::STEP_ORDER`),
+  and its generation lines, schema example, order check, judge line and
+  `parts_unusable` retry line are built from it; its judge line says steps
+  2 and 3 name the consequence and the fix by design, and only the prose
+  fields and step 1 must not name where the issue is. The shared retry line
+  also names the hidden "why" limit for a kind with choices. Every planted
+  key reader now goes through `PlantedKey.read` (or `.read!`), with a
+  convention spec behind it.
