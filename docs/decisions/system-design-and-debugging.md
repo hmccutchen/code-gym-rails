@@ -1046,7 +1046,8 @@ The work comes in slices:
   a full ingest on a kind with a planted key; and the Guided code in its
   own module under `code_review/`. Code Review's variant slot keeps holding
   a type only.
-- **C.** One paid measurement run per single-file type.
+- **C.** One paid measurement run per single-file type. Done on
+  2026-12-16: 30 of 30 kept (see "Slice C: the measurement (2026-12-16)").
 - **D.** Offer the single-file types' Guided mode, with Guided at junior by
   default, and the docs. Slice D also does these, recorded in slice B's
   review (2026-12-16):
@@ -1120,3 +1121,29 @@ The work comes in slices:
   also names the hidden "why" limit for a kind with choices. Every planted
   key reader now goes through `PlantedKey.read` (or `.read!`), with a
   convention spec behind it.
+
+### Slice C: the measurement (2026-12-16)
+
+`script/measure_guided_steps.rb --kinds code_review --review-type TYPE`
+pins every section to one single-file type on one file, through the plan's
+requested variant, so `DailyPlan::CodeReviewFormat` builds the real format;
+the forced plan sets `support_modes` to Guided, so the prompt, ingest and
+judge take the Guided path while `guided_offered?` is still false. The
+owner approved one paid run of 10 sections per type, across the four rungs.
+
+| Type | Kept | First try | After retry | Judge keep / edit / reject | Cost |
+| --- | --- | --- | --- | --- | --- |
+| `application_code` | 10 of 10 | 10 | 0 | 3 / 7 / 0 | $1.16 |
+| `test_file` | 10 of 10 | 9 | 1 | 4 / 6 / 1 | $1.29 |
+| `schema_review` | 10 of 10 | 10 | 0 | 5 / 5 / 0 | $1.19 |
+
+All 30 sections were kept, $3.64 in all. The boundary refused no draft,
+no draft failed, and no reply sent `answer_scaffold`. Every kept section
+had three steps (one written, two choices) and a synthesis. The one
+rejection was `scope_mismatch`, and its judged retry was kept. Most edits
+named `leakage` (27 issues across the three runs), the judge rewording a
+prose field that pointed at the issue; it kept those sections after the
+edit. As expected, the step 2 and 3 options name the consequence and the
+fix, so they hint at step 1's answer; slice D's reveal after step 1 is the
+answer to that. Nothing in the run calls for a prompt change before
+slice D.
