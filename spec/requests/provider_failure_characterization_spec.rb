@@ -151,7 +151,7 @@ RSpec.describe "Provider failures as users see them", type: :request do
   end
 
   describe "the judge" do
-    let(:fake_user) { create_fake_provider_user }
+    let(:fake_user) { create_fake_provider_user.tap { |u| u.update!(skill_level: "mid_level") } }
 
     it "ships the unedited draft and records rate_limit when every judge call is a 429" do
       allow_any_instance_of(FakeService).to receive(:judge_section)
