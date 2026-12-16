@@ -44,6 +44,13 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       lists.each { |name, modes| expect(modes).to match_array(%i[application_code test_file schema_review]), name }
     end
 
+    it "has steps built for every standing type, since Bug Hunt, the one type with none, is never a standing type" do
+      expect(kind.addition_variants - kind.standing_variants).to eq([ ExerciseSection::CodeReview::BugHunt ])
+      expect(kind.steps_built_types).to eq(%w[application_code test_file schema_review multi_file pr_review])
+      expect(kind.steps_built?(plan_for(code_review_mode: :pr_review, code_review_files: :multi))).to be(true)
+      expect(kind.steps_built?(plan_for(code_review_mode: :bug_hunt))).to be(false)
+    end
+
     it "defaults to Guided at junior until the passes in a row, by the shared rule" do
       passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
 
@@ -56,6 +63,28 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.guided_steps).to have_attributes(noun: "review", part_count: 3..3, choices: true)
       expect(kind.guided_steps.step_order.map { |role| [ role.name, role.choice ] })
         .to eq([ [ "where", false ], [ "consequence", true ], [ "fix", true ] ])
+    end
+  end
+
+  describe "each format's steps" do
+    let(:multi_file) { kind.steps_for(file_range: 2..3) }
+
+    it "gives one file the steps it always had" do
+      expect(kind.steps_for(file_range: 1..1)).to eq(kind.guided_steps)
+      expect(kind.steps_for_section(stored_guided)).to eq(kind.guided_steps)
+    end
+
+    it "gives several files the same step shape, worded for files, and reads a section's files to choose" do
+      files_section = FakeService::MULTI_FILE_CODE_REVIEW.merge("support_mode" => "guided")
+
+      expect(multi_file).to eq(kind.guided_steps.with(step_order: multi_file.step_order, fit_basis: multi_file.fit_basis,
+                                                      miss_basis: multi_file.miss_basis))
+      expect(multi_file.step_order.map { |role| [ role.name, role.choice ] }).to eq(kind.guided_steps.step_order.map { |role| [ role.name, role.choice ] })
+      expect(multi_file.step_order.first.asks).to eq("which file or files hold the problem and where in them")
+      expect(multi_file.step_order.drop(1)).to eq(kind.guided_steps.step_order.drop(1))
+      expect([ multi_file.fit_basis, multi_file.miss_basis ])
+        .to eq([ "the planted problem in how the files fit together", "to hold for the files shown" ])
+      expect(kind.steps_for_section(files_section)).to eq(multi_file)
     end
   end
 
@@ -168,6 +197,43 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.guided_judge_guidance).to eq("#{kind.guided_judge_line} #{kind.guided_edit_line}")
     end
 
+    context "with files" do
+      let(:multi_file) { kind.steps_for(file_range: 2..2) }
+      let(:raw_files) { FakeService::GUIDED_MULTI_FILE_CODE_REVIEW.deep_dup }
+      let(:stored_files) do
+        ProblemSetIngest.call({ "code_review" => raw_files.deep_dup }, language: "ruby_rails", expected_keys: [ "code_review" ],
+          daily: DailyKinds::DEFAULT, pitched_at: { "code_review" => "mid_level" }, code_review_files: 2..2,
+          support_modes: { "code_review" => "guided" }).problem_set.fetch("code_review")
+      end
+
+      it "judges a Guided section on the Guided task, with the files' guidance and then the Guided guidance worded for files" do
+        expect(kind.judge_task_for(stored_files)).to eq(kind.guided_judge_task)
+        expect(kind.judge_guidance_for(stored_files))
+          .to eq("#{ExerciseSection::CodeReview::MultiFile::JUDGE_GUIDANCE} #{kind.guided_judge_guidance(multi_file)}")
+        expect(kind.guided_judge_line(multi_file)).to include("defensible against the planted problem in how the files fit together",
+                                                              "Steps 2 and 3 name the consequence and the fix by design, so only " \
+                                                              "the scenario, question, teaching note and step 1 must not name where the issue is.")
+        expect(kind.ships_unjudged?(stored_files)).to be(false)
+      end
+
+      it "shows the judge the steps and the numbered files, and no key" do
+        prompt = SectionJudgePrompt.generate(kind: kind, section: stored_files, rung: "mid_level", locked: false)[:prompt]
+        hidden = [ *raw_files["answer_key"].values_at("issue", "why_it_matters", "fix"), *raw_files["parts"].filter_map { |part| part["why"] } ]
+
+        expect(prompt).to include(kind.guided_judge_task, raw_files["parts"].first["prompt"], "1 | class Customer < ApplicationRecord")
+        expect(prompt).not_to include("support_mode", *hidden)
+      end
+
+      it "grades with the files' note followed by the Guided sentence worded for files, and an Independent section as before" do
+        independent_files = stored_files.except("parts").merge("support_mode" => "independent")
+
+        expect(kind.grading_note(section: stored_files, answer: ""))
+          .to eq("#{ExerciseSection::CodeReview::MultiFile::GRADING_NOTE} #{kind.guided_grading_sentence(multi_file)}")
+        expect(kind.grading_note(section: stored_files, answer: "")).to include("fails to hold for the files shown")
+        expect(kind.grading_note(section: independent_files, answer: "")).to eq(ExerciseSection::CodeReview::MultiFile::GRADING_NOTE)
+      end
+    end
+
     it "tells the judge that steps 2 and 3 name the consequence and fix by design, and only step 1 must not name the issue" do
       line = kind.guided_judge_line
 
@@ -195,6 +261,35 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(guidance.call("guided")).not_to include("chosen to fit this exercise", "must not add up")
       expect(schema.call("guided").scan(/"string — a (written|choice) step"/).flatten).to eq(%w[written choice choice])
       expect(guidance.call("independent")).to eq(guidance.call(nil))
+    end
+
+    it "asks a multi-file section for steps worded for files only in Guided mode, leaving the Independent prompt byte for byte" do
+      options = { label: "Ruby on Rails", file_range: 2..3, rung: "senior" }
+      schema = ->(mode) { kind.schema_fragment(**options, support_mode: mode) }
+      guidance = ->(mode) { kind.generation_guidance(vocabulary: [ "n_plus_one" ], **options, support_mode: mode) }
+
+      expect(schema.call("independent")).to eq(schema.call(nil))
+      expect(guidance.call("independent")).to eq(guidance.call(nil))
+      expect(schema.call("guided")).to include('"file_3_changed"', '"files":', '"evidence":')
+      expect(schema.call("guided").scan(/"string — a (written|choice) step"/).flatten).to eq(%w[written choice choice])
+      expect(schema.call("guided").index('"synthesis"')).to be < schema.call("guided").index('"answer_key"')
+      expect(guidance.call("guided")).to start_with(guidance.call(nil))
+      expect(guidance.call("guided")).to include(described_class::STEPS_LINE,
+                                                 "Step 1 is a written step asking which file or files hold the problem and where " \
+                                                 "in them; it never names, quotes or points at the file, line or construct that " \
+                                                 "holds the issue, and never lists candidate issues.",
+                                                 "the option that fits the planted problem in how the files fit together best",
+                                                 '- The "scenario", "question" and "teaching_note" never name, quote or point at the ' \
+                                                 "file, line or construct that holds the issue, since step 1 asks the learner to find it.")
+      expect(guidance.call("guided")).not_to include("where the problem is in the code")
+    end
+
+    it "renders its Guided multi-file generation prompt exactly as recorded" do
+      user = User.new(email: "code-review-guided-multi-file-snapshot@example.com", skill_level: "mid_level", focus_areas: [])
+      text = render_generation_prompt(user, "ruby_rails", code_review_files: :multi, support_modes: { "code_review" => "guided" }, only: kind)
+
+      expect(text).to include('"file_2_path"', "Step 1 is a written step asking which file or files hold the problem")
+      expect_prompt_snapshot("generation_user__code_review__guided_multi_file", text)
     end
 
     it "renders its Guided generation prompt exactly as recorded" do

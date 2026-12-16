@@ -33,10 +33,10 @@ RSpec.describe "script/measure_guided_steps.rb" do
   end
 
   it "refuses a Code Review type with no Guided steps, and a type for any kind but Code Review" do
-    output, status = run("--kinds", "code_review", "--review-type", "multi_file")
+    output, status = run("--kinds", "code_review", "--review-type", "bug_hunt")
 
     expect(status).not_to be_success
-    expect(output).to include("multi_file has no Guided steps to measure: application_code, test_file, schema_review")
+    expect(output).to include("bug_hunt has no Guided steps to measure: application_code, test_file, schema_review, multi_file, pr_review")
     expect(run("--kinds", "pattern", "--review-type", "test_file").first).to include("--review-type needs code_review alone")
   end
 

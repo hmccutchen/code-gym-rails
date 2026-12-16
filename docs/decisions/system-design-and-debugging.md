@@ -1085,6 +1085,9 @@ The work comes in slices:
   generation and schema text into modules of their own (as `BugHunt::Checks`
   is), since the class sits at its `ClassLength` limit (the owner's answer
   of 2026-12-16: split at slice E, with no `.rubocop_todo.yml` exemption).
+  Slice E comes in three parts: E1 builds both formats dormant, E2
+  measures them and E3 offers them (see "Slice E: multi-file and PR
+  Review (2026-12-16)").
 
 ### What slice B built (2026-12-16)
 
@@ -1318,3 +1321,89 @@ slice B (`AddSectionKindSupportModesToUsers`).
 SELECT section_kind_support_modes ->> 'code_review' AS mode, count(*) FROM users WHERE section_kind_support_modes ? 'code_review' GROUP BY 1;
 SELECT count(*) FROM daily_exercises WHERE problem_set -> 'code_review' ->> 'support_mode' = 'guided';
 ```
+
+### Slice E: multi-file and PR Review (2026-12-16)
+
+Slice E gives multi-file and PR Review their own Guided steps. The owner's
+answers of 2026-12-16 split it in three:
+
+- **E1, the build, dormant. Done.** Code Review's ingest checks and its
+  generation and schema text moved into `CodeReview::Checks` and
+  `CodeReview::Generation`. Guided multi-file and Guided PR Review are
+  built: prompt, schema, ingest, stored keys, judge, grading and page.
+  `CodeReview.guided_format?` still answers no for a chosen multi-file or
+  PR Review type, and the automatic limit (one file, no PR Review roll on
+  a Guided day) stays, so no learner gets either format Guided yet. Specs
+  drive the Guided path by passing `support_modes` directly, and
+  `script/measure_guided_steps.rb --review-type` now takes `multi_file`
+  and `pr_review`.
+- **E2, the paid measurement. Pending.** About 10 Guided sections of each
+  format, roughly $3 to $5 or a little more, run with the owner's key, as
+  slice C did for the single-file types.
+- **E3, the offer. Pending.** `.guided_format?` says yes to both formats,
+  the automatic limit goes, and Setup's note and these docs change with it.
+  `CodeReview.steps_built_types` and `.steps_built?`, which only the
+  measurement script reads, are removed at the offer, since
+  `.guided_format?` then gives the same answer.
+
+The owner's four decisions of 2026-12-16:
+
+- **Measure both before the offer.** Building goes ahead either way and
+  stays switched off until E3; E2 measures multi-file and PR Review
+  separately.
+- **The PR Review judge sees step 1 and the synthesis prompt only.** The
+  judge solves the PR blind and compares its verdict with the key. Steps 2
+  and 3 offer the consequence and the fix, and a "nothing blocks merging"
+  answer, so their options would tell the judge what to look for.
+  `PrReviewPrompt.judge` adds step 1's prompt and the synthesis prompt after
+  the artifact, never the options, and the judge rejects a section whose
+  step 1 or synthesis prompt hints whether the change is acceptable or
+  flawed.
+- **Two fixed phrases.** Step 2 always offers "Nothing: it meets every
+  requirement" and step 3 "Approve: nothing blocks merging", each exactly
+  once, as the best option exactly when the target case is acceptable.
+  Fixed wording lets ingest check them against the PR's real verdict: a
+  step that leaves its phrase out, changes it, offers it twice or places it
+  wrongly is refused as `pr_review_steps_mismatch`, with its own retry
+  line. The comparison trims whitespace and is otherwise exact.
+- **A multi-file step 1 that names the file.** The judge catches it, as it
+  does a single-file step 1 that points at the line; ingest adds no check.
+
+The owner's answers in round 1 of review (PR #1014, 2026-12-16):
+
+- **Steps 2 and 3 stay neutral too.** The judge never sees the choice
+  steps, so nothing checked their prompts, and a step 2 such as "What goes
+  wrong when an empty list reaches `available?`" would tell the learner
+  there is a problem and where. Each choice role now carries the rule step
+  1 has: its prompt reads the same whether or not anything blocks merging,
+  and never names, quotes or points at a file, line or construct. The
+  judge still sees step 1 and the synthesis prompt only.
+- **Sample choices only when graded.** After review a Guided section shows
+  each step's keyed option and its reason. A Guided PR Review shows them
+  only when its review carries a grade; when the grade was withheld,
+  because the grader's case disagreed with the key or the section could
+  not be graded, the page shows neither, as an Independent PR Review never
+  shows its key. Built in E1 (`GuidedSteps::Kind#samples_shown?`), though
+  no learner can reach it before E3.
+- **Refusals name no case.** A misplaced fixed phrase is refused with a
+  message that reads the same whichever case was requested, since refusals
+  reach the log before review.
+
+What E1 built for PR Review (`PrReview::Guided`):
+
+- **The steps.** Step 1 is written: whether anything blocks merging and,
+  if so, where. It reads the same for an acceptable or a flawed change.
+  Step 2 is a choice about what goes wrong against the requirements, if
+  anything; step 3 a choice about what the review should ask for; then the
+  synthesis. The shape, lengths and reveal after step 1 are Code Review's.
+  The prompt has its own steps line, since Code Review's names `issue`,
+  `why_it_matters` and `fix`, which a PR Review key doesn't have.
+- **Grading.** `PrReview::Grading.gradable?` reads whether the section is
+  Guided before it drops the server stamps, so stored steps no longer make
+  it ungradable. The grader gets the learner's answers in words, with no
+  key, and one line: choosing step 3's approve phrase is an approval, and
+  choosing a step 3 option that names a blocker is a request for changes.
+- **The page.** A Guided PR Review shows `sections.pr_review.guided_instructions`
+  in place of the Independent instructions, which ask for Approve, Comment
+  or Request changes in one answer.
+

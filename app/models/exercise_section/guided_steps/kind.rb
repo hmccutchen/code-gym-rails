@@ -16,7 +16,7 @@ module ExerciseSection::GuidedSteps::Kind
     answer && (GuidedSteps.in_words(section_data, answer) || answer)
   end
 
-  def guided_generation_guidance = GuidedSteps::Generation.guidance(key, guided_steps)
+  def guided_generation_guidance(config = guided_steps) = GuidedSteps::Generation.guidance(key, config)
 
   def guided_schema_fields = GuidedSteps::Generation.schema_fields(guided_steps)
 
@@ -26,8 +26,7 @@ module ExerciseSection::GuidedSteps::Kind
     "Answer each step of the #{config.noun}, #{how}, then describe the whole #{config.noun} in your own words."
   end
 
-  def guided_judge_line
-    config = guided_steps
+  def guided_judge_line(config = guided_steps)
     rejected = [ ("an option is obviously wrong or absurd" if config.choices),
                  ("the steps add up to the whole #{config.noun} so the final synthesis needs no thought" unless config.step_order) ]
     choices = "Each choice step must offer one option that is defensible against #{config.fit_basis} and others a " \
@@ -35,7 +34,7 @@ module ExerciseSection::GuidedSteps::Kind
     "#{choices}Reject as reasoning_failure if #{rejected.compact.join(', or if ')}."
   end
 
-  def guided_judge_guidance = "#{guided_judge_line} #{guided_edit_line}"
+  def guided_judge_guidance(config = guided_steps) = "#{guided_judge_line(config)} #{guided_edit_line}"
 
   def guided_edit_line
     fields = prose_fields.map { |field| field.tr("_", " ") }.to_sentence(words_connector: ", ", two_words_connector: " and ", last_word_connector: " and ")
@@ -44,8 +43,7 @@ module ExerciseSection::GuidedSteps::Kind
       "reject the section; never send an edit with empty fields."
   end
 
-  def guided_grading_sentence
-    config = guided_steps
+  def guided_grading_sentence(config = guided_steps)
     synthesis = "The synthesis must describe the whole #{config.noun} in their own words."
     return synthesis unless config.choices
 
@@ -62,6 +60,8 @@ module ExerciseSection::GuidedSteps::Kind
   def scaffold_labels(section_data) = StructuredAnswer.steps(section_data) ? [] : super
 
   def answer_partial = "responses/answers/guided_kind"
+
+  def samples_shown?(_section_data, _review) = true
 
   def arrange_guided_steps!(section, key: kept_planted_key(section), shuffle: ->(texts) { texts.shuffle })
     GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle, key: key)

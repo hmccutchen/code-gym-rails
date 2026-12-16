@@ -15,6 +15,7 @@ module ExerciseSection::CodeReview::PrReview
   CASE_WEIGHTS = CASES.index_with { 0.20 }.freeze
   SELECTION_WEIGHTS = CASE_WEIGHTS.merge("ordinary" => 0.60).freeze
   INPUT_FIELDS = [ "scenario", "question", "concept", REQUIREMENTS, PlantedKey::FIELD ].freeze
+  GUIDED_FIELDS = [ ExerciseSection::GuidedSteps::FIELD, ExerciseSection::GuidedSteps::SYNTHESIS_FIELD ].freeze
   KEY_FIELDS = %w[case evidence reason behavior].freeze
   BEHAVIOR_FIELDS = %w[requirement expected observed].freeze
   RUNG_GUIDANCE = {
@@ -55,9 +56,9 @@ module ExerciseSection::CodeReview::PrReview
     language == "ruby_rails" && KindDifficulty::LEVELS.include?(rung) && source.nil?
   end
 
-  def self.valid_context?(section, file_parts:)
+  def self.valid_context?(section, file_parts:, guided: false)
     file_fields = FILE_RANGE.end.times.flat_map { |index| file_parts.map { |part| "file_#{index + 1}_#{part}" } }
-    (section.keys - INPUT_FIELDS - file_fields).empty? &&
+    (section.keys - INPUT_FIELDS - file_fields - (guided ? GUIDED_FIELDS : [])).empty? &&
       short_line?(section["scenario"], MAX_SCENARIO_LENGTH) &&
       short_line?(section["question"], MAX_QUESTION_LENGTH) &&
       (!section.key?("concept") || short_line?(section["concept"], MAX_REQUIREMENT_LENGTH)) &&

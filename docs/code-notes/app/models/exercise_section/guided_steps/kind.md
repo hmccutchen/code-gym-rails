@@ -50,6 +50,10 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   an edit whose only rewrite was a teaching note past the limit. `.scaffold_labels` is empty for a section
   that stores steps, so a scaffolded kind's labels never fill or strip a
   stepped answer. `.answer_partial` is `responses/answers/guided_kind`.
+  `.samples_shown?(section_data, review)` tells that partial whether a
+  reviewed section may show its keyed options and their reasons; it is
+  true for every kind unless the kind overrides it, as Code Review does
+  for a Guided PR Review.
   System Design keeps the shared `.judge_task_for` and overrides
   `.judge_guidance_for` and the partial with its own, since its guidance
   wraps the mode line in its solve-first paragraph. Its override ends with
@@ -58,7 +62,11 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
 - **Shared prompt text.** `.guided_generation_guidance`,
   `.guided_schema_fields`, `.guided_judge_task`, `.guided_judge_line` and
   `.guided_grading_sentence` are the lines every stepped kind shares,
-  filled in from the config. The kind places them in its own guidance,
+  filled in from the config. The generation guidance, judge line, judge
+  guidance and grading sentence take a config as an optional argument,
+  defaulting to `.guided_steps`, so a kind whose formats word their steps
+  differently (Code Review's multi-file steps, `code_review/guided.md`)
+  passes the one for the section. The kind places them in its own guidance,
   schema, judge and grading note, so its text stays on the kind beside
   every other kind's. With `choices` false they leave out every sentence
   about options. With a `step_order`, `.guided_judge_line` drops the

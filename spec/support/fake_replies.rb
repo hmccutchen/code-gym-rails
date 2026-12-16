@@ -14,7 +14,7 @@ module FakeReplies
     "duck_thread"                 => "Socratic thinking partner",
     "pseudocode_critique"         => "reviewing an engineer's PSEUDOCODE plan",
     "pseudocode_translate"        => "TRANSCRIBER, not a reviewer",
-    "judge_section"               => "checking one section of a generated coding exercise",
+    "judge_section"               => [ "checking one section of a generated coding exercise", "Independently review the public PR Review artifact" ],
     "judge_review"                => "editing the prose of one section's code review",
     "extract_learner_items"       => "reading what an engineer wrote on one day of practice",
     "explanation_reply"           => "giving short feedback on an engineer's explanation",
@@ -23,7 +23,7 @@ module FakeReplies
   }.freeze
 
   def purpose_for(system)
-    purpose, _marker = SYSTEM_PROMPT_MARKERS.find { |_, marker| system.to_s.include?(marker) }
+    purpose, _marker = SYSTEM_PROMPT_MARKERS.find { |_, markers| Array(markers).any? { |marker| system.to_s.include?(marker) } }
     purpose || raise("FakeReplies has no marker matching the system prompt: #{system.inspect}")
   end
 end

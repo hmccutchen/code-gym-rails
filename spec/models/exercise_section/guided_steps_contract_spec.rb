@@ -5,9 +5,9 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
 
   def fixtures(kind) = FakeService.const_get(kind.name.demodulize)
 
-  def ingest(kind, section, mode:)
+  def ingest(kind, section, mode:, **options)
     ProblemSetIngest.call({ kind.key => section.deep_dup }, language: "ruby_rails", expected_keys: [ kind.key ],
-      daily: DailyKinds::DEFAULT, pitched_at: { kind.key => "junior" }, support_modes: { kind.key => mode })
+      daily: DailyKinds::DEFAULT, pitched_at: { kind.key => "junior" }, support_modes: { kind.key => mode }, **options)
   end
 
   def refusal(kind, section, mode:)
@@ -138,6 +138,76 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
 
         expect(stored.map { |section| [ section["support_mode"], ExerciseSection::GuidedSteps.read(section).any? ] })
           .to eq([ [ "guided", true ], [ "independent", false ] ])
+      end
+    end
+  end
+
+  describe "code_review with files" do
+    let(:kind) { ExerciseSection::CodeReview }
+    let(:guided) { FakeService::GUIDED_MULTI_FILE_CODE_REVIEW.deep_dup }
+    let(:independent) { FakeService::MULTI_FILE_CODE_REVIEW.deep_dup }
+
+    def ingest_files(section, mode:) = ingest(kind, section, mode: mode, code_review_files: 2..2)
+
+    it "is what the fake provider sends for a Guided multi-file prompt, and Independent otherwise" do
+      user = User.new(email: "guided-multi-file-contract@example.com", skill_level: "mid_level", focus_areas: [])
+      reply = ->(mode) { JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call(render_generation_prompt(user, "ruby_rails",
+        code_review_files: :multi, support_modes: { "code_review" => mode }, only: kind))).fetch("code_review") }
+
+      expect([ reply.call("guided"), reply.call("independent") ]).to eq([ guided, independent ])
+    end
+
+    it "reads the planted key, files and evidence included, apart from the step keys through a full Guided ingest" do
+      guided_result, independent_result = ingest_files(guided, mode: "guided"), ingest_files(independent, mode: "independent")
+      section = guided_result.problem_set.fetch(kind.key)
+
+      expect(section["answer_key"].keys).to eq(%w[issue why_it_matters fix files evidence parts])
+      expect(section.dig("answer_key", "parts").keys).to eq(%w[part_2 part_3])
+      expect(kind.files(section).map(&:path)).to eq(guided["answer_key"]["files"])
+      expect(PlantedKey.read(section)).to eq(section["answer_key"].except("parts"))
+      expect(PlantedKey.read(section)).to eq(PlantedKey.read(independent_result.problem_set.fetch(kind.key)))
+      expect(guided_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+        .to eq(independent_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+      expect(guided_result.key_notes.map(&:outcome)).to eq([ "ok" ])
+    end
+
+    it "stamps the stored section Guided with its steps, the synthesis last" do
+      section = ingest_files(guided, mode: "guided").problem_set.fetch(kind.key)
+
+      expect(section).to include("support_mode" => "guided")
+      expect(ExerciseSection::GuidedSteps.read(section).map(&:id)).to eq(%w[part_1 part_2 part_3 synthesis])
+      expect(section).not_to include("diagram", "synthesis")
+    end
+  end
+
+  describe "code_review as a PR Review" do
+    let(:kind) { ExerciseSection::CodeReview }
+
+    def ingest_pr(target, mode:)
+      ingest(kind, FakeService::PrReview.section(target, guided: mode == "guided"), mode: mode, code_review_mode: :pr_review,
+             code_review_files: 2..2, pr_review_target: target)
+    end
+
+    it "is what the fake provider sends for a Guided PR Review prompt, and Independent otherwise" do
+      user = User.new(email: "guided-pr-review-contract@example.com", skill_level: "mid_level", focus_areas: [])
+      reply = ->(mode) { JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call(render_generation_prompt(user, "ruby_rails",
+        code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed", support_modes: { "code_review" => mode },
+        only: kind))).fetch("code_review") }
+
+      expect([ reply.call("guided"), reply.call("independent") ])
+        .to eq([ FakeService::PrReview.section("flawed", guided: true), FakeService::PrReview.section("flawed") ])
+    end
+
+    it "reads the PR key apart from the step keys through a full Guided ingest of either case" do
+      %w[acceptable flawed].each do |target|
+        guided_result, independent_result = ingest_pr(target, mode: "guided"), ingest_pr(target, mode: "independent")
+        section = guided_result.problem_set.fetch(kind.key)
+
+        expect(section.dig("answer_key", "parts").keys).to eq(%w[part_2 part_3])
+        expect(PlantedKey.read(section)).to eq(section["answer_key"].except("parts"))
+        expect(PlantedKey.read(section)).to eq(PlantedKey.read(independent_result.problem_set.fetch(kind.key)))
+        expect(guided_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+          .to eq(independent_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
       end
     end
   end

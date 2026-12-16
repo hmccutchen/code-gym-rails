@@ -202,6 +202,25 @@ class FakeService < AiService
     }
   }.freeze
 
+  GUIDED_MULTI_FILE_CODE_REVIEW = MULTI_FILE_CODE_REVIEW.merge(
+    "parts" => [
+      { "prompt" => "Which file or files hold the problem, and where in them does it start?" },
+      {
+        "prompt" => "What goes wrong when the report runs over every customer?",
+        "best_option" => "Each run makes one sum query per customer, so the report slows as customers are added.",
+        "other_options" => [ "Customers with no orders get no report.", "The job sends each customer's report twice." ],
+        "why" => "The job calls the new method inside its loop, and the method sums the orders with a query each time."
+      },
+      {
+        "prompt" => "Which fix would you make?",
+        "best_option" => "Compute every customer's total in one grouped query in the job, and look each total up in the loop.",
+        "other_options" => [ "Move the job to a slower queue so it runs at night." ],
+        "why" => "One grouped query replaces a query per customer, so the report's query count stays fixed as customers grow."
+      }
+    ],
+    "synthesis" => "In your own words, describe the problem, why it matters for the report and the fix you would make."
+  ).freeze
+
   REVIEW_SECTION = {
     "rating" => "solid",
     "correct" => [ "Correctly identified the core issue." ],
@@ -343,9 +362,11 @@ class FakeService < AiService
                 "architecture" => Architecture.section(prompt) }
     sections = Debugging.with_case(EXERCISE_PROBLEM_SET.merge(stepped), prompt)
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
-    return sections.merge("code_review" => PrReview.section(target)) if target
+    return sections.merge("code_review" => PrReview.section(target, guided: asks_for_steps?(prompt, "code_review"))) if target
 
-    prompt.include?(%("file_1_path")) ? sections.merge("code_review" => MULTI_FILE_CODE_REVIEW) : sections
+    return sections unless prompt.include?(%("file_1_path"))
+
+    sections.merge("code_review" => asks_for_steps?(prompt, "code_review") ? GUIDED_MULTI_FILE_CODE_REVIEW : MULTI_FILE_CODE_REVIEW)
   end
 
   private_class_method :review_section, :judge_verdict, :difficulty_assessment, :exercise_problem_set
