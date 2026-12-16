@@ -1219,7 +1219,35 @@ stay Independent until slice E.
   `GuidedSteps.reveal`, with a line saying the next steps appear once
   step 1 has an answer, and the shared steps controller shows them as soon
   as step 1 has text. The synthesis is never held. After submission every
-  step shows.
+  step shows. `GuidedSteps.reveal` is the one statement of the rule: it
+  returns the lead step's id, the steps that can be held and the steps held
+  now, and both `GuidedSteps.visible` and the steps partial read it.
+- **A page rule, by the owner's choice.** The steps controller repeats one
+  check, "step 1 is not blank", on each edit, so the steps appear without a
+  round trip. This departs from "the server decides; the page shows its
+  answer" (`.claude/rules/patterns.md`), which the owner chose for the
+  shared steps controller. The page reads typed text and the duck reads the
+  saved answer, so the duck can lag the page by one autosave.
+- **A nudge, not a lock.** Any character in step 1 reveals the steps, and
+  step 1 stays editable afterwards. The steps are in the page's HTML from
+  the first render, and the judge and grading read every step, so the hold
+  paces the learner and is not an isolation boundary.
+- **Recall reads the held steps** (owner, 2026-12-16). Recall captures
+  sections through `.section_without_answer_keys`, not `visible_section`,
+  so its question writer also reads a Guided Code Review's steps 2 and 3.
+  It reads the section only to stay away from it, runs before any answer
+  exists and never shows the steps to the learner, so this is recorded as
+  an exception rather than changed.
+- **The duck's step numbers** (owner, 2026-12-16). Before step 1 is saved,
+  the duck sees step 1 and the synthesis and numbers them as it sees them,
+  so it calls the synthesis "Part 2" while the page calls it "Step 4". The
+  owner accepted this.
+- **An Automatic junior gets one file** (owner, 2026-12-16). While Guided
+  applies, an Automatic junior's Code Review rolls no multi-file or PR
+  Review day. A waiting practice finding therefore no longer waits for a PR
+  Review day: it lands on the one-file review, and the target makes that
+  section Independent. The owner kept this as built, and Setup's note stays
+  as it is.
 - **The measurement script.** `GuidedStepsMeasure.offers_guided?` reads
   the support select's offer for a kind whose choice sits apart from its
   type, so Code Review now counts as offered. Every kind with Guided steps
