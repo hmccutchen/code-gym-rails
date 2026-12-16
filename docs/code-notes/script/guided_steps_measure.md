@@ -187,10 +187,17 @@ then goes on. After a stop, the calls of the section in flight are in the
 counts, but its outcome is not, and the report says so.
 
 Before each section the cap checks `#section_bound`: the draft and its
-judge, once more for each judged retry, at the largest rung's prompt. The
-judge's input is measured over `FakeService`'s Guided section for the
-prompt. Every call is checked again against its own bound, as in
-`KeySampleDrafts`.
+judge, once more for each judged retry, at the largest rung's prompt. A
+format whose judge checks an edit again adds one more judge call: an
+edited PR Review is judged a second time (`JudgedGeneration#admit_variant`),
+at most once a run (`#reserve_edit_check`). `#edit_checks` reads that from
+the kind (`.ingest_variant?` for the plan's mode), so the script names no
+format, and the plan's call count adds the same call. The judge's input is
+measured over `FakeService`'s Guided section for the prompt, stamped and
+arranged by the kind as ingest would (`.stamp_ingest_variant!`,
+`.arrange!`), so a PR Review is bounded by PR Review's own judge request
+(`PrReviewPrompt.judge`), which reads the stored steps. Every call is
+checked again against its own bound, as in `KeySampleDrafts`.
 
 ## Writes
 

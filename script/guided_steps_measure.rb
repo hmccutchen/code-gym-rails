@@ -113,9 +113,11 @@ class GuidedStepsMeasure
     @out.puts "=== measure_guided_steps plan: #{measured}, #{@language} · #{@count} Guided sections each · " \
               "no provider call made ==="
     @kinds.each do |kind|
-      retries = draft_for(kind, rung_for(0)).plan.judge_retries(kind)
+      plan = draft_for(kind, rung_for(0)).plan
+      retries = plan.judge_retries(kind)
       @out.puts "#{kind.key}: #{@count} sections, each a draft and its judge plus up to #{retries} judged " \
-                "#{retries == 1 ? 'retry' : 'retries'}: at most #{@count * (1 + retries) * 2} calls, before the client's own retries"
+                "#{retries == 1 ? 'retry' : 'retries'}#{edit_check_note(kind, plan)}: at most #{@count * calls_per_section(kind, plan)} calls, " \
+                "before the client's own retries"
       @out.puts "  bound, with every call at its output cap and no caching: $#{format('%.2f', @count * section_bound(kind))}"
     end
     @out.puts "total bound: $#{format('%.2f', output_cap_cost)}"
@@ -218,15 +220,22 @@ class GuidedStepsMeasure
 
   def read_only(call) = ->(*args, **options) { ReviewBaselineExport.read_only { call.call(*args, **options) } }
 
+  def calls_per_section(kind, plan) = (1 + plan.judge_retries(kind)) * 2 + edit_checks(kind, plan)
+
+  # JudgedGeneration#admit_variant judges an edited variant section again, at most once a run (#reserve_edit_check).
+  def edit_checks(kind, plan) = kind.ingest_variant?(mode: plan.code_review_mode) ? 1 : 0
+
+  def edit_check_note(kind, plan) = (" and one judge of an edit" if edit_checks(kind, plan).positive?)
+
   def section_bound(kind)
     @section_bounds ||= {}
     @section_bounds[kind.key] ||= KindDifficulty::LEVELS.map do |rung|
       draft = draft_for(kind, rung)
       system, prompt = retry_prompt(draft, kind, concept_for(kind, 0, draft))
-      judge = SectionJudgePrompt.generate(kind: kind, section: fake_section(kind, system, prompt), rung: rung, locked: true)
-      (1 + draft.plan.judge_retries(kind)) *
-        (purpose_bound("retry_section", system.size + prompt.size) +
-         purpose_bound("judge_section", [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size)))
+      judge = SectionJudgePrompt.generate(kind: kind, section: fake_section(kind, draft.plan, system, prompt), rung: rung, locked: true)
+      judge_cost = purpose_bound("judge_section", [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size))
+      ((1 + draft.plan.judge_retries(kind)) * (purpose_bound("retry_section", system.size + prompt.size) + judge_cost)) +
+        (edit_checks(kind, draft.plan) * judge_cost)
     end.max
   end
 
@@ -239,9 +248,12 @@ class GuidedStepsMeasure
     catch(:retry_prompt) { measuring.send(:retry_section, draft, kind, concept) }
   end
 
-  def fake_section(kind, system, prompt)
+  def fake_section(kind, plan, system, prompt)
     text = FakeService.new("plan-only").send(:call, AiService.request_for("retry_section", system: system, prompt: prompt))[:text]
-    JSON.parse(text).fetch(kind.key).merge("support_mode" => GUIDED)
+    section = JSON.parse(text).fetch(kind.key)
+    kind.stamp_ingest_variant!(section) if kind.ingest_variant?(mode: plan.code_review_mode)
+    kind.arrange!(section, support_mode: GUIDED)
+    section.merge("support_mode" => GUIDED)
   end
 
   def purpose_bound(purpose, input_chars)

@@ -226,6 +226,31 @@ RSpec.describe GuidedStepsMeasure do
     expect(out.string).to include("pattern: 3 sections", "architecture: 3 sections", "at most 12 calls", "total bound: $")
   end
 
+  it "counts one more judge call for a format whose judge re-judges an edit, in the plan and the section bound" do
+    allow(KeySampleDrafts).to receive(:bound).and_return(1.0)
+    retries = DailyPlan::DAILY_JUDGE_RETRIES
+
+    { "pr_review" => 1, "multi_file" => 0, "test_file" => 0 }.each do |type, edit_checks|
+      calls = (1 + retries) * 2 + edit_checks
+      run = measure(count: 1, kinds: [ ExerciseSection::CodeReview ], review_type: type)
+      run.plan
+
+      expect(run.send(:section_bound, ExerciseSection::CodeReview)).to eq(calls), type
+      expect(out.string).to include("at most #{calls} calls"), type
+    end
+  end
+
+  it "bounds a Guided PR Review section by PR Review's own judge request" do
+    judged = []
+    allow(PrReviewPrompt).to receive(:judge).and_wrap_original { |original, **options| original.call(**options).tap { judged << options[:section] } }
+
+    measure(count: 1, kinds: [ ExerciseSection::CodeReview ], review_type: "pr_review").plan
+
+    expect(judged.size).to eq(KindDifficulty::LEVELS.size)
+    expect(judged).to all(include("review_variant" => "pr_review", "support_mode" => "guided"))
+    expect(judged.map { |section| ExerciseSection::GuidedSteps.read(section).map(&:id) }).to all(eq(%w[part_1 part_2 part_3 synthesis]))
+  end
+
   it "refuses a count outside its range" do
     expect { measure(count: 0) }.to raise_error(ArgumentError, /--count must be 1 to 30/)
   end
