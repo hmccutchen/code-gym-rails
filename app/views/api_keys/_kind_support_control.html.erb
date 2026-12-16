@@ -1,0 +1,13 @@
+<%# Required locals: kind (an ExerciseSection class whose support choice is kept apart, support_choice_apart?). %>
+<% stored = current_user.section_kind_support_modes[kind.key] %>
+<div class="mix-variant">
+  <label for="support-<%= kind.key %>"><%= t("exercise_mix.support_label.#{kind.key}") %></label>
+  <select id="support-<%= kind.key %>" data-kind="<%= kind.key %>" data-exercise-mix-target="support"
+          data-action="change->exercise-mix#chooseSupport" aria-describedby="support-note-<%= kind.key %>">
+    <%= tag.option t("exercise_mix.variant_automatic"), value: "", selected: !kind.support_mode?(stored) %>
+    <% kind.support_variants.each do |variant| %>
+      <%= tag.option t("sections.#{variant.key}.name"), value: variant.mode, selected: stored == variant.mode %>
+    <% end %>
+  </select>
+  <p class="card-note" id="support-note-<%= kind.key %>"><%= t("exercise_mix.support_note.#{kind.key}", passes: ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT) %></p>
+</div>

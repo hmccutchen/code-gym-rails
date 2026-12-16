@@ -158,6 +158,13 @@ RSpec.describe SectionKindSettings do
     expect(attrs[:section_kind_variants]).to eq("challenge" => "kept")
   end
 
+  it "merges stored support modes for kinds with no support control back into a save" do
+    stored = settings(section_kind_support_modes: { "code_review" => "guided", "retired_kind" => "guided", "challenge" => "kept" })
+    attrs = stored.keep_unrendered({ section_kind_support_modes: {} })
+
+    expect(attrs[:section_kind_support_modes]).to eq("challenge" => "kept")
+  end
+
   it "reads a user whose process loaded its columns before the types column existed" do
     user = User.new
     allow(user).to receive(:has_attribute?).and_call_original

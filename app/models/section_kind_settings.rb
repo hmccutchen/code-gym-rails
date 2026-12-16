@@ -36,6 +36,7 @@ class SectionKindSettings
     keep_hidden(attrs, :section_kind_weights, weights.except(*weighted))
     keep_hidden(attrs, :excluded_section_kinds, excluded - weighted)
     keep_hidden(attrs, :section_kind_variants, variants.except(*ExerciseSection.all.select(&:type_control?).map(&:key)))
+    keep_hidden(attrs, :section_kind_support_modes, support_modes.except(*ExerciseSection.all.select(&:support_choice_apart?).map(&:key)))
     attrs
   end
 
@@ -54,6 +55,8 @@ class SectionKindSettings
   def locked = @values[:locked_section_kinds]
 
   def variants = @values[:section_kind_variants].is_a?(Hash) ? @values[:section_kind_variants] : {}
+
+  def support_modes = @values[:section_kind_support_modes].is_a?(Hash) ? @values[:section_kind_support_modes] : {}
 
   def rotatable_keys = ExerciseSection.rotatable(daily: daily).map(&:key)
 
