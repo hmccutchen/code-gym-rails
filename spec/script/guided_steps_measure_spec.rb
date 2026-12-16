@@ -15,9 +15,9 @@ RSpec.describe GuidedStepsMeasure do
   let(:interrupt) { nil }
   let(:service)  { described_class.service("sk-ant-test", usage, recorder) }
 
-  def measure(count: 2, kinds: [ kind ], with: service, review_type: nil)
+  def measure(count: 2, kinds: [ kind ], with: service, review_type: nil, support: described_class::GUIDED)
     described_class.new(kinds: kinds, language: "ruby_rails", count: count, service: with, recorder: recorder, usage: usage, out: out,
-                        review_type: review_type)
+                        review_type: review_type, support: support)
   end
 
   def reject = { "status" => "reject", "principle" => "reasoning_failure", "evidence" => "e", "reason" => "r" }
@@ -318,8 +318,50 @@ RSpec.describe GuidedStepsMeasure do
     retried = "No usable section left: Guided pattern has no usable steps and synthesis: has 1 step, needs 3-4"
     expect(tally_of(run).refusal_messages).to eq("parts_unusable: #{first}" => 1, "parts_unusable: #{retried}" => 1)
     expect(report).to include("boundary messages: parts_unusable: #{first} (1); parts_unusable: #{retried} (1)")
-    expect(kept.last["sections"].sole["refusals"]).to eq([ { "code" => "parts_unusable", "message" => first },
-                                                           { "code" => "parts_unusable", "message" => retried } ])
+    refusals = kept.last["sections"].sole["refusals"]
+    expect(refusals.map { |refusal| refusal.slice("code", "message", "failure") })
+      .to eq([ { "code" => "parts_unusable", "message" => first, "failure" => nil },
+               { "code" => "parts_unusable", "message" => retried, "failure" => nil } ])
+    expect(refusals.first["draft"]).not_to have_key("parts")
+    expect(refusals.last["draft"]["parts"].size).to eq(1)
+  end
+
+  it "saves a refused PR Review draft to --out with the failed check it names, and shows only the name in the report" do
+    drafted.push(->(section) { section.merge("answer_key" => section["answer_key"].merge("reason" => "r" * 401)) })
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    run = measure(count: 1, kinds: [ ExerciseSection::CodeReview ], review_type: "pr_review")
+    report = run.report(run.call("ignored")).join("\n")
+
+    refusal = kept.last["sections"].sole["refusals"].first
+    expect(refusal.slice("code", "failure")).to eq("code" => "pr_review_key_invalid", "failure" => "reason_unusable")
+    expect(refusal["message"]).to end_with("(reason_unusable)")
+    expect(refusal.dig("draft", "answer_key", "reason")).to eq("r" * 401)
+    expect(report).to include("(reason_unusable)")
+    expect(report).not_to include("r" * 401)
+  end
+
+  it "measures Independent PR Review in the same run style when --support asks for it" do
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    run = measure(count: 2, kinds: [ ExerciseSection::CodeReview ], review_type: "pr_review", support: "independent")
+    run.call("ignored")
+
+    sections = kept.last["sections"]
+    expect(sections.map { |entry| entry["outcome"] }).to eq([ "kept first try" ] * 2)
+    expect(sections.map { |entry| entry["section"] }).to all(include("support_mode" => "independent", "review_variant" => "pr_review"))
+    expect(sections.map { |entry| entry["section"] }).to all(satisfy { |section| !section.key?("parts") })
+    expect(prompts.select { |purpose| purpose == "retry_section" }.size).to eq(2)
+    expect(run.report.first).to include("code_review pr_review independent")
+    expect(run.report.join("\n")).to include("kept sections' steps: none")
+  end
+
+  it "takes Guided or Independent support and refuses anything else" do
+    expect(described_class.support(nil)).to eq("guided")
+    expect(described_class.support("independent")).to eq("independent")
+    expect { described_class.support("solo") }.to raise_error(ArgumentError, /--support must be guided or independent/)
   end
 
   it "names a first draft the boundary refuses as its own outcome, left out of the kept rate, and counts what a retry would save" do

@@ -47,6 +47,14 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(output).to include("plan: code_review schema_review, ruby_rails", "code_review: 1 sections")
   end
 
+  it "plans Independent PR Review with --support, and refuses a support mode it doesn't know" do
+    output, status = run("--kinds", "code_review", "--review-type", "pr_review", "--support", "independent", "--count", "1")
+
+    expect(status).to be_success
+    expect(output).to include("plan: code_review pr_review independent, ruby_rails", "1 independent sections each")
+    expect(run("--kinds", "code_review", "--support", "solo").first).to include("--support must be guided or independent")
+  end
+
   it "plans the kinds --kinds names, offered or not" do
     output, status = run("--kinds", "system_design", "--count", "1")
 
