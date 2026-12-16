@@ -91,10 +91,10 @@ class KeySampleDrafts
 
   def self.rung_for(index) = KindDifficulty::LEVELS[index % KindDifficulty::LEVELS.size]
 
-  # Offset once per pass through the rungs, so every concept meets every rung.
+  # Shifted by one each time the concepts and rungs line up again, so every concept meets every rung within size x rungs indexes.
   def self.concept_for(kind, language, index, rung, mode: nil)
     concepts = ConceptVocabulary.selectable_for_section(kind.key, language, mode: mode, rung: rung) - [ "other" ]
-    concepts[(index + (index / KindDifficulty::LEVELS.size)) % concepts.size]
+    concepts[(index + (index / concepts.size.lcm(KindDifficulty::LEVELS.size))) % concepts.size]
   end
 
   def self.gotchas_for(language, ids)

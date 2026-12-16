@@ -33,9 +33,18 @@ own route, and a prose edit is applied with `JudgeVerdict#apply`.
 
 Rungs follow the kept sections, so a rejection doesn't skip one: the first
 four kept sections cover every rung. Concepts cycle through the kind's
-selectable vocabulary, without `other`, shifted once per pass through the
-rungs so each concept meets each rung. The rotation is the class methods
-`.rung_for` and `.concept_for`, which `GuidedStepsMeasure` calls too.
+selectable vocabulary at the section's rung, without `other`. Index `i`
+draws position `(i + i / lcm(n, r)) % n`, where `n` is the vocabulary's
+size and `r` the number of rungs. Within each stretch of `lcm(n, r)`
+indexes the concepts run in order, so the first `n` indexes draw every
+concept once. At the end of each stretch the concepts and rungs would line
+up the same way again, so the position shifts by one; after `n x r`
+indexes every concept has met every rung. The rotation once shifted once
+per pass through the rungs instead, and when the size was a multiple of
+five it never reached every fifth concept: a `schema_review` run never
+drew `unsafe_migration`. `key_sample_drafts_spec` checks the coverage over
+every real vocabulary. The rotation is the class methods `.rung_for` and
+`.concept_for`, which `GuidedStepsMeasure` calls too.
 
 A rejected draft, a draft whose key ingest dropped (never sent, unusable or
 too long; the `[planted_key] attempt=retry` log line says which), and a provider, verdict
