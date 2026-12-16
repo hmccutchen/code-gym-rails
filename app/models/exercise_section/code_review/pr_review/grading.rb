@@ -18,8 +18,14 @@ module ExerciseSection::CodeReview::PrReview::Grading
       "PR Review description: #{section['scenario']}",
       Kind.requirements_context(section),
       "PR Review question: #{section['question']}",
-      Kind.files_context(section), Kind.answer_lines(answer, rating)
+      Kind.files_context(section), Kind.answer_lines(answer_in_words(section, answer), rating)
     ].compact.join("\n")
+  end
+
+  def self.answer_in_words(section, answer)
+    return answer unless ExerciseSection::SupportModes.guided?(section)
+
+    ExerciseSection::GuidedSteps.in_words(section, answer) || answer
   end
 
   def self.gradable?(section, language:)
@@ -27,7 +33,7 @@ module ExerciseSection::CodeReview::PrReview::Grading
 
     changed_fields = PrReview::FILE_RANGE.end.times.map { |index| "file_#{index + 1}_changed_lines" }
     input = section.except(*ProblemSetIngest::SERVER_STAMPS, PrReview::FIELD, *changed_fields)
-    return false unless PrReview.valid_context?(input, file_parts: Kind::FILE_PARTS)
+    return false unless PrReview.valid_context?(input, file_parts: Kind::FILE_PARTS, guided: ExerciseSection::SupportModes.guided?(section))
 
     files = Kind.files(section)
     return false unless valid_files?(files, section, changed_fields)
@@ -88,5 +94,5 @@ module ExerciseSection::CodeReview::PrReview::Grading
         lines.all? { |line| line.is_a?(Integer) && (1..file.code.lines.size).cover?(line) && file.code.lines.fetch(line - 1).present? }
     end
   end
-  private_class_method :valid_files?
+  private_class_method :valid_files?, :answer_in_words
 end

@@ -177,4 +177,52 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
       expect(pr_review.valid_context?(input, file_parts: kind::FILE_PARTS)).to be(false)
     end
   end
+
+  describe "grading" do
+    let(:grading) { pr_review::Grading }
+    let(:guided) { stored("flawed") }
+    let(:independent) { ingest(FakeService::PrReview.section("flawed"), target: "flawed", mode: "independent").problem_set.fetch("code_review") }
+    let(:approve) { described_class::FIXED_OPTIONS.fetch("fix") }
+
+    def answer_for(section)
+      approve_id = ExerciseSection::GuidedSteps.read(section)[2].options.find { |option| option["text"] == approve }.fetch("id")
+      StructuredAnswer.encode({ "part_1" => "The CALLER-BRANCH line.", "part_3" => approve_id, "synthesis" => "The SYNTHESIS." }, section)
+    end
+
+    it "can grade a Guided PR Review as it can an Independent one" do
+      expect(grading.gradable?(guided, language: "ruby_rails")).to be(true)
+      expect(grading.gradable?(independent, language: "ruby_rails")).to be(true)
+      expect(grading.gradable?(guided.merge("support_mode" => "independent"), language: "ruby_rails")).to be(false)
+    end
+
+    it "gives the grader each step and the learner's answers in words with the rating, and no key" do
+      public_section = ExerciseSection.section_without_answer_keys(guided)
+      context = grading.public_context(section: public_section, answer: answer_for(guided), rating: "right_level")
+      hidden = guided.dig("answer_key", "parts").values.map { |entry| entry["why"] }
+
+      expect(context).to include("Step 1: #{guided['parts'][0]['prompt']}", "The CALLER-BRANCH line.", "Their choice: #{approve}",
+                                 "Their choice: (none)", "The SYNTHESIS.", "Their self-rating: right_level")
+      expect(context).not_to include(*hidden, "Answer key", guided.dig("answer_key", "reason"))
+    end
+
+    it "gives an Independent PR Review's context exactly as before" do
+      expect(grading.public_context(section: independent, answer: "A plain review.", rating: nil))
+        .to eq(grading.public_context(section: independent.except("support_mode"), answer: "A plain review.", rating: nil))
+      expect(grading.public_context(section: independent, answer: "A plain review.", rating: nil)).to include("Their answer:\n<engineer_text>")
+    end
+
+    it "tells the grader what a step 3 choice means only for a Guided section" do
+      line = %(In this Guided section, choosing "#{approve}" in step 3 is an approval, and choosing a step 3 option ) +
+             "that names a blocker is a request for changes."
+
+      expect(PrReviewPrompt.grading(key: "code_review", section: guided)).to include(line)
+      expect(PrReviewPrompt.grading(key: "code_review", section: independent)).not_to include("Guided")
+      expect(PrReviewPrompt.grading(key: "code_review", section: guided).sub(" #{line}", ""))
+        .to eq(PrReviewPrompt.grading(key: "code_review", section: guided.merge("support_mode" => "independent")))
+    end
+
+    it "renders its Guided grading request exactly as recorded" do
+      expect_prompt_snapshot("review__code_review_pr_review_guided__prompt", PrReviewPrompt.grading(key: "code_review", section: guided))
+    end
+  end
 end
