@@ -6,9 +6,13 @@
 key, and each answers nil or one name from `FAILURES`, the first check that
 failed, in a fixed order. `.valid_context?` and `.valid_key?` are those same
 checks answered as true or false, for grading and the judge, so each rule has
-one home. `.evidence_locations` and `.behavior_signature`, which the judge
+one home. `.evidence_locations` and `.behavior_requirement`, which the judge
 reads to compare its blind verdict with the key, wrap the same private checks
-and answer nil where the check names a failure. The private helpers each answer either a
+and answer nil where the check names a failure. `.assessment_failure` runs
+the case, evidence and behavior checks on a key or on the judge's reply and
+answers the first failure name; `.key_failure` ends with it, and the judge's
+invalid-assessment message names it (see "PR Review judge agreement" in
+`docs/decisions/system-design-and-debugging.md`). The private helpers each answer either a
 failure name (a String) or their result (an Array: the evidence locations,
 or the behavior's number and results), and callers tell the two apart by
 class, so a check and its result come from one pass.

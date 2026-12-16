@@ -1,3 +1,4 @@
+# Design notes: docs/code-notes/app/models/exercise_section/code_review/pr_review/judgment.md
 module ExerciseSection::CodeReview::PrReview::Judgment
   PrReview = ExerciseSection::CodeReview::PrReview
   EDIT_LIMITS = { "scenario" => PrReview::MAX_SCENARIO_LENGTH, "question" => PrReview::MAX_QUESTION_LENGTH }.freeze

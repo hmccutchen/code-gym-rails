@@ -1337,10 +1337,11 @@ answers of 2026-12-16 split it in three:
   drive the Guided path by passing `support_modes` directly, and
   `script/measure_guided_steps.rb --review-type` now takes `multi_file`
   and `pr_review`.
-- **E2, the paid measurement. Run; a PR Review rerun is pending.** About
-  10 Guided sections of each format, run with the owner's key, as slice C
-  did for the single-file types. Multi-file passed and PR Review kept
-  none; see "PR Review limits stated in the prompt (2026-12-16)" below.
+- **E2, the paid measurement. Run; a second PR Review rerun is pending.**
+  About 10 Guided sections of each format, run with the owner's key, as
+  slice C did for the single-file types. Multi-file passed and PR Review
+  kept none; see "PR Review limits stated in the prompt (2026-12-16)" and
+  "PR Review judge agreement (2026-12-16)" below.
 - **E3, the offer. Pending.** `.guided_format?` says yes to both formats,
   the automatic limit goes, and Setup's note and these docs change with it.
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
@@ -1481,5 +1482,47 @@ against a stated 240, and `reference_design` 1616 and 1503 against a stated
   and the `files_invalid` retry line read it.
 - **A rerun says why the judge lost a section.** `--out` lists each
   section's judge passes, and for a dropped section the draft the judge saw
-  and its parsed reply. `PrReview::Judgment` still raises one message per
-  check group; the owner chose to change the script only.
+  and its parsed reply. `PrReview::Judgment` still raised one message per
+  check group, since the owner chose to change the script only; the
+  rerun below changed that.
+
+#### PR Review judge agreement (2026-12-16)
+
+The rerun after PR #1015 cost $1.93. Independent: 5 sections, 3 kept (2
+on the first try, 1 after a retry) and 2 dropped, for $0.65. The boundary
+refused 1 draft (`key_fields_wrong`, a draft with no key; its retry was
+kept). The judge's passes were 7 keeps and 1 unreadable reply. Guided: 5
+sections, none kept, for $1.28. The boundary refused none. The judge's
+passes were 10 keeps, 2 rejections (`reasoning_failure`) and 1 unreadable
+reply. Ingest was fixed: 1 refusal in 22 drafts, against 29 refused drafts
+in E2.
+
+The new bottleneck was the check that a judge's keep agrees with the key.
+It required the judge's behavior results to equal the key's character for
+character. All 10 Guided keeps agreed with the key on the case, the
+requirement number and an evidence line, and differed only in how the
+results were worded (`<= 2 SQL queries` against `<= 2 queries`). One
+Independent section was dropped the same way: its 3 keeps agreed on the
+case and an evidence line, and only once did the results really disagree
+(3 books against 4). The other Independent drop was an unreadable judge
+reply whose message named no check.
+
+The owner's decisions of 2026-12-16:
+
+- **Agreement drops the wording match.** `PrReview::Judgment.matches_key?`
+  agrees when the case matches, the behavior's requirement number matches
+  (`PrReview.behavior_requirement`), and, for a blocker, at least one
+  evidence line is shared. The judge's expected and observed results still
+  pass the shape and length checks (`behavior_check`), but are not compared
+  with the key's. The edit's confirming keep is held to the same rule. A
+  real disagreement on the result, like 3 books against 4, now passes when
+  the case, requirement and evidence agree; grading still reads the key's
+  own results.
+- **An unreadable judge reply names its check.** `PrReview.assessment_failure`
+  runs the case, evidence and behavior checks the key uses and answers a
+  `PrReview::FAILURES` name, and the judge's "invalid or ungrounded PR
+  Review assessment" message ends with it in parentheses, as a boundary
+  refusal does. The `[judge_fallback]` log and the script's pass detail
+  carry it. The message holds no key or reply text.
+- **Another rerun after this merges.** About 5 Independent and 5 Guided PR
+  Reviews with the same key, capped lower than before.

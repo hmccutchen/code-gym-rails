@@ -146,7 +146,8 @@ cap is the same one. Five hooks write to the current kind's `Tally`:
   records on it the verdict's status and principle, or, when the judge
   failed, the fallback reason (`AiService.judge_fallback_reason`) and the
   error's message as its detail, such as `invalid PR Review verdict
-  fields`.
+  fields` or `invalid or ungrounded PR Review assessment
+  (evidence_quote_unresolved)`, which names the failed check.
 - `parse_json_object` puts each parsed verdict reply (a subject ending in
   ` verdict`) on the open pass, so a reply the verdict check refused is
   still saved.
