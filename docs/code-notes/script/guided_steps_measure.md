@@ -20,12 +20,39 @@ empty and `.kinds` refuses it with a message naming the kinds, where the
 run would otherwise measure nothing and report zeros. Code Review's choice
 lives in its own Setup column, not in a variant Add or Setup lists, so
 `.offers_guided?` will keep answering no for it after CG-03.4 slice D
-unless that slice teaches it the column. The forced plan also keeps
-whatever Code Review format today's plan rolled, so a slice C run on
-Code Review needs that format pinned to one file. `--kinds` names kinds from the full Guided
+unless that slice teaches it the column. `--kinds` names kinds from the full Guided
 list, offered or not, so `--kinds pattern,architecture` measures them
 again and `--kinds system_design` gives a baseline for reading the other
 numbers. A kind with no Guided steps is refused.
+
+## `--review-type`
+
+Without it, the forced plan keeps whatever Code Review format today's
+plan rolled, multi-file included. CG-03.4 slice C measures each
+single-file type on its own, so `--review-type TYPE` pins every section
+to one type on one file. `.review_type` accepts only a type in
+`CodeReview::Guided::STEPPED_MODES` (`application_code`, `test_file`,
+`schema_review`), and only when Code Review is the one kind measured, so
+`multi_file`, `pr_review` and `bug_hunt` are refused before any call.
+
+The plan comes from the route a learner's Add of that type takes:
+`ForcedConceptDrafts.todays_plan` passes `requested_kind` and
+`requested_variant` in an inactive schedule context, and
+`DailyPlan::CodeReviewFormat` hands the type's `ReviewType#plan_fields`
+the production source roll. So a Ruby `application_code` or
+`schema_review` section is sometimes grounded in a `RealSource` excerpt,
+at production's weight, and `test_file` never is. Each plan is checked
+with `CodeReview.stepped_format?`, and a format with no steps raises
+before the draft. The type is named beside the kind in the plan and
+report headers.
+
+Dormancy doesn't block the run. `CodeReview.guided_format?` answers no
+until slice D, but only `DailyPlan#select_delivery_variant` asks it, and
+the retry route never calls that: `ExerciseDraft.retry_section` renders
+the prompt and ingests from `draft.plan.support_modes`, which the script
+sets to Guided. The prompt is the Guided one, ingest stamps
+`support_mode: "guided"` and arranges the steps under `answer_key.parts`,
+and the judge and its retries read the stamp on the section.
 
 ## The path
 

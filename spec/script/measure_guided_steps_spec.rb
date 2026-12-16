@@ -32,6 +32,21 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(output).to include("challenge has no Guided steps to measure: code_review, pattern, architecture, system_design")
   end
 
+  it "refuses a Code Review type with no Guided steps, and a type for any kind but Code Review" do
+    output, status = run("--review-type", "multi_file")
+
+    expect(status).not_to be_success
+    expect(output).to include("multi_file has no Guided steps to measure: application_code, test_file, schema_review")
+    expect(run("--kinds", "pattern", "--review-type", "test_file").first).to include("--review-type needs code_review alone")
+  end
+
+  it "plans Code Review pinned to one review type, named in the header" do
+    output, status = run("--kinds", "code_review", "--review-type", "schema_review", "--count", "1")
+
+    expect(status).to be_success
+    expect(output).to include("plan: code_review schema_review, ruby_rails", "code_review: 1 sections")
+  end
+
   it "plans the kinds --kinds names, offered or not" do
     output, status = run("--kinds", "system_design", "--count", "1")
 

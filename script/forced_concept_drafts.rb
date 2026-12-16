@@ -6,9 +6,10 @@ class ForcedConceptDrafts
   # The draft guidance line sits between the draft-guidance markers in each note.
   NOTES = { "proportionality" => Rails.root.join("docs/proportionality-concept-2026-10-07.md") }.freeze
 
-  def self.todays_plan(user, language)
+  def self.todays_plan(user, language, schedule: nil)
     Time.use_zone(user.effective_time_zone) do
-      DailyPlan.for(user, language: language, featured_concept: stored_featured_concept(user))
+      context = schedule&.reverse_merge(active: false, note: {}, replacing_id: nil, date: Date.current)
+      DailyPlan.for(user, language: language, featured_concept: stored_featured_concept(user), schedule_context: context)
     end
   end
 

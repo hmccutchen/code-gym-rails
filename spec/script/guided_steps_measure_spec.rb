@@ -15,8 +15,9 @@ RSpec.describe GuidedStepsMeasure do
   let(:interrupt) { nil }
   let(:service)  { described_class.service("sk-ant-test", usage, recorder) }
 
-  def measure(count: 2, kinds: [ kind ], with: service)
-    described_class.new(kinds: kinds, language: "ruby_rails", count: count, service: with, recorder: recorder, usage: usage, out: out)
+  def measure(count: 2, kinds: [ kind ], with: service, review_type: nil)
+    described_class.new(kinds: kinds, language: "ruby_rails", count: count, service: with, recorder: recorder, usage: usage, out: out,
+                        review_type: review_type)
   end
 
   def reject = { "status" => "reject", "principle" => "reasoning_failure", "evidence" => "e", "reason" => "r" }
@@ -105,6 +106,37 @@ RSpec.describe GuidedStepsMeasure do
     allow(ExerciseSection::Pattern).to receive_messages(addition_variants: [], standing_variants: [])
 
     expect(described_class.kinds).to eq([ ExerciseSection::CodeReview, ExerciseSection::Pattern ])
+  end
+
+  it "pins Code Review to a single-file review type with Guided steps, and refuses any other type or kind" do
+    expect(described_class.review_type("test_file", [ ExerciseSection::CodeReview ])).to eq("test_file")
+    %w[multi_file pr_review bug_hunt].each do |type|
+      expect { described_class.review_type(type, [ ExerciseSection::CodeReview ]) }
+        .to raise_error(ArgumentError, /#{type} has no Guided steps to measure: application_code, test_file, schema_review/)
+    end
+    expect { described_class.review_type("test_file", [ ExerciseSection::Pattern ]) }.to raise_error(ArgumentError, /--review-type needs code_review alone/)
+    expect(described_class.review_type(nil, [ ExerciseSection::Pattern ])).to be_nil
+  end
+
+  it "drafts every pinned Code Review section as that type on one file, through the Add route, stamped Guided" do
+    plans = []
+    allow(ExerciseDraft).to receive(:retry_section).and_wrap_original do |original, draft, *args, **options|
+      plans << draft.plan
+      original.call(draft, *args, **options)
+    end
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    run = measure(count: 2, kinds: [ ExerciseSection::CodeReview ], review_type: "test_file")
+    run.call("ignored")
+
+    expect(plans.map { |plan| [ plan.code_review_mode, plan.code_review_files, plan.variant_resolved ] }.uniq).to eq([ [ :test_file, :single, true ] ])
+    expect(plans).to all(satisfy { |plan| ExerciseSection::CodeReview.stepped_format?(plan) })
+    sections = kept.last["sections"]
+    expect(sections.map { |entry| entry["outcome"] }).to eq([ "kept first try" ] * 2)
+    expect(sections.map { |entry| entry["section"] }).to all(include("support_mode" => "guided", "snippet" => a_kind_of(String)))
+    expect(sections.flat_map { |entry| entry["section"].keys.grep(/\Afile_/) }).to be_empty
+    expect(run.report.first).to include("code_review test_file")
   end
 
   it "names every section's end from one fixed list" do

@@ -19,6 +19,14 @@ class GuidedStepsMeasure
     end
   end
 
+  def self.review_type(key, kinds)
+    return if key.nil?
+    raise ArgumentError, "--review-type needs code_review alone in --kinds" unless kinds == [ ExerciseSection::CodeReview ]
+
+    stepped = ExerciseSection::CodeReview::Guided::STEPPED_MODES.map(&:to_s)
+    stepped.include?(key) ? key : raise(ArgumentError, "#{key} has no Guided steps to measure: #{stepped.join(', ')}")
+  end
+
   def self.unoffered
     guided.reject { |kind| offers_guided?(kind) }.presence or
       raise ArgumentError, "Every kind with Guided steps already offers it; name kinds with --kinds: #{guided.map(&:key).join(', ')}"
@@ -85,10 +93,11 @@ class GuidedStepsMeasure
 
   attr_reader :tallies
 
-  def initialize(kinds:, language:, count:, service:, recorder:, usage:, out:)
+  def initialize(kinds:, language:, count:, service:, recorder:, usage:, out:, review_type: nil)
     raise ArgumentError, "--count must be 1 to #{COUNTS[:most]}" unless count.between?(1, COUNTS[:most])
 
     @kinds    = kinds
+    @review_type = review_type
     @language = language
     @count    = count
     @service  = service
@@ -99,7 +108,7 @@ class GuidedStepsMeasure
   end
 
   def plan
-    @out.puts "=== measure_guided_steps plan: #{@kinds.map(&:key).join(', ')}, #{@language} · #{@count} Guided sections each · " \
+    @out.puts "=== measure_guided_steps plan: #{measured}, #{@language} · #{@count} Guided sections each · " \
               "no provider call made ==="
     @kinds.each do |kind|
       retries = draft_for(kind, rung_for(0)).plan.judge_retries(kind)
@@ -144,12 +153,14 @@ class GuidedStepsMeasure
 
   def report(stopped = nil)
     ends = @tallies.drop(1).map(&:first_call) + [ @usage.size ]
-    [ "=== measure_guided_steps: #{@language} · #{KeySampleDrafts.cost_line(@usage)} ===",
+    [ "=== measure_guided_steps: #{"#{measured}, " if @review_type}#{@language} · #{KeySampleDrafts.cost_line(@usage)} ===",
       *@tallies.zip(ends).flat_map { |tally, last| Report.lines(tally, @usage[tally.first_call...last]) },
       *([ stopped, "the section in flight at the stop: its calls are counted above, its outcome is not" ] if stopped) ]
   end
 
   private
+
+  def measured = [ @kinds.map(&:key).join(", "), @review_type ].compact.join(" ")
 
   def rung_for(index) = KeySampleDrafts.rung_for(index)
 
@@ -159,8 +170,16 @@ class GuidedStepsMeasure
 
   def draft_for(kind, rung)
     user = user_at(rung)
-    plan = ForcedConceptDrafts.todays_plan(user, @language).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
+    plan = todays_plan(user, kind, rung).with(selected_kinds: [ kind ], support_modes: { kind.key => GUIDED })
     ForcedConceptDrafts.rung_draft(user, @language, rung, kind: kind, plan: plan)
+  end
+
+  def todays_plan(user, kind, rung)
+    return ForcedConceptDrafts.todays_plan(user, @language) unless @review_type
+
+    plan = ForcedConceptDrafts.todays_plan(user, @language, schedule: { requested_kind: kind.key, requested_variant: @review_type,
+                                                                        kind_rungs: { kind.key => rung } })
+    kind.stepped_format?(plan) ? plan : raise(ArgumentError, "#{@review_type} planned a format with no Guided steps")
   end
 
   def measure_one(kind, index)

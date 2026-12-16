@@ -3,11 +3,14 @@ require "optparse"
 require_relative "guided_steps_measure"
 
 USAGE = <<~TEXT.freeze
-  bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] [--language LANGUAGE]
-  ANTHROPIC_API_KEY=sk-ant-... bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--count N] --run --max-cost DOLLARS [--out PATH]
+  bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--review-type TYPE] [--count N] [--language LANGUAGE]
+  ANTHROPIC_API_KEY=sk-ant-... bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--review-type TYPE] [--count N] --run --max-cost DOLLARS [--out PATH]
 
   --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet;
               since CG-03.3 slice D every such kind offers it, so name them: #{GuidedStepsMeasure.guided.map(&:key).join(', ')})
+  --review-type TYPE  with code_review alone: plan every section as that type on one file, as a learner's Add of
+              the type does: #{ExerciseSection::CodeReview::Guided::STEPPED_MODES.join(', ')}. Without it, each section keeps
+              the format its plan rolled
   --count N   Guided sections per kind, 1 to #{GuidedStepsMeasure::COUNTS[:most]} (default #{GuidedStepsMeasure::COUNTS[:default]}),
               with rungs in turn, each drafted for a user at that rung, and concepts spread across the kind's vocabulary
   (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call
@@ -32,6 +35,7 @@ options = { language: "ruby_rails", count: GuidedStepsMeasure::COUNTS[:default],
 OptionParser.new do |parser|
   parser.on("--run") { options[:run] = true }
   parser.on("--kinds KINDS", Array) { |keys| options[:kinds] = keys }
+  parser.on("--review-type TYPE", String) { |type| options[:review_type] = type }
   parser.on("--count N", Integer) { |count| options[:count] = count }
   parser.on("--max-cost DOLLARS", Float) { |dollars| options[:max_cost] = dollars }
   parser.on("--language NAME", String) { |name| options[:language] = name }
@@ -50,8 +54,9 @@ begin
   recorder = GuidedStepsMeasure::Recorder.new
   cap      = SpendCap.new(options[:max_cost], $stdout) if options[:max_cost]
   service  = GuidedStepsMeasure.service(api_key.presence || "plan-only", usage, recorder, cap: cap)
-  measure  = GuidedStepsMeasure.new(kinds: GuidedStepsMeasure.kinds(options[:kinds]), language: options[:language], count: options[:count],
-                                    service: service, recorder: recorder, usage: usage, out: $stdout)
+  kinds    = GuidedStepsMeasure.kinds(options[:kinds])
+  measure  = GuidedStepsMeasure.new(kinds: kinds, language: options[:language], count: options[:count], service: service, recorder: recorder,
+                                    usage: usage, out: $stdout, review_type: GuidedStepsMeasure.review_type(options[:review_type], kinds))
   path     = KeySampleDrafts.reserve_out_path!(options[:out]) if options[:out]
 rescue ArgumentError => e
   abort(e.message)
