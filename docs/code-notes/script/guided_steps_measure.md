@@ -201,14 +201,17 @@ Each section's `judge` entry holds the outcome's `principle` and
 `fallback` and the judge passes in order, one per judge call, the check
 of an edited variant included. The outcome's principle can differ from
 every pass's: `JudgedGeneration#admit_variant` turns a PR Review verdict
-that disagrees with the key into `underdetermined`. A pass of a section
-that shipped keeps only its status and principle, or its fallback and
-detail. A pass of a section that did not ship, whatever its outcome name
-(a first draft refused and then dropped included), also keeps the section the judge was
-handed and the judge's parsed reply, keys included, so a rerun shows why
-a section was lost without changing `JudgedGeneration` or
-`PrReview::Judgment` (owner, 2026-12-16). The same file already holds
-keys, so these add no new kind of private text to it.
+that disagrees with the key into `underdetermined`. Every pass keeps its
+status and principle, or its fallback and detail, and the judge's parsed
+reply. For a section that shipped, the reply lets a rerun count the kept
+sections whose predicted results differ from the key's, which the
+agreement rule no longer compares (owner, 2026-12-16). A pass of a section
+that did not ship, whatever its outcome name (a first draft refused and
+then dropped included), also keeps the section the judge was handed, so a
+rerun shows why a section was lost without changing `JudgedGeneration` or
+`PrReview::Judgment`. A shipped section is already in the file, so its
+passes leave it out. The same file already holds keys, so these add no new
+kind of private text to it.
 
 ## Failures and the cap
 

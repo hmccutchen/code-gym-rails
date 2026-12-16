@@ -348,7 +348,7 @@ class GuidedStepsMeasure
       @lock.synchronize do
         taken = @judge_passes
         @judge_passes = []
-        dropped ? taken : taken.map { |pass| pass.except("section", "reply") }
+        dropped ? taken : taken.map { |pass| pass.except("section") }
       end
     end
 
