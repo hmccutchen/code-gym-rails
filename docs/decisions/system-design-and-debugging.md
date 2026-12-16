@@ -1342,6 +1342,9 @@ answers of 2026-12-16 split it in three:
   slice C did for the single-file types.
 - **E3, the offer. Pending.** `.guided_format?` says yes to both formats,
   the automatic limit goes, and Setup's note and these docs change with it.
+  `CodeReview.steps_built_types` and `.steps_built?`, which only the
+  measurement script reads, are removed at the offer, since
+  `.guided_format?` then gives the same answer.
 
 The owner's four decisions of 2026-12-16:
 
@@ -1365,6 +1368,26 @@ The owner's four decisions of 2026-12-16:
   line. The comparison trims whitespace and is otherwise exact.
 - **A multi-file step 1 that names the file.** The judge catches it, as it
   does a single-file step 1 that points at the line; ingest adds no check.
+
+The owner's answers in round 1 of review (PR #1014, 2026-12-16):
+
+- **Steps 2 and 3 stay neutral too.** The judge never sees the choice
+  steps, so nothing checked their prompts, and a step 2 such as "What goes
+  wrong when an empty list reaches `available?`" would tell the learner
+  there is a problem and where. Each choice role now carries the rule step
+  1 has: its prompt reads the same whether or not anything blocks merging,
+  and never names, quotes or points at a file, line or construct. The
+  judge still sees step 1 and the synthesis prompt only.
+- **Sample choices only when graded.** After review a Guided section shows
+  each step's keyed option and its reason. A Guided PR Review shows them
+  only when its review carries a grade; when the grade was withheld,
+  because the grader's case disagreed with the key or the section could
+  not be graded, the page shows neither, as an Independent PR Review never
+  shows its key. Built in E1 (`GuidedSteps::Kind#samples_shown?`), though
+  no learner can reach it before E3.
+- **Refusals name no case.** A misplaced fixed phrase is refused with a
+  message that reads the same whichever case was requested, since refusals
+  reach the log before review.
 
 What E1 built for PR Review (`PrReview::Guided`):
 

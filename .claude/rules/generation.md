@@ -276,8 +276,11 @@ read it before changing that area.
   (`.guided_format?` still says no to both): a Guided PR Review's steps 2
   and 3 each offer one fixed "nothing blocks merging" phrase, the best
   option exactly when the case is acceptable, which ingest checks
-  (`pr_review_steps_mismatch`), and its blind judge sees step 1's prompt
-  and the synthesis prompt, never the options (`PrReview::Guided`).
+  (`pr_review_steps_mismatch`, whose message names no case), every step
+  prompt reads the same for either case, and its blind judge sees step 1's
+  prompt and the synthesis prompt, never the options (`PrReview::Guided`).
+  After review its keyed options show only when the review carries a
+  grade (`GuidedSteps::Kind#samples_shown?`).
   A Guided Code Review prompt also asks that the prose and step 1 never
   point at the issue (`CodeReview::Guided`), and its steps 2 and 3 are held
   back until step 1 has an answer: the page renders them hidden while
