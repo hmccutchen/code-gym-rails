@@ -8,12 +8,13 @@ module AuthHelpers
 
   # Every system spec logs in as this fake-provider user; a new account receives one initial exercise.
   def create_fake_provider_user(email: nil, time_zone: "UTC", track_chosen: true,
-                                daily_section_count: nil)
+                                daily_section_count: nil, code_review_support: nil)
     User.create!(
       email: email || "fake-user-#{SecureRandom.hex(4)}@example.com",
       time_zone: time_zone,
       **chosen_track(track_chosen),
       daily_section_count: daily_section_count,
+      section_kind_support_modes: code_review_support ? { "code_review" => code_review_support } : {},
       provider: "fake", api_keys: { "fake" => "fake-test-key" }
     )
   end

@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Playwright can't emulate display-mode, so the layout's standalone rule is forced on (pwa_spec pins the real query).
 RSpec.describe "Pull to refresh", type: :system do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
 
   FORCE_STANDALONE = <<~JS.freeze
     new MutationObserver((_, observer) => {

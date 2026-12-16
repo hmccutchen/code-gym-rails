@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "A dashboard left open while a newer set arrives", type: :system do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
 
   let(:freshness_checks) { [] }
 

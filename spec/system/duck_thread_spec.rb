@@ -17,7 +17,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "answers a question and enforces the cap" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -46,7 +46,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "sends on Enter without the form navigating away" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -60,7 +60,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "labels each turn's speaker for assistive tech, not just by colour" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -73,7 +73,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "Clear empties the transcript and restores the input past the cap" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -89,7 +89,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "drops a reply whose conversation was cleared while the request was in flight" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -131,7 +131,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "restores the thread after a reload, and the duck still answers from it" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       ask(open_duck(user), "before the reload")
@@ -148,7 +148,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "shows an enabled Pattern example as plain assistant text and restores it on reload" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
     scenario = "The shipping screen asks the carrier for availability only if the package is ready."
     example = "A weather board checks whether the forecast says <current> before checking permission. " \
               "When it says <stale>, the board skips that second check."
@@ -193,7 +193,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "keeps the cap across a reload, and Clear still gives it back" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -215,7 +215,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "keeps a cleared thread cleared after a reload, and answers the next message" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -236,7 +236,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "sends one Clear for a double click, and the next message is answered" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -267,7 +267,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "puts the thread back when Clear can't reach the server" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -290,7 +290,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
 
   [ [ "the reply returns first", %w[ask delete] ], [ "the Clear fails first", %w[delete ask] ] ].each do |order_name, order|
     it "keeps the in-flight reply when Clear can't reach the server and #{order_name}" do
-      user = create_fake_provider_user
+      user = create_fake_provider_user(code_review_support: "independent")
 
       travel_to(a_weekday) do
         duck = open_duck(user)
@@ -328,7 +328,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "surfaces a server-side rejection as a status message instead of a broken page" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -342,7 +342,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "sends the pre-written explanation request with an empty input box, the usual state for someone stuck" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -357,7 +357,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "disables Explain at the cap rather than letting it fail silently" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       duck = open_duck(user)
@@ -378,7 +378,7 @@ RSpec.describe "Duck thread", type: :system, with_csrf: true do
   end
 
   it "does not render the duck thread once the set is submitted" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       visit_with_todays_set(user)

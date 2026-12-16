@@ -3,7 +3,7 @@ require "rails_helper"
 # with_csrf: submit and the chained review read the CSRF meta tag, which test config blanks (see csrf_helper.rb).
 RSpec.describe "Requesting an AI review", type: :system, with_csrf: true do
   it "reviews and shows the result on the dashboard from the submit click alone" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
     weekday = a_weekday
 
     travel_to(weekday) do
@@ -24,7 +24,7 @@ RSpec.describe "Requesting an AI review", type: :system, with_csrf: true do
   end
 
   it "marks a blank section Skipped and grades a short answer like a longer one" do
-    user = create_fake_provider_user(daily_section_count: ExerciseSection::MAX_SECTIONS)
+    user = create_fake_provider_user(code_review_support: "independent", daily_section_count: ExerciseSection::MAX_SECTIONS)
     weekday = a_weekday
 
     travel_to(weekday) do
@@ -58,7 +58,7 @@ RSpec.describe "Requesting an AI review", type: :system, with_csrf: true do
     # Back can restore from bfcache or replay the cached response; this driver makes bfcache reachable at all.
     driven_by(:capybara_playwright_bfcache)
 
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
     weekday = a_weekday
 
     travel_to(weekday) do
@@ -86,7 +86,7 @@ RSpec.describe "Requesting an AI review", type: :system, with_csrf: true do
   end
 
   it "leaves a failed automatic review on the dashboard with the manual retry" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
     weekday = a_weekday
 
     allow_any_instance_of(FakeService).to receive(:review_sections)

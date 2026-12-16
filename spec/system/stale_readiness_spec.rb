@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Draft protection after submission readiness becomes stale", type: :system, with_csrf: true do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
   let(:later_answer_saves) { [] }
 
   around { |example| travel_to(a_weekday) { example.run } }

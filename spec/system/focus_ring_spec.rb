@@ -2,7 +2,7 @@ require "rails_helper"
 
 # A page rule with `outline: none` once hid the ring on Setup sliders, so each control kind is checked here.
 RSpec.describe "Focus ring", type: :system do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
   let(:ring_color) { "rgb(201, 192, 255)" }
 
   def tab_to(selector)

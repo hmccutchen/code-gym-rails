@@ -28,7 +28,7 @@ RSpec.describe "A multi-file code review on a phone", type: :system do
 
   it "shows the proposed change and accepts one review draft on a narrow screen" do
     travel_to(a_weekday) do
-      user = create_fake_provider_user
+      user = create_fake_provider_user(code_review_support: "independent")
       open_dashboard(user, review_details: {
         "review_variant" => "pr_review",
         "scenario" => "Return the total for an order.",
@@ -63,7 +63,7 @@ RSpec.describe "A multi-file code review on a phone", type: :system do
 
   it "shows each file open under its path, marks the changed line and keeps the page from scrolling sideways" do
     travel_to(a_weekday) do
-      open_dashboard(create_fake_provider_user)
+      open_dashboard(create_fake_provider_user(code_review_support: "independent"))
 
       expect(page).to have_css("details.comparison-piece[open] summary", text: "app/models/order.rb — changed line 2")
       expect(page).to have_css("details.comparison-piece[open] summary", text: "app/models/line_item.rb")
@@ -106,7 +106,7 @@ RSpec.describe "A multi-file code review on a phone", type: :system do
 
   it "numbers every line in a gutter left of the code, and copies the code without the numbers" do
     travel_to(a_weekday) do
-      open_dashboard(create_fake_provider_user)
+      open_dashboard(create_fake_provider_user(code_review_support: "independent"))
 
       numbered_line = { "counted" => true, "left_of_code" => true, "inside_block" => true, "one_row" => true }
       expect(gutter_numbers).to eq("restarts" => true, "lines" => Array.new(3, numbered_line))
@@ -119,7 +119,7 @@ RSpec.describe "A multi-file code review on a phone", type: :system do
     files["file_2_code"] = "def price#{"\n" * 101}end"
 
     travel_to(a_weekday) do
-      open_dashboard(create_fake_provider_user)
+      open_dashboard(create_fake_provider_user(code_review_support: "independent"))
 
       expect(gutter_numbers["lines"].last).to eq("counted" => true, "left_of_code" => true, "inside_block" => true, "one_row" => true)
       expect(sideways_overflow).to eq(0)
@@ -131,7 +131,7 @@ RSpec.describe "A multi-file code review on a phone", type: :system do
     files["file_2_path"] = long_path
 
     travel_to(a_weekday) do
-      open_dashboard(create_fake_provider_user)
+      open_dashboard(create_fake_provider_user(code_review_support: "independent"))
 
       expect(page).to have_css("details.comparison-piece summary", text: long_path)
       expect(sideways_overflow).to eq(0)
@@ -140,7 +140,7 @@ RSpec.describe "A multi-file code review on a phone", type: :system do
 
   it "hides a wrapped line's alignment padding again after the file is folded and reopened" do
     travel_to(a_weekday) do
-      open_dashboard(create_fake_provider_user)
+      open_dashboard(create_fake_provider_user(code_review_support: "independent"))
       expect(first_file).to have_css("code.highlight[data-wraps]")
 
       first_file.find("summary").click
