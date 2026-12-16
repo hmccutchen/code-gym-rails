@@ -46,7 +46,11 @@ module ExerciseSection::CodeReview::Guided
 
   def steps_for(file_range:) = multi_file_range?(file_range) ? MULTI_FILE_STEPS : STEPS
 
-  def steps_for_section(section) = files(section).any? ? MULTI_FILE_STEPS : STEPS
+  def steps_for_section(section)
+    return ExerciseSection::CodeReview::PrReview::Guided::STEPS if ExerciseSection::CodeReview::PrReview.section?(section)
+
+    files(section).any? ? MULTI_FILE_STEPS : STEPS
+  end
 
   def guided_format?(plan:)
     !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) && (!plan.variant_resolved || stepped_format?(plan))

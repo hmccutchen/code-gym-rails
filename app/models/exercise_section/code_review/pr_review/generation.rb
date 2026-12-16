@@ -19,14 +19,14 @@ module ExerciseSection::CodeReview::PrReview::Generation
     PROMPT
   end
 
-  def self.schema_fragment
+  def self.schema_fragment(guided_fields: nil)
     <<~SCHEMA.chomp
       "code_review": {
           "question": "string — the same neutral question for either private target",
           "concept": "string — exactly one concept from the provided vocabulary",
           "scenario": "string — the concrete business-domain framing and intent of the change",
           "requirements": ["string — one to three short and checkable requirements in total"],
-          #{(1..PrReview::FILE_RANGE.end).map { |number| file_fields(number) }.join(",\n    ")},
+          #{(1..PrReview::FILE_RANGE.end).map { |number| file_fields(number) }.join(",\n    ")},#{guided_fields}
           "answer_key": {
               "case": "string — the private target, acceptable or flawed",
               "reason": "string — a bounded explanation of evidence for approval or a meaningful blocker and its outcome",

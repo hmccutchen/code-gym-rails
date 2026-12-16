@@ -8,7 +8,10 @@ module ExerciseSection::CodeReview::Generation
   # A RealSource excerpt's own instruction replaces the mode's toy line.
   def generation_guidance(vocabulary:, label:, mode: nil, artifact: nil, test_framework: nil, source: nil, rung: nil,
                           file_range: 1..1, code_style: nil, gotcha: nil, pr_review_target: nil, support_mode: nil, **)
-    return Kind::PrReview::Generation.guidance(vocabulary: vocabulary, target: pr_review_target) if ingest_variant?(mode: mode)
+    if ingest_variant?(mode: mode)
+      guided = Kind::PrReview::Guided.guidance(pr_review_target) if guided_mode?(support_mode)
+      return [ Kind::PrReview::Generation.guidance(vocabulary: vocabulary, target: pr_review_target), guided ].compact.join("\n")
+    end
     return Kind::BugHunt::Prompt.guidance(gotcha: gotcha, rung: rung, vocabulary: vocabulary) if Kind::BugHunt.mode?(mode)
 
     vocabulary_line = "- Choose the code_review concept from this vocabulary, exactly one: #{vocabulary.join(", ")}"
@@ -25,7 +28,9 @@ module ExerciseSection::CodeReview::Generation
 
   # Keep the snippet's language out of here: the instruction line above is its one authoritative statement.
   def schema_fragment(label:, file_range: 1..1, mode: nil, support_mode: nil, **)
-    return Kind::PrReview::Generation.schema_fragment if ingest_variant?(mode: mode)
+    if ingest_variant?(mode: mode)
+      return Kind::PrReview::Generation.schema_fragment(guided_fields: (Kind::PrReview::Guided.schema_fields if guided_mode?(support_mode)))
+    end
     return Kind::BugHunt::Prompt.schema_fragment if Kind::BugHunt.mode?(mode)
     if multi_file_range?(file_range)
       return Kind::MultiFile.schema_fragment(file_range: file_range, answer_key: Kind::MultiFile::ANSWER_KEY_SCHEMA,
