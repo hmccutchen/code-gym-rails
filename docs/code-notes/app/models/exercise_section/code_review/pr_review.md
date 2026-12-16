@@ -8,7 +8,10 @@ failed, in a fixed order. `.valid_context?` and `.valid_key?` are those same
 checks answered as true or false, for grading and the judge, so each rule has
 one home. `.evidence_locations` and `.behavior_signature`, which the judge
 reads to compare its blind verdict with the key, wrap the same private checks
-and answer nil where the check names a failure.
+and answer nil where the check names a failure. The private helpers each answer either a
+failure name (a String) or their result (an Array: the evidence locations,
+or the behavior's number and results), and callers tell the two apart by
+class, so a check and its result come from one pass.
 
 `CodeReview::Checks` refuses with the name as `failure:`. Before 2026-12-16
 the two codes said only that the context or the key was invalid, and E2's
@@ -21,10 +24,15 @@ the log says nothing about the case (`docs/decisions/system-design-and-debugging
 ## Limits the prompt states
 
 `REQUIREMENT_COUNT`, `EVIDENCE_COUNT`, the `MAX_*_LENGTH` constants,
-`KEY_FIELDS`, `BEHAVIOR_FIELDS` and `PATH_PATTERN` are read by both the
-checks and `PrReview::Generation`, which states each in the prompt.
-`PATH_EXAMPLE` is the path the prompt shows, and a spec holds that
-`PATH_PATTERN` accepts it.
+`KEY_FIELDS`, `BEHAVIOR_FIELDS` and `EVIDENCE_FIELDS` are read by both the
+checks and `PrReview::Generation`, which states each in the prompt. A prose
+limit is stated as `.prose_target`, 80% of it, while the check holds the
+limit itself; `PrReviewPrompt` states the judge's and the grader's limits
+the same way. `PATH_PATTERN` is the one regular expression no prompt can
+read, so `PATH_RULE` beside it says the same rule in words, ending in
+`PATH_EXAMPLE`; the schema line and the `files_invalid` retry line read
+`PATH_RULE`, and a spec holds that the pattern accepts the example and
+refuses the shapes the words exclude. Change the two together.
 
 ## Evidence quotes ignore spacing
 

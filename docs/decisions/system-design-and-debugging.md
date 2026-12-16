@@ -1437,7 +1437,8 @@ The owner's decisions of 2026-12-16:
   read from the constant or range the check uses (`MAX_*_LENGTH`,
   `REQUIREMENT_COUNT`, `EVIDENCE_COUNT`, `KEY_FIELDS`, `BEHAVIOR_FIELDS`,
   `PATH_EXAMPLE`, which `PATH_PATTERN` accepts), so a changed limit changes
-  the prompt.
+  the prompt. The review below replaced the exact prose limits with an 80%
+  target.
 - **Evidence quotes ignore spacing.** They resolve through `KeyQuote.line`,
   the rule changed-line quotes already used, so re-indenting can't break a
   correct key. A quote of part of a line is still refused.
@@ -1452,3 +1453,33 @@ The owner's decisions of 2026-12-16:
   PR Review in the same run style.
 - **A rerun once this merges.** About 5 Independent and 5 Guided PR
   Reviews, pre-approved with the same key; E3 waits on it.
+
+Review of the change (PR #1015) found that stating each limit exactly
+repeated a mistake this doc records twice: Guided steps ran 255 characters
+against a stated 240, and `reference_design` 1616 and 1503 against a stated
+1500. The owner's further decisions of 2026-12-16:
+
+- **Ask for 80%, check the limit.** Each prose limit is asked for at
+  `PrReview.prose_target`, 80% of the constant (`PROSE_TARGET_SHARE`, the
+  share `REFERENCE_DESIGN_TARGET` uses): the scenario and the reason 320,
+  the question 240, each requirement 192 and each behavior result 64. The
+  checks and the retry lines keep 400, 300, 240 and 80. Copied text keeps
+  its real limit, since a provider cannot shorten it: an evidence quote
+  240 and a file path `CodeReview::MAX_PATH_LENGTH`.
+- **The judge and the grader are told their limits.** The judge's reply
+  passes the same one-line and length checks (`PrReview::Judgment.parse`),
+  and a reply that fails one drops the section with no retry, since a PR
+  Review never ships unjudged; the grader's three feedback fields are
+  held to `MAX_REASON_LENGTH` (`PrReview::Grading.parse`). `PrReviewPrompt`
+  now states each from the same constants and the same 80% rule: the
+  reason, a rejection's evidence and each issue's evidence 320, an edited
+  scenario 320 and question 240 (`Judgment::EDIT_LIMITS`), each behavior
+  result 64 as a JSON string, a quoted line 240, and each feedback field
+  320, all on one line.
+- **The path rule is stated.** `PrReview::PATH_RULE`, beside
+  `PATH_PATTERN`, says what the pattern holds, and both the schema line
+  and the `files_invalid` retry line read it.
+- **A rerun says why the judge lost a section.** `--out` lists each
+  section's judge passes, and for a dropped section the draft the judge saw
+  and its parsed reply. `PrReview::Judgment` still raises one message per
+  check group; the owner chose to change the script only.

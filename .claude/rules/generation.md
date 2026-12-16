@@ -298,6 +298,10 @@ read it before changing that area.
   (80% of `PlantedKey::MAX_LENGTH`) on `reference_design`, and for an exact
   constraint count from `CONSTRAINT_COUNT`; its refusal messages name the
   measured cause.
+  PR Review's generation, judge and grading prompts ask for
+  `PrReview.prose_target` (80%) of each prose limit their checks hold,
+  while the checks and retry lines keep the limit and a copied quote or
+  path keeps its real one.
   A Guided section's judge guidance ends with `GuidedSteps::Kind#guided_edit_line`
   (System Design keeps its own). A Guided Architecture section's
   `reference` is held until submission: `Architecture.visible` and
