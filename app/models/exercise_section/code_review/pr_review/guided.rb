@@ -17,7 +17,7 @@ module ExerciseSection::CodeReview::PrReview::Guided
 
   FIXED_OPTIONS = { "consequence" => "Nothing: it meets every requirement", "fix" => "Approve: nothing blocks merging" }.freeze
 
-  ACCEPTABLE = PrReview::CASES.first
+  ACCEPTABLE = "acceptable".freeze
 
   STEPS_LINE = %(- No option quotes the code. The synthesis asks for the review decision, the evidence for it and, if something ) +
     %(blocks merging, the change to ask for, in the learner's own words. "answer_key" still holds ) +
