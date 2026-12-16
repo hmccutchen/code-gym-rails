@@ -20,7 +20,16 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   codes in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
   and stores the keyed entries under `answer_key.parts`, beside the
   entries the kind built itself and passes as `key:`; anything else under
-  `answer_key` is dropped. A written-only kind (`choices` false) passes no
+  `answer_key` is dropped. A kind that plants a key (`.planted_key?`) keeps
+  it by default: `key:` defaults to the section's `answer_key` when that is
+  a Hash, which ingest has already cleaned (`clean_planted_keys!` runs
+  before `arrange_sections!`), so the step keys land beside it. A kind with
+  no planted key still defaults to an empty key, so nothing the provider
+  sent survives. CG-03.4 slice A added the default for Code Review, whose
+  key holds `issue`, `why_it_matters` and `fix`. Such an `answer_key`
+  then holds the planted fields plus `parts`, each with one writer, so a
+  reader must read the planted fields only, never the hash's size or
+  whether `answer_key` is present. Slice B builds that reader. A written-only kind (`choices` false) passes no
   key and stores no `answer_key`, so it can leave `.answer_key_fields`
   empty and stay a recall context.
 - **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`

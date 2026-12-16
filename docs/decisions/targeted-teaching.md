@@ -190,6 +190,10 @@ roll back to CG-03.1.
 - **D3:** a follow-up no longer hides a finding; only a formal objection
   does.
 - **D4:** extending Guided mode to more kinds is deferred.
+  CG-03.3 later took it up for Pattern and Architecture, and CG-03.4 for
+  Code Review; see
+  [Guided steps for more kinds](system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033)
+  and [Guided Code Review](system-design-and-debugging.md#guided-code-review-cg-034).
 
 ## Owner decisions, 2026-12-12
 

@@ -22,6 +22,8 @@ module ExerciseSection::SupportModes
 
   def support_variants = MODES.map { |mode| Variant.new(kind_key: key, mode: mode) }
 
+  def guided_format?(plan:) = true
+
   def default_support_mode(rung, guided_passes: 0)
     GUIDED_RUNGS.include?(rung) && guided_passes < GUIDED_PASSES_TO_INDEPENDENT ? GUIDED : INDEPENDENT
   end

@@ -41,6 +41,26 @@ RSpec.describe DailyPlan::SupportMode do
     end
   end
 
+  describe "a planned format that can't be guided" do
+    let(:guidable) { ExerciseSection.all.select { |kind| kind.support_variants.any? } }
+
+    it "can be guided by default, for every kind that offers support modes" do
+      expect(guidable).not_to be_empty
+      guidable.each { |kind| expect(kind.guided_format?(plan: plan_for([ kind ]))).to be(true), kind.key }
+    end
+
+    it "makes the section Independent, over an Add request, the standing choice and the junior default" do
+      allow(system_design).to receive(:guided_format?).and_return(false)
+
+      expect(resolved(plan_for([ system_design ]), rung: "junior")).to eq("system_design" => "independent")
+      expect(resolved(plan_for([ system_design ], requested_support_modes: { "system_design" => "guided" }), rung: "junior"))
+        .to eq("system_design" => "independent")
+      expect(resolved(plan_for([ system_design ], standing_support_modes: { "system_design" => "guided" }), rung: "junior"))
+        .to eq("system_design" => "independent")
+      expect(system_design).to have_received(:guided_format?).with(plan: an_instance_of(DailyPlan::Result)).at_least(:once)
+    end
+  end
+
   describe "the captured Guided passes" do
     it "reach the rung default through the plan" do
       passes = ExerciseSection::SupportModes::GUIDED_PASSES_TO_INDEPENDENT
