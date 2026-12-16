@@ -4,8 +4,8 @@ class ProblemSetIngest
 
   Suggestion = Data.define(:bucket, :name)
 
-  Unusable = Data.define(:key, :concept, :reason, :code) do
-    def initialize(key:, concept:, reason:, code: nil) = super
+  Unusable = Data.define(:key, :concept, :reason, :code, :failure) do
+    def initialize(key:, concept:, reason:, code: nil, failure: nil) = super
   end
 
   KeyNote = Data.define(:key, :language, :outcome, :quotes)
@@ -184,8 +184,8 @@ class ProblemSetIngest
     end
     return if resolved_keys.any?
 
-    raise ProviderError::UnusableSectionError.new("No usable section left: #{@unusable_sections.map(&:reason).join('; ')}",
-                                                  code: @unusable_sections.one? ? @unusable_sections.sole.code : nil)
+    sole = @unusable_sections.sole if @unusable_sections.one?
+    raise ProviderError::UnusableSectionError.new("No usable section left: #{@unusable_sections.map(&:reason).join('; ')}", code: sole&.code, failure: sole&.failure)
   end
 
   def reject_if_unusable(key)
@@ -195,13 +195,13 @@ class ProblemSetIngest
     kind.reject_unusable!(@problem_set[key], **options)
     nil
   rescue ProviderError::UnusableSectionError => e
-    leave_out(key, e.message, e.code)
+    leave_out(key, e.message, e.code, e.failure)
   rescue ProviderError::InvalidResponseError => e
     leave_out(key, e.message, nil)
   end
 
-  def leave_out(key, reason, code)
-    @unusable_sections << Unusable.new(key: key, concept: usable_concept(key), reason: reason, code: code)
+  def leave_out(key, reason, code, failure = nil)
+    @unusable_sections << Unusable.new(key: key, concept: usable_concept(key), reason: reason, code: code, failure: failure)
     @problem_set = @problem_set.except(key)
     ExerciseSection.resolved_key(@problem_set, slot_kinds_for(key))
   end

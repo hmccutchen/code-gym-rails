@@ -1,0 +1,1 @@
+- This section replaces one that was turned down. Its concept must be exactly `service_objects`, which the day's plan already placed here. It was turned down because an evidence quote was not one whole line of its file's code that appears only once there. Write a new section for the same concept.

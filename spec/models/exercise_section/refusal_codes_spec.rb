@@ -51,4 +51,15 @@ RSpec.describe "Section kind refusal codes" do
   it "won't refuse with a code its kind doesn't list" do
     expect { ExerciseSection::CodeReview.send(:refuse!, "made_up", "message") }.to raise_error(ArgumentError, /made_up/)
   end
+
+  it "names a failure exactly when the code lists failures, and only one the code lists" do
+    kind = ExerciseSection::CodeReview
+
+    expect { kind.send(:refuse!, "pr_review_key_invalid", "message") }.to raise_error(ArgumentError, /nil/)
+    expect { kind.send(:refuse!, "pr_review_key_invalid", "message", failure: "made_up") }.to raise_error(ArgumentError, /made_up/)
+    expect { kind.send(:refuse!, "snippet_missing", "message", failure: "reason_unusable") }.to raise_error(ArgumentError, /reason_unusable/)
+    expect { kind.send(:refuse!, "pr_review_key_invalid", "message", failure: "reason_unusable") }
+      .to raise_error(ProviderError::UnusableSectionError) { |error| expect(error.retry_cause).to eq("code_review.pr_review_key_invalid.reason_unusable") }
+    expect(ExerciseSection::Pattern.refusal_failures).to eq({})
+  end
 end

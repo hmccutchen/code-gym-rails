@@ -222,7 +222,8 @@ class JudgedGeneration
   end
 
   def draft_cause(kind)
-    @draft_retry_causes[kind.key] || Array(@draft.unusable_sections).find { |section| section.key == kind.key }&.code
+    refused = Array(@draft.unusable_sections).find { |section| section.key == kind.key }
+    @draft_retry_causes[kind.key] || ProviderError::UnusableSectionError.retry_cause(refused&.code, refused&.failure)
   end
 
   def spent_on_unusable(outcome)
@@ -356,7 +357,7 @@ class JudgedGeneration
     result.is_a?(Hash) ? Retry.new(section: result, draft_model: nil) : result
   rescue ProviderError::UnusableSectionError => e
     Rails.logger.warn("[judge_retry_unusable] user=#{@user.id} section=#{kind.key}: #{e.message}")
-    RefusedRetry.new(cause: e.code)
+    RefusedRetry.new(cause: e.retry_cause)
   rescue ProviderError, *AiService::INFRASTRUCTURE_ERRORS => e
     raise if abort_on_provider_failure?(e)
 
