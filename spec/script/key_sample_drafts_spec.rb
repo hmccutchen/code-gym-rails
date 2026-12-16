@@ -84,8 +84,25 @@ RSpec.describe KeySampleDrafts do
     levels = KindDifficulty::LEVELS
 
     expect((0...levels.size * 2).map { |index| described_class.rung_for(index) }).to eq(levels * 2)
-    expect(described_class.concept_for(kind, "ruby_rails", 0, "junior")).to eq(concepts.first)
-    expect(described_class.concept_for(kind, "ruby_rails", levels.size, "junior")).to eq(concepts[(levels.size + 1) % concepts.size])
+    first_pass = (0...concepts.size).map { |index| described_class.concept_for(kind, "ruby_rails", index, "junior") }
+    expect(first_pass).to eq(concepts)
+    shifted = concepts.size.lcm(levels.size)
+    expect(described_class.concept_for(kind, "ruby_rails", shifted, "junior")).to eq(concepts[1 % concepts.size])
+  end
+
+  vocabularies = ExerciseSection.all.map { |section| [ section, nil ] } +
+                 ExerciseSection::CodeReview::Guided::STEPPED_MODES.map { |mode| [ ExerciseSection::CodeReview, mode ] }
+  vocabularies.each do |section, mode|
+    it "meets every #{section.key}#{" #{mode}" if mode} concept at every rung within the vocabulary's size times the rungs" do
+      levels = KindDifficulty::LEVELS
+      levels.each_with_index do |rung, position|
+        concepts = ConceptVocabulary.selectable_for_section(section.key, "ruby_rails", mode: mode, rung: rung) - [ "other" ]
+        indexes = (0...concepts.size * levels.size).select { |index| index % levels.size == position }
+        drawn = indexes.map { |index| described_class.concept_for(section, "ruby_rails", index, rung, mode: mode) }
+
+        expect(drawn.uniq).to match_array(concepts), "#{rung} never drew #{(concepts - drawn).join(', ')}"
+      end
+    end
   end
 
   it "gives a rejected draft's rung to the next draft, so a rejection doesn't skip a rung" do

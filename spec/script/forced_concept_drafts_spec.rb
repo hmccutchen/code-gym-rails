@@ -90,6 +90,23 @@ RSpec.describe ForcedConceptDrafts do
 
       expect(zones).to eq([ user.effective_time_zone ])
     end
+
+    it "plans the requested kind and variant as an inactive Add, with no other schedule setting" do
+      contexts = []
+      allow(DailyPlan).to receive(:for).and_wrap_original do |original, *args, **kwargs|
+        contexts << kwargs[:schedule_context]
+        original.call(*args, **kwargs)
+      end
+
+      plan = travel_to(Time.utc(2026, 10, 14, 12)) do
+        described_class.todays_plan(user, "ruby_rails", requested_kind: "code_review", requested_variant: "schema_review")
+      end
+
+      expect(plan.code_review_mode).to eq(:schema_review)
+      expect(contexts.sole).to eq(requested_kind: "code_review", requested_variant: "schema_review", active: false, note: {},
+                                  replacing_id: nil, date: Date.new(2026, 10, 14))
+      expect { described_class.todays_plan(user, "ruby_rails", schedule: { active: true }) }.to raise_error(ArgumentError, /schedule/)
+    end
   end
 
   it "reads the draft guidance line from the concept's design note" do

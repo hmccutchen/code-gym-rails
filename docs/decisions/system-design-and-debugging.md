@@ -1046,7 +1046,8 @@ The work comes in slices:
   a full ingest on a kind with a planted key; and the Guided code in its
   own module under `code_review/`. Code Review's variant slot keeps holding
   a type only.
-- **C.** One paid measurement run per single-file type.
+- **C.** One paid measurement run per single-file type. Done on
+  2026-12-16 (see "Slice C: the measurement (2026-12-16)").
 - **D.** Offer the single-file types' Guided mode, with Guided at junior by
   default, and the docs. Slice D also does these, recorded in slice B's
   review (2026-12-16):
@@ -1070,6 +1071,13 @@ The work comes in slices:
     (`ProfileUpdate`'s permitted fields, `PracticeGeneration::SETTINGS`,
     `preference_state`, `MIX_FIELDS` and `keep_unrendered`), so a column
     added to one is added to all.
+  - **The judge's edits and a failed judge** (slice C's review,
+    2026-12-16). The judge gave 17 edit verdicts of 30, almost always
+    for `leakage`, and with no Independent run to compare against it is
+    not known whether Guided sections leak more. Slice D decides whether
+    that rate calls for a prompt change, and whether a Guided single-file
+    section should be dropped when its judge fails, as a section with files
+    is; today it ships unjudged (`CodeReview.ships_unjudged?`).
 - **E.** Multi-file and PR Review, with their own step wording and the
   "nothing blocks merging" case. At the start of slice E, before adding
   to it, extract `ExerciseSection::CodeReview`'s ingest checks and its
@@ -1120,3 +1128,52 @@ The work comes in slices:
   also names the hidden "why" limit for a kind with choices. Every planted
   key reader now goes through `PlantedKey.read` (or `.read!`), with a
   convention spec behind it.
+
+### Slice C: the measurement (2026-12-16)
+
+`script/measure_guided_steps.rb --kinds code_review --review-type TYPE`
+pins every section to one single-file type on one file, through the plan's
+requested variant, so `DailyPlan::CodeReviewFormat` builds the real format;
+the forced plan sets `support_modes` to Guided, so the prompt, ingest and
+judge take the Guided path while `guided_offered?` is still false. The
+owner approved one paid run of 10 sections per type, across the four rungs.
+
+| Type | Kept | First try | After retry | Unjudged | Judge keep / edit / reject | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| `application_code` | 10 of 10 | 10 | 0 | 0 | 3 / 7 / 0 | $1.16 |
+| `test_file` | 10 of 10 | 9 | 1 | 0 | 4 / 6 / 1 | $1.29 |
+| `schema_review` | 9 of 9 | 8 | 0 | 1 | 5 / 4 / 0 | $1.18 |
+
+- **Concepts.** The first `schema_review` run ($1.19, 10 of 10 kept) drew
+  its fixed concepts from the general Rails list, not the data-modeling
+  list its prompt names, because the script left out the plan's mode when
+  it picked them. Its numbers are left out; the row above is the re-run,
+  after the fix, which drew all five data-modeling concepts, `unsafe_migration`
+  included. `application_code` and `test_file` drew `n_plus_one` through
+  `query_objects`, which are in their own vocabulary, so their rows stand;
+  `test_file` drew neither `over_mocking` nor
+  `testing_implementation_not_behavior`. The review also found that the
+  shared concept rotation skipped every fifth concept, and it now reaches
+  every concept at every rung.
+- **What was refused.** In the `schema_review` re-run the boundary refused
+  one first draft as `parts_unusable` (its step 3 "why" ran 1616
+  characters, past 1500). The script still sent it through the judged
+  retries, which kept it, and billed those calls; the report counts it as
+  "first draft refused, saved by a judged retry" and leaves it out of the
+  kept rate, so 9 of 9 counts only first drafts the boundary accepted. One
+  judge reply was
+  invalid, so that section was kept unjudged. `test_file`'s one rejection
+  was `scope_mismatch`; its judged retry, on the same concept, was kept.
+- **Shape.** Every kept section had three steps (one written, two choices)
+  and a synthesis, and no reply sent `answer_scaffold`.
+- **Edits.** The judge gave 17 edit verdicts of 30, with 29
+  `leakage` issues; the tally counts issues by type, not sections. There is
+  no Independent run to compare against. By design the step 2 and 3
+  options name the consequence and the fix, so they hint at step 1's
+  answer; slice D's reveal after step 1 answers that.
+- **Grounding.** An `application_code` or `schema_review` section is
+  grounded in a `RealSource` excerpt on a 35% roll, and the draft user has
+  no history, so a grounded section always gets the pool's first usable
+  excerpt. The first runs didn't record how many were grounded; in the
+  `schema_review` re-run 1 of 10 was, on the push subscriptions migration.
+- **Cost.** $4.82 in all, the withdrawn $1.19 run included.

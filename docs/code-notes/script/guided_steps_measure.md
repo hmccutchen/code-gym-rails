@@ -20,16 +20,50 @@ empty and `.kinds` refuses it with a message naming the kinds, where the
 run would otherwise measure nothing and report zeros. Code Review's choice
 lives in its own Setup column, not in a variant Add or Setup lists, so
 `.offers_guided?` will keep answering no for it after CG-03.4 slice D
-unless that slice teaches it the column. The forced plan also keeps
-whatever Code Review format today's plan rolled, so a slice C run on
-Code Review needs that format pinned to one file. `--kinds` names kinds from the full Guided
+unless that slice teaches it the column. `--kinds` names kinds from the full Guided
 list, offered or not, so `--kinds pattern,architecture` measures them
 again and `--kinds system_design` gives a baseline for reading the other
 numbers. A kind with no Guided steps is refused.
 
+## `--review-type`
+
+Without it, the forced plan keeps whatever Code Review format today's
+plan rolled, multi-file included. CG-03.4 slice C measures each
+single-file type on its own, so `--review-type TYPE` pins every section
+to one type on one file. `.review_type` accepts only a type in
+`CodeReview::Guided::STEPPED_MODES` (`application_code`, `test_file`,
+`schema_review`), and only when Code Review is the one kind measured, so
+`multi_file`, `pr_review` and `bug_hunt` are refused before any call.
+
+The plan comes from the route a learner's Add of that type takes:
+`ForcedConceptDrafts.todays_plan` passes `requested_kind` and
+`requested_variant` in an inactive schedule context, and
+`DailyPlan::CodeReviewFormat` hands the type's `ReviewType#plan_fields`
+the production source roll. So a Ruby `application_code` or
+`schema_review` section is sometimes grounded in a `RealSource` excerpt,
+at production's weight, and `test_file` never is. A grounded section
+always gets the same excerpt, the first usable one in the type's
+`RealSource` pool: `RealSource.pick` prefers an excerpt the user has never
+seen, and the unsaved draft user has seen none, so a run measures one
+excerpt, not the pool. The plan is built from `requested_kind` and
+`requested_variant` alone; `todays_plan` takes no other schedule key, so a
+caller can't make the context active. Each plan is checked
+with `CodeReview.stepped_format?`, and a format with no steps raises
+before the draft. The type is named beside the kind in the plan and
+report headers.
+
+Dormancy doesn't block the run. `CodeReview.guided_format?` answers no
+until slice D, but only `DailyPlan#select_delivery_variant` asks it, and
+the retry route never calls that: `ExerciseDraft.retry_section` renders
+the prompt and ingests from `draft.plan.support_modes`, which the script
+sets to Guided. The prompt is the Guided one, ingest stamps
+`support_mode: "guided"` and arranges the steps under `answer_key.parts`,
+and the judge and its retries read the stamp on the section.
+
 ## The path
 
-Each section is one learner's section as a judged day would make it:
+Each section is made the way a judged day would make one learner's
+section, except where the steps below say otherwise:
 
 1. The draft user is a new, unsaved `User` whose skill level is the
    section's rung, so the prompt and the judge are told the level the
@@ -38,9 +72,16 @@ Each section is one learner's section as a judged day would make it:
    the prompt asks for steps and ingest stamps `support_mode: "guided"`.
    The kind is also locked at the rung through
    `ForcedConceptDrafts.rung_draft`, so the rung holds exactly. Rungs go
-   in turn and concepts cycle through the kind's selectable vocabulary,
-   without `other`, shifted once per pass through the rungs, through
-   `KeySampleDrafts.rung_for` and `.concept_for`.
+   in turn through `KeySampleDrafts.rung_for`. Each section's fixed
+   concept comes from `KeySampleDrafts.concept_for` over the vocabulary its
+   own prompt prints: `ConceptVocabulary.selectable_for_section` with the
+   drafted plan's `code_review_mode` and the section's rung, without
+   `other`. The plan bound reads its concepts the same way. So a pinned
+   `schema_review` run draws only the data-modeling concepts, and the
+   other types never draw them; for a kind other than Code Review the mode
+   changes nothing. The concept is read from the same draft the section is
+   made from, so an unpinned run whose plan rolled a mode gets that mode's
+   concepts.
 2. The first draft takes `AiService#retry_section` with no cause, the
    route `KeySampleDrafts` uses, so `ProblemSetIngest` and the kind's
    `.reject_unusable!` and `.arrange!` are the production ones. The prompt

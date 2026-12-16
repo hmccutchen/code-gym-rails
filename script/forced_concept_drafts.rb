@@ -6,11 +6,17 @@ class ForcedConceptDrafts
   # The draft guidance line sits between the draft-guidance markers in each note.
   NOTES = { "proportionality" => Rails.root.join("docs/proportionality-concept-2026-10-07.md") }.freeze
 
-  def self.todays_plan(user, language)
+  def self.todays_plan(user, language, requested_kind: nil, requested_variant: nil)
     Time.use_zone(user.effective_time_zone) do
-      DailyPlan.for(user, language: language, featured_concept: stored_featured_concept(user))
+      DailyPlan.for(user, language: language, featured_concept: stored_featured_concept(user),
+                          schedule_context: (inactive_add(requested_kind, requested_variant) if requested_kind))
     end
   end
+
+  def self.inactive_add(requested_kind, requested_variant)
+    { requested_kind: requested_kind, requested_variant: requested_variant, active: false, note: {}, replacing_id: nil, date: Date.current }
+  end
+  private_class_method :inactive_add
 
   def self.stored_featured_concept(user)
     row = FeaturedConcept.this_weeks(user)
