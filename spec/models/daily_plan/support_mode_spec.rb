@@ -44,10 +44,9 @@ RSpec.describe DailyPlan::SupportMode do
   describe "a planned format that can't be guided" do
     let(:guidable) { ExerciseSection.all.select { |kind| kind.support_variants.any? } }
 
-    it "can be guided by default, for every kind that offers support modes but Code Review, which stays dormant until slice D" do
+    it "can be guided by default, for every kind that offers support modes" do
       expect(guidable).to include(code_review)
-      (guidable - [ code_review ]).each { |kind| expect(kind.guided_format?(plan: plan_for([ kind ]))).to be(true), kind.key }
-      expect(code_review.guided_format?(plan: plan_for([ code_review ]))).to be(false)
+      guidable.each { |kind| expect(kind.guided_format?(plan: plan_for([ kind ]))).to be(true), kind.key }
     end
 
     it "makes the section Independent, over an Add request, the standing choice and the junior default" do

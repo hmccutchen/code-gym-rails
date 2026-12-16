@@ -7,7 +7,7 @@ USAGE = <<~TEXT.freeze
   ANTHROPIC_API_KEY=sk-ant-... bin/rails runner script/measure_guided_steps.rb [--kinds KIND,KIND] [--review-type TYPE] [--count N] --run --max-cost DOLLARS [--out PATH]
 
   --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet;
-              since CG-03.3 slice D every such kind offers it, so name them: #{GuidedStepsMeasure.guided.map(&:key).join(', ')})
+              since CG-03.4 slice D every such kind offers it, so name them: #{GuidedStepsMeasure.guided.map(&:key).join(', ')})
   --review-type TYPE  with code_review alone: plan every section as that type on one file, as a learner's Add of
               the type does: #{ExerciseSection::CodeReview::Guided::STEPPED_MODES.join(', ')}. Without it, each section keeps
               the format its plan rolled

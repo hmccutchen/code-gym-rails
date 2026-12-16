@@ -25,8 +25,6 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
     plan.select_delivery_variant(language: "ruby_rails", kind_rungs: Hash.new(rung)).support_modes.fetch("code_review")
   end
 
-  def offer_guided = allow(kind).to receive(:guided_offered?).and_return(true)
-
   describe "registration" do
     it "has Guided and Independent modes, but keeps Add and Setup's variant slot to review types" do
       expect(kind.support_variants.map(&:key)).to eq(%w[code_review_guided code_review_independent])
@@ -61,23 +59,7 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
     end
   end
 
-  describe "dormancy until slice D" do
-    it "rules Guided out for every format, so every live plan's Code Review section is Independent" do
-      formats = [ {}, { code_review_files: :multi }, { code_review_mode: :test_file, variant_resolved: true },
-                  { code_review_mode: :schema_review, variant_resolved: true }, { code_review_mode: :bug_hunt, variant_resolved: true },
-                  { code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed", variant_resolved: true } ]
-
-      formats.each do |format|
-        plan = plan_for(**format, standing_support_modes: { "code_review" => "guided" }, requested_support_modes: { "code_review" => "guided" })
-        expect(kind.guided_format?(plan: plan)).to be(false), format.inspect
-        expect(code_review_mode(plan)).to eq("independent"), format.inspect
-      end
-    end
-  end
-
-  describe "which formats can be guided, once offered" do
-    before { offer_guided }
-
+  describe "which formats can be guided" do
     it "guides a single-file type the learner chose, and makes any other chosen type Independent" do
       chosen = ->(**format) { code_review_mode(plan_for(**format, variant_resolved: true, standing_support_modes: { "code_review" => "guided" })) }
 

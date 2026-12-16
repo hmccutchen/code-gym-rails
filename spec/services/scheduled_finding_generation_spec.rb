@@ -75,7 +75,16 @@ RSpec.describe "Scheduled finding generation" do
       end
     end
 
-    it "leaves the finding waiting for an automatic learner, as before" do
+    it "plants the finding for an automatic junior, whose Guided default rolls no PR Review, and makes the section Independent" do
+      judged = generate(capture)
+
+      expect(judged.finding_target).to include("finding_key" => source.finding_key)
+      expect(judged.plan).to have_attributes(code_review_files: :single, pr_review_target: nil)
+      expect(judged.plan.support_modes).to eq("code_review" => "independent")
+    end
+
+    it "leaves the finding waiting for an automatic learner past junior, whose review is Independent" do
+      user.update!(skill_level: "mid_level")
       judged = generate(capture)
 
       expect(judged.finding_target).to be_nil

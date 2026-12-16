@@ -28,11 +28,8 @@ module ExerciseSection::CodeReview::Guided
 
   def guided_steps = STEPS
 
-  def guided_offered? = false
-
   def guided_format?(plan:)
-    guided_offered? && !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) &&
-      (!plan.variant_resolved || stepped_format?(plan))
+    !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) && (!plan.variant_resolved || stepped_format?(plan))
   end
 
   def stepped_format?(plan) = STEPPED_MODES.include?(plan.code_review_mode) && plan.code_review_files == :single

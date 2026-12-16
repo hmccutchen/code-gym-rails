@@ -33,6 +33,8 @@ class GuidedStepsMeasure
   end
 
   def self.offers_guided?(kind)
+    return kind.support_mode?(GUIDED) if kind.support_choice_apart?
+
     kind.support_variants.any? { |variant| variant.mode == GUIDED && (kind.addition_variant(variant.key) || kind.standing_variant(variant.key)) }
   end
 
