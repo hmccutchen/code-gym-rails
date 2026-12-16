@@ -65,7 +65,7 @@ class ExerciseSection::Debugging < ExerciseSection
 
     def open_stage(section, frozen_count) = Stages.open_stage(section, frozen_count)
 
-    def visible(section, through:) = Stages.visible(section, through: through)
+    def visible(section, through:, answer: nil) = Stages.visible(section, through: through)
 
     def with_frozen_stages(section_data, stages)
       section_data.is_a?(Hash) && stages.any? ? section_data.merge(Stages::FROZEN_FIELD => stages) : section_data

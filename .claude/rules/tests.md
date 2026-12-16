@@ -55,6 +55,10 @@ against a `FakeService` (`provider: "fake"`) test user, never a real API key.
 keeps the one kind the new-session planner requested. Test kind selection in
 service/job specs. System specs pin only the initial equal-weight default-pair
 tie to Code Review; learning priorities and other candidate groups remain real.
+`create_fake_provider_user` makes a junior, whose Code Review is Guided on
+Automatic since CG-03.4 slice D; a spec that drives the plain Code Review
+answer box on a generated set passes `code_review_support: "independent"`,
+a standing Setup choice, rather than changing the level.
 `FakeService` picks each reply by the request's purpose from its `REPLIES`
 table, and raises on a purpose with no entry. It answers `judge_section` with
 a canned `keep` verdict (plus a matching `better` for a kind the judge solves

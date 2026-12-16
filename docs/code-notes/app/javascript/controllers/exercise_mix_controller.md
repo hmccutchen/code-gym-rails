@@ -4,9 +4,16 @@
 
 Setup's Exercise mix: the per-kind weight sliders, the exclude checkboxes, the
 difficulty radios, the locks, the standing type select (`variant` targets,
-`section_kind_variants`, empty for Automatic), and the ladder-preparation
-button that sits under them. The type select is one more field in the same
-payload, merge and conflict handling as the others.
+`section_kind_variants`, empty for Automatic), the standing support select
+for a kind whose support choice sits apart from its type (`support`
+targets, `section_kind_support_modes`, Code Review since CG-03.4 slice D),
+and the ladder-preparation button that sits under them. Each select is one
+more field in the same payload, merge and conflict handling as the others.
+`SELECT_TARGETS` maps each select field to its target, so `#state`,
+`#applyServerState` and the edit tracking read both through `#selects`.
+`MIX_FIELDS` names every column the mix posts; `exercise_mix_columns_spec`
+holds it equal to `ProfileUpdate::PREFERENCE_KEYS` and checks the preference
+reply, `PracticeGeneration::SETTINGS` and `SectionKindSettings` against it.
 
 ## One payload, one version, one queue
 

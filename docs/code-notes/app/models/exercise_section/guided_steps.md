@@ -89,6 +89,21 @@ are in
   options for the duck and the other pre-submission contexts, never a
   step's key. It reads only the `parts` list, so `SectionContext` calls it
   once for any section rather than through each kind.
+- **Reveal after step 1.** A kind whose later steps would hint at the
+  first step's answer sets `Config#reveal_after_first`; only Code Review
+  does (CG-03.4 slice D, the owner's answer of 2026-12-16), since its
+  consequence and fix options point at where the issue is.
+  `.reveal` is the one place that states the rule. It reads the steps,
+  the config and the saved answer once and returns a `Reveal`: the lead
+  step's id, the ids that can be held (every step after the first but the
+  synthesis), the ids held now (all of those while the first step has no
+  non-blank answer) and `held?`. A kind that holds nothing gets no lead
+  id. `.visible` drops the held steps, so `GuidedSteps::Kind#visible`, and
+  through it `DailyExercise#visible_section`, never hands their options to
+  the duck. The page partial reads the same `Reveal` and derives nothing
+  itself; it renders the held steps `hidden`, and the steps controller
+  shows them as soon as step 1 has text. Only pre-submission readers go
+  through `.visible`; the submitted page and grading read every step.
 - **Grading.** `.answer_lines` is the review context's support line and
   the learner's steps, with each choice step's keyed option labelled as the
   sample's choice. An Independent section gets one line saying no

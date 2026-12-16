@@ -115,7 +115,8 @@ class DailyExercise < ApplicationRecord
   def manifest_revision = active_section_keys.size
 
   def visible_section(key)
-    ExerciseSection.for(key).visible(problem_set[key.to_s], through: daily_response&.open_debugging_stage(key) || 1)
+    ExerciseSection.for(key).visible(problem_set[key.to_s], through: daily_response&.open_debugging_stage(key) || 1,
+                                                            answer: daily_response&.answers&.dig(key.to_s))
   end
 
   def addition_pending? = exercise_additions.active.exists?

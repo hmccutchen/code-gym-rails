@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "The out-of-date banner on a dashboard left open", type: :system, with_csrf: true do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
 
 
   def open_dashboard(ready: false)

@@ -3,7 +3,7 @@ require "rails_helper"
 # Folding is native <details>, so only a real browser shows the gate, status line and reopen-on-edit.
 RSpec.describe "Section folding", type: :system do
   it "folds on a tap, keeps the submit gate, and reopens a rated section on edit" do
-    user = create_fake_provider_user
+    user = create_fake_provider_user(code_review_support: "independent")
 
     travel_to(a_weekday) do
       visit_with_todays_set(user)

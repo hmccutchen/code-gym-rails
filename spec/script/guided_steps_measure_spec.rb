@@ -92,20 +92,21 @@ RSpec.describe GuidedStepsMeasure do
     expect { described_class.kinds(%w[challenge]) }.to raise_error(ArgumentError, /challenge has no Guided steps to measure/)
   end
 
-  it "measures Code Review by default while its Guided mode is not offered" do
-    expect(described_class.kinds).to eq([ ExerciseSection::CodeReview ])
+  it "counts Code Review's Guided mode as offered through its own Setup choice, apart from its types" do
+    expect(described_class.offers_guided?(ExerciseSection::CodeReview)).to be(true)
+
+    allow(ExerciseSection::CodeReview).to receive(:support_variants).and_return([])
+    expect(described_class.offers_guided?(ExerciseSection::CodeReview)).to be(false)
   end
 
   it "refuses to pick a default once every kind with Guided steps offers its Guided variant" do
-    allow(described_class).to receive(:offers_guided?).and_return(true)
-
     expect { described_class.kinds }.to raise_error(ArgumentError, /Every kind with Guided steps already offers it; name kinds with --kinds: code_review, pattern, architecture, system_design/)
   end
 
   it "reads whether a kind offers its Guided variant from the kind" do
-    allow(ExerciseSection::Pattern).to receive_messages(addition_variants: [], standing_variants: [])
+    allow(ExerciseSection::Pattern).to receive_messages(addition_variants: [], standing_variants: [], support_variants: [])
 
-    expect(described_class.kinds).to eq([ ExerciseSection::CodeReview, ExerciseSection::Pattern ])
+    expect(described_class.kinds).to eq([ ExerciseSection::Pattern ])
   end
 
   it "pins Code Review to a single-file review type with Guided steps, and refuses any other type or kind" do

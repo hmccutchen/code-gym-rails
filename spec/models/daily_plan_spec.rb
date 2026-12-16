@@ -622,11 +622,12 @@ RSpec.describe DailyPlan do
       expect(choose_variant).to eq(with_modes_only(plan))
     end
 
-    it "draws the hidden case at every Code Review level" do
+    it "draws the hidden case at every Code Review level for an Independent review" do
       allow(WeightedRoll).to receive(:pick).with({ "ordinary" => 0.60, "acceptable" => 0.20, "flawed" => 0.20 }).and_return("acceptable")
+      independent = plan.with(standing_support_modes: { "code_review" => "independent" })
 
       KindDifficulty::LEVELS.each do |rung|
-        expect(choose_variant(kind_rungs: { "code_review" => rung })).to have_attributes(code_review_mode: :pr_review, pr_review_target: "acceptable")
+        expect(choose_variant(independent, kind_rungs: { "code_review" => rung })).to have_attributes(code_review_mode: :pr_review, pr_review_target: "acceptable")
       end
     end
 

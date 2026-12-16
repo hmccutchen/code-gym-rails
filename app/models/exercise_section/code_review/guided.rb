@@ -11,7 +11,7 @@ module ExerciseSection::CodeReview::Guided
 
   STEP_ORDER = [
     Role.new(name: "where", choice: false, asks: "where the problem is in the code",
-             rule: "it never names the issue, points at a line or lists candidate issues"),
+             rule: "it never names, quotes or points at the line or construct that holds the issue, and never lists candidate issues"),
     Role.new(name: "consequence", choice: true, asks: "what goes wrong because of the issue"),
     Role.new(name: "fix", choice: true, asks: "the fix")
   ].freeze
@@ -20,7 +20,7 @@ module ExerciseSection::CodeReview::Guided
     noun: "review", part_count: (STEP_ORDER.size..STEP_ORDER.size), other_option_count: (1..2), step_order: STEP_ORDER,
     short_text_length: MAX_SHORT_TEXT_LENGTH, key_text_length: PlantedKey::MAX_LENGTH, choices: true,
     step_examples: "where the problem is, what goes wrong because of it and how to fix it",
-    fit_basis: "the planted issue in the code shown", miss_basis: "to hold for the code shown"
+    fit_basis: "the planted issue in the code shown", miss_basis: "to hold for the code shown", reveal_after_first: true
   )
 
   STEPS_LINE = %(- No option quotes the code. The synthesis asks for the issue, why it matters and the fix in the learner's own ) +
@@ -28,11 +28,8 @@ module ExerciseSection::CodeReview::Guided
 
   def guided_steps = STEPS
 
-  def guided_offered? = false
-
   def guided_format?(plan:)
-    guided_offered? && !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) &&
-      (!plan.variant_resolved || stepped_format?(plan))
+    !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) && (!plan.variant_resolved || stepped_format?(plan))
   end
 
   def stepped_format?(plan) = STEPPED_MODES.include?(plan.code_review_mode) && plan.code_review_files == :single
@@ -41,7 +38,7 @@ module ExerciseSection::CodeReview::Guided
 
   def stepped_roll(plan) = plan.code_review_files == :single ? plan : plan.with(code_review_files: :single)
 
-  def guided_generation_guidance = "#{super}\n#{STEPS_LINE}"
+  def guided_generation_guidance = "#{super}\n#{STEPS_LINE}\n#{unpointed_line}"
 
   def guided_judge_line
     named, unnamed = STEP_ORDER.partition(&:choice)
@@ -53,6 +50,12 @@ module ExerciseSection::CodeReview::Guided
   def guided_grading_line(section) = (" #{guided_grading_sentence}" if ExerciseSection::SupportModes.guided?(section))
 
   private
+
+  def unpointed_line
+    fields = prose_fields.map { |field| %("#{field}") }.to_sentence(last_word_connector: " and ")
+    "- The #{fields} never name, quote or point at the line or construct that holds the issue, since step " \
+      "#{step_numbers(STEP_ORDER.reject(&:choice))} asks the learner to find it."
+  end
 
   def step_numbers(roles) = roles.map { |role| STEP_ORDER.index(role) + 1 }.to_sentence
 end

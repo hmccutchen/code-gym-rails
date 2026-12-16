@@ -12,8 +12,8 @@ module ExerciseSection::GuidedSteps
   end
 
   Config = Data.define(:noun, :part_count, :other_option_count, :short_text_length, :key_text_length, :choices,
-                       :step_examples, :fit_basis, :miss_basis, :step_order) do
-    def initialize(step_order: nil, **) = super
+                       :step_examples, :fit_basis, :miss_basis, :step_order, :reveal_after_first) do
+    def initialize(step_order: nil, reveal_after_first: false, **) = super
 
     def option_ids = ("a"..).first(other_option_count.max + 1)
 
@@ -139,6 +139,23 @@ module ExerciseSection::GuidedSteps
       Step.new(number: number, id: part["id"], prompt: part["prompt"], options: StructuredAnswer.options(part) || [],
                given: given[part["id"]], key: keyed.is_a?(Hash) ? keyed[part["id"]] : nil)
     end
+  end
+
+  Reveal = Data.define(:lead_id, :holdable_ids, :held_ids) do
+    def held? = held_ids.any?
+  end
+
+  def self.reveal(section, answer, config)
+    lead, *rest = read(section, answer)
+    holdable = config.reveal_after_first ? rest.reject { |step| step.id == SYNTHESIS_ID }.map(&:id) : []
+    return Reveal.new(lead_id: nil, holdable_ids: [], held_ids: []) if holdable.empty?
+
+    Reveal.new(lead_id: lead.id, holdable_ids: holdable, held_ids: lead.given.present? ? [] : holdable)
+  end
+
+  def self.visible(section, answer, config)
+    held = reveal(section, answer, config).held_ids
+    held.empty? ? section : section.merge(FIELD => section[FIELD].reject { |part| held.include?(part["id"]) })
   end
 
   def self.in_words(section, answer)

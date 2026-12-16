@@ -1049,7 +1049,8 @@ The work comes in slices:
 - **C.** One paid measurement run per single-file type. Done on
   2026-12-16 (see "Slice C: the measurement (2026-12-16)").
 - **D.** Offer the single-file types' Guided mode, with Guided at junior by
-  default, and the docs. Slice D also does these, recorded in slice B's
+  default, and the docs. Done on 2026-12-16 (see "Slice D: Guided Code
+  Review offered (2026-12-16)"). Slice D also does these, recorded in slice B's
   review (2026-12-16):
   - **Reveal after step 1** (the owner's answer of 2026-12-16). On the page
     all steps show at once, so the options for steps 2 and 3 (the
@@ -1177,3 +1178,143 @@ owner approved one paid run of 10 sections per type, across the four rungs.
   excerpt. The first runs didn't record how many were grounded; in the
   `schema_review` re-run 1 of 10 was, on the push subscriptions migration.
 - **Cost.** $4.82 in all, the withdrawn $1.19 run included.
+
+### Slice D: Guided Code Review offered (2026-12-16)
+
+Slice D offers the Guided and Independent modes of single-file Code Review
+(application code, test file and schema review). Multi-file and PR Review
+stay Independent until slice E.
+
+- **The offer is on.** `CodeReview::Guided#guided_offered?` only ever
+  answered one way once offered, so it is gone, and `.guided_format?`
+  decides alone: no to Bug Hunt and to a chosen multi-file or PR Review
+  type, yes otherwise. `DailyPlan::SupportMode` applies the shared rule
+  unchanged: an Add request (Add offers none for Code Review), then
+  Independent for a targeted section, then the standing choice, then
+  Guided at junior until `GUIDED_PASSES_TO_INDEPENDENT` passing Guided
+  sections in a row. On an automatic day where Guided applies, the plan
+  still rolls one file and no PR Review, as slice B built.
+- **Setup only.** Setup's Exercise mix shows a "Support for Code Review"
+  select under the type select, with Automatic first, then "Code Review,
+  guided" and "Code Review, on your own", and a note in the wording the
+  other kinds' notes use. The partial (`api_keys/_kind_support_control`)
+  renders for any kind whose `.support_choice_apart?` is true, so no
+  shared code names Code Review. `ProfileController#preference_state`
+  returns `section_kind_support_modes`, `exercise_mix_controller.js` posts
+  it as one of `MIX_FIELDS` and puts it back from a 409 or track reply, and
+  `SectionKindSettings#keep_unrendered` merges back a stored mode for a
+  kind the page shows no select for. Add stays type-only.
+- **One table spec.** `exercise_mix_columns_spec` ties the lists naming the
+  settings columns: `MIX_FIELDS` equals `ProfileUpdate::PREFERENCE_KEYS`;
+  `PracticeGeneration::SETTINGS`, `SectionKindSettings::FIELDS` and the
+  preference reply each hold every one; and `keep_unrendered` treats each
+  column as its table row says, keeping a hidden kind's entry or passing a
+  level or lock through.
+- **Reveal after step 1** (owner, 2026-12-16). `GuidedSteps::Config` has a
+  `reveal_after_first` flag, and only Code Review sets it. While step 1 has
+  no saved answer, `GuidedSteps.visible` drops steps 2 and 3 from what
+  `GuidedSteps::Kind#visible` returns, so `DailyExercise#visible_section`,
+  which now passes the response's saved answer, never gives the duck their
+  options. The page renders the same steps `hidden` from
+  `GuidedSteps.reveal`, with a line saying the next steps appear once
+  step 1 has an answer, and the shared steps controller shows them as soon
+  as step 1 has text. The synthesis is never held. After submission every
+  step shows. `GuidedSteps.reveal` is the one statement of the rule: it
+  returns the lead step's id, the steps that can be held and the steps held
+  now, and both `GuidedSteps.visible` and the steps partial read it.
+- **A page rule, by the owner's choice.** The steps controller repeats one
+  check, "step 1 is not blank", on each edit, so the steps appear without a
+  round trip. This departs from "the server decides; the page shows its
+  answer" (`.claude/rules/patterns.md`), which the owner chose for the
+  shared steps controller. The page reads typed text and the duck reads the
+  saved answer, so the duck can lag the page by one autosave.
+- **A nudge, not a lock.** Any character in step 1 reveals the steps, and
+  step 1 stays editable afterwards. The steps are in the page's HTML from
+  the first render, and the judge and grading read every step, so the hold
+  paces the learner and is not an isolation boundary.
+- **Recall reads the held steps** (owner, 2026-12-16). Recall captures
+  sections through `.section_without_answer_keys`, not `visible_section`,
+  so its question writer also reads a Guided Code Review's steps 2 and 3.
+  It reads the section only to stay away from it, runs before any answer
+  exists and never shows the steps to the learner, so this is recorded as
+  an exception rather than changed.
+- **The duck's step numbers** (owner, 2026-12-16). Before step 1 is saved,
+  the duck sees step 1 and the synthesis and numbers them as it sees them,
+  so it calls the synthesis "Part 2" while the page calls it "Step 4". The
+  owner accepted this.
+- **An Automatic junior gets one file** (owner, 2026-12-16). While Guided
+  applies, an Automatic junior's Code Review rolls no multi-file or PR
+  Review day. A waiting practice finding therefore no longer waits for a PR
+  Review day: it lands on the one-file review, and the target makes that
+  section Independent. The owner kept this as built, and Setup's note stays
+  as it is.
+- **The measurement script.** `GuidedStepsMeasure.offers_guided?` reads
+  the support select's offer for a kind whose choice sits apart from its
+  type, so Code Review now counts as offered. Every kind with Guided steps
+  offers it, so the script refuses to run without `--kinds`.
+
+Two owner decisions of 2026-12-16 settle slice C's open question about the
+judge:
+
+- **Tighten the prompt.** The judge edited 17 of the 30 Guided sections in
+  slice C's paid run, almost always for `leakage`: prose that pointed at
+  where the issue is. The judge already fixes that before a section ships,
+  but each edit costs a second judge call and rewrites the generated
+  prose. Each rule is stated once. Step 1's own rule, on the `where` role
+  in `STEP_ORDER`, says it never names, quotes or points at the line or
+  construct that holds the issue, and never lists candidate issues. The
+  Guided generation guidance adds one line, built from `.prose_fields` and
+  `STEP_ORDER`: the scenario, question and teaching note never name, quote
+  or point at that line or construct, since step 1 asks the learner to find
+  it. Only the Guided prompt changes; the Independent snapshots are byte for
+  byte, and `generation_user__code_review__guided` takes both lines. Whether the edit
+  rate falls is not measured; a later paid run can count it.
+- **Drop on judge failure.** One Guided section of 10 in the `schema_review`
+  run shipped unjudged after an invalid judge reply. Given the leak rate,
+  an unchecked Guided section is likely to point at its own answer, so
+  `CodeReview.ships_unjudged?` is now false for a Guided section, as for a
+  section with files. The judged loop drops it, and a one-section day
+  fails into the existing retry flow (`AllSectionsRejectedError`).
+
+Some specs moved with the default. A junior on Automatic now gets a Guided
+Code Review, which rolls no PR Review, so the specs that expect the PR
+Review roll at every level now use an Independent review, the specs
+that drafted a canned Independent Code Review for a junior now use a
+mid-level learner, and the system specs that type into the plain Code
+Review answer box give their learner a standing Independent choice
+(`create_fake_provider_user(code_review_support: "independent")`). A new spec in `scheduled_finding_generation_spec` holds
+what happens to an automatic junior with a waiting finding: the Guided
+default keeps PR Review off the roll, so the finding is planted on the one
+file, and the target makes that section Independent.
+
+#### Deployment (slice D)
+
+Slice D adds no migration: `users.section_kind_support_modes` exists since
+slice B (`AddSectionKindSupportModesToUsers`).
+
+- **Before it ships.** Production must run slice B or later on web and
+  worker. Railway deploys both together. A web service on slice D with a
+  worker on slice C is safe: Setup saves a mode, which the worker ignores,
+  and every Code Review section stays Independent. A web service on slice C
+  with a worker on slice D renders a Guided section with every step shown
+  at once and gives the duck every option, since slice C has no reveal;
+  that lasts only until web finishes its deploy.
+- **Rolling back to slice C.** Stored sections and standing modes stay
+  readable. Slice C renders, answers and grades a Guided Code Review
+  section, but shows all its steps at once and lets the duck read every
+  option. It ignores the standing mode, since `guided_offered?` is false
+  there, so every new Code Review section is Independent until slice D is
+  back; a Setup save on slice C posts no `section_kind_support_modes`, so
+  the stored value stays. No queued job names a Code Review support mode,
+  since Add offers none. The first query below counts the learners whose
+  standing mode slice C would ignore, and the second the Guided Code Review
+  sections a rollback would show without the reveal.
+- **Rolling back below slice B.** Once a Guided Code Review section exists,
+  slice B is the rollback floor, as it is for Pattern and Architecture:
+  earlier releases have no reader for its steps. The migration's `down`
+  refuses once a learner has saved a mode, which the first query shows.
+
+```sql
+SELECT section_kind_support_modes ->> 'code_review' AS mode, count(*) FROM users WHERE section_kind_support_modes ? 'code_review' GROUP BY 1;
+SELECT count(*) FROM daily_exercises WHERE problem_set -> 'code_review' ->> 'support_mode' = 'guided';
+```

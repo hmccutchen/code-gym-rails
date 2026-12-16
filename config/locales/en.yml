@@ -708,6 +708,10 @@ en:
       pattern: "Support for Pattern of the Month"
       architecture: "Support for Architecture Decision"
     variant_automatic: "Automatic"
+    support_label:
+      code_review: "Support for Code Review"
+    support_note:
+      code_review: "On Automatic, the junior level reviews the code in steps: you say where the problem is, then choose what goes wrong and how to fix it. Every other level reviews the code on its own. A review in steps is practice that doesn't count toward your level. After %{passes} passing reviews in steps in a row, Automatic leaves the review to you. Either way the difficulty stays at your level. A review that practices a concept you're due to review is always done on your own, and so are Bug Hunt, Multi-file review and PR Review."
     variant_note:
       code_review: "Automatic mixes the types. When the type you pick can't be used on a day, such as PR Review outside Ruby on Rails or Multi-file review at the junior level, that day uses Automatic. It also uses Automatic when practice you accepted on a Code Review finding is due."
       system_design: "On Automatic, the junior level starts with the design broken into steps, and every other level leaves the design to you. A design in steps is practice that doesn't count toward your level. After %{passes} passing designs in steps in a row, Automatic leaves the design to you. Either way the difficulty stays at your level. A design that practices a concept you're due to review leaves the design to you."
@@ -843,6 +847,7 @@ en:
       your_choice: "You chose %{option}"
       no_choice: "(no choice)"
       sample_choice: "The sample answer chose: %{option}"
+      held_note: "The next steps appear once you answer this one."
     system_design:
       name: "Design from requirements"
       placeholder: "Your design: the parts, what each one owns, and how they work together…"
@@ -864,6 +869,12 @@ en:
     debugging_independent:
       name: "Symptom-first debugging, on your own"
       short: "Work from a symptom to its cause on your own, one clue at a time."
+    code_review_guided:
+      name: "Code Review, guided"
+      short: "Say where the problem is, then choose what goes wrong and the fix, and sum it up in your own words."
+    code_review_independent:
+      name: "Code Review, on your own"
+      short: "Find the problem in the code and explain it, with no steps given."
     pattern_guided:
       name: "Pattern of the Month, guided"
       short: "Apply a pattern one step at a time, then describe the design in your own words."

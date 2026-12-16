@@ -49,14 +49,17 @@ RSpec.describe "Exercise mix request bodies", type: :system do
     settle
     find("#variant-code_review").select("Test file review")
     settle
-    mix = lambda do |weights, excluded, levels, locked, variants = {}|
+    find("#support-code_review").select("Code Review, guided")
+    settle
+    mix = lambda do |weights, excluded, levels, locked, variants = {}, support = {}|
       {
         "user" => {
           "section_kind_weights" => weights,
           "excluded_section_kinds" => excluded,
           "section_kind_levels" => levels,
           "locked_section_kinds" => locked,
-          "section_kind_variants" => variants
+          "section_kind_variants" => variants,
+          "section_kind_support_modes" => support
         },
         "layout" => layout,
         "frequency_kinds" => displayed_frequency_kinds
@@ -68,7 +71,8 @@ RSpec.describe "Exercise mix request bodies", type: :system do
       mix.({ "challenge" => 0.25 }, %w[challenge], { "code_review" => "senior" }, []),
       mix.({ "challenge" => 0.25 }, %w[challenge], { "code_review" => "senior" }, %w[code_review]),
       mix.({ "challenge" => 0.25 }, %w[challenge], {}, []),
-      mix.({ "challenge" => 0.25 }, %w[challenge], {}, [], { "code_review" => "test_file" })
+      mix.({ "challenge" => 0.25 }, %w[challenge], {}, [], { "code_review" => "test_file" }),
+      mix.({ "challenge" => 0.25 }, %w[challenge], {}, [], { "code_review" => "test_file" }, { "code_review" => "guided" })
     ]
     expect(bodies_without_version).to eq(expected_mix)
     saved = user.reload.attributes
@@ -90,6 +94,7 @@ RSpec.describe "Exercise mix request bodies", type: :system do
     ])
     expect(user.reload).to have_attributes(skill_level: "senior", section_kind_weights: { "challenge" => 0.25 },
                                            excluded_section_kinds: %w[challenge], section_kind_levels: {}, locked_section_kinds: [],
-                                           section_kind_variants: { "code_review" => "test_file" })
+                                           section_kind_variants: { "code_review" => "test_file" },
+                                           section_kind_support_modes: { "code_review" => "guided" })
   end
 end

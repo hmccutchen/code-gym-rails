@@ -33,7 +33,7 @@ RSpec.describe "script/measure_guided_steps.rb" do
   end
 
   it "refuses a Code Review type with no Guided steps, and a type for any kind but Code Review" do
-    output, status = run("--review-type", "multi_file")
+    output, status = run("--kinds", "code_review", "--review-type", "multi_file")
 
     expect(status).not_to be_success
     expect(output).to include("multi_file has no Guided steps to measure: application_code, test_file, schema_review")
@@ -54,10 +54,10 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(output).to include("plan: system_design, ruby_rails", "system_design: 1 sections")
   end
 
-  it "plans the kind whose Guided mode is not offered when --kinds is left out" do
-    output, status = run("--count", "1")
+  it "refuses to run with no --kinds once every kind with Guided steps offers it" do
+    output, status = run
 
-    expect(status).to be_success
-    expect(output).to include("plan: code_review, ruby_rails")
+    expect(status).not_to be_success
+    expect(output).to include("Every kind with Guided steps already offers it; name kinds with --kinds: code_review, pattern, architecture, system_design")
   end
 end

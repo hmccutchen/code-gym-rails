@@ -410,6 +410,8 @@ RSpec.describe ExerciseSection::CodeReview, "multi-file sections" do
       expect(described_class.ships_unjudged?(two_files)).to be(false)
       expect(described_class.ships_unjudged?(single)).to be(true)
       expect(described_class.ships_unjudged?(bug_hunt)).to be(false)
+      expect(described_class.ships_unjudged?(single.merge("support_mode" => "guided"))).to be(false)
+      expect(described_class.ships_unjudged?(single.merge("support_mode" => "independent"))).to be(true)
     end
 
     it "leaves the single-file and bug hunt sections as they were" do

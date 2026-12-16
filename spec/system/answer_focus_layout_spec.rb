@@ -5,7 +5,7 @@ RSpec.describe "Answer focus layout", type: :system do
     it "keeps a keyboard-focused answer clear of completion controls in a short phone viewport at #{zoom * 100}% zoom" do
       travel_to(a_weekday) do
         resize(390, height: 400)
-        visit_with_todays_set(create_fake_provider_user)
+        visit_with_todays_set(create_fake_provider_user(code_review_support: "independent"))
         page.execute_script("document.documentElement.style.zoom = #{zoom}")
         page.execute_script(<<~JS)
           const target = document.querySelector("textarea[data-field]");

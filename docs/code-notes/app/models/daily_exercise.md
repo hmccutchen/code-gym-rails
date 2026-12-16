@@ -201,4 +201,7 @@ What the duck may read of one section before submission: the kind's
 `.visible`, given the response's open Debugging stage. Every kind drops its
 answer-key fields there, Debugging drops the stages not yet reached, and
 Architecture drops a Guided section's `reference`, which answers its steps.
-`daily_exercise_spec` holds the Architecture case in both modes.
+It also passes the response's saved answer, so a Guided Code Review
+section holds steps 2 and 3 back until step 1 has one
+(`GuidedSteps::Config#reveal_after_first`). `daily_exercise_spec` holds
+the Architecture case in both modes and the Code Review reveal.

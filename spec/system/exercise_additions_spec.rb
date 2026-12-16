@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Adding an exercise", type: :system do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
 
   around { |example| travel_to(a_weekday + 12.hours) { example.run } }
 

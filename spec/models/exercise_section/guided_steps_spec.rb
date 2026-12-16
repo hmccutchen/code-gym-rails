@@ -392,4 +392,49 @@ RSpec.describe ExerciseSection::GuidedSteps do
       end
     end
   end
+
+  describe ".reveal" do
+    let(:held_config) { ExerciseSection::CodeReview.guided_steps }
+    let(:stored) do
+      ProblemSetIngest.call({ "code_review" => FakeService::CodeReview::GUIDED.deep_dup }, language: "ruby_rails",
+        expected_keys: [ "code_review" ], daily: DailyKinds::DEFAULT, pitched_at: { "code_review" => "junior" },
+        support_modes: { "code_review" => "guided" }).problem_set.fetch("code_review")
+    end
+    let(:later) { %w[part_2 part_3] }
+
+    def answer_with(first) = StructuredAnswer.encode({ "part_1" => first, "part_2" => "a" }, stored)
+
+    [
+      [ "a kind that holds nothing back", -> { [ stored, nil, ExerciseSection::Pattern.guided_steps ] }, nil, [], [] ],
+      [ "a section with no steps", -> { [ stored.except("parts"), nil, held_config ] }, nil, [], [] ],
+      [ "a section that is not an object", -> { [ "not a section", nil, held_config ] }, nil, [], [] ],
+      [ "no saved answer to step 1", -> { [ stored, nil, held_config ] }, "part_1", %w[part_2 part_3], %w[part_2 part_3] ],
+      [ "a blank step 1", -> { [ stored, answer_with(""), held_config ] }, "part_1", %w[part_2 part_3], %w[part_2 part_3] ],
+      [ "a whitespace-only step 1", -> { [ stored, answer_with("   "), held_config ] }, "part_1", %w[part_2 part_3], %w[part_2 part_3] ],
+      [ "an answered step 1", -> { [ stored, answer_with("The sum call."), held_config ] }, "part_1", %w[part_2 part_3], [] ]
+    ].each do |label, inputs, lead, holdable, held|
+      it "for #{label}, leads with #{lead.inspect}, may hold #{holdable.inspect} and holds #{held.inspect}" do
+        reveal = described_class.reveal(*instance_exec(&inputs))
+
+        expect([ reveal.lead_id, reveal.holdable_ids, reveal.held_ids, reveal.held? ]).to eq([ lead, holdable, held, held.any? ])
+      end
+    end
+
+    it "never holds the synthesis back" do
+      expect(stored["parts"].map { |part| part["id"] }).to eq(%w[part_1 part_2 part_3 synthesis])
+      expect(described_class.reveal(stored, nil, held_config).holdable_ids).not_to include(described_class::SYNTHESIS_ID)
+    end
+
+    it "drops only the held steps from what .visible shows" do
+      expect(described_class.visible(stored, nil, held_config)["parts"].map { |part| part["id"] }).to eq(%w[part_1 synthesis])
+      expect(described_class.visible(stored, answer_with("The sum call."), held_config)).to eq(stored)
+    end
+
+    it "shows every step of a Guided section of a kind that doesn't hold steps back" do
+      expect(ExerciseSection::Pattern.guided_steps.reveal_after_first).to be(false)
+      pattern = { "parts" => stored["parts"], "support_mode" => "guided" }
+
+      expect(ExerciseSection::Pattern.visible(pattern, answer: nil)["parts"]).to eq(stored["parts"])
+    end
+  end
 end

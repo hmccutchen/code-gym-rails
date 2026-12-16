@@ -2,7 +2,7 @@ require "rails_helper"
 
 # A CSS-dimmed disclosure still opened from the keyboard, so this drives the keys a keyboard user presses.
 RSpec.describe "Locked teaching hint", type: :system do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
 
   def slot
     find('.hint-slot[data-hint-for="code_review"]')

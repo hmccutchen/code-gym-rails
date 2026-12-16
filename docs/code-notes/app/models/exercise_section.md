@@ -153,7 +153,10 @@ not staged; `.staged?` is the one test for "has a later stage". The base
 is safe for the page and a pre-submission prompt whatever the kind; a
 per-kind table in `exercise_section_spec` holds both. A kind may hide more:
 Architecture's `.visible` also drops a Guided section's `reference`, which
-is not an answer key but answers its steps.
+is not an answer key but answers its steps. Every `.visible` names both of
+its keywords, `through:` and `answer:`, rather than taking `**`, so a
+misspelt keyword raises instead of being dropped; the same per-kind table
+holds that.
 
 `.reference_opens_before_answer?(section)` takes the stored section, with no
 default. Architecture's answer depends on it, and a call without one would

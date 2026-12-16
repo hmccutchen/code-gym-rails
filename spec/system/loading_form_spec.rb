@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Forms that show a loading state", type: :system do
-  let(:user) { create_fake_provider_user }
+  let(:user) { create_fake_provider_user(code_review_support: "independent") }
 
   def delete_button = find("#delete-account-form button")
 

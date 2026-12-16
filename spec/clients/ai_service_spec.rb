@@ -2147,6 +2147,7 @@ RSpec.describe AiService do
     end
 
     it "logs usage and normalizes concepts from the provider's response using the resolved language" do
+      user.update!(skill_level: "mid_level")
       set = full_problem_set("code_review" => { "snippet" => "x = 1", "concept" => "bogus" })
       svc = double_class.new(canned_text: set.to_json, input_tokens: 5, output_tokens: 7)
 
@@ -2160,6 +2161,7 @@ RSpec.describe AiService do
     end
 
     it "normalizes against the JS vocabulary when an explicit javascript language is passed" do
+      user.update!(skill_level: "mid_level")
       set = full_problem_set("code_review" => { "snippet" => "x = 1", "concept" => "closures" })
       svc = double_class.new(canned_text: set.to_json)
 
@@ -2169,6 +2171,7 @@ RSpec.describe AiService do
     end
 
     it "defaults language to the user's language_for_today when not passed explicitly" do
+      user.update!(skill_level: "mid_level")
       user.update!(language: "javascript")
       set = full_problem_set("code_review" => { "snippet" => "x = 1", "concept" => "closures" })
       svc = double_class.new(canned_text: set.to_json)
@@ -2493,6 +2496,7 @@ RSpec.describe AiService do
     end
 
     it "threads a grounded code_review into the prompt, the stamped set, and the diagnostics payload" do
+      user.update!(skill_level: "mid_level")
       @pipeline_rotation = { pattern: nil, third: :challenge, fourth: :plan_review }
       pin_code_review_mode(:application_code)
       allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:real)
@@ -2936,6 +2940,7 @@ RSpec.describe AiService do
     end
 
     it "sends the generation call with the long generation budget" do
+      user.update!(skill_level: "mid_level")
       allow(WeightedRoll).to receive(:pick).with(DailyKinds::DEFAULT.index_with { KindPreferences::DEFAULT_MULTIPLIER })
         .and_return(ExerciseSection::CodeReview)
       svc = double_class.new(canned_text: FakeService::EXERCISE_PROBLEM_SET.slice("code_review").to_json)
@@ -3642,6 +3647,8 @@ RSpec.describe AiService do
   end
 
   describe "terminal generation ingest diagnostics" do
+    before { user.update!(skill_level: "mid_level") }
+
     let(:service) { ClaudeService.new("sk-ant-private-key") }
     let(:logged) { [] }
     let(:cause) { ArgumentError.new("PRIVATE CAUSE") }
@@ -6124,6 +6131,7 @@ RSpec.describe AiService, "#generate_judged_exercise" do
   end
 
   it "keeps the draft unedited and logs a fallback when the judge fails or answers invalidly" do
+    user.update!(skill_level: "mid_level")
     allow_any_instance_of(FakeService).to receive(:judge_section).and_raise(ProviderError::TimeoutError, "slow")
     allow(Rails.logger).to receive(:warn)
     expect(Rails.logger).to receive(:warn).with(/judge_fallback/).at_least(:once)

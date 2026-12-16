@@ -321,7 +321,7 @@ class ExerciseSection::CodeReview < ExerciseSection
     ExerciseSection::SupportModes.guided?(section) ? guided_judge_guidance : super
   end
 
-  def self.ships_unjudged?(section) = !PrReview.section?(section) && files(section).none? && super
+  def self.ships_unjudged?(section) = !PrReview.section?(section) && files(section).none? && !SupportModes.guided?(section) && super
 
   def self.discovery?
     true

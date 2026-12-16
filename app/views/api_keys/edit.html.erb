@@ -158,6 +158,7 @@
             <span id="mix-name-<%= kind.key %>"><%= t("sections.#{kind.key}.name") %></span>
             <%= render "api_keys/difficulty_controls", kind: kind, excluded: false %>
             <%= render "api_keys/kind_variant_control", kind: kind if kind.type_control? %>
+            <%= render "api_keys/kind_support_control", kind: kind if kind.support_choice_apart? %>
             <%= render "responses/kind_about", key: kind.key %>
           </div>
         <% end %>
@@ -193,6 +194,7 @@
               </fieldset>
               <%= render "api_keys/difficulty_controls", kind: kind, excluded: excluded %>
               <%= render "api_keys/kind_variant_control", kind: kind if kind.type_control? %>
+              <%= render "api_keys/kind_support_control", kind: kind if kind.support_choice_apart? %>
               <%= render "responses/kind_about", key: kind.key %>
             </div>
           <% end %>

@@ -132,6 +132,40 @@ RSpec.describe DailyExercise, type: :model do
     end
   end
 
+  describe "#visible_section for a Guided Code Review section" do
+    let(:stored) do
+      ProblemSetIngest.call({ "code_review" => FakeService::CodeReview::GUIDED.deep_dup }, language: "ruby_rails", expected_keys: [ "code_review" ],
+        daily: DailyKinds::DEFAULT, pitched_at: { "code_review" => "junior" }, support_modes: { "code_review" => "guided" })
+        .problem_set.fetch("code_review")
+    end
+    let(:exercise) do
+      described_class.create!(user: user, date: Date.current, generated_at: Time.current, section_order: %w[code_review],
+                              problem_set: { "code_review" => stored })
+    end
+
+    def save_answer(parts)
+      response = exercise.daily_response || user.daily_responses.create!(daily_exercise: exercise, date: exercise.date)
+      response.update!(answers: { "code_review" => StructuredAnswer.encode(parts, stored) })
+    end
+
+    def shown = described_class.find(exercise.id).visible_section("code_review")
+
+    it "holds steps 2 and 3, and their options, back from the duck until step 1 has a saved answer" do
+      option = stored["parts"][1]["options"].first["text"]
+
+      expect(shown["parts"].map { |part| part["id"] }).to eq(%w[part_1 synthesis])
+      expect(SectionContext.render(shown)).not_to include(option)
+
+      save_answer("part_2" => "a")
+      expect(shown["parts"].map { |part| part["id"] }).to eq(%w[part_1 synthesis])
+
+      save_answer("part_1" => "The sum call inside the loop.")
+      expect(shown["parts"].map { |part| part["id"] }).to eq(%w[part_1 part_2 part_3 synthesis])
+      expect(SectionContext.render(shown)).to include(option)
+      expect(shown).not_to have_key("answer_key")
+    end
+  end
+
   describe "#concept_pairs" do
     def exercise_with(code_review)
       DailyExercise.new(user: user, date: Date.current, language: "ruby_rails", problem_set: {
