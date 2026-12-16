@@ -442,6 +442,19 @@ RSpec.describe JudgedGeneration do
       expect(result.outcomes["code_review"].to_json).not_to include("PRIVATE_")
     end
 
+    it "logs which check an ungrounded assessment failed, with no key or reply text" do
+      logged = []
+      allow(Rails.logger).to receive(:warn) { |message| logged << message }
+      verdicts["code_review"] = [ blind_review(evidence: [ witness.merge("quote" => "PRIVATE_QUOTE_SENTINEL") ]) ]
+
+      result = run
+
+      expect(result.problem_set.keys).to eq([ "pattern" ])
+      expect(logged.grep(/judge_fallback/)).to eq([
+        "[judge_fallback] user=42 section=code_review reason=invalid_output: invalid or ungrounded PR Review assessment (evidence_quote_unresolved)"
+      ])
+    end
+
     it "does not ship when the judge is unavailable" do
       verdicts["code_review"] = [ ProviderError::InvalidResponseError.new("Unavailable") ]
 

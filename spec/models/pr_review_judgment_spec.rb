@@ -118,6 +118,24 @@ RSpec.describe "PR Review blind judgment" do
     end
   end
 
+  it "names the failed check, and no key or reply text, when an assessment is invalid" do
+    artifact = section.merge("answer_key" => { "reason" => "KEY_REASON_SENTINEL" })
+    checks = {
+      "evidence_quote_unresolved" => keep.merge("evidence" => [ evidence.first.merge("quote" => "REPLY_QUOTE_SENTINEL") ]),
+      "behavior_requirement_invalid" => keep.merge("behavior" => behavior.merge("requirement" => 2)),
+      "behavior_outcome_unusable" => keep.merge("behavior" => behavior.merge("expected" => "x" * 81)),
+      "behavior_case_mismatch" => keep.merge("behavior" => behavior.merge("observed" => "REPLY_RESULT_SENTINEL")),
+      "case_mismatch" => keep.merge("case" => "REPLY_CASE_SENTINEL")
+    }
+
+    checks.each do |failure, payload|
+      expect { parse(payload, artifact: artifact) }.to raise_error(JudgeVerdict::Invalid) { |error|
+        expect(error.message).to eq("invalid or ungrounded PR Review assessment (#{failure})")
+        expect(ExerciseSection::CodeReview::PrReview::FAILURES.values.flatten).to include(failure)
+      }
+    end
+  end
+
   it "allows bounded scenario and question edits while refusing changes to requirements, code, or keys" do
     edit = keep.merge("status" => "edit", "case" => "flawed", "behavior" => behavior.merge("observed" => "false"), "issues" => [
       { "type" => "leakage", "evidence" => "The question hinted at a line." }

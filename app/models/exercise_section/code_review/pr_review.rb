@@ -110,7 +110,13 @@ module ExerciseSection::CodeReview::PrReview
     return "case_mismatch" unless CASES.include?(target) && key["case"] == target
     return "reason_unusable" unless short_line?(key["reason"], MAX_REASON_LENGTH)
 
-    [ evidence_check(key["evidence"], section), behavior_check(key["behavior"], section, target) ].find { |result| result.is_a?(String) }
+    assessment_failure(section, review_case: target, evidence: key["evidence"], behavior: key["behavior"])
+  end
+
+  def self.assessment_failure(section, review_case:, evidence:, behavior:)
+    return "case_mismatch" unless CASES.include?(review_case)
+
+    [ evidence_check(evidence, section), behavior_check(behavior, section, review_case) ].find { |result| result.is_a?(String) }
   end
 
   def self.behavior_requirement(behavior, section:, review_case:)
