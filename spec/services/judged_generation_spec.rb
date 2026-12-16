@@ -389,13 +389,24 @@ RSpec.describe JudgedGeneration do
         expect(run.problem_set["code_review"]).to eq(drafted["code_review"])
       end
 
-      it "requires agreement on the consequence even when the citations match" do
-        verdicts["code_review"] = [ blind_review(behavior: behavior.merge("observed" => ":sold_out")) ]
+      it "admits a blocker whose case, requirement and citation agree though its results are worded differently" do
+        reworded = behavior.merge("expected" => "status is :unavailable", "observed" => "returns :available instead")
+        verdicts["code_review"] = [ blind_review(behavior: reworded) ]
 
         result = run
 
-        expect(result.dropped_sections).to eq([ "code_review" ])
-        expect(result.outcomes["code_review"].to_json).not_to include(":sold_out")
+        expect(result.problem_set["code_review"]).to eq(drafted["code_review"])
+        expect(retry_calls).to be_empty
+        expect(result.outcomes["code_review"].to_json).not_to include("returns :available instead")
+      end
+
+      it "admits an edit whose confirming keep words the results differently" do
+        reworded = behavior.merge("expected" => "status is :unavailable", "observed" => "returns :available instead")
+        edit = blind_review(status: "edit", issues: [ { "type" => "padding", "evidence" => "padded text" } ],
+          fields: { "scenario" => "Show the outcome of the service call." })
+        verdicts["code_review"] = [ edit, blind_review(behavior: reworded) ]
+
+        expect(run.problem_set.dig("code_review", "scenario")).to eq("Show the outcome of the service call.")
       end
 
       it "rejects a claimed blocker whose evidence disagrees with the key" do
@@ -429,6 +440,19 @@ RSpec.describe JudgedGeneration do
       expect(result.problem_set).to have_key("code_review")
       expect(retry_causes).to eq([ "underdetermined" ])
       expect(result.outcomes["code_review"].to_json).not_to include("PRIVATE_")
+    end
+
+    it "logs which check an ungrounded assessment failed, with no key or reply text" do
+      logged = []
+      allow(Rails.logger).to receive(:warn) { |message| logged << message }
+      verdicts["code_review"] = [ blind_review(evidence: [ witness.merge("quote" => "PRIVATE_QUOTE_SENTINEL") ]) ]
+
+      result = run
+
+      expect(result.problem_set.keys).to eq([ "pattern" ])
+      expect(logged.grep(/judge_fallback/)).to eq([
+        "[judge_fallback] user=42 section=code_review reason=invalid_output: invalid or ungrounded PR Review assessment (evidence_quote_unresolved)"
+      ])
     end
 
     it "does not ship when the judge is unavailable" do

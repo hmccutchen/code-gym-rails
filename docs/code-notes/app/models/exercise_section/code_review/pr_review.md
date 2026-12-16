@@ -6,19 +6,25 @@
 key, and each answers nil or one name from `FAILURES`, the first check that
 failed, in a fixed order. `.valid_context?` and `.valid_key?` are those same
 checks answered as true or false, for grading and the judge, so each rule has
-one home. `.evidence_locations` and `.behavior_signature`, which the judge
+one home. `.evidence_locations` and `.behavior_requirement`, which the judge
 reads to compare its blind verdict with the key, wrap the same private checks
-and answer nil where the check names a failure. The private helpers each answer either a
-failure name (a String) or their result (an Array: the evidence locations,
-or the behavior's number and results), and callers tell the two apart by
-class, so a check and its result come from one pass.
+and answer nil where the check names a failure. `.assessment_failure` runs
+the case, evidence and behavior checks on a key or on the judge's reply and
+answers the first failure name; `.key_failure` ends with it, and the judge's
+invalid-assessment message names it (see "PR Review judge agreement" in
+`docs/decisions/system-design-and-debugging.md`). The private helpers each answer either a
+failure name (a String) or their result (the evidence locations as an
+Array, or the behavior's requirement number as an Integer), and callers tell
+the two apart by class, so a check and its result come from one pass.
 
 `CodeReview::Checks` refuses with the name as `failure:`. Before 2026-12-16
 the two codes said only that the context or the key was invalid, and E2's
 PR Review measurement could not tell which of a dozen checks fired. The
 names describe a check, never the requested case: `case_mismatch` and
 `behavior_case_mismatch` read the same for either target, so a refusal in
-the log says nothing about the case (`docs/decisions/system-design-and-debugging.md`,
+the log says nothing about the case. On a judge reply, `case_mismatch` means
+the reply named a case outside `CASES`, since a reply has no requested case
+to differ from (`docs/decisions/system-design-and-debugging.md`,
 "PR Review limits stated in the prompt (2026-12-16)").
 
 ## Limits the prompt states

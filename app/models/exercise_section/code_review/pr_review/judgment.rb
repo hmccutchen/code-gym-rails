@@ -1,3 +1,4 @@
+# Design notes: docs/code-notes/app/models/exercise_section/code_review/pr_review/judgment.md
 module ExerciseSection::CodeReview::PrReview::Judgment
   PrReview = ExerciseSection::CodeReview::PrReview
   EDIT_LIMITS = { "scenario" => PrReview::MAX_SCENARIO_LENGTH, "question" => PrReview::MAX_QUESTION_LENGTH }.freeze
@@ -33,8 +34,8 @@ module ExerciseSection::CodeReview::PrReview::Judgment
     blind = PrReview.evidence_locations(verdict.evidence, section: section)
     return false unless blind
 
-    observed = PrReview.behavior_signature(verdict.behavior, section: section, review_case: verdict.review_case)
-    return false unless observed == PrReview.behavior_signature(key["behavior"], section: section, review_case: verdict.review_case)
+    requirement = PrReview.behavior_requirement(verdict.behavior, section: section, review_case: verdict.review_case)
+    return false unless requirement == PrReview.behavior_requirement(key["behavior"], section: section, review_case: verdict.review_case)
 
     verdict.review_case == "acceptable" || blind.intersect?(PrReview.evidence_locations(key["evidence"], section: section))
   end
@@ -75,10 +76,8 @@ module ExerciseSection::CodeReview::PrReview::Judgment
 
   def self.assessment(raw, section)
     review_case, evidence, behavior = raw.values_at("case", "evidence", "behavior")
-    unless PrReview::CASES.include?(review_case) && PrReview.evidence_locations(evidence, section: section) &&
-      PrReview.behavior_signature(behavior, section: section, review_case: review_case)
-      raise JudgeVerdict::Invalid, "invalid or ungrounded PR Review assessment"
-    end
+    failure = PrReview.assessment_failure(section, review_case: review_case, evidence: evidence, behavior: behavior)
+    raise JudgeVerdict::Invalid, "invalid or ungrounded PR Review assessment (#{failure})" if failure
 
     { review_case: review_case, evidence: evidence, behavior: behavior }
   end

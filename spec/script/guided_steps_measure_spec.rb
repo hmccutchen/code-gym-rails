@@ -350,14 +350,16 @@ RSpec.describe GuidedStepsMeasure do
     expect(entry["judge"]["passes"]).to all(include("section", "reply"))
   end
 
-  it "keeps only each pass's status and principle for a section that shipped, with no draft or reply" do
+  it "keeps each pass's status, principle and reply for a section that shipped, with no draft" do
     kept = []
     allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
 
     measure(count: 1).call("ignored")
 
-    expect(kept.last["sections"].sole["judge"]).to eq("principle" => nil, "fallback" => nil,
-                                                      "passes" => [ { "status" => "keep", "principle" => nil } ])
+    judge = kept.last["sections"].sole["judge"]
+    expect(judge.slice("principle", "fallback")).to eq("principle" => nil, "fallback" => nil)
+    expect(judge["passes"].sole.keys).to contain_exactly("status", "principle", "reply")
+    expect(judge["passes"].sole).to include("status" => "keep", "reply" => be_present)
   end
 
   it "reports each boundary refusal's message beside its code, for first drafts and retries, in the report and in --out" do

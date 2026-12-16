@@ -110,12 +110,18 @@ module ExerciseSection::CodeReview::PrReview
     return "case_mismatch" unless CASES.include?(target) && key["case"] == target
     return "reason_unusable" unless short_line?(key["reason"], MAX_REASON_LENGTH)
 
-    [ evidence_check(key["evidence"], section), behavior_check(key["behavior"], section, target) ].find { |result| result.is_a?(String) }
+    assessment_failure(section, review_case: target, evidence: key["evidence"], behavior: key["behavior"])
   end
 
-  def self.behavior_signature(behavior, section:, review_case:)
-    signature = behavior_check(behavior, section, review_case)
-    signature if signature.is_a?(Array)
+  def self.assessment_failure(section, review_case:, evidence:, behavior:)
+    return "case_mismatch" unless CASES.include?(review_case)
+
+    [ evidence_check(evidence, section), behavior_check(behavior, section, review_case) ].find { |result| result.is_a?(String) }
+  end
+
+  def self.behavior_requirement(behavior, section:, review_case:)
+    requirement = behavior_check(behavior, section, review_case)
+    requirement if requirement.is_a?(Integer)
   end
 
   def self.evidence_locations(evidence, section:)
@@ -136,7 +142,7 @@ module ExerciseSection::CodeReview::PrReview
     when "acceptable" then number == 1 && expected == observed
     when "flawed" then expected != observed
     end
-    matches ? [ number, expected, observed ] : "behavior_case_mismatch"
+    matches ? number : "behavior_case_mismatch"
   end
 
   def self.evidence_check(evidence, section)

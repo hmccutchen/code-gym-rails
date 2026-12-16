@@ -91,6 +91,58 @@ RSpec.describe "PR Review blind judgment" do
     end
   end
 
+  describe "agreement with the key" do
+    let(:keyed) do
+      section.merge("requirements" => [ *section.fetch("requirements"), "Report an open slot as open." ],
+        "file_2_code" => "def status\n  available? ? :unavailable : :open\nend",
+        "answer_key" => { "case" => "flawed", "reason" => "KEY_REASON_SENTINEL", "evidence" => evidence,
+                          "behavior" => { "requirement" => 2, "expected" => ":open", "observed" => ":unavailable" } })
+    end
+    let(:blind) do
+      keep.merge("case" => "flawed", "behavior" => { "requirement" => 2, "expected" => "status :open", "observed" => "returns :unavailable" })
+    end
+
+    let(:acceptable_keyed) do
+      section.merge("answer_key" => { "case" => "acceptable", "reason" => "KEY_REASON_SENTINEL", "evidence" => evidence,
+                                       "behavior" => behavior })
+    end
+
+    it "agrees on the case, the requirement and, for a flawed case, an evidence line, whatever the results' wording" do
+      reworded = { "requirement" => 1, "expected" => "returns true", "observed" => "returns true" }
+      other_line = [ { "path" => "app/controllers/bookings_controller.rb", "quote" => "available? ? :unavailable : :open" } ]
+      rows = [
+        [ "acceptable, results reworded", acceptable_keyed, keep.merge("behavior" => reworded), true ],
+        [ "flawed, results reworded", keyed, blind, true ],
+        [ "flawed, different requirement", keyed, blind.merge("behavior" => blind.fetch("behavior").merge("requirement" => 1)), false ],
+        [ "flawed, different evidence line", keyed, blind.merge("evidence" => other_line), false ],
+        [ "different case", keyed, keep.merge("behavior" => behavior.merge("expected" => ":open", "observed" => ":open")), false ]
+      ]
+
+      rows.each do |label, artifact, payload, agrees|
+        verdict = parse(payload, artifact: artifact)
+        expect(ExerciseSection::CodeReview::PrReview::Judgment.matches_key?(artifact, verdict)).to be(agrees), label
+      end
+    end
+  end
+
+  it "names the failed check, and no key or reply text, when an assessment is invalid" do
+    artifact = section.merge("answer_key" => { "reason" => "KEY_REASON_SENTINEL" })
+    checks = {
+      "evidence_quote_unresolved" => keep.merge("evidence" => [ evidence.first.merge("quote" => "REPLY_QUOTE_SENTINEL") ]),
+      "behavior_requirement_invalid" => keep.merge("behavior" => behavior.merge("requirement" => 2)),
+      "behavior_outcome_unusable" => keep.merge("behavior" => behavior.merge("expected" => "x" * 81)),
+      "behavior_case_mismatch" => keep.merge("behavior" => behavior.merge("observed" => "REPLY_RESULT_SENTINEL")),
+      "case_mismatch" => keep.merge("case" => "REPLY_CASE_SENTINEL")
+    }
+
+    checks.each do |failure, payload|
+      expect { parse(payload, artifact: artifact) }.to raise_error(JudgeVerdict::Invalid) { |error|
+        expect(error.message).to eq("invalid or ungrounded PR Review assessment (#{failure})")
+        expect(ExerciseSection::CodeReview::PrReview::FAILURES.values.flatten).to include(failure)
+      }
+    end
+  end
+
   it "allows bounded scenario and question edits while refusing changes to requirements, code, or keys" do
     edit = keep.merge("status" => "edit", "case" => "flawed", "behavior" => behavior.merge("observed" => "false"), "issues" => [
       { "type" => "leakage", "evidence" => "The question hinted at a line." }

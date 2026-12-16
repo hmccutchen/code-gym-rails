@@ -164,7 +164,11 @@ read it before changing that area.
   the judge and grading get only the level's name (open in #851). A Code
   Review finding waits on an automatic PR Review day at every level, and
   a standing type gives way on the day one is planted
-  (`docs/decisions/multi-file-code-review.md`, "Every level").
+  (`docs/decisions/multi-file-code-review.md`, "Every level"). A PR Review
+  judge's keep agrees with the key on the case, the requirement number and,
+  for a flawed case, one evidence line, never the results' wording
+  (`PrReview::Judgment.matches_key?`; `docs/decisions/system-design-and-debugging.md`,
+  "PR Review judge agreement (2026-12-16)").
 - **`bug_hunt`, the fourth `code_review` mode**
   (`docs/decisions/bug-hunt.md`): A goal line (`purpose`, at most
   160 characters, deleted on every other mode, so it marks the section) and
