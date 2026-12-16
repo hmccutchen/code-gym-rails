@@ -5,6 +5,7 @@ module ExerciseSection::CodeReview::PrReview
   REQUIREMENTS = "requirements".freeze
   FIELDS = [ FIELD, REQUIREMENTS ].freeze
   FILE_RANGE = (2..2).freeze
+  LANGUAGE = "ruby_rails".freeze
   MAX_SCENARIO_LENGTH = 400
   MAX_QUESTION_LENGTH = 300
   MAX_REQUIREMENT_LENGTH = 240
@@ -53,7 +54,7 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.eligible_context?(language:, rung:, source: nil, **)
-    language == "ruby_rails" && KindDifficulty::LEVELS.include?(rung) && source.nil?
+    language == LANGUAGE && KindDifficulty::LEVELS.include?(rung) && source.nil?
   end
 
   def self.valid_context?(section, file_parts:, guided: false)
@@ -120,10 +121,8 @@ module ExerciseSection::CodeReview::PrReview
     file = files[entry["path"]]
     return unless file
 
-    quote = entry["quote"].strip
-    lines = file.code.lines
-    matches = lines.each_index.select { |index| lines[index].strip == quote }
-    [ file.path, matches.sole + 1 ] if matches.one?
+    line = KeyQuote.line(file.code, entry["quote"], language: LANGUAGE)
+    [ file.path, line.begin ] if line
   end
   private_class_method :evidence_location
 end

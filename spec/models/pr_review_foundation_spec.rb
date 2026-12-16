@@ -161,6 +161,31 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     end
   end
 
+  describe "evidence quotes after ingest re-indents the code" do
+    let(:spaced) do
+      section.merge("file_1_code" => "def available?\n  slots.any? {|s| s[:open]}\nend", "file_1_changed" => [ "slots.any? {|s| s[:open]}" ])
+    end
+
+    def with_quote(quote)
+      spaced.merge("answer_key" => spaced.fetch("answer_key").merge("evidence" => [ { "path" => "app/services/availability.rb", "quote" => quote } ]))
+    end
+
+    it "accepts a quote whose spacing differs from the formatted line, as changed-line quotes do" do
+      allow(CodeFormat).to receive(:all).and_call_original
+      stored = ingest_review({ "code_review" => with_quote("slots.any? {|s| s[:open]}") })
+
+      expect(stored.fetch("file_1_code")).to include("slots.any? { |s| s[:open] }")
+      expect(stored.dig("answer_key", "evidence", 0, "quote")).to eq("slots.any? {|s| s[:open]}")
+    end
+
+    it "still refuses a quote of part of a line or of a line the code does not show" do
+      [ "slots.any?", "slots.none? { |s| s[:open] }" ].each do |quote|
+        expect { ingest_review({ "code_review" => with_quote(quote) }) }
+          .to raise_error(ProviderError::UnusableSectionError) { |error| expect(error.code).to eq("code_review.pr_review_key_invalid") }
+      end
+    end
+  end
+
   it "checks the planted key's exact size apart from step keys stored beside it" do
     stored = ingest_review
     stepped = stored.merge("answer_key" => stored.fetch("answer_key").merge("parts" => { "part_2" => { "best" => "a", "why" => "W." } }))
