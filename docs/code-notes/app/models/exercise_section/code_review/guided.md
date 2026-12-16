@@ -18,8 +18,10 @@ count from it and passes it as the config's `step_order`, so the shared
 generation lines, the schema example, the order check, the judge line and
 the `code_review.parts_unusable` retry line are all built from it
 (`guided_steps.md`). Step 1 is written: the learner says where the problem
-is, and its rule says it never names the issue, points at a line or lists
-candidate issues, since that would turn finding into recognizing. The
+is, and its rule says it never names, quotes or points at the line or
+construct that holds the issue, and never lists candidate issues, since
+that would turn finding into recognizing. This rule is the one place the
+prompt states what step 1 must not do. The
 synthesis asks for the issue, why it matters and the fix in the learner's
 own words. `STEPS_LINE` adds what the order can't say: no option quotes
 the code, and each best option agrees with the planted key.
@@ -37,8 +39,9 @@ Steps 2 and 3 would hint at the answer to step 1, so the config sets
 (`guided_steps.md`, "Reveal after step 1").
 
 `.guided_generation_guidance` ends with `#unpointed_line`, added in slice D:
-the prose fields and step 1's prompt must not name, quote or point at the
-line or construct with the issue. In the paid run the judge edited 17 of 30
+the prose fields must not name, quote or point at the line or construct
+with the issue. It covers the prose fields only, since step 1's own rule
+already says the same of step 1. In the paid run the judge edited 17 of 30
 Guided sections, almost always for that kind of leak. The line is built
 from `.prose_fields` and the written step in `STEP_ORDER`, and only the
 Guided prompt carries it, so Independent prompts are unchanged.

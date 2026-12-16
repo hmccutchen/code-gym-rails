@@ -1232,12 +1232,14 @@ judge:
   slice C's paid run, almost always for `leakage`: prose that pointed at
   where the issue is. The judge already fixes that before a section ships,
   but each edit costs a second judge call and rewrites the generated
-  prose. The Guided generation guidance now adds one line, built from
-  `.prose_fields` and `STEP_ORDER`: the scenario, question, teaching note
-  and step 1's prompt never name, quote or point at the line or construct
-  that holds the issue, since step 1 asks the learner to find it. Only the
-  Guided prompt changes; the Independent snapshots are byte for byte, and
-  `generation_user__code_review__guided` takes the line. Whether the edit
+  prose. Each rule is stated once. Step 1's own rule, on the `where` role
+  in `STEP_ORDER`, says it never names, quotes or points at the line or
+  construct that holds the issue, and never lists candidate issues. The
+  Guided generation guidance adds one line, built from `.prose_fields` and
+  `STEP_ORDER`: the scenario, question and teaching note never name, quote
+  or point at that line or construct, since step 1 asks the learner to find
+  it. Only the Guided prompt changes; the Independent snapshots are byte for
+  byte, and `generation_user__code_review__guided` takes both lines. Whether the edit
   rate falls is not measured; a later paid run can count it.
 - **Drop on judge failure.** One Guided section of 10 in the `schema_review`
   run shipped unjudged after an invalid judge reply. Given the leak rate,

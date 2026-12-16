@@ -11,7 +11,7 @@ module ExerciseSection::CodeReview::Guided
 
   STEP_ORDER = [
     Role.new(name: "where", choice: false, asks: "where the problem is in the code",
-             rule: "it never names the issue, points at a line or lists candidate issues"),
+             rule: "it never names, quotes or points at the line or construct that holds the issue, and never lists candidate issues"),
     Role.new(name: "consequence", choice: true, asks: "what goes wrong because of the issue"),
     Role.new(name: "fix", choice: true, asks: "the fix")
   ].freeze
@@ -52,10 +52,9 @@ module ExerciseSection::CodeReview::Guided
   private
 
   def unpointed_line
-    written = STEP_ORDER.reject(&:choice)
-    fields = prose_fields.map { |field| %("#{field}") } + [ %(step #{step_numbers(written)}'s "prompt") ]
-    "- The #{fields.to_sentence(last_word_connector: " and ")} never name, quote or point at the line or construct that holds " \
-      "the issue, since step #{step_numbers(written)} asks the learner to find it."
+    fields = prose_fields.map { |field| %("#{field}") }.to_sentence(last_word_connector: " and ")
+    "- The #{fields} never name, quote or point at the line or construct that holds the issue, since step " \
+      "#{step_numbers(STEP_ORDER.reject(&:choice))} asks the learner to find it."
   end
 
   def step_numbers(roles) = roles.map { |role| STEP_ORDER.index(role) + 1 }.to_sentence
