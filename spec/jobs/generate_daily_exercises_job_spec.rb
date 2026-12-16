@@ -744,4 +744,21 @@ RSpec.describe GenerateDailyExercisesJob do
       expect(user.reload.last_generation_error).to be_nil
     end
   end
+
+  describe "an Automatic junior's day through the fake provider" do
+    include AuthHelpers
+
+    it "stores a Guided Code Review section with its steps, by the junior default" do
+      junior = create_fake_provider_user
+      allow(WeightedRoll).to receive(:pick).with(DailyKinds::DEFAULT.index_with { KindPreferences::DEFAULT_MULTIPLIER })
+        .and_return(ExerciseSection::CodeReview)
+
+      described_class.perform_now(user_id: junior.id)
+
+      stored = DailyExercise.find_by!(user: junior, date: Date.current).problem_set.fetch("code_review")
+      expect(junior.skill_level).to eq("junior")
+      expect(stored).to include("support_mode" => "guided", "pitched_at" => "junior")
+      expect(stored["parts"].map { |part| part["id"] }).to eq(%w[part_1 part_2 part_3 synthesis])
+    end
+  end
 end
