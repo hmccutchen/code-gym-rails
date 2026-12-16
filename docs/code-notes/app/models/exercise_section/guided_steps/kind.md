@@ -50,6 +50,10 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   an edit whose only rewrite was a teaching note past the limit. `.scaffold_labels` is empty for a section
   that stores steps, so a scaffolded kind's labels never fill or strip a
   stepped answer. `.answer_partial` is `responses/answers/guided_kind`.
+  `.samples_shown?(section_data, review)` tells that partial whether a
+  reviewed section may show its keyed options and their reasons; it is
+  true for every kind unless the kind overrides it, as Code Review does
+  for a Guided PR Review.
   System Design keeps the shared `.judge_task_for` and overrides
   `.judge_guidance_for` and the partial with its own, since its guidance
   wraps the mode line in its solve-first paragraph. Its override ends with

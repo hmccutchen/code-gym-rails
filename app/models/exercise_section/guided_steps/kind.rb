@@ -61,6 +61,8 @@ module ExerciseSection::GuidedSteps::Kind
 
   def answer_partial = "responses/answers/guided_kind"
 
+  def samples_shown?(_section_data, _review) = true
+
   def arrange_guided_steps!(section, key: kept_planted_key(section), shuffle: ->(texts) { texts.shuffle })
     GuidedSteps.arrange!(section, guided_steps, shuffle: shuffle, key: key)
   end

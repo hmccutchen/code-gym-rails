@@ -79,6 +79,16 @@ and synthesis before the answer key. The planted key keeps `files` and
 the problem, the judge catches it, as for a single file; ingest adds no
 check (owner, 2026-12-16).
 
+`.samples_shown?` asks the section's grading variant, when it has one,
+whether the stored review carries a grade (`PrReview::Grading.graded?`).
+A Guided PR Review's keyed options are shown after review only then. When
+the grader's case disagrees with the key, `Grading.parse` stores
+`Grading.unavailable`, which says the app could not trust the key, so the
+page does not show the key's choices or their unjudged reasons either; an
+ungradable or skipped review shows none for the same reason. An
+Independent PR Review never shows its key. The owner chose this in round 1
+of PR #1014.
+
 PR Review has steps of its own, in `PrReview::Guided`
 (`pr_review/guided.md`). `.steps_for_section` returns them for a PR Review
 section before it looks at files, since a PR Review section has two.

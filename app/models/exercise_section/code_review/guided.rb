@@ -52,6 +52,11 @@ module ExerciseSection::CodeReview::Guided
     files(section).any? ? MULTI_FILE_STEPS : STEPS
   end
 
+  def samples_shown?(section_data, review)
+    variant = grading_variant(section_data)
+    variant ? variant.graded?(review) : super
+  end
+
   def guided_format?(plan:)
     !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) && (!plan.variant_resolved || stepped_format?(plan))
   end

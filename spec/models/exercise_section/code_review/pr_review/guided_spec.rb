@@ -249,6 +249,17 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
         .to eq(PrReviewPrompt.grading(key: "code_review", section: guided.merge("support_mode" => "independent")))
     end
 
+    it "shows the sample choices after review only when the review carries a grade" do
+      graded = grading.parse({ "ungradable" => false, "artifact_case" => "flawed", "assessment" => "sound", "rating" => "strong",
+                               "comprehension" => "Traced.", "evidence" => "Cited.", "disposition" => "Asked for changes." }, section: guided)
+      withheld = grading.parse(graded.merge("artifact_case" => "acceptable", "assessment" => "sound", "ungradable" => false), section: guided)
+      ungradable = graded.slice(*grading::FEEDBACK_FIELDS).merge("ungradable" => true)
+
+      expect(kind.samples_shown?(guided, graded)).to be(true)
+      expect([ withheld, ungradable, grading.unavailable, grading.skipped ].map { |review| kind.samples_shown?(guided, review) })
+        .to eq([ false ] * 4)
+    end
+
     it "renders its Guided grading request exactly as recorded" do
       expect_prompt_snapshot("review__code_review_pr_review_guided__prompt", PrReviewPrompt.grading(key: "code_review", section: guided))
     end

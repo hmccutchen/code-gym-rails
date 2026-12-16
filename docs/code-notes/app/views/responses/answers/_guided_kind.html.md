@@ -12,5 +12,9 @@ indented branch and adds indentation and blank lines, and the page
 snapshots in `existing_account_pages_spec` hold an Independent section's
 page to the byte. With steps it renders the shared `_guided_steps`.
 Once the section is reviewed it shows each keyed option as "the sample
-answer's" choice with its reason. A written-only kind has no keyed option,
-so the block never appears for it.
+answer's" choice with its reason, when the kind's `.samples_shown?` agrees
+for this section and its stored review. Every kind says yes by default
+(`GuidedSteps::Kind`); Code Review says no for a Guided PR Review whose
+review carries no grade (`CodeReview::Guided`), so the partial asks the
+kind and never names one. A written-only kind has no keyed option, so the
+block never appears for it.

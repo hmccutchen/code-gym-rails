@@ -50,6 +50,8 @@ module ExerciseSection::CodeReview::PrReview::Grading
     }
   end
 
+  def self.graded?(review) = review.is_a?(Hash) && review["ungradable"] == false && review["rating"].present?
+
   def self.skipped
     {
       "ungradable" => false, "comprehension" => "Trace the behavior from the service into its caller.",
