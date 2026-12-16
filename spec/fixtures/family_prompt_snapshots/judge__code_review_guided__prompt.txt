@@ -1,0 +1,62 @@
+Section kind: code_review
+The learner's task for this kind: Answer each step of the review, choosing an option or writing a short answer, then describe the whole review in your own words.
+This is a discovery task: wording that names where the issue is defeats it.
+Tagged concept: n_plus_one
+Pitched at: junior
+Level meaning: one clearly visible instance of the concept in a small scenario. Diagnose a visible local issue, its consequence and a working fix in the shown artifact.
+Prose fields you may rewrite: scenario, question, teaching_note
+Every other field is the artifact and must not change.
+
+Each choice step must offer one option that is defensible against the planted issue in the code shown and others a reasonable engineer might pick that fit worse. Reject as reasoning_failure if an option is obviously wrong or absurd, or if the steps add up to the whole review so the final synthesis needs no thought. When you edit, you may reword the scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
+
+The section as delivered:
+{
+  "question": "This method recalculates a customer's loyalty tier every time it's called, even inside a loop over the whole customer list. What's the issue and how would you fix it?",
+  "snippet": "def loyalty_tier(customer)\n  total = customer.orders.sum(&:total_cents)\n  case total\n  when 0...10_000 then \"bronze\"\n  when 10_000...50_000 then \"silver\"\n  else \"gold\"\n  end\nend\n\ncustomers.each { |c| puts loyalty_tier(c) }",
+  "teaching_note": "Look at what happens to the database each time this method runs inside the loop.",
+  "concept": "n_plus_one",
+  "scenario": "a nightly loyalty-tier recalculation job",
+  "diagram": "flowchart TD\n  A[\"Nightly job\"] --> B[\"loyalty_tier\"]\n  B --> C[(\"orders\")]",
+  "parts": [
+    {
+      "id": "part_1",
+      "prompt": "Where in this code does the problem start? Name the call and say what it does each time the method runs."
+    },
+    {
+      "id": "part_2",
+      "prompt": "What goes wrong when the nightly job runs over every customer?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Customers with no orders get the wrong tier."
+        },
+        {
+          "id": "b",
+          "text": "The job runs one orders query per customer, so it slows down as the customer list grows."
+        },
+        {
+          "id": "c",
+          "text": "The job runs out of memory loading every customer at once."
+        }
+      ]
+    },
+    {
+      "id": "part_3",
+      "prompt": "Which fix would you make?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Sum every customer's order totals in one grouped query before the loop, and look each total up inside it."
+        },
+        {
+          "id": "b",
+          "text": "Cache the tier on the customer record after the first call."
+        }
+      ]
+    },
+    {
+      "id": "synthesis",
+      "prompt": "In your own words, describe the issue, why it matters for this job and the fix you would make."
+    }
+  ]
+}

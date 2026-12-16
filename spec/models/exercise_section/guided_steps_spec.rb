@@ -333,7 +333,7 @@ RSpec.describe ExerciseSection::GuidedSteps do
     end
 
     it "asks every Guided kind for a target below the limit its boundary still allows" do
-      expect(guided_kinds.map(&:key)).to contain_exactly("pattern", "architecture", "system_design")
+      expect(guided_kinds.map(&:key)).to contain_exactly("code_review", "pattern", "architecture", "system_design")
 
       guided_kinds.each do |kind|
         config = kind.guided_steps

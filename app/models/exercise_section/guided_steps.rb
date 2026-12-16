@@ -62,7 +62,7 @@ module ExerciseSection::GuidedSteps
 
   def self.counted(list, noun) = "#{list.size} #{noun.pluralize(list.size)}"
 
-  def self.range(count) = "#{count.min}-#{count.max}"
+  def self.range(count) = count.min == count.max ? count.min.to_s : "#{count.min}-#{count.max}"
   private_class_method :part_reason, :choice_reason, :other_options_reason
 
   def self.choice?(part) = part.key?("best_option") || part.key?("other_options")

@@ -27,6 +27,10 @@ module GenerationPrompt::RetryReasons
     "code_review.purpose_too_long" => "its purpose line ran past #{ExerciseSection::CodeReview::BugHunt::MAX_PURPOSE_LENGTH} characters.",
     "code_review.bug_hunt_too_long" => "its code snippet ran past #{ExerciseSection::CodeReview::BugHunt::MAX_LINES} lines.",
     "code_review.output_shown" => "its code showed a result in a comment, and a bug hunt never shows output.",
+    "code_review.parts_unusable" => "its steps or synthesis were missing or unusable, it had the wrong number of steps, its first step " \
+                                    "offered options or a later step offered none, or a step, an option or the synthesis ran past " \
+                                    "#{ExerciseSection::CodeReview.guided_steps.short_text_length} characters.",
+    "code_review.parts_unexpected" => "it broke the review into steps, and this section asks the engineer to do that.",
     "security_review.snippet_missing" => "it had no code snippet.",
     "security_review.snippet_too_long" => "its code snippet ran past #{ExerciseSection::SecurityReview::MAX_SNIPPET_LINES} lines.",
     "design_comparison.piece_missing" => "one of its two pieces of code was missing.",

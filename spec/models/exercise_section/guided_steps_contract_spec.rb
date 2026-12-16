@@ -24,7 +24,9 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
     error.message
   end
 
-  let(:server_built_key) { { "system_design" => %w[reference_design key_decisions], "pattern" => [], "architecture" => [] } }
+  let(:server_built_key) do
+    { "system_design" => %w[reference_design key_decisions], "pattern" => [], "architecture" => [], "code_review" => %w[issue why_it_matters fix] }
+  end
 
   it "is extended by System Design at least" do
     expect(kinds).to include(ExerciseSection::SystemDesign)
@@ -65,8 +67,21 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
         expect(refusal_message(kind, long, mode: "guided")).not_to include("Draft synthesis")
       end
 
-      it "takes its judge task choice from the shared module" do
-        expect(kind.method(:judge_task_for).owner).to eq(described_class)
+      if kind == ExerciseSection::CodeReview
+        it "routes its judge task itself, since files and Bug Hunt have tasks of their own" do
+          expect(kind.method(:judge_task_for).owner).to eq(kind.singleton_class)
+        end
+      else
+        it "takes its judge task choice from the shared module" do
+          expect(kind.method(:judge_task_for).owner).to eq(described_class)
+        end
+      end
+
+      it "judges a Guided section on the shared Guided task and an Independent one on its own task" do
+        stored = [ ingest(kind, guided, mode: "guided"), ingest(kind, independent, mode: "independent") ]
+          .map { |result| result.problem_set.fetch(kind.key) }
+
+        expect(stored.map { |section| kind.judge_task_for(section) }).to eq([ kind.guided_judge_task, kind.judge_task ])
       end
 
       it "refuses malformed steps on a Guided section as parts_unusable" do
@@ -100,6 +115,20 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
             expect(keyed_steps.fetch(id)).to include(entry["best"])
             expect(entry["why"]).not_to eq("planted by the provider")
           end
+        end
+      end
+
+      if kind.planted_key?
+        it "reads the planted key apart from the step keys through a full Guided ingest" do
+          guided_result, independent_result = ingest(kind, guided, mode: "guided"), ingest(kind, independent, mode: "independent")
+          section = guided_result.problem_set.fetch(kind.key)
+
+          expect(section.dig("answer_key", "parts")).to be_present
+          expect(PlantedKey.read(section)).to eq(section["answer_key"].except("parts"))
+          expect(PlantedKey.read(section)).to eq(PlantedKey.read(independent_result.problem_set.fetch(kind.key)))
+          expect(guided_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+            .to eq(independent_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+          expect(guided_result.key_notes.map(&:outcome)).to eq([ "ok" ])
         end
       end
 

@@ -27,7 +27,7 @@ RSpec.describe GenerationPrompt::RetryReasons do
   it "names the step length limit in each Guided kind's unusable-steps line, read from the kind's settings" do
     guided_kinds = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
 
-    expect(guided_kinds.map(&:key)).to contain_exactly("pattern", "architecture", "system_design")
+    expect(guided_kinds.map(&:key)).to contain_exactly("code_review", "pattern", "architecture", "system_design")
     guided_kinds.each do |kind|
       expect(described_class::LINES.fetch("#{kind.key}.parts_unusable"))
         .to include("ran past #{kind.guided_steps.short_text_length} characters")

@@ -93,7 +93,7 @@ RSpec.describe ExerciseSection do
   it "starts Guided at junior only, for each kind with support modes" do
     with_modes = described_class.all.select { |kind| kind.support_variants.any? }
 
-    expect(with_modes.map(&:key)).to eq(%w[pattern architecture system_design debugging])
+    expect(with_modes.map(&:key)).to eq(%w[code_review pattern architecture system_design debugging])
     with_modes.each do |kind|
       guided = KindDifficulty::LEVELS.select { |rung| kind.default_support_mode(rung) == ExerciseSection::SupportModes::GUIDED }
       expect(guided).to eq(%w[junior]), kind.key

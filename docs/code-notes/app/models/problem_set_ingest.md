@@ -44,7 +44,9 @@ schema as shown. Every winning section whose kind plants a key gets one note, so
 log line count is the denominator the quote threshold needs. A key problem
 is a note, not an `Unusable`: `unusable_sections` feeds the "No usable
 section left" error and lists dropped sections, and a key problem never drops
-a section.
+a section. A note reads the key through `PlantedKey.read`, so a Guided
+Code Review section's step keys under `answer_key.parts` never count as a
+planted key or change its outcome.
 
 ## `#clean_planted_keys!`
 

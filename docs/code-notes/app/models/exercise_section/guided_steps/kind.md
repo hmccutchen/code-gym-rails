@@ -15,7 +15,9 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   section without usable steps (`parts_unusable`) or an Independent one
   with steps (`parts_unexpected`), or nil. Every stepped kind, System
   Design included, calls the private `.reject_unusable_steps!` from its
-  `.reject_unusable!`, which raises it with a message naming the kind and, for `parts_unusable`, `GuidedSteps.unusable_reason`; `refusal_codes_spec` reads this file as well as
+  `.reject_unusable!`, which raises it with a message naming the kind and, for `parts_unusable`, `.guided_unusable_reason`. That hook is
+  `GuidedSteps.unusable_reason` by default; a kind whose steps must keep a fixed order adds its own check on top, as Code Review
+  does (`code_review/guided.md`); `refusal_codes_spec` reads this file as well as
   the kind's own source for a kind that extends it. Each kind lists both
   codes in `.refusal_codes` with a `RetryReasons` line for each. `.arrange_guided_steps!` rolls the options
   and stores the keyed entries under `answer_key.parts`, beside the
@@ -29,7 +31,8 @@ planned mode, and only a kind whose `support_variants` offer Guided gets the
   key holds `issue`, `why_it_matters` and `fix`. Such an `answer_key`
   then holds the planted fields plus `parts`, each with one writer, so a
   reader must read the planted fields only, never the hash's size or
-  whether `answer_key` is present. Slice B builds that reader. A written-only kind (`choices` false) passes no
+  whether `answer_key` is present. Slice B built that reader,
+  `PlantedKey.read`, which every reader of a planted key goes through. A written-only kind (`choices` false) passes no
   key and stores no `answer_key`, so it can leave `.answer_key_fields`
   empty and stay a recall context.
 - **Defaults a kind gets.** `.judge_task_for` and `.judge_guidance_for`

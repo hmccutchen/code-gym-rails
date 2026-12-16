@@ -589,6 +589,10 @@ RSpec.describe DailyPlan do
       candidate.select_delivery_variant(language: language, kind_rungs: kind_rungs)
     end
 
+    def with_modes_only(candidate)
+      candidate.kinds.include?(ExerciseSection::CodeReview) ? candidate.with(support_modes: { "code_review" => "independent" }) : candidate
+    end
+
     it "delegates delivery selection to the kinds included in the plan" do
       challenge = ExerciseSection::Challenge
       candidate = plan.with(selected_kinds: [ challenge ])
@@ -615,7 +619,7 @@ RSpec.describe DailyPlan do
     it "leaves the original plan in place when the ordinary outcome is drawn" do
       allow(WeightedRoll).to receive(:pick).with({ "ordinary" => 0.60, "acceptable" => 0.20, "flawed" => 0.20 }).and_return("ordinary")
 
-      expect(choose_variant).to equal(plan)
+      expect(choose_variant).to eq(with_modes_only(plan))
     end
 
     it "draws the hidden case at every Code Review level" do
@@ -629,11 +633,11 @@ RSpec.describe DailyPlan do
     it "skips other languages, existing modes, curated sources and sets without Code Review" do
       expect(WeightedRoll).not_to receive(:pick)
 
-      expect(choose_variant(language: "javascript")).to equal(plan)
+      expect(choose_variant(language: "javascript")).to eq(with_modes_only(plan))
       [
         plan.with(code_review_mode: :schema_review), plan.with(code_review_mode: :test_file), plan.with(code_review_mode: :bug_hunt),
         plan.with(code_review_source: RealSource::APPLICATION_CODE.first), plan.with(selected_kinds: [ ExerciseSection::Challenge ])
-      ].each { |other| expect(choose_variant(other)).to equal(other) }
+      ].each { |other| expect(choose_variant(other)).to eq(with_modes_only(other)) }
     end
   end
 

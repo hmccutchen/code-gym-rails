@@ -121,7 +121,7 @@ class ProblemSetIngest
 
   def key_note(key, kind, section)
     return KeyNote.new(key: key, language: @language, outcome: @dropped_keys[key], quotes: nil) if @dropped_keys.key?(key)
-    return KeyNote.new(key: key, language: @language, outcome: "missing", quotes: nil) unless section.key?(PlantedKey::FIELD)
+    return KeyNote.new(key: key, language: @language, outcome: "missing", quotes: nil) if PlantedKey.read(section).nil?
 
     quotes = kind.quote_tally(section, language: @language)
     KeyNote.new(key: key, language: @language, outcome: quotes.unresolved? ? "quote_missing" : "ok", quotes: quotes)
@@ -362,7 +362,7 @@ class ProblemSetIngest
     end
   end
 
-  def supported_mode?(key, mode) = ExerciseSection.for(key).support_variants.any? { |variant| variant.mode == mode }
+  def supported_mode?(key, mode) = ExerciseSection.for(key).support_mode?(mode)
 
   def stamp_support_modes!
     @support_modes.each do |key, mode|

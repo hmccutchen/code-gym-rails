@@ -65,11 +65,13 @@ module ExerciseSection::GuidedSteps::Kind
 
   def guided_parts_refusal(section, support_mode)
     if guided_mode?(support_mode)
-      "parts_unusable" unless GuidedSteps.usable?(section, guided_steps)
+      "parts_unusable" if guided_unusable_reason(section)
     elsif GuidedSteps.provided?(section)
       "parts_unexpected"
     end
   end
+
+  def guided_unusable_reason(section) = GuidedSteps.unusable_reason(section, guided_steps)
 
   private
 
@@ -85,7 +87,7 @@ module ExerciseSection::GuidedSteps::Kind
   def reject_unusable_steps!(section, support_mode)
     case guided_parts_refusal(section, support_mode)
     when "parts_unusable"
-      refuse!("parts_unusable", "Guided #{key} has no usable steps and synthesis: #{GuidedSteps.unusable_reason(section, guided_steps)}")
+      refuse!("parts_unusable", "Guided #{key} has no usable steps and synthesis: #{guided_unusable_reason(section)}")
     when "parts_unexpected" then refuse!("parts_unexpected", "Independent #{key} must not be broken into steps")
     end
   end
