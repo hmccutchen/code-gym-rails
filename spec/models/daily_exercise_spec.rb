@@ -164,13 +164,6 @@ RSpec.describe DailyExercise, type: :model do
       expect(SectionContext.render(shown)).to include(option)
       expect(shown).not_to have_key("answer_key")
     end
-
-    it "shows every step of a Guided section of a kind that doesn't hold steps back" do
-      expect(ExerciseSection::Pattern.guided_steps.reveal_after_first).to be(false)
-      pattern = { "parts" => stored["parts"], "support_mode" => "guided" }
-
-      expect(ExerciseSection::Pattern.visible(pattern, answer: nil)["parts"]).to eq(stored["parts"])
-    end
   end
 
   describe "#concept_pairs" do

@@ -9,6 +9,12 @@ own after it, as System Design adds its reference design once reviewed.
   one, written into the hidden answer field by the `guided-steps`
   controller. Element ids start with the kind's key in dashes
   (`system-design-...`), so they do not change for System Design.
+- **Held steps.** For a kind that holds steps back until step 1 has an
+  answer (only Code Review), the partial reads one
+  `GuidedSteps.reveal` and copies it onto the page: the lead step's id as
+  the controller's `lead` value, each holdable step as a `held` target,
+  `hidden` on the steps held now, and the note under the lead step. It
+  derives nothing itself.
 - **After submitting.** Each step with the learner's choice or text. The
   keyed options never appear here; a kind shows them only once the section
   is reviewed.

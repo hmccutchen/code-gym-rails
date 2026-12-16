@@ -16,14 +16,12 @@
     <div class="answer-display"><%= response.answer_for(key) || t("responses.answered.skipped") %></div>
   <% end %>
 <% elsif steps.any? %>
-  <% config = kind.guided_steps %>
-  <% holdable = ExerciseSection::GuidedSteps.holdable_ids(steps, config) %>
-  <% held = ExerciseSection::GuidedSteps.held_ids(data, response.answers[key], config) %>
+  <% reveal = ExerciseSection::GuidedSteps.reveal(data, response.answers[key], kind.guided_steps) %>
   <div class="design-steps" data-controller="guided-steps" data-action="answer-form:restored->guided-steps#show"
        data-guided-steps-prefix-value="<%= StructuredAnswer::PREFIX %>"
-       <%= tag.attributes("data-guided-steps-lead-value": (steps.first.id if holdable.any?)) %>>
+       <%= tag.attributes("data-guided-steps-lead-value": reveal.lead_id) %>>
     <% steps.each do |step| %>
-      <% step_attributes = holdable.include?(step.id) ? { "data-guided-steps-target": "held", hidden: held.include?(step.id) } : {} %>
+      <% step_attributes = reveal.holdable_ids.include?(step.id) ? { "data-guided-steps-target": "held", hidden: reveal.held_ids.include?(step.id) } : {} %>
       <% if step.choice? %>
         <fieldset class="design-step" <%= tag.attributes(step_attributes) %>>
           <legend><%= t("sections.guided_steps.step", number: step.number) %>: <%= step.prompt %></legend>
@@ -45,8 +43,8 @@
                     placeholder="<%= t("sections.guided_steps.step_placeholder") %>"><%= step.given %></textarea>
         </div>
       <% end %>
-      <% if holdable.any? && step == steps.first %>
-        <p class="hint" data-guided-steps-target="heldNote" <%= tag.attributes(hidden: held.empty?) %>><%= t("sections.guided_steps.held_note") %></p>
+      <% if step.id == reveal.lead_id %>
+        <p class="hint" data-guided-steps-target="heldNote" <%= tag.attributes(hidden: !reveal.held?) %>><%= t("sections.guided_steps.held_note") %></p>
       <% end %>
     <% end %>
     <textarea name="response[answers][<%= key %>]" data-field="<%= key %>" data-guided-steps-target="field" hidden><%= "\n" %><%= response.answers[key] %></textarea>

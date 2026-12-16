@@ -21,7 +21,7 @@ export default class extends Controller {
     this.revealHeld()
   }
 
-  // Matches GuidedSteps.held_ids: the later steps stay hidden until the lead step has an answer.
+  // Matches GuidedSteps.reveal: the later steps stay hidden until the lead step has an answer.
   revealHeld() {
     if (!this.hasLeadValue) return
     const held = this.valueFor(this.leadValue).trim() === ""

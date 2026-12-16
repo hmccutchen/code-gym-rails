@@ -141,17 +141,20 @@ module ExerciseSection::GuidedSteps
     end
   end
 
-  def self.holdable_ids(steps, config)
-    config.reveal_after_first ? steps.drop(1).reject { |step| step.id == SYNTHESIS_ID }.map(&:id) : []
+  Reveal = Data.define(:lead_id, :holdable_ids, :held_ids) do
+    def held? = held_ids.any?
   end
 
-  def self.held_ids(section, answer, config)
-    steps = read(section, answer)
-    steps.first&.given.present? ? [] : holdable_ids(steps, config)
+  def self.reveal(section, answer, config)
+    lead, *rest = read(section, answer)
+    holdable = config.reveal_after_first ? rest.reject { |step| step.id == SYNTHESIS_ID }.map(&:id) : []
+    return Reveal.new(lead_id: nil, holdable_ids: [], held_ids: []) if holdable.empty?
+
+    Reveal.new(lead_id: lead.id, holdable_ids: holdable, held_ids: lead.given.present? ? [] : holdable)
   end
 
   def self.visible(section, answer, config)
-    held = held_ids(section, answer, config)
+    held = reveal(section, answer, config).held_ids
     held.empty? ? section : section.merge(FIELD => section[FIELD].reject { |part| held.include?(part["id"]) })
   end
 

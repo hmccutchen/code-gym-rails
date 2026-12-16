@@ -1216,7 +1216,7 @@ stay Independent until slice E.
   `GuidedSteps::Kind#visible` returns, so `DailyExercise#visible_section`,
   which now passes the response's saved answer, never gives the duck their
   options. The page renders the same steps `hidden` from
-  `GuidedSteps.held_ids`, with a line saying the next steps appear once
+  `GuidedSteps.reveal`, with a line saying the next steps appear once
   step 1 has an answer, and the shared steps controller shows them as soon
   as step 1 has text. The synthesis is never held. After submission every
   step shows.

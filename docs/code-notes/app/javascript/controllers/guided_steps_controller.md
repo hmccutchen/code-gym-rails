@@ -19,7 +19,7 @@ the draft token and the 409 checks treat it like any other answer.
   with `GuidedSteps::Config#reveal_after_first`, only Code Review), the
   `held` steps stay hidden, and the `heldNote` line shows, until the lead
   step has a non-blank answer. The server renders the first state from
-  `GuidedSteps.held_ids` and holds the same steps back from the duck; the
+  `GuidedSteps.reveal` and holds the same steps back from the duck; the
   controller repeats the one check, "step 1 is not blank", on each edit so
   the steps appear without a round trip. The owner chose a page rule for
   this on 2026-12-16. Clearing step 1 hides the steps again and keeps
