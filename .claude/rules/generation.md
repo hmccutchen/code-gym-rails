@@ -111,7 +111,7 @@ read it before changing that area.
   `GenerationPrompt::RetryReasons`, or no reason when none is recorded, and
   never the draft or the judge's own words; a judge failure keeps the draft,
   except where the kind's `.ships_unjudged?` says no (a `bug_hunt` section,
-  or a `code_review` with files, is dropped). When the only planned section
+  a `code_review` with files, or a Guided `code_review`, is dropped). When the only planned section
   is dropped, `AllSectionsRejectedError`
   leaves generation eligible for the existing retry flow. Failed generation
   earns no scheduling service or workload credit. The judge sees one section
@@ -264,12 +264,18 @@ read it before changing that area.
   ([Guided steps for more kinds](../../docs/decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033)).
   Pattern (keyed choices) and Architecture (written steps only) have them
   since slice B, offered in Add and Setup since slice D with Guided at
-  junior by the shared rule; single-file Code Review has them, dormant,
-  since CG-03.4 slice B, with the step keys under `answer_key.parts` beside
+  junior by the shared rule; single-file Code Review has them since CG-03.4
+  slice B, offered since slice D (chosen in Setup only, Guided at junior by
+  the same rule), with the step keys under `answer_key.parts` beside
   its planted key, in a fixed step order (`Config#step_order`) from which
   its prompt lines, schema example, order check, judge line and retry line
   are built; every guided line is added only for a
   Guided mode or section, so Independent prompts stay byte for byte.
+  A Guided Code Review prompt also asks that the prose and step 1 never
+  point at the issue (`CodeReview::Guided`), and its steps 2 and 3 are held
+  back from the page and the duck until step 1 has a saved answer
+  (`GuidedSteps::Config#reveal_after_first`, which only Code Review sets,
+  read by `GuidedSteps::Kind#visible` and the steps controller).
   A Guided prompt asks for `Config#short_text_target`, below the
   `short_text_length` the boundary and the retry line name. System
   Design's prompt, in both modes, asks for the same target on each

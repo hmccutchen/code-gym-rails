@@ -10,17 +10,17 @@ boundary and judge? `script/measure_guided_steps.rb` runs it.
 
 `.kinds` reads the registry: every kind that extends
 `ExerciseSection::GuidedSteps::Kind` and offers no Guided variant yet.
-`.offers_guided?` asks the kind whether its Guided support variant is
-among its addition or standing variants, the lists Add and Setup offer
-from, so the default list changes on its own when a kind starts offering
-Guided. CG-03.3 slice D offered Pattern and Architecture, and CG-03.4
-slice B added Code Review's dormant Guided steps, so the default is Code
-Review alone. When every kind with Guided steps offers it, the default is
-empty and `.kinds` refuses it with a message naming the kinds, where the
-run would otherwise measure nothing and report zeros. Code Review's choice
-lives in its own Setup column, not in a variant Add or Setup lists, so
-`.offers_guided?` will keep answering no for it after CG-03.4 slice D
-unless that slice teaches it the column. `--kinds` names kinds from the full Guided
+`.offers_guided?` asks the kind whether it offers Guided where Setup or Add
+would show it. For a kind whose support choice sits apart from its variant
+slot (`.support_choice_apart?`, Code Review), Setup's support select offers
+every mode the kind has, so the answer is whether Guided is one of them;
+for every other kind it is whether the Guided support variant is among its
+addition or standing variants. So the default list changes on its own when
+a kind starts offering Guided. CG-03.3 slice D offered Pattern and
+Architecture, and CG-03.4 slice D offered Code Review, so every kind with
+Guided steps offers it: the default is empty and `.kinds` refuses it with a
+message naming the kinds, where the run would otherwise measure nothing and
+report zeros. `--kinds` names kinds from the full Guided
 list, offered or not, so `--kinds pattern,architecture` measures them
 again and `--kinds system_design` gives a baseline for reading the other
 numbers. A kind with no Guided steps is refused.
@@ -52,8 +52,8 @@ with `CodeReview.stepped_format?`, and a format with no steps raises
 before the draft. The type is named beside the kind in the plan and
 report headers.
 
-Dormancy doesn't block the run. `CodeReview.guided_format?` answers no
-until slice D, but only `DailyPlan#select_delivery_variant` asks it, and
+Before slice D, dormancy didn't block the run. `CodeReview.guided_format?`
+answered no for every format then, but only `DailyPlan#select_delivery_variant` asks it, and
 the retry route never calls that: `ExerciseDraft.retry_section` renders
 the prompt and ingests from `draft.plan.support_modes`, which the script
 sets to Guided. The prompt is the Guided one, ingest stamps

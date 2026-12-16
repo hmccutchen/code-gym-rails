@@ -88,11 +88,11 @@ accepts a mode only for such a kind and only a mode the kind offers
 (`.support_mode?`), and like the other checks it looks only at the entries
 a save adds or changes. The weight, variant and support-mode checks find
 those entries through one private helper, `#changed_entries`. `ProfileUpdate` permits the field and
-`PracticeGeneration::SETTINGS` captures it, but in slice B no Setup control
-posts it: Code Review's Guided mode is dormant until slice D, which adds
-the control. `PATCH /profile` still accepts and stores a Code Review mode
-today; it changes no plan while `CodeReview.guided_offered?` is false, and
-`setup_unrendered_preferences_spec` pins that it is accepted. A change bumps `section_kind_preferences_version` like any
+`PracticeGeneration::SETTINGS` captures it. Since CG-03.4 slice D, Setup
+shows a "Support for Code Review" select beside the type select
+(`api_keys/_kind_support_control`, rendered for every kind whose
+`.support_choice_apart?` is true), and `#keep_unrendered` merges back a
+stored mode for any kind that has no such control, as it does for types. A change bumps `section_kind_preferences_version` like any
 other field here.
 
 `.for` builds the object only from the columns the user row has loaded.

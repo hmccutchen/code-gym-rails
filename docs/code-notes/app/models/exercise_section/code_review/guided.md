@@ -32,9 +32,16 @@ prose fields and step 1 must not name where the issue is; the step numbers
 and prose fields come from `STEP_ORDER` and `.prose_fields`. The owner
 chose this on 2026-12-16 ("shared step order").
 
-When the page shows a Guided Code Review, steps 2 and 3 would hint at the
-answer to step 1. Slice D shows them only once step 1 has an answer; see
-the decision doc's slice D item.
+Steps 2 and 3 would hint at the answer to step 1, so the config sets
+`reveal_after_first` and they stay hidden until step 1 has an answer
+(`guided_steps.md`, "Reveal after step 1").
+
+`.guided_generation_guidance` ends with `#unpointed_line`, added in slice D:
+the prose fields and step 1's prompt must not name, quote or point at the
+line or construct with the issue. In the paid run the judge edited 17 of 30
+Guided sections, almost always for that kind of leak. The line is built
+from `.prose_fields` and the written step in `STEP_ORDER`, and only the
+Guided prompt carries it, so Independent prompts are unchanged.
 
 A Guided section keeps its planted key (`issue`, `why_it_matters`, `fix`)
 under `answer_key` beside the step keys in `answer_key.parts`
@@ -62,16 +69,14 @@ demand exclusion names the same modes, so three lists must agree:
 `CodeReview.demand_supported?` accepts. One table spec in `guided_spec`
 holds them equal.
 
-## Dormant until slice D
+## Offered since slice D
 
-`.guided_offered?` is false, so `.guided_format?` answers no for every
-format and every live Code Review section is planned and stamped
-Independent. Independent prompts, judging, review and grading read
-exactly as they did, and every prompt snapshot stays byte for byte. Specs
-reach the Guided path by stubbing `.guided_offered?`, or by passing
-`support_modes:` to ingest and the prompt helpers directly, as CG-03.3 did
-for Pattern and Architecture. Slice D turns it on and offers the Setup
-control.
+Slice B built the mode behind `.guided_offered?`, which answered false.
+Slice D removed it, so `.guided_format?` decides alone and a junior on
+Automatic gets a Guided review by the shared rule. The learner's standing
+choice is Setup's "Support for Code Review" select, stored in
+`users.section_kind_support_modes`; Add stays type-only. A Guided section
+whose judge fails is dropped (`CodeReview.ships_unjudged?`).
 
 ## Where Code Review routes for itself
 

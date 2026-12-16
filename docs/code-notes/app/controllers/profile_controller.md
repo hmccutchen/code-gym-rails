@@ -32,6 +32,11 @@ Apply; this is read normalization, not a cleanup.
 
 ## The 409 and track replies send only exclusions Setup shows
 
+`preference_state` returns every column the exercise mix posts (`MIX_FIELDS`
+in `exercise_mix_controller.js`), `section_kind_support_modes` included
+since CG-03.4 slice D, so a stale page can put each control back.
+`exercise_mix_columns_spec` holds the reply to that list.
+
 `preference_state` returns the exclusions for rotatable kinds only. A kind
 excluded before it became daily keeps its stored exclusion, so swapping it
 back restores the setting, but its difficulty controls have no exclude box;

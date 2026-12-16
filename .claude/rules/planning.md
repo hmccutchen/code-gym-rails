@@ -307,8 +307,8 @@ stands and the kind keeps the roll to a format with steps (one file and
 no PR Review until slice E). Code Review keeps its type in the variant
 slot, so its standing mode comes from `users.section_kind_support_modes`
 (`ExerciseSection.support_choice_apart?`); `SupportMode.standing` reads
-it from the captured settings. Code Review's Guided mode is dormant until
-slice D (`CodeReview.guided_format?` is false). See
+it from the captured settings. Code Review's Guided mode is offered for
+the single-file types since CG-03.4 slice D, chosen in Setup only. See
 [Guided Code Review](../../docs/decisions/system-design-and-debugging.md#guided-code-review-cg-034).
 An Independent System Design section can start, host and resolve a
 finding; a Guided one can do none of these, since it is not mastery
