@@ -91,6 +91,33 @@ RSpec.describe "PR Review blind judgment" do
     end
   end
 
+  describe "agreement with the key" do
+    let(:keyed) do
+      section.merge("requirements" => [ *section.fetch("requirements"), "Report an open slot as open." ],
+        "file_2_code" => "def status\n  available? ? :unavailable : :open\nend",
+        "answer_key" => { "case" => "flawed", "reason" => "KEY_REASON_SENTINEL", "evidence" => evidence,
+                          "behavior" => { "requirement" => 2, "expected" => ":open", "observed" => ":unavailable" } })
+    end
+    let(:blind) do
+      keep.merge("case" => "flawed", "behavior" => { "requirement" => 2, "expected" => "status :open", "observed" => "returns :unavailable" })
+    end
+
+    def agrees?(payload) = ExerciseSection::CodeReview::PrReview::Judgment.matches_key?(keyed, parse(payload, artifact: keyed))
+
+    it "agrees when the case, the requirement and an evidence line match, whatever the results' wording" do
+      expect(agrees?(blind)).to be(true)
+    end
+
+    it "disagrees on a different case, requirement or evidence line" do
+      other_line = [ { "path" => "app/controllers/bookings_controller.rb", "quote" => "available? ? :unavailable : :open" } ]
+      acceptable = keep.merge("behavior" => behavior.merge("expected" => ":open", "observed" => ":open"))
+
+      expect(agrees?(acceptable)).to be(false)
+      expect(agrees?(blind.merge("behavior" => blind.fetch("behavior").merge("requirement" => 1)))).to be(false)
+      expect(agrees?(blind.merge("evidence" => other_line))).to be(false)
+    end
+  end
+
   it "allows bounded scenario and question edits while refusing changes to requirements, code, or keys" do
     edit = keep.merge("status" => "edit", "case" => "flawed", "behavior" => behavior.merge("observed" => "false"), "issues" => [
       { "type" => "leakage", "evidence" => "The question hinted at a line." }

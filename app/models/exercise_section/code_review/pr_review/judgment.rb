@@ -33,8 +33,8 @@ module ExerciseSection::CodeReview::PrReview::Judgment
     blind = PrReview.evidence_locations(verdict.evidence, section: section)
     return false unless blind
 
-    observed = PrReview.behavior_signature(verdict.behavior, section: section, review_case: verdict.review_case)
-    return false unless observed == PrReview.behavior_signature(key["behavior"], section: section, review_case: verdict.review_case)
+    requirement = PrReview.behavior_requirement(verdict.behavior, section: section, review_case: verdict.review_case)
+    return false unless requirement && requirement == PrReview.behavior_requirement(key["behavior"], section: section, review_case: verdict.review_case)
 
     verdict.review_case == "acceptable" || blind.intersect?(PrReview.evidence_locations(key["evidence"], section: section))
   end
@@ -76,7 +76,7 @@ module ExerciseSection::CodeReview::PrReview::Judgment
   def self.assessment(raw, section)
     review_case, evidence, behavior = raw.values_at("case", "evidence", "behavior")
     unless PrReview::CASES.include?(review_case) && PrReview.evidence_locations(evidence, section: section) &&
-      PrReview.behavior_signature(behavior, section: section, review_case: review_case)
+      PrReview.behavior_requirement(behavior, section: section, review_case: review_case)
       raise JudgeVerdict::Invalid, "invalid or ungrounded PR Review assessment"
     end
 

@@ -113,9 +113,9 @@ module ExerciseSection::CodeReview::PrReview
     [ evidence_check(key["evidence"], section), behavior_check(key["behavior"], section, target) ].find { |result| result.is_a?(String) }
   end
 
-  def self.behavior_signature(behavior, section:, review_case:)
+  def self.behavior_requirement(behavior, section:, review_case:)
     signature = behavior_check(behavior, section, review_case)
-    signature if signature.is_a?(Array)
+    signature.first if signature.is_a?(Array)
   end
 
   def self.evidence_locations(evidence, section:)
