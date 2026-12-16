@@ -302,8 +302,48 @@ RSpec.describe GuidedStepsMeasure do
 
     measure(count: 1).call("ignored")
 
-    expect(kept.last["sections"]).to eq([ { "kind" => "pattern", "rung" => KindDifficulty::LEVELS.first, "outcome" => "dropped", "section" => nil,
-                                             "refusals" => [] } ])
+    expect(kept.last["sections"].sole.except("judge")).to eq("kind" => "pattern", "rung" => KindDifficulty::LEVELS.first, "outcome" => "dropped",
+                                                            "section" => nil, "refusals" => [])
+  end
+
+  it "saves a dropped section's judged drafts and the judge's replies to --out, with each pass's principle" do
+    verdicts.push(reject, reject)
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1).call("ignored")
+
+    judge = kept.last["sections"].sole["judge"]
+    expect(judge.slice("principle", "fallback")).to eq("principle" => "reasoning_failure", "fallback" => nil)
+    expect(judge["passes"].map { |pass| pass.slice("status", "principle", "fallback", "reply") })
+      .to eq([ { "status" => "reject", "principle" => "reasoning_failure", "reply" => reject } ] * 2)
+    expect(judge["passes"].map { |pass| pass["section"] }).to all(include("concept", "parts"))
+  end
+
+  it "saves a judge failure's reason and detail, and for a PR Review the failure drops, the reply it could not read" do
+    verdicts.push({ "status" => "keep" })
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1, kinds: [ ExerciseSection::CodeReview ], review_type: "pr_review", support: "independent").call("ignored")
+
+    entry = kept.last["sections"].sole
+    expect(entry["outcome"]).to eq("dropped")
+    expect(entry["judge"].slice("principle", "fallback")).to eq("principle" => nil, "fallback" => "invalid_output")
+    pass = entry["judge"]["passes"].sole
+    expect(pass.slice("fallback", "detail", "reply")).to eq("fallback" => "invalid_output", "detail" => "invalid PR Review verdict fields",
+                                                            "reply" => { "status" => "keep" })
+    expect(pass["section"]).to include("review_variant" => "pr_review", "answer_key" => a_kind_of(Hash))
+  end
+
+  it "keeps only each pass's status and principle for a section that shipped, with no draft or reply" do
+    kept = []
+    allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
+
+    measure(count: 1).call("ignored")
+
+    expect(kept.last["sections"].sole["judge"]).to eq("principle" => nil, "fallback" => nil,
+                                                      "passes" => [ { "status" => "keep", "principle" => nil } ])
   end
 
   it "reports each boundary refusal's message beside its code, for first drafts and retries, in the report and in --out" do

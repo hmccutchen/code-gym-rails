@@ -71,8 +71,15 @@ class GuidedStepsMeasure
         recorder.tally&.refusal(GuidedStepsMeasure.refusal_code(e), GuidedStepsMeasure.boundary_message(e), failure: GuidedStepsMeasure.failure(e))
         raise
       end
-      define_method(:judge_section) do |*args, **options|
-        super(*args, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
+      define_method(:judge_section) do |user, kind, section, **options|
+        recorder.tally&.judging(section)
+        super(user, kind, section, **options).tap { |verdict| recorder.tally&.verdict(verdict) }
+      rescue JudgeVerdict::Invalid, ProviderError => e
+        recorder.tally&.judge_failed(AiService.judge_fallback_reason(e), e.message)
+        raise
+      end
+      define_method(:parse_json_object) do |text, subject:, **options|
+        super(text, subject: subject, **options).tap { |raw| recorder.tally&.judge_reply(raw) if subject.end_with?(" verdict") }
       end
       define_method(:call_and_log) do |user, request, **options|
         @call_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -86,7 +93,7 @@ class GuidedStepsMeasure
         super(user, result, purpose: purpose)
         recorder.tally&.call_time(purpose, Process.clock_gettime(Process::CLOCK_MONOTONIC) - @call_started)
       end
-      private :retry_section, :call_and_log, :log_usage
+      private :retry_section, :call_and_log, :log_usage, :parse_json_object
     end.new(api_key)
   end
 
@@ -208,7 +215,9 @@ class GuidedStepsMeasure
     outcome = judged&.outcomes&.fetch(kind.key)
     section = judged&.problem_set&.dig(kind.key)
     name = @recorder.tally.section(rung, outcome, section, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, failure: failure)
-    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section, "refusals" => @recorder.tally.take_section_refusals }
+    { "kind" => kind.key, "rung" => rung, "outcome" => name, "section" => section, "refusals" => @recorder.tally.take_section_refusals,
+      "judge" => { "principle" => outcome&.dig(:principle), "fallback" => outcome&.dig(:fallback),
+                   "passes" => @recorder.tally.take_judge_passes(dropped: name == "dropped") } }
   end
 
   # The first draft takes the retry route with no cause, as KeySampleDrafts does; a refused one still gets the judged retries, to count what they would save.
@@ -293,6 +302,7 @@ class GuidedStepsMeasure
       @outcomes, @first_draft_failures, @judge_failures, @refusals, @verdicts, @issue_types, @principles, @step_counts, @refusal_messages =
         Array.new(9) { Hash.new(0) }
       @section_refusals = []
+      @judge_passes = []
       @last_draft = nil
       @by_rung = Hash.new { |hash, rung| hash[rung] = Hash.new(0) }
       @section_seconds = []
@@ -328,8 +338,23 @@ class GuidedStepsMeasure
       end
     end
 
+    def judging(section) = @lock.synchronize { @judge_passes << { "section" => section.deep_dup } }
+
+    def judge_reply(raw) = @lock.synchronize { @judge_passes.last&.store("reply", raw.deep_dup) }
+
+    def judge_failed(reason, detail) = @lock.synchronize { @judge_passes.last&.merge!("fallback" => reason, "detail" => detail) }
+
+    def take_judge_passes(dropped:)
+      @lock.synchronize do
+        taken = @judge_passes
+        @judge_passes = []
+        dropped ? taken : taken.map { |pass| pass.except("section", "reply") }
+      end
+    end
+
     def verdict(verdict)
       @lock.synchronize do
+        @judge_passes.last&.merge!("status" => verdict.status.to_s, "principle" => verdict.principle)
         @verdicts[verdict.status.to_s] += 1
         verdict.issues.each { |issue| @issue_types[issue[:type].to_s] += 1 }
         @principles[verdict.principle.to_s] += 1 if verdict.reject? && verdict.principle

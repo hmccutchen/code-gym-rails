@@ -125,7 +125,7 @@ section, except where the steps below say otherwise:
 
 `.service` subclasses `KeySampleDrafts.service_class`, so usage stays in
 memory (`InMemoryUsage`), no suggested concept is recorded and the spend
-cap is the same one. Four hooks write to the current kind's `Tally`:
+cap is the same one. Five hooks write to the current kind's `Tally`:
 
 - `generate_problem_set` counts each draft received and whether its reply
   held `answer_scaffold`. A Guided schema leaves the scaffold out and the
@@ -142,7 +142,14 @@ cap is the same one. Four hooks write to the current kind's `Tally`:
   failures record no message, since a parse error's text can quote the
   reply.
 - `judge_section` counts each verdict, its issue types and a rejection's
-  principle.
+  principle. It also opens a judge pass for the section it was handed and
+  records on it the verdict's status and principle, or, when the judge
+  failed, the fallback reason (`AiService.judge_fallback_reason`) and the
+  error's message as its detail, such as `invalid PR Review verdict
+  fields`.
+- `parse_json_object` puts each parsed verdict reply (a subject ending in
+  ` verdict`) on the open pass, so a reply the verdict check refused is
+  still saved.
 - `call_and_log` notes when each call starts, and `log_usage` records its
   time by purpose when the call's usage row is written, so a declined,
   cut-off or timed-out reply is timed and each purpose has as many latency
@@ -188,6 +195,18 @@ only when it was kept, to a new file outside the repository through
 start of the run and is rewritten after each section, so on every exit it is
 valid JSON with every section finished so far. It is deleted after the read
 like the key sheet.
+
+Each section's `judge` entry holds the outcome's `principle` and
+`fallback` and the judge passes in order, one per judge call, the check
+of an edited variant included. The outcome's principle can differ from
+every pass's: `JudgedGeneration#admit_variant` turns a PR Review verdict
+that disagrees with the key into `underdetermined`. A pass of a section
+that shipped keeps only its status and principle, or its fallback and
+detail. A pass of a dropped section also keeps the section the judge was
+handed and the judge's parsed reply, keys included, so a rerun shows why
+a section was lost without changing `JudgedGeneration` or
+`PrReview::Judgment` (owner, 2026-12-16). The same file already holds
+keys, so these add no new kind of private text to it.
 
 ## Failures and the cap
 
