@@ -9,7 +9,7 @@ class KeySheetExport
 
   def self.entry(kind, language, section)
     { "kind" => kind, "language" => language, "scenario" => section["scenario"], "question" => section["question"],
-      "shown" => section.slice(*ExerciseSection.for(kind).key_context_fields), "answer_key" => section[PlantedKey::FIELD] }
+      "shown" => section.slice(*ExerciseSection.for(kind).key_context_fields), "answer_key" => PlantedKey.read(section) }
   end
 
   def call
@@ -37,7 +37,7 @@ class KeySheetExport
 
   def keyed_sections(response)
     response.daily_exercise.problem_set.select do |kind, section|
-      ExerciseSection.find(kind)&.planted_key? && section.is_a?(Hash) && section.key?(PlantedKey::FIELD) &&
+      ExerciseSection.find(kind)&.planted_key? && !PlantedKey.read(section).nil? &&
         response.section_reviewed?(kind)
     end
   end

@@ -14,6 +14,22 @@ RSpec.describe PlantedKey do
     end
   end
 
+  describe ".read" do
+    it "gives the planted key without the Guided step keys stored beside it, and the stored value as it is otherwise" do
+      planted = { "issue" => "A loop queries each row.", "fix" => "Preload." }
+      steps = { "part_2" => { "best" => "a", "why" => "W." } }
+
+      aggregate_failures do
+        expect(described_class.read("answer_key" => planted.merge("parts" => steps))).to eq(planted)
+        expect(described_class.read("answer_key" => planted)).to equal(planted)
+        expect(described_class.read("answer_key" => { "parts" => steps })).to be_nil
+        expect(described_class.read("answer_key" => "raw")).to eq("raw")
+        expect(described_class.read({})).to be_nil
+        expect(described_class.read(nil)).to be_nil
+      end
+    end
+  end
+
   describe ".too_long?" do
     it "is true when any text in a cleaned key, however nested, runs past the limit" do
       long = "x" * (described_class::MAX_LENGTH + 1)

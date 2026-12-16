@@ -161,6 +161,15 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
     end
   end
 
+  it "checks the planted key's exact size apart from step keys stored beside it" do
+    stored = ingest_review
+    stepped = stored.merge("answer_key" => stored.fetch("answer_key").merge("parts" => { "part_2" => { "best" => "a", "why" => "W." } }))
+
+    expect(ExerciseSection::CodeReview::PrReview.valid_key?(stepped, target: "acceptable")).to be(true)
+    expect(ExerciseSection::CodeReview::PrReview.valid_key?(stepped.merge("answer_key" => stepped["answer_key"].merge("extra" => "x")),
+                                                            target: "acceptable")).to be(false)
+  end
+
   it "requires a trusted case target when Code Review is selected" do
     [ nil, "unknown" ].each do |target|
       expect { ingest_review(pr_review_target: target) }.to raise_error(ProviderError::InvalidResponseError)
