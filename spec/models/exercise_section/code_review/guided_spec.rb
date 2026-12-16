@@ -59,6 +59,28 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
     end
   end
 
+  describe "each format's steps" do
+    let(:multi_file) { kind.steps_for(file_range: 2..3) }
+
+    it "gives one file the steps it always had" do
+      expect(kind.steps_for(file_range: 1..1)).to eq(kind.guided_steps)
+      expect(kind.steps_for_section(stored_guided)).to eq(kind.guided_steps)
+    end
+
+    it "gives several files the same step shape, worded for files, and reads a section's files to choose" do
+      files_section = FakeService::MULTI_FILE_CODE_REVIEW.merge("support_mode" => "guided")
+
+      expect(multi_file).to eq(kind.guided_steps.with(step_order: multi_file.step_order, fit_basis: multi_file.fit_basis,
+                                                      miss_basis: multi_file.miss_basis))
+      expect(multi_file.step_order.map { |role| [ role.name, role.choice ] }).to eq(kind.guided_steps.step_order.map { |role| [ role.name, role.choice ] })
+      expect(multi_file.step_order.first.asks).to eq("which file or files hold the problem and where in them")
+      expect(multi_file.step_order.drop(1)).to eq(kind.guided_steps.step_order.drop(1))
+      expect([ multi_file.fit_basis, multi_file.miss_basis ])
+        .to eq([ "the planted problem in how the files fit together", "to hold for the files shown" ])
+      expect(kind.steps_for_section(files_section)).to eq(multi_file)
+    end
+  end
+
   describe "which formats can be guided" do
     it "guides a single-file type the learner chose, and makes any other chosen type Independent" do
       chosen = ->(**format) { code_review_mode(plan_for(**format, variant_resolved: true, standing_support_modes: { "code_review" => "guided" })) }
