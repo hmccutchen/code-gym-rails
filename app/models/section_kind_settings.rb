@@ -1,6 +1,7 @@
 # Design notes: docs/code-notes/app/models/section_kind_settings.md
 class SectionKindSettings
-  FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds section_kind_variants].freeze
+  FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds section_kind_variants
+              section_kind_support_modes].freeze
 
   # A worker that booted before a column's migration lacks that attribute until it restarts.
   def self.for(user)
@@ -24,7 +25,8 @@ class SectionKindSettings
       *(level_problems if changed?(:section_kind_levels)),
       *(lock_problems if changed?(:locked_section_kinds)),
       *(locks_without_levels if changed?(:section_kind_levels, :locked_section_kinds)),
-      *(variant_problems if changed?(:section_kind_variants)) ]
+      *(variant_problems if changed?(:section_kind_variants)),
+      *(support_mode_problems if changed?(:section_kind_support_modes)) ]
   end
 
   # attrs is a save's posted fields; each stored weight and Skip for a kind the page left without a frequency row is merged back in.
@@ -107,6 +109,19 @@ class SectionKindSettings
       next if ExerciseSection.find(key)&.standing_variant(value)
 
       [ :section_kind_variants, "names a type #{key} does not offer: #{value}" ]
+    end
+  end
+
+  def support_mode_problems
+    posted = @values[:section_kind_support_modes]
+    return [ [ :section_kind_support_modes, "must be an object" ] ] unless posted.is_a?(Hash)
+
+    stored = @stored[:section_kind_support_modes].is_a?(Hash) ? @stored[:section_kind_support_modes] : {}
+    posted.reject { |key, value| stored.key?(key) && stored[key] == value }.filter_map do |key, value|
+      kind = ExerciseSection.find(key)
+      next if kind&.support_choice_apart? && kind.support_mode?(value)
+
+      [ :section_kind_support_modes, "names a support mode #{key} does not offer here: #{value}" ]
     end
   end
 

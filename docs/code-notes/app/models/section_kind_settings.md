@@ -75,6 +75,23 @@ the weight check it looks only at the entries a save adds or changes.
 `#keep_unrendered` merges back stored entries for kinds with no type
 control (`ExerciseSection.type_control?`, which Setup's view asks too), so a save never drops a type Setup did not show.
 
+## Standing support choices kept apart (`section_kind_support_modes`)
+
+`section_kind_support_modes` maps a kind key to the Guided or Independent
+mode Setup saved, such as `{"code_review" => "guided"}`, for a kind whose
+variant slot already holds something else. Code Review is the only one:
+its slot holds the review type, so its support choice can't share it
+(CG-03.4, owner decision of 2026-12-16). `ExerciseSection.support_choice_apart?`
+says which kinds these are, from the kind's own variants: it has support
+variants and none of them is a standing variant. `#support_mode_problems`
+accepts a mode only for such a kind and only a mode the kind offers
+(`.support_mode?`), and like the other checks it looks only at the entries
+a save adds or changes. `ProfileUpdate` permits the field and
+`PracticeGeneration::SETTINGS` captures it, but in slice B no Setup control
+posts it: Code Review's Guided mode is dormant until slice D, which adds
+the control. A change bumps `section_kind_preferences_version` like any
+other field here.
+
 `.for` builds the object only from the columns the user row has loaded.
 Railway starts web and worker together, and only web migrates, so a worker
 that booted before a column's migration lacks that attribute until it

@@ -174,6 +174,14 @@ once a learner has saved or requested a type; keep the column and the
 widened check after that. See
 [Choosing the type](../../docs/decisions/code-review-content-modes.md#choosing-the-type-2026-12-10).
 
+Guided Code Review's slice B (CG-03.4) ships `AddSectionKindSupportModesToUsers`
+with its readers and no Setup control, so nothing writes the column until
+slice D. A worker that loaded its columns before the migration reads no
+standing mode (`SectionKindSettings.for` and `PracticeGeneration::SETTINGS`
+tolerate the missing column). The `down` migration refuses once a learner
+has saved a mode. See
+[Guided Code Review](../../docs/decisions/system-design-and-debugging.md#guided-code-review-cg-034).
+
 The System Design and Debugging foundation (CG-01.11) ships two migrations
 with readers only (`AllowSupportVariantsOnExerciseAdditions`,
 `AddDebuggingStagesToDailyResponses`). Nothing writes a support variant, a

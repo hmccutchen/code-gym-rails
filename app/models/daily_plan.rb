@@ -99,7 +99,7 @@ class DailyPlan
       **format.for(selection.kinds),
       code_review_gotcha: existing_trap || day_gotcha(trap, selection.kinds), featured_concept: featured_concept,
       scenario_flavor: WeightedRoll.pick(SCENARIO_FLAVOR_WEIGHTS),
-      standing_support_modes: SupportMode.standing(context.dig(:settings, "section_kind_variants")), guided_passes: context.fetch(:guided_passes, {}))
+      standing_support_modes: SupportMode.standing(context[:settings]), guided_passes: context.fetch(:guided_passes, {}))
     return plan unless FindingOpportunity.due?(context)
 
     finding_hosts = ->(kind_key) { hosts_for.call([], finding_kind: kind_key) }
