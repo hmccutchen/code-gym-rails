@@ -9,6 +9,25 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
                              pr_review_target: target, support_mode: mode)
   end
 
+  def ingest(section, target:, mode: "guided")
+    ProblemSetIngest.call({ "code_review" => section.deep_dup }, language: "ruby_rails", expected_keys: [ "code_review" ],
+      daily: DailyKinds::DEFAULT, code_review_mode: :pr_review, code_review_files: 2..2, pitched_at: { "code_review" => "mid_level" },
+      pr_review_target: target, support_modes: { "code_review" => mode })
+  end
+
+  def stored(target) = ingest(FakeService::PrReview.section(target, guided: true), target: target).problem_set.fetch("code_review")
+
+  def refusal(section, target:)
+    ingest(section, target: target)
+    nil
+  rescue ProviderError::UnusableSectionError => error
+    [ error.code, error.message ]
+  end
+
+  def with_step(section, number, **changes)
+    section.deep_dup.tap { |copy| copy["parts"][number - 1].merge!(changes.transform_keys(&:to_s)) }
+  end
+
   def schema(mode) = kind.schema_fragment(label: "Ruby on Rails", file_range: 2..2, mode: :pr_review, support_mode: mode)
 
   describe "the steps" do
@@ -76,6 +95,86 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
 
       expect(text).to include("- Private PR Review target: flawed.", "Step 1 is a written step asking whether anything blocks merging")
       expect_prompt_snapshot("generation_user__code_review__guided_pr_review", text)
+    end
+  end
+
+  describe "the boundary" do
+    let(:nothing_wrong) { described_class::FIXED_OPTIONS.fetch("consequence") }
+    let(:approve) { described_class::FIXED_OPTIONS.fetch("fix") }
+    let(:flawed) { FakeService::PrReview.section("flawed", guided: true) }
+    let(:acceptable) { FakeService::PrReview.section("acceptable", guided: true) }
+
+    it "stores a Guided PR Review of either case with its steps, the synthesis last and the step keys beside the PR key" do
+      %w[acceptable flawed].each do |target|
+        section = stored(target)
+
+        expect(section).to include("support_mode" => "guided", "review_variant" => "pr_review")
+        expect(section["parts"].map { |part| part["id"] }).to eq(%w[part_1 part_2 part_3 synthesis])
+        expect(section["answer_key"].keys).to eq(%w[case reason behavior evidence parts])
+        expect(PlantedKey.read(section).keys).to eq(%w[case reason behavior evidence])
+        expect(section).not_to include("synthesis")
+      end
+    end
+
+    it "keeps each fixed phrase as the best option exactly when nothing blocks merging" do
+      { "acceptable" => true, "flawed" => false }.each do |target, best|
+        section = stored(target)
+        steps = ExerciseSection::GuidedSteps.read(section)
+
+        expect([ steps[1].sample_text == nothing_wrong, steps[2].sample_text == approve ]).to eq([ best, best ])
+        expect(steps[1].options.map { |option| option["text"] }).to include(nothing_wrong)
+        expect(steps[2].options.map { |option| option["text"] }).to include(approve)
+      end
+    end
+
+    it "still refuses steps on an Independent PR Review" do
+      expect(refusal(flawed, target: "flawed").nil?).to be(true)
+      expect { ingest(flawed, target: "flawed", mode: "independent") }
+        .to raise_error(ProviderError::UnusableSectionError) { |error| expect(error.code).to eq("code_review.parts_unexpected") }
+    end
+
+    it "accepts a fixed phrase with whitespace around it" do
+      section = with_step(flawed, 3, other_options: [ "  #{approve} ", "Comment: rename available? to open? before merging." ])
+
+      expect(refusal(section, target: "flawed")).to be_nil
+    end
+
+    it "refuses a step that leaves its fixed phrase out, changes its wording or offers it twice" do
+      missing = with_step(flawed, 2, other_options: [ "The availability check raises an error when the slot list is empty." ])
+      reworded = with_step(flawed, 3, other_options: [ approve.downcase, "Comment: rename available? to open? before merging." ])
+      twice = with_step(acceptable, 3, other_options: [ approve, "Comment: rename available? to open? before merging." ])
+
+      expect(refusal(missing, target: "flawed"))
+        .to eq([ "code_review.pr_review_steps_mismatch",
+                 %(No usable section left: Guided PR Review step 2 offers "#{nothing_wrong}" 0 times, and it must offer it once) ])
+      expect(refusal(reworded, target: "flawed").first).to eq("code_review.pr_review_steps_mismatch")
+      expect(refusal(twice, target: "acceptable")).to eq(
+        [ "code_review.pr_review_steps_mismatch",
+          %(No usable section left: Guided PR Review step 3 offers "#{approve}" 2 times, and it must offer it once) ]
+      )
+    end
+
+    it "refuses a fixed phrase that is the best option when something blocks merging, or not when nothing does" do
+      swapped_flawed = with_step(flawed, 3, best_option: approve,
+                                            other_options: [ FakeService::PrReview::STEP_OPTIONS.fetch("fix"), "Comment: rename it." ])
+      swapped_acceptable = with_step(acceptable, 2, best_option: FakeService::PrReview::STEP_OPTIONS.fetch("consequence"),
+                                                    other_options: [ nothing_wrong ])
+
+      expect(refusal(swapped_flawed, target: "flawed")).to eq(
+        [ "code_review.pr_review_steps_mismatch",
+          %(No usable section left: Guided PR Review step 3 makes "#{approve}" its best option, and the change has a blocker) ]
+      )
+      expect(refusal(swapped_acceptable, target: "acceptable")).to eq(
+        [ "code_review.pr_review_steps_mismatch",
+          %(No usable section left: Guided PR Review step 2 does not make "#{nothing_wrong}" its best option, and nothing blocks merging) ]
+      )
+    end
+
+    it "accepts the steps and synthesis as public context only on a Guided section" do
+      input = flawed.except("answer_key")
+
+      expect(pr_review.valid_context?(input, file_parts: kind::FILE_PARTS, guided: true)).to be(true)
+      expect(pr_review.valid_context?(input, file_parts: kind::FILE_PARTS)).to be(false)
     end
   end
 end

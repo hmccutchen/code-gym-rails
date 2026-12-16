@@ -362,7 +362,7 @@ class FakeService < AiService
                 "architecture" => Architecture.section(prompt) }
     sections = Debugging.with_case(EXERCISE_PROBLEM_SET.merge(stepped), prompt)
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
-    return sections.merge("code_review" => PrReview.section(target)) if target
+    return sections.merge("code_review" => PrReview.section(target, guided: asks_for_steps?(prompt, "code_review"))) if target
 
     return sections unless prompt.include?(%("file_1_path"))
 

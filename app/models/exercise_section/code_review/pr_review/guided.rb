@@ -34,7 +34,24 @@ module ExerciseSection::CodeReview::PrReview::Guided
     "- #{offers.upcase_first}, each exactly once and word for word. For this #{target} target, #{place}."
   end
 
+  def self.steps_mismatch(section, target:)
+    FIXED_OPTIONS.lazy.filter_map { |name, phrase| fixed_option_mismatch(section[GuidedSteps::FIELD], name, phrase, target) }.first
+  end
+
+  def self.fixed_option_mismatch(parts, name, phrase, target)
+    number = step_number(name)
+    part = parts[number - 1]
+    count = [ part["best_option"], *part["other_options"] ].count { |option| option.strip == phrase }
+    return %(step #{number} offers "#{phrase}" #{count} times, and it must offer it once) unless count == 1
+
+    best = part["best_option"].strip == phrase
+    return if best == (target == ACCEPTABLE)
+
+    best ? %(step #{number} makes "#{phrase}" its best option, and the change has a blocker) :
+      %(step #{number} does not make "#{phrase}" its best option, and nothing blocks merging)
+  end
+
   def self.step_number(name) = STEP_ORDER.index { |role| role.name == name } + 1
 
-  private_class_method :fixed_options_line
+  private_class_method :fixed_options_line, :fixed_option_mismatch
 end

@@ -179,4 +179,36 @@ RSpec.describe ExerciseSection::GuidedSteps::Kind do
       expect(section).not_to include("diagram", "synthesis")
     end
   end
+
+  describe "code_review as a PR Review" do
+    let(:kind) { ExerciseSection::CodeReview }
+
+    def ingest_pr(target, mode:)
+      ingest(kind, FakeService::PrReview.section(target, guided: mode == "guided"), mode: mode, code_review_mode: :pr_review,
+             code_review_files: 2..2, pr_review_target: target)
+    end
+
+    it "is what the fake provider sends for a Guided PR Review prompt, and Independent otherwise" do
+      user = User.new(email: "guided-pr-review-contract@example.com", skill_level: "mid_level", focus_areas: [])
+      reply = ->(mode) { JSON.parse(FakeService::REPLIES.fetch("generate_exercise").call(render_generation_prompt(user, "ruby_rails",
+        code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed", support_modes: { "code_review" => mode },
+        only: kind))).fetch("code_review") }
+
+      expect([ reply.call("guided"), reply.call("independent") ])
+        .to eq([ FakeService::PrReview.section("flawed", guided: true), FakeService::PrReview.section("flawed") ])
+    end
+
+    it "reads the PR key apart from the step keys through a full Guided ingest of either case" do
+      %w[acceptable flawed].each do |target|
+        guided_result, independent_result = ingest_pr(target, mode: "guided"), ingest_pr(target, mode: "independent")
+        section = guided_result.problem_set.fetch(kind.key)
+
+        expect(section.dig("answer_key", "parts").keys).to eq(%w[part_2 part_3])
+        expect(PlantedKey.read(section)).to eq(section["answer_key"].except("parts"))
+        expect(PlantedKey.read(section)).to eq(PlantedKey.read(independent_result.problem_set.fetch(kind.key)))
+        expect(guided_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+          .to eq(independent_result.key_notes.map { |note| [ note.key, note.outcome, note.quotes.counts ] })
+      end
+    end
+  end
 end

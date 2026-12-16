@@ -33,6 +33,10 @@ module GenerationPrompt::RetryReasons
     "code_review.changed_lines_unresolved" => "none of its quoted changed lines matched exactly one line of its file.",
     "code_review.pr_review_key_invalid" => "its private key did not match the requested case or lacked valid evidence.",
     "code_review.pr_review_artifact_invalid" => "its public context was invalid or its files were not valid Ruby application excerpts.",
+    "code_review.pr_review_steps_mismatch" => ExerciseSection::CodeReview::PrReview::Guided::FIXED_OPTIONS.map { |name, phrase|
+      %(step #{ExerciseSection::CodeReview::PrReview::Guided.step_number(name)} did not offer "#{phrase}")
+    }.join(" or ") + " exactly once, word for word, or offered it as the best option when something blocked merging, " \
+                     "or not as the best option when nothing did.",
     "code_review.pr_review_changed_lines_unresolved" => "at least one quoted changed line did not match exactly one line of its file.",
     "code_review.purpose_missing" => "it had no purpose line, or its purpose ran over more than one line.",
     "code_review.purpose_too_long" => "its purpose line ran past #{ExerciseSection::CodeReview::BugHunt::MAX_PURPOSE_LENGTH} characters.",

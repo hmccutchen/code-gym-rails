@@ -3,14 +3,14 @@ module ExerciseSection::CodeReview::Checks
   Kind = ExerciseSection::CodeReview
 
   def refusal_codes = %w[snippet_missing snippet_too_long file_count_wrong file_incomplete file_too_long path_invalid
-                         changed_lines_unresolved pr_review_artifact_invalid pr_review_changed_lines_unresolved pr_review_key_invalid parts_unusable parts_unexpected] + Kind::BugHunt::REFUSAL_CODES
+                         changed_lines_unresolved pr_review_artifact_invalid pr_review_changed_lines_unresolved pr_review_key_invalid pr_review_steps_mismatch parts_unusable parts_unexpected] + Kind::BugHunt::REFUSAL_CODES
 
   def reject_unusable!(section, language: nil, file_range: 1..1, mode: nil, variant_target: nil, support_mode: nil, **)
     reject_unusable_steps!(section, support_mode)
     return reject_bug_hunt!(section) if Kind::BugHunt.mode?(mode)
 
     pr_review = ingest_variant?(mode: mode)
-    if pr_review && !Kind::PrReview.valid_context?(section, file_parts: Kind::FILE_PARTS)
+    if pr_review && !Kind::PrReview.valid_context?(section, file_parts: Kind::FILE_PARTS, guided: guided_mode?(support_mode))
       refuse!("pr_review_artifact_invalid", "PR Review returned invalid public context or unsupported fields")
     end
     section.delete(Kind::BugHunt::PURPOSE_FIELD)
@@ -30,15 +30,19 @@ module ExerciseSection::CodeReview::Checks
       refuse!("pr_review_artifact_invalid", "PR Review requires valid Ruby code in relative application paths")
     end
     resolve_changed_lines!(section, language, strict: pr_review)
-    if pr_review && !Kind::PrReview.valid_key?(section, target: variant_target)
-      refuse!("pr_review_key_invalid", "PR Review requires a grounded key matching the requested case")
-    end
+    reject_unusable_pr_key!(section, variant_target, support_mode) if pr_review
     drop_absent_files!(section)
   end
 
   def file_line_counts(files) = files.map { |file| shown_lines(file.code) }
 
   private
+
+  def reject_unusable_pr_key!(section, target, support_mode)
+    refuse!("pr_review_key_invalid", "PR Review requires a grounded key matching the requested case") unless Kind::PrReview.valid_key?(section, target: target)
+    mismatch = Kind::PrReview::Guided.steps_mismatch(section, target: target) if guided_mode?(support_mode)
+    refuse!("pr_review_steps_mismatch", "Guided PR Review #{mismatch}") if mismatch
+  end
 
   def reject_unusable_snippet!(section)
     snippet = section["snippet"]

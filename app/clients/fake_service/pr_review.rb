@@ -37,9 +37,14 @@ module FakeService::PrReview
     }
   end
 
-  def self.section(target)
+  STEP_OPTIONS = {
+    "consequence" => "With no open slots, the caller returns :available instead of :unavailable.",
+    "fix" => "Request changes: swap the caller's two results so no open slots return :unavailable."
+  }.freeze
+
+  def self.section(target, guided: false)
     line = CALLER_LINES.fetch(target)
-    {
+    unguided = {
       "question" => "Trace the outcome across both files and support your review disposition.",
       "scenario" => "The booking caller now returns a status based on the availability check.",
       "requirements" => [ "When there are no open slots, the caller must return :unavailable." ],
@@ -64,7 +69,27 @@ module FakeService::PrReview
       "file_2_changed" => [ line ],
       "answer_key" => assessment(line)
     }
+    guided ? unguided.merge(steps(target)) : unguided
   end
 
-  private_class_method :assessment
+  def self.steps(target)
+    fixed = ExerciseSection::CodeReview::PrReview::Guided::FIXED_OPTIONS
+    {
+      "parts" => [
+        { "prompt" => "Does anything in this change block merging? If so, where?" },
+        choice("What goes wrong against the requirements, if anything?", "consequence", target, fixed,
+               "The availability check raises an error when the slot list is empty."),
+        choice("What should your review ask for?", "fix", target, fixed, "Comment: rename available? to open? before merging.")
+      ],
+      "synthesis" => "In your own words, give your review decision, the evidence for it and anything the change must fix before merging."
+    }
+  end
+
+  def self.choice(prompt, name, target, fixed, distractor)
+    best, other = target == "acceptable" ? [ fixed.fetch(name), STEP_OPTIONS.fetch(name) ] : [ STEP_OPTIONS.fetch(name), fixed.fetch(name) ]
+    { "prompt" => prompt, "best_option" => best, "other_options" => [ other, distractor ],
+      "why" => "With no open slots the check is false, so the caller's first result shows whether the requirement holds." }
+  end
+
+  private_class_method :assessment, :steps, :choice
 end
