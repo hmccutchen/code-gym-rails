@@ -190,6 +190,43 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.guided_judge_guidance).to eq("#{kind.guided_judge_line} #{kind.guided_edit_line}")
     end
 
+    context "with files" do
+      let(:multi_file) { kind.steps_for(file_range: 2..2) }
+      let(:raw_files) { FakeService::GUIDED_MULTI_FILE_CODE_REVIEW.deep_dup }
+      let(:stored_files) do
+        ProblemSetIngest.call({ "code_review" => raw_files.deep_dup }, language: "ruby_rails", expected_keys: [ "code_review" ],
+          daily: DailyKinds::DEFAULT, pitched_at: { "code_review" => "mid_level" }, code_review_files: 2..2,
+          support_modes: { "code_review" => "guided" }).problem_set.fetch("code_review")
+      end
+
+      it "judges a Guided section on the Guided task, with the files' guidance and then the Guided guidance worded for files" do
+        expect(kind.judge_task_for(stored_files)).to eq(kind.guided_judge_task)
+        expect(kind.judge_guidance_for(stored_files))
+          .to eq("#{ExerciseSection::CodeReview::MultiFile::JUDGE_GUIDANCE} #{kind.guided_judge_guidance(multi_file)}")
+        expect(kind.guided_judge_line(multi_file)).to include("defensible against the planted problem in how the files fit together",
+                                                              "Steps 2 and 3 name the consequence and the fix by design, so only " \
+                                                              "the scenario, question, teaching note and step 1 must not name where the issue is.")
+        expect(kind.ships_unjudged?(stored_files)).to be(false)
+      end
+
+      it "shows the judge the steps and the numbered files, and no key" do
+        prompt = SectionJudgePrompt.generate(kind: kind, section: stored_files, rung: "mid_level", locked: false)[:prompt]
+        hidden = [ *raw_files["answer_key"].values_at("issue", "why_it_matters", "fix"), *raw_files["parts"].filter_map { |part| part["why"] } ]
+
+        expect(prompt).to include(kind.guided_judge_task, raw_files["parts"].first["prompt"], "1 | class Customer < ApplicationRecord")
+        expect(prompt).not_to include("support_mode", *hidden)
+      end
+
+      it "grades with the files' note followed by the Guided sentence worded for files, and an Independent section as before" do
+        independent_files = stored_files.except("parts").merge("support_mode" => "independent")
+
+        expect(kind.grading_note(section: stored_files, answer: ""))
+          .to eq("#{ExerciseSection::CodeReview::MultiFile::GRADING_NOTE} #{kind.guided_grading_sentence(multi_file)}")
+        expect(kind.grading_note(section: stored_files, answer: "")).to include("fails to hold for the files shown")
+        expect(kind.grading_note(section: independent_files, answer: "")).to eq(ExerciseSection::CodeReview::MultiFile::GRADING_NOTE)
+      end
+    end
+
     it "tells the judge that steps 2 and 3 name the consequence and fix by design, and only step 1 must not name the issue" do
       line = kind.guided_judge_line
 

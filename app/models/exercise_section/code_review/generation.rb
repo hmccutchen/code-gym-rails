@@ -47,7 +47,7 @@ module ExerciseSection::CodeReview::Generation
 
   def grading_note(section:, answer:)
     return Kind::BugHunt::Prompt::GRADING_NOTE if bug_hunt?(section)
-    return Kind::MultiFile::GRADING_NOTE if files(section).any?
+    return "#{Kind::MultiFile::GRADING_NOTE}#{guided_grading_line(section)}" if files(section).any?
 
     "Main point: the one planted issue — the defect in the snippet, the smell in the test file, or the flaw in the migration.\n" \
     "Essential pieces: why it is a problem in this code, and a fix that would work as written.#{guided_grading_line(section)}"

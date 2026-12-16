@@ -202,15 +202,16 @@ class ExerciseSection::CodeReview < ExerciseSection
   end
 
   def self.judge_task_for(section)
-    return MultiFile::JUDGE_TASK if files(section).any?
+    return guided_judge_task if ExerciseSection::SupportModes.guided?(section)
 
-    ExerciseSection::SupportModes.guided?(section) ? guided_judge_task : super
+    files(section).any? ? MultiFile::JUDGE_TASK : super
   end
 
   def self.judge_guidance_for(section)
-    return MultiFile::JUDGE_GUIDANCE if files(section).any?
+    guided = guided_judge_guidance(steps_for_section(section)) if ExerciseSection::SupportModes.guided?(section)
+    return [ MultiFile::JUDGE_GUIDANCE, guided ].compact.join(" ") if files(section).any?
 
-    ExerciseSection::SupportModes.guided?(section) ? guided_judge_guidance : super
+    guided || super
   end
 
   def self.ships_unjudged?(section) = !PrReview.section?(section) && files(section).none? && !SupportModes.guided?(section) && super

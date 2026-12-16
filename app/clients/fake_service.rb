@@ -207,7 +207,7 @@ class FakeService < AiService
       { "prompt" => "Which file or files hold the problem, and where in them does it start?" },
       {
         "prompt" => "What goes wrong when the report runs over every customer?",
-        "best_option" => "The report makes one sum query per customer, so it slows down as the customer list grows.",
+        "best_option" => "Each run makes one sum query per customer, so the report slows as customers are added.",
         "other_options" => [ "Customers with no orders get no report.", "The job sends each customer's report twice." ],
         "why" => "The job calls the new method inside its loop, and the method sums the orders with a query each time."
       },
