@@ -105,7 +105,11 @@ RSpec.describe FakeService do
       kinds.to_h { |kind| [ kind.key, JSON.parse(fixture(kind, support_modes[kind.key]).to_json) ] }
     end
 
-    def slot_for(kind) = kind == ExerciseSection::Pattern ? { pattern: :pattern, third: nil } : { pattern: nil, third: kind.key.to_sym }
+    def slot_for(kind)
+      return {} if DailyKinds::DEFAULT.include?(kind)
+
+      kind == ExerciseSection::Pattern ? { pattern: :pattern, third: nil } : { pattern: nil, third: kind.key.to_sym }
+    end
 
     (stepped & ExerciseSection.thirds).product(modes, modes).each do |third, pattern_mode, third_mode|
       it "answers a Pattern (#{pattern_mode}) and #{third.key} (#{third_mode}) day with each kind's own fixture" do

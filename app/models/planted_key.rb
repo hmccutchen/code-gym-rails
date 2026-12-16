@@ -85,6 +85,16 @@ module PlantedKey
     end
   end
 
+  # Leaves out a Guided section's step keys, which arrange_guided_steps! stores beside the planted fields.
+  def self.read(section)
+    key = section[FIELD] if section.is_a?(Hash)
+    return key unless key.is_a?(Hash) && key.key?(ExerciseSection::GuidedSteps::KEY_FIELD)
+
+    key.except(ExerciseSection::GuidedSteps::KEY_FIELD).presence
+  end
+
+  def self.read!(section) = read(section) || raise(KeyError, "key not found: #{FIELD.inspect}")
+
   def self.store!(section, cleaned)
     cleaned ? section[FIELD] = cleaned : section.delete(FIELD)
   end

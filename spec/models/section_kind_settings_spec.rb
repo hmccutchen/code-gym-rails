@@ -133,6 +133,18 @@ RSpec.describe SectionKindSettings do
     expect(settings(**retired, stored: retired).problems).to be_empty
   end
 
+  it "accepts a support mode only for a kind whose support choice can't share its variant slot, and checks only changed entries" do
+    expect(settings(section_kind_support_modes: { "code_review" => "guided" }).problems).to be_empty
+    expect(settings(section_kind_support_modes: { "code_review" => "independent" }).changed?(:section_kind_support_modes)).to be(true)
+    [ { "code_review" => "code_review_guided" }, { "code_review" => nil }, { "pattern" => "guided" }, { "unknown_kind" => "guided" }, [ "guided" ] ]
+      .each do |posted|
+        expect(settings(section_kind_support_modes: posted).problems.map(&:first)).to eq([ :section_kind_support_modes ]), posted.inspect
+      end
+
+    retired = { section_kind_support_modes: { "retired_kind" => "guided" } }
+    expect(settings(**retired, stored: retired).problems).to be_empty
+  end
+
   it "refuses an empty type for a kind with no stored entry, since Automatic is the entry left out" do
     [ { "pattern" => nil }, { "unknown_kind" => nil }, { "code_review" => nil } ].each do |posted|
       expect(settings(section_kind_variants: posted).problems.map(&:first)).to eq([ :section_kind_variants ])

@@ -15,7 +15,13 @@ are in
   (`other_option_count`), the bounds for prompts and options
   (`short_text_length`) and for `why` (`key_text_length`), whether a step
   may be a choice at all (`choices`), and the phrases the shared prompt
-  lines fill in (`step_examples`, `fit_basis`, `miss_basis`).
+  lines fill in (`step_examples`, `fit_basis`, `miss_basis`). A kind whose
+  steps have fixed roles also sets `step_order`, a list of `Role` values
+  (a role's name, whether it is a choice, what it asks and an optional
+  rule); every other kind leaves it nil. Code Review is the one kind with
+  an order (`code_review/guided.md`). The generation lines, the schema
+  example, the order check, the judge line and the `parts_unusable` retry
+  line all read the order from there, so it is stated once.
   `#option_ids` and `#max_written_length` derive from the counts, so they
   cannot drift from them. `#short_text_target` is `short_text_length`
   less `SHORT_TEXT_HEADROOM` (40 characters): the length the prompt asks
@@ -27,7 +33,10 @@ are in
   `other_options` and `why`; a written step has `prompt` alone.
   `synthesis` is a field of its own. `.unusable_reason` is the boundary
   check and `.usable?` is true when it names nothing. With `choices` false,
-  any choice step makes the section unusable.
+  any choice step makes the section unusable. With a `step_order`, a step
+  whose kind (written or choice) differs from its role's is refused last,
+  naming the first step out of place, such as `step 1 offers options, and
+  it must be a written answer`.
 - **The refusal names the check.** `.unusable_reason` returns the first
   failed check with its measured size against the limit, such as
   `has 5 steps, needs 3-4` or `synthesis runs 386 characters, past 240`,
@@ -39,6 +48,8 @@ are in
   Debugging's case use too. The retry line stays the same for every
   reason. `.text_reason`, `.counted` and `.range` are public because System
   Design's list and key refusals word their causes the same way.
+- **One answer-key field.** `ANSWER_KEY_FIELD` is `PlantedKey::FIELD`, so
+  the step keys and a planted key always share one `answer_key`.
 - **Arranged once.** `.arrange!` rolls each choice step's option order
   through the `shuffle:` it is handed (a spec passes a fixed one), names the
   options `a`, `b`, `c` by position, and moves the best option's id and

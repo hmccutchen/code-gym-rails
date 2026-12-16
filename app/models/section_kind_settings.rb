@@ -1,6 +1,7 @@
 # Design notes: docs/code-notes/app/models/section_kind_settings.md
 class SectionKindSettings
-  FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds section_kind_variants].freeze
+  FIELDS = %i[section_kind_weights excluded_section_kinds section_kind_levels locked_section_kinds daily_section_kinds section_kind_variants
+              section_kind_support_modes].freeze
 
   # A worker that booted before a column's migration lacks that attribute until it restarts.
   def self.for(user)
@@ -24,7 +25,8 @@ class SectionKindSettings
       *(level_problems if changed?(:section_kind_levels)),
       *(lock_problems if changed?(:locked_section_kinds)),
       *(locks_without_levels if changed?(:section_kind_levels, :locked_section_kinds)),
-      *(variant_problems if changed?(:section_kind_variants)) ]
+      *(variant_problems if changed?(:section_kind_variants)),
+      *(support_mode_problems if changed?(:section_kind_support_modes)) ]
   end
 
   # attrs is a save's posted fields; each stored weight and Skip for a kind the page left without a frequency row is merged back in.
@@ -58,8 +60,7 @@ class SectionKindSettings
   def weight_problems
     return [ [ :section_kind_weights, "must be an object" ] ] unless weights.is_a?(Hash)
 
-    stored = @stored[:section_kind_weights].is_a?(Hash) ? @stored[:section_kind_weights] : {}
-    weights.reject { |key, value| stored.key?(key) && stored[key] == value }.flat_map do |key, value|
+    changed_entries(:section_kind_weights).flat_map do |key, value|
       [ ([ :section_kind_weights, "names an unknown section kind: #{key}" ] if rotatable_keys.exclude?(key)),
         ([ :section_kind_weights, "has an unsupported weight for #{key}, which must be one of #{KindPreferences::MULTIPLIERS.join(', ')}" ] if KindPreferences::MULTIPLIERS.exclude?(value)) ].compact
     end
@@ -99,15 +100,29 @@ class SectionKindSettings
   end
 
   def variant_problems
-    posted = @values[:section_kind_variants]
-    return [ [ :section_kind_variants, "must be an object" ] ] unless posted.is_a?(Hash)
+    return [ [ :section_kind_variants, "must be an object" ] ] unless @values[:section_kind_variants].is_a?(Hash)
 
-    stored = @stored[:section_kind_variants].is_a?(Hash) ? @stored[:section_kind_variants] : {}
-    posted.reject { |key, value| stored.key?(key) && stored[key] == value }.filter_map do |key, value|
+    changed_entries(:section_kind_variants).filter_map do |key, value|
       next if ExerciseSection.find(key)&.standing_variant(value)
 
       [ :section_kind_variants, "names a type #{key} does not offer: #{value}" ]
     end
+  end
+
+  def support_mode_problems
+    return [ [ :section_kind_support_modes, "must be an object" ] ] unless @values[:section_kind_support_modes].is_a?(Hash)
+
+    changed_entries(:section_kind_support_modes).filter_map do |key, value|
+      kind = ExerciseSection.find(key)
+      next if kind&.support_choice_apart? && kind.support_mode?(value)
+
+      [ :section_kind_support_modes, "names a support mode #{key} does not offer here: #{value}" ]
+    end
+  end
+
+  def changed_entries(field)
+    stored = @stored[field].is_a?(Hash) ? @stored[field] : {}
+    @values[field].reject { |key, value| stored.key?(key) && stored[key] == value }
   end
 
   def keep_hidden(attrs, field, hidden)

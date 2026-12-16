@@ -44,9 +44,10 @@ RSpec.describe DailyPlan::SupportMode do
   describe "a planned format that can't be guided" do
     let(:guidable) { ExerciseSection.all.select { |kind| kind.support_variants.any? } }
 
-    it "can be guided by default, for every kind that offers support modes" do
-      expect(guidable).not_to be_empty
-      guidable.each { |kind| expect(kind.guided_format?(plan: plan_for([ kind ]))).to be(true), kind.key }
+    it "can be guided by default, for every kind that offers support modes but Code Review, which stays dormant until slice D" do
+      expect(guidable).to include(code_review)
+      (guidable - [ code_review ]).each { |kind| expect(kind.guided_format?(plan: plan_for([ kind ]))).to be(true), kind.key }
+      expect(code_review.guided_format?(plan: plan_for([ code_review ]))).to be(false)
     end
 
     it "makes the section Independent, over an Add request, the standing choice and the junior default" do
@@ -72,17 +73,37 @@ RSpec.describe DailyPlan::SupportMode do
   end
 
   describe ".standing" do
+    def settings(variants = {}, support_modes = nil)
+      { "section_kind_variants" => variants, "section_kind_support_modes" => support_modes }.compact
+    end
+
     it "reads only support variants from the stored standing choices" do
       stored = { "system_design" => "system_design_guided", "code_review" => "test_file", "debugging" => "nonsense" }
 
-      expect(described_class.standing(stored)).to eq("system_design" => "guided")
+      expect(described_class.standing(settings(stored))).to eq("system_design" => "guided")
       expect(described_class.standing(nil)).to eq({})
+      expect(described_class.standing({})).to eq({})
     end
 
     it "reads a standing Debugging support mode" do
       stored = { "debugging" => "debugging_independent", "system_design" => "debugging_guided" }
 
-      expect(described_class.standing(stored)).to eq("debugging" => "independent")
+      expect(described_class.standing(settings(stored))).to eq("debugging" => "independent")
+    end
+
+    it "reads Code Review's support choice from its own column, since its variant slot holds the review type" do
+      expect(code_review.support_choice_apart?).to be(true)
+      expect(described_class.standing(settings({ "code_review" => "test_file" }, { "code_review" => "guided" })))
+        .to eq("code_review" => "guided")
+      expect(described_class.standing(settings({ "code_review" => "code_review_guided" }))).to eq({})
+    end
+
+    it "reads only an offered mode from the support column, and only for a kind whose choice lives there" do
+      stored = { "code_review" => "nonsense", "system_design" => "guided", "pattern" => "independent" }
+
+      expect(described_class.standing(settings({}, stored))).to eq({})
+      expect(described_class.standing(settings({}, "guided"))).to eq({})
+      expect(ExerciseSection.all.select(&:support_choice_apart?)).to eq([ code_review ])
     end
   end
 
@@ -90,7 +111,8 @@ RSpec.describe DailyPlan::SupportMode do
     it "names a mode only for kinds that have support variants" do
       expect(resolved(plan_for([ system_design ]))).to eq("system_design" => "independent")
       expect(resolved(plan_for([ system_design ]), rung: "junior")).to eq("system_design" => "guided")
-      expect(resolved(plan_for([ code_review ]))).to eq({})
+      expect(resolved(plan_for([ code_review ]))).to eq("code_review" => "independent")
+      expect(resolved(plan_for([ ExerciseSection::Challenge ]))).to eq({})
     end
 
     it "keeps an Add request over a retention target on the same section" do
@@ -127,7 +149,7 @@ RSpec.describe DailyPlan::SupportMode do
 
       expect(plan.targets?(code_review)).to be(true)
       expect(plan.targets?(system_design)).to be(false)
-      expect(resolved(plan, rung: "junior")).to eq("system_design" => "guided")
+      expect(resolved(plan, rung: "junior")).to eq("system_design" => "guided", "code_review" => "independent")
     end
 
     it "reads a track entry with no kind as targeting the plan's one kind on that track" do
@@ -208,7 +230,8 @@ RSpec.describe DailyPlan::SupportMode do
     it "reads a stored standing choice for them, now that Setup offers one" do
       stored = { "pattern" => "pattern_guided", "architecture" => "architecture_independent", "system_design" => "system_design_guided" }
 
-      expect(described_class.standing(stored)).to eq("pattern" => "guided", "architecture" => "independent", "system_design" => "guided")
+      expect(described_class.standing("section_kind_variants" => stored))
+        .to eq("pattern" => "guided", "architecture" => "independent", "system_design" => "guided")
     end
 
     it "makes a targeted section Independent, and lets an Add request win over the target" do

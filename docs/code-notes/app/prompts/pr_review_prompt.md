@@ -21,6 +21,13 @@ pass without being re-recorded.
 - `PrReview::BEHAVIOR_GUIDANCE` stays on `PrReview`, since both the
   generation guidance and the judge read it.
 
+## The private cross-check
+
+`.grading` reads the section's key through `PlantedKey.read!`, which raises
+`KeyError` when it is missing, as the `fetch` it replaced did. A PR Review
+key never holds Guided `parts`, so the text is unchanged; routing it through
+the one reader keeps `planted_key_readers_spec` true for every reader.
+
 ## How shared code reaches it
 
 A model may not name a prompt class: prompts read models, so the reverse

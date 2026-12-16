@@ -18,9 +18,22 @@ module DailyPlan::SupportMode
       kind.default_support_mode(rung, guided_passes: guided_passes)
   end
 
-  def self.standing(stored)
-    return {} unless stored.is_a?(Hash)
+  def self.standing(settings)
+    return {} unless settings.is_a?(Hash)
 
-    ExerciseSection.all.to_h { |kind| [ kind.key, kind.support_variants.find { |variant| variant.key == stored[kind.key] && kind.standing_variant(variant.key) }&.mode ] }.compact
+    ExerciseSection.all.to_h { |kind| [ kind.key, standing_mode(kind, settings) ] }.compact
   end
+
+  def self.standing_mode(kind, settings)
+    return stored_mode(kind, settings["section_kind_support_modes"]) if kind.support_choice_apart?
+
+    stored = settings["section_kind_variants"]
+    kind.support_variants.find { |variant| stored.is_a?(Hash) && variant.key == stored[kind.key] && kind.standing_variant(variant.key) }&.mode
+  end
+
+  def self.stored_mode(kind, stored)
+    mode = stored[kind.key] if stored.is_a?(Hash)
+    mode if kind.support_mode?(mode)
+  end
+  private_class_method :standing_mode, :stored_mode
 end

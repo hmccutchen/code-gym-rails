@@ -185,7 +185,15 @@ kind overrides the hook, as Code Review does for a `bug_hunt` section. An
 override calls `super` first, so the guided rule holds whichever class
 answers; a spec asks every kind about a guided section.
 Ingest stamps `support_mode` only on a kind whose `support_variants` offer
-that mode, so for every other kind the base answer is still true.
+that mode (`.support_mode?`), so for every other kind the base answer is still true.
+
+`.support_choice_apart?` is true for a kind with support variants none of
+which is a standing variant, so its Setup choice of Guided or Independent
+can't live in `section_kind_variants`. Code Review is the one such kind,
+since its slot holds the review type; its support choice lives in
+`users.section_kind_support_modes`. `SectionKindSettings` and
+`DailyPlan::SupportMode.standing` both read this predicate, so they agree on
+which column holds a kind's choice.
 
 ## `.prompt_context`
 

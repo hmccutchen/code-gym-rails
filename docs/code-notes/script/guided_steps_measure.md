@@ -13,10 +13,16 @@ boundary and judge? `script/measure_guided_steps.rb` runs it.
 `.offers_guided?` asks the kind whether its Guided support variant is
 among its addition or standing variants, the lists Add and Setup offer
 from, so the default list changes on its own when a kind starts offering
-Guided. Since CG-03.3 slice D offered Pattern and Architecture, every kind
-with Guided steps offers it, so the default is empty and `.kinds` refuses
-it with a message naming the kinds, where the run would otherwise measure
-nothing and report zeros. `--kinds` names kinds from the full Guided
+Guided. CG-03.3 slice D offered Pattern and Architecture, and CG-03.4
+slice B added Code Review's dormant Guided steps, so the default is Code
+Review alone. When every kind with Guided steps offers it, the default is
+empty and `.kinds` refuses it with a message naming the kinds, where the
+run would otherwise measure nothing and report zeros. Code Review's choice
+lives in its own Setup column, not in a variant Add or Setup lists, so
+`.offers_guided?` will keep answering no for it after CG-03.4 slice D
+unless that slice teaches it the column. The forced plan also keeps
+whatever Code Review format today's plan rolled, so a slice C run on
+Code Review needs that format pinned to one file. `--kinds` names kinds from the full Guided
 list, offered or not, so `--kinds pattern,architecture` measures them
 again and `--kinds system_design` gives a baseline for reading the other
 numbers. A kind with no Guided steps is refused.

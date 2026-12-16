@@ -32,7 +32,7 @@ module ExerciseSection::CodeReview::PrReview::Grading
     files = Kind.files(section)
     return false unless valid_files?(files, section, changed_fields)
 
-    key = section[PlantedKey::FIELD]
+    key = PlantedKey.read(section)
     key.is_a?(Hash) && PrReview.valid_key?(section, target: key["case"])
   end
 
@@ -55,7 +55,7 @@ module ExerciseSection::CodeReview::PrReview::Grading
   def self.parse(raw, section:)
     feedback = raw.slice(*FEEDBACK_FIELDS)
     ungradable = raw["ungradable"]
-    key = section.fetch(PlantedKey::FIELD)
+    key = PlantedKey.read!(section)
     valid_feedback = FEEDBACK_FIELDS.all? { |field| PrReview.short_line?(feedback[field], PrReview::MAX_REASON_LENGTH) }
     raise ExerciseSection::InvalidGrade, "Invalid PR Review feedback" unless valid_feedback
 

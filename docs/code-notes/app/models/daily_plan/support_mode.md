@@ -18,8 +18,10 @@ The full reasoning is in
    Add request, a standing choice and the junior default. A rolled format
    is settled the other way round: the mode is decided first, and the kind
    keeps the roll to a format that has steps. Every kind answers yes by
-   default (`ExerciseSection::SupportModes`), so this step changes nothing
-   today. CG-03.4 slice A added it for Code Review; see
+   default (`ExerciseSection::SupportModes`). Code Review answers no for
+   every format until CG-03.4 slice D (`CodeReview::Guided`), so its
+   section is always Independent; once offered, it says no to Bug Hunt and
+   to a chosen multi-file or PR Review type. CG-03.4 slice A added the step; see
    [Guided Code Review](../../../../decisions/system-design-and-debugging.md#guided-code-review-cg-034).
 1. **An Add request.** A Guided or Independent variant chosen in Add
    arrives through `DailyPlan::CodeReviewFormat` as
@@ -32,7 +34,13 @@ The full reasoning is in
    section would be spent on work that cannot count for it.
 3. **The standing choice** from Setup, read from the captured settings
    (`.standing`, into `Result#standing_support_modes`), as the Code Review
-   standing type is. `.standing` reads a stored variant only when the kind
+   standing type is. `.standing` takes the whole settings hash. For most
+   kinds the choice is a variant in `section_kind_variants`; for a kind
+   whose variant slot holds something else (`.support_choice_apart?`, Code
+   Review alone, whose slot holds the review type) it is a mode in
+   `section_kind_support_modes`, read only when the kind offers it
+   (`.support_mode?`). The same two predicates decide what Setup may save
+   (`SectionKindSettings`), so the rule is stated once. `.standing` reads a stored variant only when the kind
    offers it in Setup (`.standing_variant`), so a kind whose modes are
    built but not offered (Pattern and Architecture in CG-03.3 slice B, until
    slice D) never takes a stored choice.

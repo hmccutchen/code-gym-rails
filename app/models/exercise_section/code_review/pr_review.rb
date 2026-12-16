@@ -81,7 +81,7 @@ module ExerciseSection::CodeReview::PrReview
   end
 
   def self.valid_key?(section, target:)
-    key = section[PlantedKey::FIELD]
+    key = PlantedKey.read(section)
     key.is_a?(Hash) && key.size == KEY_FIELDS.size && KEY_FIELDS.all? { |field| key.key?(field) } && CASES.include?(target) &&
       key["case"] == target && short_line?(key["reason"], MAX_REASON_LENGTH) &&
       evidence_locations(key["evidence"], section: section).present? &&

@@ -176,6 +176,25 @@ RSpec.describe "Exercise mix settings Setup does not render", type: :request do
     expect(user.reload.section_kind_variants).to eq({})
   end
 
+  it "accepts a Guided mode for Code Review apart from its type while Setup shows no control, and refuses a mode for another kind or a malformed value" do
+    save_mix({ section_kind_variants: { "code_review" => "test_file" }, section_kind_support_modes: { "code_review" => "guided" } })
+    expect(response).to have_http_status(:ok)
+    expect(user.reload).to have_attributes(section_kind_variants: { "code_review" => "test_file" },
+                                           section_kind_support_modes: { "code_review" => "guided" })
+
+    patch profile_path, params: { user: { section_kind_weights: { "pattern" => 2.0 } } }.to_json, headers: json
+    expect(user.reload.section_kind_support_modes).to eq("code_review" => "guided")
+
+    [ { "code_review" => "code_review_guided" }, { "pattern" => "guided" }, [ "guided" ] ].each do |modes|
+      save_mix({ section_kind_support_modes: modes })
+      expect(response).to have_http_status(:unprocessable_content), modes.inspect
+    end
+    expect(user.reload.section_kind_support_modes).to eq("code_review" => "guided")
+
+    save_mix({ section_kind_support_modes: {} })
+    expect(user.reload.section_kind_support_modes).to eq({})
+  end
+
   it "refuses a Code Review type Setup does not offer, or one that is not an object" do
     [ { "code_review" => "bug_hunt" }, { "pattern" => "test_file" }, { "code_review" => "retired" } ].each do |variants|
       save_mix({ section_kind_variants: variants })

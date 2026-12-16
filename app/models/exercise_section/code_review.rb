@@ -1,6 +1,7 @@
 # Design notes: docs/code-notes/app/models/exercise_section/code_review.md
 class ExerciseSection::CodeReview < ExerciseSection
   extend PlantedKey::Kind
+  extend Guided
   extend BugHunt::Checks
   extend BugHunt::KindHooks
 
@@ -71,7 +72,7 @@ class ExerciseSection::CodeReview < ExerciseSection
 
   def self.demand_supported?(section, mode:)
     %w[application_code test_file schema_review].include?(mode.to_s) && section.is_a?(Hash) && !bug_hunt?(section) && files(section).empty? &&
-      !section.key?(PrReview::FIELD) && section["snippet"].is_a?(String)
+      !section.key?(PrReview::FIELD) && section["snippet"].is_a?(String) && !ExerciseSection::SupportModes.guided?(section)
   end
 
   def self.key_context_fields = [ "snippet", "current_schema", *FILE_CODE_FIELDS ]
@@ -98,7 +99,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.quote_tally(section, language:)
     return super unless PrReview.section?(section)
 
-    count = section.fetch(PlantedKey::FIELD).fetch("evidence").size
+    count = PlantedKey.read(section).fetch("evidence").size
     PlantedKey::QuoteTally.new(verbatim: count, reference: 0, scenario: 0, unresolved: [])
   end
 
@@ -112,6 +113,8 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.addition_variants = [ *standing_variants, BugHunt ]
 
   def self.select_delivery_variant(plan:, language:, rung:)
+    return stepped_roll(plan) if guided_plan?(plan)
+
     target = PrReview.select_target(mode: plan.code_review_mode, language: language, rung: rung, source: plan.code_review_source)
     return plan unless target
 
@@ -139,7 +142,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.stamp_ingest_variant!(section) = section[PrReview::FIELD] = PrReview::VALUE
 
   def self.refusal_codes = %w[snippet_missing snippet_too_long file_count_wrong file_incomplete file_too_long path_invalid
-                              changed_lines_unresolved pr_review_artifact_invalid pr_review_changed_lines_unresolved pr_review_key_invalid] + BugHunt::REFUSAL_CODES
+                              changed_lines_unresolved pr_review_artifact_invalid pr_review_changed_lines_unresolved pr_review_key_invalid parts_unusable parts_unexpected] + BugHunt::REFUSAL_CODES
 
   def self.files(section)
     FILE_SLOTS.filter_map do |number|
@@ -175,7 +178,8 @@ class ExerciseSection::CodeReview < ExerciseSection
     "The section's files, every line numbered, with \"Changed lines\" naming the lines the page marks as the change:\n#{files}" if files
   end
 
-  def self.reject_unusable!(section, language: nil, file_range: 1..1, mode: nil, variant_target: nil, **)
+  def self.reject_unusable!(section, language: nil, file_range: 1..1, mode: nil, variant_target: nil, support_mode: nil, **)
+    reject_unusable_steps!(section, support_mode)
     return reject_bug_hunt!(section) if BugHunt.mode?(mode)
 
     pr_review = ingest_variant?(mode: mode)
@@ -284,8 +288,9 @@ class ExerciseSection::CodeReview < ExerciseSection
                        :reject_invalid_paths!, :resolve_changed_lines!, :drop_absent_files!, :drop_file_fields!, :file_parts,
                        :list_of?
 
-  def self.arrange!(section, **)
+  def self.arrange!(section, support_mode: nil, **)
     section.delete("diagram") if files(section).any? || bug_hunt?(section)
+    arrange_guided_steps!(section) if guided_mode?(support_mode)
   end
 
   def self.diagrammable?
@@ -304,9 +309,17 @@ class ExerciseSection::CodeReview < ExerciseSection
     "Find the one planted issue in the snippet and say how to fix it."
   end
 
-  def self.judge_task_for(section) = files(section).any? ? MultiFile::JUDGE_TASK : super
+  def self.judge_task_for(section)
+    return MultiFile::JUDGE_TASK if files(section).any?
 
-  def self.judge_guidance_for(section) = files(section).any? ? MultiFile::JUDGE_GUIDANCE : super
+    ExerciseSection::SupportModes.guided?(section) ? guided_judge_task : super
+  end
+
+  def self.judge_guidance_for(section)
+    return MultiFile::JUDGE_GUIDANCE if files(section).any?
+
+    ExerciseSection::SupportModes.guided?(section) ? guided_judge_guidance : super
+  end
 
   def self.ships_unjudged?(section) = !PrReview.section?(section) && files(section).none? && super
 
@@ -330,7 +343,7 @@ class ExerciseSection::CodeReview < ExerciseSection
 
   # A RealSource excerpt's own instruction replaces the mode's toy line.
   def self.generation_guidance(vocabulary:, label:, mode: nil, artifact: nil, test_framework: nil, source: nil, rung: nil,
-                               file_range: 1..1, code_style: nil, gotcha: nil, pr_review_target: nil, **)
+                               file_range: 1..1, code_style: nil, gotcha: nil, pr_review_target: nil, support_mode: nil, **)
     return PrReview::Generation.guidance(vocabulary: vocabulary, target: pr_review_target) if ingest_variant?(mode: mode)
     return BugHunt::Prompt.guidance(gotcha: gotcha, rung: rung, vocabulary: vocabulary) if BugHunt.mode?(mode)
 
@@ -341,7 +354,8 @@ class ExerciseSection::CodeReview < ExerciseSection
                                 shared_lines: [ vocabulary_line, MultiFile::HIDDEN_KEY_LINE ])
     end
 
-    [ source ? source.instruction : content_instruction(label, mode, artifact, test_framework), vocabulary_line, HIDDEN_KEY_LINE ].join("\n")
+    [ source ? source.instruction : content_instruction(label, mode, artifact, test_framework), vocabulary_line, HIDDEN_KEY_LINE,
+      (guided_generation_guidance if guided_mode?(support_mode)) ].compact.join("\n")
   end
 
   def self.content_instruction(label, mode, artifact, test_framework)
@@ -357,7 +371,7 @@ class ExerciseSection::CodeReview < ExerciseSection
   private_class_method :content_instruction
 
   # Keep the snippet's language out of here: the instruction line above is its one authoritative statement.
-  def self.schema_fragment(label:, file_range: 1..1, mode: nil, **)
+  def self.schema_fragment(label:, file_range: 1..1, mode: nil, support_mode: nil, **)
     return PrReview::Generation.schema_fragment if ingest_variant?(mode: mode)
     return BugHunt::Prompt.schema_fragment if BugHunt.mode?(mode)
     return MultiFile.schema_fragment(file_range: file_range, answer_key: MultiFile::ANSWER_KEY_SCHEMA) if multi_file_range?(file_range)
@@ -369,7 +383,7 @@ class ExerciseSection::CodeReview < ExerciseSection
           "teaching_note": "string — 1-2 sentence hint toward the key insight, never the answer",
           "concept": "string — exactly one concept from the provided vocabulary",
           "scenario": "string — the concrete business-domain framing, e.g. 'inventory restocking service'",
-          "diagram":  "string — Mermaid source showing the structure this snippet describes, or an empty string if no diagram would help",
+          "diagram":  "string — Mermaid source showing the structure this snippet describes, or an empty string if no diagram would help",#{guided_schema_fields if guided_mode?(support_mode)}
           #{ANSWER_KEY_SCHEMA}
         }
     SCHEMA
@@ -383,7 +397,7 @@ class ExerciseSection::CodeReview < ExerciseSection
     return MultiFile::GRADING_NOTE if files(section).any?
 
     "Main point: the one planted issue — the defect in the snippet, the smell in the test file, or the flaw in the migration.\n" \
-    "Essential pieces: why it is a problem in this code, and a fix that would work as written."
+    "Essential pieces: why it is a problem in this code, and a fix that would work as written.#{guided_grading_line(section)}"
   end
 
   def self.improved_code_instruction(section:, answered:)
@@ -396,7 +410,7 @@ class ExerciseSection::CodeReview < ExerciseSection
       snippet_context(section) || files_context(section) || "Code snippet: #{section["snippet"]}",
       ("No program output was shown to the engineer." if bug_hunt?(section)),
       current_schema_lines(section["current_schema"]),
-      answer_lines(answer, rating)
+      review_answer_lines(section, answer, rating)
     ].compact.join("\n")
   end
 

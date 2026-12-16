@@ -30,3 +30,11 @@ prompt does not change.
   `ExerciseSection.schema_fragment` requires.
 - **Written-only kinds.** With `choices` false the guidance describes
   written steps alone and the schema leaves out the choice step.
+- **A fixed step order.** For a kind whose config sets `step_order` (Code
+  Review), the first line says the steps come in a fixed order in place of
+  "chosen to fit this exercise", the synthesis line drops "must not add up
+  to the full" task, since the roles cover the whole review by design, and
+  a last line states each step in order ("Step 1 is a written step asking
+  ..."), with the step count and numbers taken from the order. The schema
+  example lists one entry per role in that order, so a written first step
+  comes first. A kind without an order keeps its text byte for byte.

@@ -189,7 +189,7 @@ class KeySampleDrafts
     rung    = rung_for(kept)
     mode    = mode_for(kept)
     section = @service.send(:retry_section, draft_for(rung, mode, gotcha_for(kept)), @kind, concept_for(attempt, rung, mode, kept: kept))
-    return tally.keyless += 1 unless section.key?(PlantedKey::FIELD)
+    return tally.keyless += 1 if PlantedKey.read(section).nil?
 
     verdict = @service.judge_section(@user, @kind, section, rung: rung, locked: true)
     return tally.rejected += 1 if verdict.reject?

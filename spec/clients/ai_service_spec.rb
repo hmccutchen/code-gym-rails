@@ -2393,7 +2393,7 @@ RSpec.describe AiService do
       expect(payload["requested"]["third"]).to eq("challenge")
       expect(payload["requested"]["fourth"]).to eq("plan_review")
       expect(payload["requested"]["section_count"]).to eq(4)
-      without_stamps = payload["delivered"].transform_values { |section| section.is_a?(Hash) ? section.except("pitched_at", "eased") : section }
+      without_stamps = payload["delivered"].transform_values { |section| section.is_a?(Hash) ? section.except("pitched_at", "eased", "support_mode") : section }
       expect(without_stamps.except("design_comparison")).to eq(JSON.parse(set.slice("code_review", "challenge", "plan_review").to_json))
       expect(without_stamps["design_comparison"]).to include("piece_a", "piece_b")
       expect(payload["delivered"]["code_review"]["pitched_at"]).to eq("junior")

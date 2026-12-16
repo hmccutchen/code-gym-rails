@@ -62,7 +62,7 @@ class PrReviewPrompt
       {"ungradable":true,"comprehension":"...","evidence":"...","disposition":"..."}
 
       Private cross-check for this submitted section only:
-      #{JSON.generate(section.fetch(PlantedKey::FIELD).slice("case", "evidence"))}
+      #{JSON.generate(PlantedKey.read!(section).slice("case", "evidence"))}
     PROMPT
   end
 

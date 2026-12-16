@@ -55,7 +55,7 @@ RSpec.describe GuidedPasses do
     record = ->(*, payload) { reads << payload[:sql] if payload[:sql].include?('FROM "daily_responses"') }
     passes = ActiveSupport::Notifications.subscribed(record, "sql.active_record") { described_class.for(user) }
 
-    expect(passes.keys).to eq(%w[pattern architecture system_design debugging])
+    expect(passes.keys).to eq(%w[code_review pattern architecture system_design debugging])
     expect(reads.size).to eq(passes.size)
   end
 end

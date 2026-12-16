@@ -11,7 +11,7 @@ module PlantedKey::Kind
   def unusable_key_reason(_section, _key, language:) = nil
 
   def quote_tally(section, language:)
-    PlantedKey.quote_tally(quoted_key_texts(section[PlantedKey::FIELD]), within: section.values_at(*key_context_fields),
+    PlantedKey.quote_tally(quoted_key_texts(PlantedKey.read(section)), within: section.values_at(*key_context_fields),
                            scenario: section["scenario"], language: language)
   end
 end

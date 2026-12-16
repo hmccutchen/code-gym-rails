@@ -34,7 +34,7 @@ module KeyTriage
 
   def self.compare(kind, section, solver_issue, language:)
     solver = located(kind, section, [ solver_issue ], language)
-    key    = located(kind, section, kind.quoted_key_texts(section[PlantedKey::FIELD]), language)
+    key    = located(kind, section, kind.quoted_key_texts(PlantedKey.read(section)), language)
     { "triage" => outcome(solver, key), "solver_lines" => lines_by_field(solver), "key_lines" => lines_by_field(key) }
   end
 

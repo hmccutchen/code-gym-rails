@@ -159,6 +159,51 @@ RSpec.describe ExerciseSection::GuidedSteps do
       expect(described_class.unusable_reason(section([ written, written, choice_step ]), written_only_config))
         .to eq("step 3 offers options in a kind without choices")
     end
+
+    it "holds a kind's fixed step order, naming the first step out of place" do
+      order = [ described_class::Role.new(name: "where", choice: false, asks: "where it is"),
+                described_class::Role.new(name: "fix", choice: true, asks: "the fix") ]
+      ordered = config.with(part_count: 2..2, step_order: order)
+
+      expect(described_class.unusable_reason(section([ written, choice_step ]), ordered)).to be_nil
+      expect(described_class.unusable_reason(section([ choice_step, choice_step ]), ordered))
+        .to eq("step 1 offers options, and it must be a written answer")
+      expect(described_class.unusable_reason(section([ written, written ]), ordered))
+        .to eq("step 2 is a written answer, and it must offer options")
+    end
+  end
+
+  describe "Generation for a kind with a fixed step order" do
+    let(:order) do
+      [ described_class::Role.new(name: "where", choice: false, asks: "where it is", rule: "it never names the issue"),
+        described_class::Role.new(name: "fix", choice: true, asks: "the fix") ]
+    end
+    let(:fixed) { ExerciseSection::SystemDesign::Parts::CONFIG.with(part_count: 2..2, step_order: order) }
+
+    it "states the order in place of steps chosen to fit, and lets the steps add up to the whole" do
+      text = described_class::Generation.guidance("kind", fixed)
+
+      expect(text).not_to include("chosen to fit this exercise", "must not add up")
+      expect(text).to include("- Write the 2 steps in this order. Step 1 is a written step asking where it is; it never names the issue. " \
+                              "Step 2 is a choice about the fix.")
+    end
+
+    it "lists the schema's steps in the fixed order, the written step first" do
+      schema = described_class::Generation.schema_fields(fixed)
+
+      expect(schema.scan(/"string — a (written|choice) step"/).flatten).to eq(%w[written choice])
+    end
+
+    it "keeps the steps-add-up rejection out of the judge line" do
+      kind = Class.new(ExerciseSection) do
+        extend ExerciseSection::GuidedSteps::Kind
+      end
+      config = fixed
+      kind.define_singleton_method(:guided_steps) { config }
+
+      expect(kind.guided_judge_line).not_to include("add up")
+      expect(kind.guided_judge_line).to include("Reject as reasoning_failure if an option is obviously wrong or absurd.")
+    end
   end
 
   describe ".arrange!" do
@@ -333,11 +378,12 @@ RSpec.describe ExerciseSection::GuidedSteps do
     end
 
     it "asks every Guided kind for a target below the limit its boundary still allows" do
-      expect(guided_kinds.map(&:key)).to contain_exactly("pattern", "architecture", "system_design")
+      expect(guided_kinds.map(&:key)).to contain_exactly("code_review", "pattern", "architecture", "system_design")
 
       guided_kinds.each do |kind|
         config = kind.guided_steps
-        steps = [ { "prompt" => "Say how it works." } ] * config.part_count.min
+        written = { "prompt" => "Say how it works." }
+        steps = config.step_order&.map { |role| role.choice ? choice_step : written } || ([ written ] * config.part_count.min)
 
         expect(config.short_text_target).to be < config.short_text_length
         expect(kind.guided_generation_guidance).not_to include("#{config.short_text_length} characters")

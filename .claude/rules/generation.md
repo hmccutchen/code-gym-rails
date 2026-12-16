@@ -264,7 +264,11 @@ read it before changing that area.
   ([Guided steps for more kinds](../../docs/decisions/system-design-and-debugging.md#guided-steps-for-more-kinds-cg-033)).
   Pattern (keyed choices) and Architecture (written steps only) have them
   since slice B, offered in Add and Setup since slice D with Guided at
-  junior by the shared rule; every guided line is added only for a
+  junior by the shared rule; single-file Code Review has them, dormant,
+  since CG-03.4 slice B, with the step keys under `answer_key.parts` beside
+  its planted key, in a fixed step order (`Config#step_order`) from which
+  its prompt lines, schema example, order check, judge line and retry line
+  are built; every guided line is added only for a
   Guided mode or section, so Independent prompts stay byte for byte.
   A Guided prompt asks for `Config#short_text_target`, below the
   `short_text_length` the boundary and the retry line name. System
@@ -353,7 +357,13 @@ read it before changing that area.
   `PlantedKey.hidden_key_line`, ending in `PlantedKey::GROUNDING`.
   Strip sites go through `ExerciseSection.without_answer_keys` or
   `.section_without_answer_keys`, which read `.all_answer_key_fields`; it
-  stays at two entries.
+  stays at two entries. A reader of a stored planted key goes through
+  `PlantedKey.read`, which leaves a Guided section's `parts` out, or
+  `.read!`, which also fails loudly on a missing key (PR Review's grading
+  and its prompt). Only the ingest cleaning step, each kind's
+  `.normalize_planted_key`, reads the raw key, since it runs before the
+  steps are arranged; `planted_key_readers_spec` fails on any other raw
+  read of `PlantedKey::FIELD`.
 
 Each kind owns its demand-support capability, which defaults to false.
 Ordinary single-snippet Code Review, including source-backed application code,

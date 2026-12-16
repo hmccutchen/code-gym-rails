@@ -159,6 +159,10 @@ class ExerciseSection
 
     def support_variants = []
 
+    def support_mode?(mode) = support_variants.any? { |variant| variant.mode == mode }
+
+    def support_choice_apart? = support_variants.any? && (standing_variants & support_variants).empty?
+
     def select_delivery_variant(plan:, language:, rung:) = plan
 
     def planning_host?(mode:) = true

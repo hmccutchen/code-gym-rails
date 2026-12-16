@@ -58,7 +58,7 @@ A `RealSource` day is always single-file, so the multi-file guidance never meets
 
 ## The judge
 
-A section with files gets its own task and paragraph (`MultiFile::JUDGE_TASK`, `MultiFile::JUDGE_GUIDANCE`) through `.judge_task_for` and `.judge_guidance_for`, which fall back through `super` to the bug-hunt hooks and then the base, so a single-file or bug-hunt section's judge prompt is unchanged. The paragraph asks the judge to solve the section first, to reject one that a single file explains, or whose problem is an exploit rather than a broken contract between files, and never to change a path, a file's code or its changed lines. The judge is that guard, so a section with files never ships without it: every set is judged, files never roll on a `bug_hunt` or `RealSource` day, and `.ships_unjudged?` is false for a section with files, so a judge failure drops it, as it drops a bug hunt. The blind solve stays off for `code_review`.
+A section with files gets its own task and paragraph (`MultiFile::JUDGE_TASK`, `MultiFile::JUDGE_GUIDANCE`) through `.judge_task_for` and `.judge_guidance_for`. A Guided section (CG-03.4 slice B) gets the shared guided task and lines from `GuidedSteps::Kind`, and every other section falls back through `super` to the bug-hunt hooks and then the base, so an Independent single-file or bug-hunt section's judge prompt is unchanged. The guided module's own methods don't call `super`, which is why Code Review routes all three cases here (`code_review/guided.md`). The paragraph asks the judge to solve the section first, to reject one that a single file explains, or whose problem is an exploit rather than a broken contract between files, and never to change a path, a file's code or its changed lines. The judge is that guard, so a section with files never ships without it: every set is judged, files never roll on a `bug_hunt` or `RealSource` day, and `.ships_unjudged?` is false for a section with files, so a judge failure drops it, as it drops a bug hunt. The blind solve stays off for `code_review`.
 
 The judge sees each file through `File#prompt_text`, after the section's JSON: `.judge_hidden_fields` names every `file_N_*` field, which `SectionJudgePrompt` leaves out of the JSON, and `.judge_attachment` returns the numbered files under a line saying "Changed lines" are the lines the page marks (#630). So the judge sees the changed line numbers the page marks and never the provider's quotes (#625): a quote that matched no line, or several, marks nothing on the page, so showing it would describe a change the engineer never sees. `section_judge_prompt_spec` snapshots the prompt for an ingested multi-file section.
 
@@ -73,3 +73,16 @@ Until keyed grading reads multi-file keys, `MultiFile::GRADING_NOTE` grades on t
 ## `bug_hunt`: a puzzle that is not mastery evidence
 
 A `bug_hunt` section (`.bug_hunt?`, read from its `purpose` field through `CodeReview::BugHunt.section?`) tests one rule of the language in at most 10 lines. That is too narrow to move a concept's tier, its retention schedule or its rung, so `.mastery_evidence?` answers false for one, and `.planning_host?` answers false on a `bug_hunt` day, so the plan never places a reinforcement entry or a retention check on a section that can't move it. Both hooks read `.mastery_evidence_mode?`, the one statement of the rule, and a spec holds them in agreement for every mode. The section still counts as an exposure, and still counts as `code_review` evidence for the competency gate and level suggestions.
+
+## Guided Code Review
+
+`CodeReview` extends `CodeReview::Guided` (CG-03.4 slice B), which holds the
+Guided mode for the single-file types, dormant until slice D. The hooks
+here call into it only for a section planned or stamped Guided:
+`.reject_unusable!` checks steps first on every shape, so steps on an
+Independent section, a Bug Hunt included, are refused as `parts_unexpected`;
+`.arrange!` stores the step keys beside the planted key; the generation
+guidance and schema add the guided lines; `.review_context` and
+`.grading_note` grade step by step; `.demand_supported?` leaves a Guided
+section out; and `.select_delivery_variant` keeps a Guided automatic day to
+one file with no PR Review roll. `code_review/guided.md` has the details.

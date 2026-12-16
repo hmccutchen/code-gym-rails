@@ -6,30 +6,7 @@ class FakeService < AiService
   def self.judges_review_prose? = true
 
   EXERCISE_PROBLEM_SET = {
-    "code_review" => {
-      "question" => "This method recalculates a customer's loyalty tier every time it's called, even inside a loop over the whole customer list. What's the issue and how would you fix it?",
-      "snippet" => <<~RUBY.strip,
-        def loyalty_tier(customer)
-          total = customer.orders.sum(&:total_cents)
-          case total
-          when 0...10_000 then "bronze"
-          when 10_000...50_000 then "silver"
-          else "gold"
-          end
-        end
-
-        customers.each { |c| puts loyalty_tier(c) }
-      RUBY
-      "teaching_note" => "Look at what happens to the database each time this method runs inside the loop.",
-      "concept" => "n_plus_one",
-      "scenario" => "a nightly loyalty-tier recalculation job",
-      "diagram" => "flowchart TD\n  A[\"Nightly job\"] --> B[\"loyalty_tier\"]\n  B --> C[(\"orders\")]",
-      "answer_key" => {
-        "issue" => "`customer.orders.sum(&:total_cents)` loads every order for each customer inside the loop.",
-        "why_it_matters" => "The nightly job runs one orders query per customer, so it slows down as the customer list grows.",
-        "fix" => "Sum the totals in one grouped query, or preload the orders before the loop."
-      }
-    },
+    "code_review" => CodeReview::INDEPENDENT,
     "design_comparison" => {
       "title" => "Where shipping rates come from",
       "scenario" => "A checkout service quotes shipping for each order. The team adds a new carrier about once a month, and each carrier has its own rate rule.",
@@ -362,7 +339,8 @@ class FakeService < AiService
   def self.exercise_problem_set(prompt)
     return ImmediateFinding.problem_set(prompt) if prompt.match?(/\AWrite a fresh [^\n]+ application taking two to five minutes\.\n/)
 
-    stepped = { "system_design" => SystemDesign.section(prompt), "pattern" => Pattern.section(prompt), "architecture" => Architecture.section(prompt) }
+    stepped = { "code_review" => CodeReview.section(prompt), "system_design" => SystemDesign.section(prompt), "pattern" => Pattern.section(prompt),
+                "architecture" => Architecture.section(prompt) }
     sections = Debugging.with_case(EXERCISE_PROBLEM_SET.merge(stepped), prompt)
     target = prompt[/^- Private PR Review target: (\w+)\./, 1]
     return sections.merge("code_review" => PrReview.section(target)) if target

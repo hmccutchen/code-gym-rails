@@ -27,7 +27,7 @@ module ExerciseSection::CodeReview::PrReview::Judgment
   end
 
   def self.matches_key?(section, verdict)
-    key = section[PlantedKey::FIELD]
+    key = PlantedKey.read(section)
     return false unless PrReview.valid_key?(section, target: verdict.review_case)
 
     blind = PrReview.evidence_locations(verdict.evidence, section: section)
