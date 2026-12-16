@@ -45,3 +45,24 @@ that text.
 The prompts say "two files" and "both files" outright.
 `pr_review_foundation_spec` fails if `PrReview::FILE_RANGE` stops being
 exactly `2..2`, so widening the range means rewording them (#954).
+
+## A Guided PR Review (CG-03.4 slice E, not offered yet)
+
+A Guided section adds to both requests; an Independent section's text is
+byte for byte.
+
+- **The judge.** The judge solves the artifact blind and its verdict is
+  compared with the key, so it must not see the choice steps: their options
+  include the fixed "nothing blocks merging" phrases and the blocker's
+  consequence and fix. `.guided_judge_block` adds, after the artifact and
+  the files, step 1's prompt and the synthesis prompt only, and asks the
+  judge to reject as `reasoning_failure` a prompt that hints whether the
+  change is acceptable or flawed or points at where (owner, 2026-12-16).
+  The judge can edit only the scenario and question, so a problem in a
+  prompt means a rejection.
+- **The grader.** `GUIDED_GRADING_LINE` says that choosing step 3's
+  approve phrase is an approval and choosing a step 3 option that names a
+  blocker is a request for changes, so the grader reads the learner's
+  choices as a disposition. The phrase and step number come from
+  `PrReview::Guided`.
+

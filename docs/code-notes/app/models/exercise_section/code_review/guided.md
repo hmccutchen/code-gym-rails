@@ -79,8 +79,20 @@ and synthesis before the answer key. The planted key keeps `files` and
 the problem, the judge catches it, as for a single file; ingest adds no
 check (owner, 2026-12-16).
 
-PR Review gets its own steps later in slice E; `.steps_for` has no PR
-Review case yet, since no Guided PR Review prompt is built.
+PR Review has steps of its own, in `PrReview::Guided`
+(`pr_review/guided.md`). `.steps_for_section` returns them for a PR Review
+section before it looks at files, since a PR Review section has two.
+`.steps_for` has no PR Review case: Code Review's generation guidance
+sends a PR Review prompt to `PrReview::Guided.guidance` before it reads
+the file range.
+
+## Measuring a format before it is offered
+
+`.steps_built_types` and `.steps_built?(plan)` say which types have
+Guided steps built, offered or not, for `script/guided_steps_measure.rb`
+(slice E). Every standing type has them; Bug Hunt, the one type with
+none, is never a standing type, which `guided_spec` holds. They differ
+from `.guided_format?`, which says what the product offers.
 
 ## Which formats can be guided
 
