@@ -10,8 +10,20 @@ class PrReviewPrompt
     public_context = section.slice("scenario", "question", PrReview::REQUIREMENTS)
     { response_schema: PrReview::Judgment.schema, system: judge_system(rung), prompt: <<~PROMPT }
       The public PR Review artifact:
-      #{JSON.pretty_generate(public_context)}#{attachment}
+      #{JSON.pretty_generate(public_context)}#{attachment}#{guided_judge_block(section)}
     PROMPT
+  end
+
+  def self.guided_judge_block(section)
+    return unless ExerciseSection::SupportModes.guided?(section)
+
+    first, *, synthesis = ExerciseSection::GuidedSteps.read(section)
+    <<~BLOCK.chomp.prepend("\n\n")
+      This PR Review is Guided. The learner first answers a written step, then choices you are not shown, and last describes the whole review in their own words. Their two written prompts:
+      Step 1: #{first.prompt}
+      Synthesis: #{synthesis.prompt}
+      Reject as reasoning_failure if either prompt hints whether the change is acceptable or flawed, or names, quotes or points at a file, line or construct. Never edit a prompt: if the only issue lies in one, reject the section.
+    BLOCK
   end
 
   def self.judge_system(rung)
@@ -69,5 +81,5 @@ class PrReviewPrompt
     PROMPT
   end
 
-  private_class_method :judge_system
+  private_class_method :judge_system, :guided_judge_block
 end

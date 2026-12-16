@@ -225,4 +225,34 @@ RSpec.describe ExerciseSection::CodeReview::PrReview::Guided do
       expect_prompt_snapshot("review__code_review_pr_review_guided__prompt", PrReviewPrompt.grading(key: "code_review", section: guided))
     end
   end
+
+  describe "the judge" do
+    let(:guided) { stored("flawed") }
+
+    def judge_request(section) = SectionJudgePrompt.generate(kind: kind, section: section, rung: "mid_level", locked: false)
+
+    it "shows the blind judge step 1 and the synthesis prompt after the artifact, and never the choice steps or a key" do
+      prompt = judge_request(guided)[:prompt]
+      choices = guided["parts"][1..2]
+      hidden = [ *choices.map { |part| part["prompt"] }, *choices.flat_map { |part| part["options"].map { |option| option["text"] } },
+                 *guided.dig("answer_key", "parts").values.map { |entry| entry["why"] }, guided.dig("answer_key", "reason") ]
+
+      expect(prompt).to include("Step 1: #{guided['parts'][0]['prompt']}", "Synthesis: #{guided['parts'].last['prompt']}",
+                                "Reject as reasoning_failure if either prompt hints whether the change is acceptable or flawed")
+      expect(prompt.index("Step 1: ")).to be > prompt.index("1 | class BookingStatus")
+      expect(prompt).not_to include(*hidden)
+    end
+
+    it "keeps an Independent PR Review's judge request byte for byte" do
+      independent = guided.except("parts").merge("support_mode" => "independent")
+
+      expect(judge_request(guided)[:system]).to eq(judge_request(independent)[:system])
+      expect(judge_request(guided)[:prompt]).to start_with(judge_request(independent)[:prompt])
+      expect(judge_request(independent)[:prompt]).not_to include("Step 1")
+    end
+
+    it "renders its Guided judge prompt exactly as recorded" do
+      expect_prompt_snapshot("judge__code_review_pr_review_guided__prompt", judge_request(guided)[:prompt])
+    end
+  end
 end
