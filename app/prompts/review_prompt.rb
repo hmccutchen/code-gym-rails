@@ -16,14 +16,14 @@ class ReviewPrompt
     say for that field.
   RULES
 
-  NEXT_STEP = "one specific thing to study".freeze
+  STUDY_STEP = "one specific thing to study".freeze
 
   APPROACH_START = "how an experienced engineer would start on this kind of problem".freeze
 
   APPROACH_NEXT_STEP = "a short paragraph of three or four sentences: #{APPROACH_START}, " \
-                       "where this answer followed that start and where it did not, then #{NEXT_STEP}".freeze
+                       "where this answer followed that start and where it did not, then #{STUDY_STEP}".freeze
 
-  APPROACH_NEXT_STEP_WALKTHROUGH = "a short paragraph of two or three sentences: #{APPROACH_START}, then #{NEXT_STEP}".freeze
+  APPROACH_NEXT_STEP_WALKTHROUGH = "a short paragraph of two or three sentences: #{APPROACH_START}, then #{STUDY_STEP}".freeze
 
   MISS_REASON = "In each \"missed\" entry, after naming the gap, say in the same entry why it matters for this problem: %{reason}. " \
                 "This is your reasoning from what the problem states and what the answer wrote, not a checked result. " \
@@ -66,13 +66,13 @@ class ReviewPrompt
     VariantPrompts.for(variant).grading(key: key, section: section)
   end
 
-  def self.for_section(key:, section:, answer:, answered:, rung:, approach: false, why: false)
-    return walkthrough_prompt(key: key, section: section, rung: rung, approach: approach) unless answered
+  def self.for_section(key:, section:, answer:, answered:, rung:, why: false)
+    return walkthrough_prompt(key: key, section: section, rung: rung) unless answered
 
-    section_prompt(key: key, section: section, answer: answer, rung: rung, approach: approach, why: why)
+    section_prompt(key: key, section: section, answer: answer, rung: rung, why: why)
   end
 
-  def self.section_prompt(key:, section:, answer:, rung:, approach: false, why: false)
+  def self.section_prompt(key:, section:, answer:, rung:, why: false)
     kind = ExerciseSection.for(key)
 
     <<~PROMPT
@@ -86,13 +86,13 @@ class ReviewPrompt
       - "correct": array of strings — each entry one distinct thing they got right
       - "missed": array of strings — each entry one distinct thing they missed or got wrong
       - "essential_gaps": array of integers — the zero-based positions in "missed" of the entries that are essential gaps; an empty array when none are
-      #{shared_review_fields(kind, section: section, answered: true, approach: approach)}
+      #{shared_review_fields(kind, section: section, answered: true)}
 
       #{ENTRY_RULES}
     PROMPT
   end
 
-  def self.walkthrough_prompt(key:, section:, rung:, approach: false)
+  def self.walkthrough_prompt(key:, section:, rung:)
     kind = ExerciseSection.for(key)
 
     <<~PROMPT
@@ -102,7 +102,7 @@ class ReviewPrompt
       #{walkthrough_note_block(kind, section)}#{json_header(key)}
       - "correct": array of strings — always empty
       - "missed": array of strings — each entry one distinct thing a good answer would cover
-      #{shared_review_fields(kind, section: section, answered: false, approach: approach)}
+      #{shared_review_fields(kind, section: section, answered: false)}
 
       #{ENTRY_RULES}
     PROMPT
@@ -122,19 +122,15 @@ class ReviewPrompt
     %(Return a single JSON object (NOT wrapped in a "#{key}" key) with:)
   end
 
-  def self.shared_review_fields(kind, section:, answered:, approach:)
+  def self.shared_review_fields(kind, section:, answered:)
+    next_step = answered ? APPROACH_NEXT_STEP : APPROACH_NEXT_STEP_WALKTHROUGH
+
     <<~FIELDS.chomp
       - "better_questions": array of strings — each entry one question they should have asked themselves
-      - "next_step": string — #{next_step_instruction(answered: answered, approach: approach)}
+      - "next_step": string — #{next_step}
       - "improved_code": string — #{kind.improved_code_instruction(section: section, answered: answered)}
     FIELDS
   end
 
-  def self.next_step_instruction(answered:, approach:)
-    return NEXT_STEP unless approach
-
-    answered ? APPROACH_NEXT_STEP : APPROACH_NEXT_STEP_WALKTHROUGH
-  end
-
-  private_class_method :walkthrough_note_block, :miss_reason_line, :json_header, :shared_review_fields, :next_step_instruction
+  private_class_method :walkthrough_note_block, :miss_reason_line, :json_header, :shared_review_fields
 end

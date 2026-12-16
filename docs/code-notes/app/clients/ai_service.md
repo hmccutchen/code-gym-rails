@@ -530,7 +530,16 @@ negative rate raises at boot rather than on a call.
 
 ## `#build_review_section_prompt`
 
-It gathers values only: the section, `DailyResponse#answer_for`, `DailyResponse#answered?` and the rung from `#review_rung`. `ReviewPrompt.for_section` chooses between the graded and the walkthrough prompt (#583). It is the one reader of `ReviewApproachParagraph.enabled?` and `ReviewMissReason.enabled?`, which it hands over as `approach:` and `why:`, so the prompt class never reads the environment. Every mode of `script/model_comparison.rb` that grades a section (`review`, `review_calibration` and `review_stability`, which the regrade script runs) builds its prompts through this method, so they follow the switch too. The `review_prose` modes call only the prose judge. Unset both variables in the shell to compare today's prompt.
+It gathers the section, `DailyResponse#answer_for`, `DailyResponse#answered?`
+and the rung from `#review_rung`. `ReviewPrompt.for_section` chooses between
+the graded prompt and the walkthrough (#583), both of which request an
+approach paragraph. The builder passes `ReviewMissReason.enabled?` as
+`why:` so the prompt class can stay independent of the environment. Every
+mode of `script/model_comparison.rb` that grades a section (`review`,
+`review_calibration` and `review_stability`, which the regrade script runs)
+builds prompts through this method. Unset `REVIEW_MISS_REASON` in the shell
+to compare the default prompts. The `review_prose` modes call only the prose
+judge.
 
 ## Explicit model operations
 
