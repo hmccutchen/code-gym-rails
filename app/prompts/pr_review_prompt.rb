@@ -45,7 +45,7 @@ class PrReviewPrompt
       - underdetermined: The evidence is inadequate or plausible readings lead to different dispositions.
       - reasoning_failure: The design leaks decisive reasoning or makes a defensible review impossible.
 
-      For keep or edit, give your case, a brief reason explaining the trace, and one or two exact code lines that support it. For each evidence item, quote the entire code line using its file path and omit indentation and the line number prefix. Use only a line that occurs exactly once in that file.
+      For keep or edit, give your case, a brief reason explaining the trace, and #{PrReview::EVIDENCE_COUNT.min} to #{PrReview::EVIDENCE_COUNT.max} exact code lines that support it. For each evidence item, quote the entire code line using its file path and omit indentation and the line number prefix. Use only a line that occurs exactly once in that file.
       In the behavior object, #{PrReview::BEHAVIOR_GUIDANCE}
       For edit, also name at least one issue and return only rewritten scenario or question fields. Issues, the only #{JudgeVerdict::ISSUE_TYPES.size}: #{JudgeVerdict::ISSUE_TYPES.join(", ")}.
       For reject, give a principle, brief evidence, and a brief reason. Omit the case.
