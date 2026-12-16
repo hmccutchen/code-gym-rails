@@ -41,7 +41,7 @@ module ExerciseSection::CodeReview::Guided
 
   def stepped_roll(plan) = plan.code_review_files == :single ? plan : plan.with(code_review_files: :single)
 
-  def guided_generation_guidance = "#{super}\n#{STEPS_LINE}"
+  def guided_generation_guidance = "#{super}\n#{STEPS_LINE}\n#{unpointed_line}"
 
   def guided_judge_line
     named, unnamed = STEP_ORDER.partition(&:choice)
@@ -53,6 +53,13 @@ module ExerciseSection::CodeReview::Guided
   def guided_grading_line(section) = (" #{guided_grading_sentence}" if ExerciseSection::SupportModes.guided?(section))
 
   private
+
+  def unpointed_line
+    written = STEP_ORDER.reject(&:choice)
+    fields = prose_fields.map { |field| %("#{field}") } + [ %(step #{step_numbers(written)}'s "prompt") ]
+    "- The #{fields.to_sentence(last_word_connector: " and ")} never name, quote or point at the line or construct that holds " \
+      "the issue, since step #{step_numbers(written)} asks the learner to find it."
+  end
 
   def step_numbers(roles) = roles.map { |role| STEP_ORDER.index(role) + 1 }.to_sentence
 end

@@ -204,7 +204,9 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(guidance.call("guided")).to include(described_class::STEPS_LINE, "breaks the review into 3 steps",
                                                  "Step 1 is a written step asking where the problem is in the code",
                                                  "Step 2 is a choice about what goes wrong because of the issue.",
-                                                 "Step 3 is a choice about the fix.")
+                                                 "Step 3 is a choice about the fix.",
+                                                 '- The "scenario", "question", "teaching_note" and step 1\'s "prompt" never name, quote or ' \
+                                                 "point at the line or construct that holds the issue, since step 1 asks the learner to find it.")
       expect(guidance.call("guided")).not_to include("chosen to fit this exercise", "must not add up")
       expect(schema.call("guided").scan(/"string — a (written|choice) step"/).flatten).to eq(%w[written choice choice])
       expect(guidance.call("independent")).to eq(guidance.call(nil))
