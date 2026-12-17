@@ -378,6 +378,17 @@ RSpec.describe JudgedGeneration do
       expect(retry_calls).to be_empty
     end
 
+    it "admits a clean change whose judge words the two results differently from each other and from the key" do
+      differing = behavior.merge("expected" => "1 status for 0 slots", "observed" => "status reads unavailable")
+      verdicts["code_review"] = [ blind_review(behavior: differing) ]
+
+      result = run
+
+      expect(result.problem_set["code_review"]).to eq(drafted["code_review"])
+      expect(result.dropped_sections).to be_empty
+      expect(retry_calls).to be_empty
+    end
+
     context "when the proposed change has a demonstrated blocker" do
       let(:case_class) { "flawed" }
       let(:observed) { ":available" }

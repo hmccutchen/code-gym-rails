@@ -28,16 +28,13 @@ module ExerciseSection::CodeReview::PrReview::Judgment
   end
 
   def self.matches_key?(section, verdict)
-    key = PlantedKey.read(section)
     return false unless PrReview.valid_key?(section, target: verdict.review_case)
+    return true if verdict.review_case == "acceptable"
 
+    key = PlantedKey.read(section)
     blind = PrReview.evidence_locations(verdict.evidence, section: section)
-    return false unless blind
-
-    requirement = PrReview.behavior_requirement(verdict.behavior, section: section, review_case: verdict.review_case)
-    return false unless requirement == PrReview.behavior_requirement(key["behavior"], section: section, review_case: verdict.review_case)
-
-    verdict.review_case == "acceptable" || blind.intersect?(PrReview.evidence_locations(key["evidence"], section: section))
+    PrReview.behavior_requirement(verdict.behavior, section: section) == PrReview.behavior_requirement(key["behavior"], section: section) &&
+      blind.intersect?(PrReview.evidence_locations(key["evidence"], section: section))
   end
 
   def self.valid_edit?(fields)

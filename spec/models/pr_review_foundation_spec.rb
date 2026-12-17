@@ -235,6 +235,18 @@ RSpec.describe ProblemSetIngest, "PR Review foundation" do
       end
     end
 
+    it "holds the key's results to its case, which a judge's reply is not held to" do
+      two_requirements = behavior_with(requirement: 2).merge("requirements" => [ *section.fetch("requirements"), "Report an open slot." ])
+      flawed = key_with(case: "flawed")
+      {
+        [ behavior_with(observed: "1 query, nil memoized"), "acceptable" ] => "behavior_case_mismatch",
+        [ two_requirements, "acceptable" ] => "behavior_case_mismatch",
+        [ flawed, "flawed" ] => "behavior_case_mismatch"
+      }.each do |(candidate, target), failure|
+        expect(refusal(candidate, target: target)&.failure).to eq(failure), "#{target}: #{candidate.dig('answer_key', 'behavior')}"
+      end
+    end
+
     it "words a refusal the same whichever case was requested" do
       %w[acceptable flawed].map do |target|
         broken = FakeService::PrReview.section(target).deep_dup.tap { |copy| copy["answer_key"]["reason"] = "r" * 401 }

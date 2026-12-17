@@ -110,17 +110,18 @@ module ExerciseSection::CodeReview::PrReview
     return "case_mismatch" unless CASES.include?(target) && key["case"] == target
     return "reason_unusable" unless short_line?(key["reason"], MAX_REASON_LENGTH)
 
-    assessment_failure(section, review_case: target, evidence: key["evidence"], behavior: key["behavior"])
+    assessment_failure(section, review_case: target, evidence: key["evidence"], behavior: key["behavior"]) ||
+      behavior_case_failure(key["behavior"], target)
   end
 
   def self.assessment_failure(section, review_case:, evidence:, behavior:)
     return "case_mismatch" unless CASES.include?(review_case)
 
-    [ evidence_check(evidence, section), behavior_check(behavior, section, review_case) ].find { |result| result.is_a?(String) }
+    [ evidence_check(evidence, section), behavior_check(behavior, section) ].find { |result| result.is_a?(String) }
   end
 
-  def self.behavior_requirement(behavior, section:, review_case:)
-    requirement = behavior_check(behavior, section, review_case)
+  def self.behavior_requirement(behavior, section:)
+    requirement = behavior_check(behavior, section)
     requirement if requirement.is_a?(Integer)
   end
 
@@ -129,7 +130,7 @@ module ExerciseSection::CodeReview::PrReview
     locations if locations.is_a?(Array)
   end
 
-  def self.behavior_check(behavior, section, review_case)
+  def self.behavior_check(behavior, section)
     return "behavior_fields_wrong" unless behavior.is_a?(Hash) && behavior.size == BEHAVIOR_FIELDS.size && BEHAVIOR_FIELDS.all? { |field| behavior.key?(field) }
 
     number, expected, observed = behavior.values_at(*BEHAVIOR_FIELDS)
@@ -137,12 +138,14 @@ module ExerciseSection::CodeReview::PrReview
     return "behavior_requirement_invalid" unless requirements.is_a?(Array) && number.is_a?(Integer) && (1..requirements.size).cover?(number)
     return "behavior_outcome_unusable" unless short_line?(expected, MAX_OUTCOME_LENGTH) && short_line?(observed, MAX_OUTCOME_LENGTH)
 
-    expected, observed = expected.strip, observed.strip
-    matches = case review_case
-    when "acceptable" then number == 1 && expected == observed
-    when "flawed" then expected != observed
-    end
-    matches ? number : "behavior_case_mismatch"
+    number
+  end
+
+  def self.behavior_case_failure(behavior, review_case)
+    number, expected, observed = behavior.values_at(*BEHAVIOR_FIELDS)
+    identical = expected.strip == observed.strip
+    matches = review_case == "acceptable" ? number == 1 && identical : !identical
+    "behavior_case_mismatch" unless matches
   end
 
   def self.evidence_check(evidence, section)
@@ -163,5 +166,5 @@ module ExerciseSection::CodeReview::PrReview
     line = KeyQuote.line(file.code, entry["quote"], language: LANGUAGE)
     line ? [ file.path, line.begin ] : "evidence_quote_unresolved"
   end
-  private_class_method :behavior_check, :evidence_check, :evidence_location
+  private_class_method :behavior_check, :behavior_case_failure, :evidence_check, :evidence_location
 end

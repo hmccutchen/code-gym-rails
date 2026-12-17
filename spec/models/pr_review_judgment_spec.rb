@@ -84,11 +84,18 @@ RSpec.describe "PR Review blind judgment" do
     expect { parse(rejection.merge("principle" => "material_blocker")) }.to raise_error(JudgeVerdict::Invalid)
   end
 
-  it "requires a behavior observation consistent with the case and a visible requirement" do
-    [ nil, behavior.merge("requirement" => 0), behavior.merge("requirement" => 2),
-      behavior.merge("observed" => "false"), behavior.merge("expected" => " ") ].each do |bad_behavior|
+  it "requires a behavior observation of the right shape naming a visible requirement" do
+    [ nil, behavior.merge("extra" => "x"), behavior.merge("requirement" => 0), behavior.merge("requirement" => 2),
+      behavior.merge("requirement" => "1"), behavior.merge("expected" => " ") ].each do |bad_behavior|
       expect { parse(keep.merge("behavior" => bad_behavior)) }.to raise_error(JudgeVerdict::Invalid)
     end
+  end
+
+  it "accepts a judge's results whatever their wording, leaving the case rule to the key" do
+    reworded = behavior.merge("expected" => "1 query for 50 events", "observed" => "1 query, nil memoized")
+
+    expect(parse(keep.merge("behavior" => reworded))).to have_attributes(status: :keep, review_case: "acceptable", behavior: reworded)
+    expect(parse(keep.merge("case" => "flawed"))).to have_attributes(review_case: "flawed", behavior: behavior)
   end
 
   describe "agreement with the key" do
@@ -107,11 +114,15 @@ RSpec.describe "PR Review blind judgment" do
                                        "behavior" => behavior })
     end
 
-    it "agrees on the case, the requirement and, for a flawed case, an evidence line, whatever the results' wording" do
+    it "agrees on the case alone for an acceptable change, and also on the requirement and an evidence line for a flawed one" do
       reworded = { "requirement" => 1, "expected" => "returns true", "observed" => "returns true" }
+      differing = { "requirement" => 1, "expected" => "1 query for 50 events", "observed" => "1 query, nil memoized" }
+      two_requirements = acceptable_keyed.merge("requirements" => keyed.fetch("requirements"))
       other_line = [ { "path" => "app/controllers/bookings_controller.rb", "quote" => "available? ? :unavailable : :open" } ]
       rows = [
         [ "acceptable, results reworded", acceptable_keyed, keep.merge("behavior" => reworded), true ],
+        [ "acceptable, results worded differently", acceptable_keyed, keep.merge("behavior" => differing), true ],
+        [ "acceptable, different requirement", two_requirements, keep.merge("behavior" => behavior.merge("requirement" => 2)), true ],
         [ "flawed, results reworded", keyed, blind, true ],
         [ "flawed, different requirement", keyed, blind.merge("behavior" => blind.fetch("behavior").merge("requirement" => 1)), false ],
         [ "flawed, different evidence line", keyed, blind.merge("evidence" => other_line), false ],
@@ -129,9 +140,9 @@ RSpec.describe "PR Review blind judgment" do
     artifact = section.merge("answer_key" => { "reason" => "KEY_REASON_SENTINEL" })
     checks = {
       "evidence_quote_unresolved" => keep.merge("evidence" => [ evidence.first.merge("quote" => "REPLY_QUOTE_SENTINEL") ]),
+      "behavior_fields_wrong" => keep.merge("behavior" => behavior.merge("extra" => "REPLY_FIELD_SENTINEL")),
       "behavior_requirement_invalid" => keep.merge("behavior" => behavior.merge("requirement" => 2)),
-      "behavior_outcome_unusable" => keep.merge("behavior" => behavior.merge("expected" => "x" * 81)),
-      "behavior_case_mismatch" => keep.merge("behavior" => behavior.merge("observed" => "REPLY_RESULT_SENTINEL")),
+      "behavior_outcome_unusable" => keep.merge("behavior" => behavior.merge("expected" => "REPLY_RESULT_SENTINEL" * 5)),
       "case_mismatch" => keep.merge("case" => "REPLY_CASE_SENTINEL")
     }
 
