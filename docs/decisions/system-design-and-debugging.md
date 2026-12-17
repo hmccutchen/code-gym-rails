@@ -1337,11 +1337,13 @@ answers of 2026-12-16 split it in three:
   drive the Guided path by passing `support_modes` directly, and
   `script/measure_guided_steps.rb --review-type` now takes `multi_file`
   and `pr_review`.
-- **E2, the paid measurement. Run; a second PR Review rerun is pending.**
+- **E2, the paid measurement. Run; a third PR Review rerun is pending.**
   About 10 Guided sections of each format, run with the owner's key, as
-  slice C did for the single-file types. Multi-file passed and PR Review
-  kept none; see "PR Review limits stated in the prompt (2026-12-16)" and
-  "PR Review judge agreement (2026-12-16)" below.
+  slice C did for the single-file types. Multi-file passed. PR Review kept
+  none in the first run, and each rerun's counts are in the subsections
+  named here: "PR Review limits stated in the prompt (2026-12-16)",
+  "PR Review judge agreement (2026-12-16)" and "PR Review judge's own
+  results (2026-12-17)" below.
 - **E3, the offer. Pending.** `.guided_format?` says yes to both formats,
   the automatic limit goes, and Setup's note and these docs change with it.
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
@@ -1349,7 +1351,10 @@ answers of 2026-12-16 split it in three:
   `.guided_format?` then gives the same answer. Before the offer, check
   that a Guided PR Review's step 2 option agrees with what the code does:
   no judge sees it, and since "PR Review judge agreement (2026-12-16)" a
-  key whose results are wrong can still be kept.
+  key whose results are wrong can still be kept. Since "PR Review judge's
+  own results (2026-12-17)" an acceptable keep also passes when the
+  judge's own two results differ, so E3 reads the third rerun's count of
+  kept acceptable replies whose results differ in meaning.
 
 The owner's four decisions of 2026-12-16:
 
@@ -1517,16 +1522,19 @@ The owner's decisions of 2026-12-16:
   (`PrReview.behavior_requirement`), and, for a blocker, at least one
   evidence line is shared. The judge's expected and observed results still
   pass the shape and length checks (`behavior_check`), but are not compared
-  with the key's. The edit's confirming keep is held to the same rule. A
+  with the key's. (Since 2026-12-17 an acceptable keep agrees on the case
+  alone and the reply's results meet no case rule; see the next
+  subsection.) The edit's confirming keep is held to the same rule. A
   real disagreement on the result, like 3 books against 4, now passes when
   the case, requirement and evidence agree. Grading is unchanged: the
   grader traces the code itself, and its private cross-check is the key's
   case and evidence only, so nothing reads the key's results after the
-  judge. For an acceptable case the requirement is always 1, so a keep
-  agrees on the case alone. A Guided section's step 2 option and its "why"
-  are written to agree with the key and are not shown to the blind judge,
-  so a wrong key result would show there as the sample choice after a
-  graded review; E3 checks this before the offer.
+  judge. At that date an acceptable key and an acceptable reply both had
+  to name requirement 1, so a keep agreed on the case alone. A Guided
+  section's step 2 option and its "why" are written to agree with the key
+  and are not shown to the blind judge, so a wrong key result would show
+  there as the sample choice after a graded review; E3 checks this before
+  the offer.
 - **An unreadable judge reply names its check.** `PrReview.assessment_failure`
   runs the case, evidence and behavior checks the key uses and answers a
   `PrReview::FAILURES` name, and the judge's "invalid or ungrounded PR
@@ -1537,3 +1545,57 @@ The owner's decisions of 2026-12-16:
   Reviews with the same key, capped lower than before. The measurement
   script now keeps the judge's reply on a kept section's passes, so the
   rerun can count kept sections whose results disagree with the key's.
+
+#### PR Review judge's own results (2026-12-17)
+
+The rerun after PR #1016 cost $0.94. Independent: 5 sections, 4 kept on the
+first try and 1 dropped, for $0.38. Guided: 5 sections, 1 kept and 4
+dropped, for $0.56. The boundary refused no draft in either batch. Every
+drop ended the same way: the judge's acceptable reply failed the case rule
+its reply was still held to, requirement 1 with identical expected and
+observed results (`behavior_case_mismatch`). The judge wrote the same
+result two ways, such as "1 signing-key query for 50 events" and "1 query,
+nil memoized", and one reply also named requirement 2. No kept section had
+a real disagreement with the key's result.
+
+The owner's decision of 2026-12-17 ("Loosen judge check": an acceptable
+reply's two results need only be well formed, and the key keeps its strict
+check), with two additions the owner confirmed the same day, marked below:
+
+- **The case rule holds the key only.** `PrReview.key_failure` runs the
+  shared checks and then the case rule (`behavior_case_failure`): an
+  acceptable key names requirement 1 with identical results, and a flawed
+  key gives two different results. A judge's reply keeps only the shape
+  checks: the behavior's fields, a requirement within the list, and each
+  result a short line (`behavior_fields_wrong`,
+  `behavior_requirement_invalid`, `behavior_outcome_unusable`).
+- **An acceptable keep agrees on the case alone (an addition the owner
+  confirmed).**
+  `PrReview::Judgment.matches_key?` no longer compares an acceptable
+  reply's requirement number, since the reply may name any requirement the
+  change meets. A flawed keep still needs the key's requirement number and
+  one shared evidence line.
+- **A flawed reply with identical results is no longer refused (an
+  addition the owner confirmed).** The case is what the judge decides, and
+  its agreement with the key rests on the requirement and the evidence
+  line, so two identical results in a flawed reply say nothing the
+  agreement check reads.
+- **Nothing else changes.** No prompt text changes (`BEHAVIOR_GUIDANCE`
+  still asks for matching results on an acceptable change), the key's
+  checks and grading are unchanged, and the Guided offer still waits for
+  E3.
+- **The third rerun reads each kept acceptable reply.** The code no longer
+  notices an acceptable reply whose two results differ. For each kept
+  acceptable section, read the judge's stored reply and count the replies
+  whose expected and observed results differ in meaning, such as 429
+  against 500, and the replies naming a requirement other than 1. The five
+  replies dropped in this rerun each stated one result two ways:
+  - `1 signing-key query for 50 events` and `1 query, nil memoized via
+    defined?`
+  - `3 queries for 50 overdue checkouts` and `3 queries (checkouts,
+    members, books)`
+  - `copy status stays "available" after loan failure` and `status update
+    rolled back; stays "available"`
+  - `1 SigningSecret query, headers {}` and `1 query, headers {}`
+  - `renewal on cutoff excluded` and `renews_on < cutoff excludes it`, the
+    one reply that named requirement 2

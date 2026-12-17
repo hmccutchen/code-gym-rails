@@ -9,13 +9,19 @@ checks answered as true or false, for grading and the judge, so each rule has
 one home. `.evidence_locations` and `.behavior_requirement`, which the judge
 reads to compare its blind verdict with the key, wrap the same private checks
 and answer nil where the check names a failure. `.assessment_failure` runs
-the case, evidence and behavior checks on a key or on the judge's reply and
-answers the first failure name; `.key_failure` ends with it, and the judge's
-invalid-assessment message names it (see "PR Review judge agreement" in
-`docs/decisions/system-design-and-debugging.md`). The private helpers each answer either a
-failure name (a String) or their result (the evidence locations as an
-Array, or the behavior's requirement number as an Integer), and callers tell
-the two apart by class, so a check and its result come from one pass.
+the case, evidence and behavior shape checks on a key or on the judge's reply
+and answers the first failure name, and the judge's invalid-assessment
+message names it (see "PR Review judge agreement" in
+`docs/decisions/system-design-and-debugging.md`). `.key_failure` runs it and
+then the case rule, which only the key is held to: an acceptable key names
+requirement 1 with identical results, and a flawed key gives two different
+results (`behavior_case_mismatch`). A judge's reply is read for its shape
+only, since a judge words one result two ways and its acceptable case may
+name any requirement ("PR Review judge's own results (2026-12-17)"). The
+private helpers each answer either a failure name (a String) or their result
+(the evidence locations as an Array, or the behavior's requirement number as
+an Integer), and callers tell the two apart by class, so a check and its
+result come from one pass.
 
 `CodeReview::Checks` refuses with the name as `failure:`. Before 2026-12-16
 the two codes said only that the context or the key was invalid, and E2's

@@ -266,13 +266,15 @@ a particular requirement. Other sections keep their existing key rules.
 The blind judge receives only the public intent, requirements, question,
 and numbered excerpts. It can reject insufficient context or a material
 ambiguity. A keep requires a supported classification that agrees with the
-key on the requirement number. For a blocker, at least one evidence line
-must also agree. An acceptable case's requirement is always 1, so an
-acceptable keep agrees on the case alone. The judge's expected and observed outcomes must be well
-formed but are not compared with the key's, since a paid rerun found the
-judge wording the same result differently (owner, 2026-12-16; see
-`docs/decisions/system-design-and-debugging.md`, "PR Review judge
-agreement"). This
+key on the case. For a blocker, the requirement number and at least one
+evidence line must also agree. An acceptable keep agrees on the case alone,
+whatever requirement it names. The judge's expected and observed outcomes
+must be well formed but are not compared with the key's or with each other,
+since paid reruns found the judge wording one result two ways (owner,
+2026-12-16 and 2026-12-17; see `docs/decisions/system-design-and-debugging.md`,
+"PR Review judge agreement" and "PR Review judge's own results"). Only the
+key must give identical outcomes for an acceptable case and different ones
+for a blocker. This
 conservative check can reject two descriptions of the same blocker if
 they cite different lines. Semantic accuracy still requires human evaluation. A prose edit requires a fresh blind keep before it can ship. Sets with PR
 Review share one edit confirmation across sections, including retries.
