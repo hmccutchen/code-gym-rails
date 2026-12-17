@@ -165,10 +165,12 @@ read it before changing that area.
   Review finding waits on an automatic PR Review day at every level, and
   a standing type gives way on the day one is planted
   (`docs/decisions/multi-file-code-review.md`, "Every level"). A PR Review
-  judge's keep agrees with the key on the case, the requirement number and,
-  for a flawed case, one evidence line, never the results' wording
-  (`PrReview::Judgment.matches_key?`; `docs/decisions/system-design-and-debugging.md`,
-  "PR Review judge agreement (2026-12-16)").
+  judge's keep agrees with the key on the case alone when acceptable, and
+  for a flawed case also on the requirement number and one evidence line,
+  never the results' wording; only the key is held to the case rule on its
+  results (`PrReview::Judgment.matches_key?`, `PrReview.key_failure`;
+  `docs/decisions/system-design-and-debugging.md`, "PR Review judge's own
+  results (2026-12-17)").
 - **`bug_hunt`, the fourth `code_review` mode**
   (`docs/decisions/bug-hunt.md`): A goal line (`purpose`, at most
   160 characters, deleted on every other mode, so it marks the section) and
