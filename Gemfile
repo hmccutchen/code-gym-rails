@@ -62,6 +62,6 @@ group :test do
   gem "capybara-playwright-driver", "~> 0.5.16"
 end
 
-gem "faraday", "~> 2.15"
+gem "faraday", "~> 2.16"
 gem "faraday-retry"
 gem "letter_opener", group: :development
