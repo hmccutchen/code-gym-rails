@@ -119,18 +119,23 @@ RSpec.describe "PR Review blind judgment" do
       differing = { "requirement" => 1, "expected" => "1 query for 50 events", "observed" => "1 query, nil memoized" }
       two_requirements = acceptable_keyed.merge("requirements" => keyed.fetch("requirements"))
       other_line = [ { "path" => "app/controllers/bookings_controller.rb", "quote" => "available? ? :unavailable : :open" } ]
+      identical = blind.merge("behavior" => { "requirement" => 2, "expected" => ":unavailable", "observed" => ":unavailable" })
+      quote_gone = keyed.merge("file_1_code" => "def available?\n  slots.present?\nend",
+        "answer_key" => keyed.fetch("answer_key").merge("evidence" => other_line))
       rows = [
         [ "acceptable, results reworded", acceptable_keyed, keep.merge("behavior" => reworded), true ],
         [ "acceptable, results worded differently", acceptable_keyed, keep.merge("behavior" => differing), true ],
         [ "acceptable, different requirement", two_requirements, keep.merge("behavior" => behavior.merge("requirement" => 2)), true ],
         [ "flawed, results reworded", keyed, blind, true ],
+        [ "flawed, identical results", keyed, identical, true ],
+        [ "flawed, quoted line gone from the matched artifact", quote_gone, blind, false, keyed ],
         [ "flawed, different requirement", keyed, blind.merge("behavior" => blind.fetch("behavior").merge("requirement" => 1)), false ],
         [ "flawed, different evidence line", keyed, blind.merge("evidence" => other_line), false ],
         [ "different case", keyed, keep.merge("behavior" => behavior.merge("expected" => ":open", "observed" => ":open")), false ]
       ]
 
-      rows.each do |label, artifact, payload, agrees|
-        verdict = parse(payload, artifact: artifact)
+      rows.each do |label, artifact, payload, agrees, parsed_against = artifact|
+        verdict = parse(payload, artifact: parsed_against)
         expect(ExerciseSection::CodeReview::PrReview::Judgment.matches_key?(artifact, verdict)).to be(agrees), label
       end
     end

@@ -33,6 +33,8 @@ module ExerciseSection::CodeReview::PrReview::Judgment
 
     key = PlantedKey.read(section)
     blind = PrReview.evidence_locations(verdict.evidence, section: section)
+    return false unless blind
+
     PrReview.behavior_requirement(verdict.behavior, section: section) == PrReview.behavior_requirement(key["behavior"], section: section) &&
       blind.intersect?(PrReview.evidence_locations(key["evidence"], section: section))
   end
