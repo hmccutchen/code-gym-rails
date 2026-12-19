@@ -13,19 +13,31 @@ class KeySampleDrafts
   CHARS_PER_TOKEN = 3
   RESCUED = [ ProviderError, SetupError, JudgeVerdict::Invalid, *AiService::INFRASTRUCTURE_ERRORS ].freeze
 
+  OPENAI_MODELS = {
+    "gpt-6.2-sol" => { max_output: 128_000,
+                       price: AiService::Price.new(input: 2, output: 10, cache_write: 2.5, cache_read: 0.1, checked_on: Date.new(2026, 12, 19)) }
+  }.freeze
+
   Tally = Struct.new(:entries, :rejected, :keyless, :failed, :stopped)
 
-  def self.service(api_key, usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil)
-    service_class(usage, solver_model: solver_model, cap: cap).new(api_key)
+  def self.service(api_key, usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil, model: nil)
+    service_class(usage, solver_model: solver_model, cap: cap, provider: provider_for(api_key), model: model).new(api_key)
   end
 
-  def self.service_class(usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil)
+  def self.provider_for(api_key)
+    provider = AiProvider.find(AiProvider.detect(api_key).to_s) || ClaudeService
+    raise ArgumentError, "Measure with an Anthropic or OpenAI key" unless [ ClaudeService, OpenaiService ].include?(provider)
+
+    provider
+  end
+
+  def self.service_class(usage, solver_model: KeyTriage::DEFAULT_SOLVER_MODEL, cap: nil, provider: ClaudeService, model: nil)
     unless KeyTriage::SOLVER_MODELS.include?(solver_model)
       raise ArgumentError, "#{solver_model} isn't a solver model: #{KeyTriage::SOLVER_MODELS.join(', ')}"
     end
 
     solver_route = { model: solver_model, effort: KeyTriage::SOLVER_EFFORT }
-    logged = InMemoryUsage.provider(ClaudeService, usage) do |result, purpose|
+    logged = InMemoryUsage.provider(provider, usage) do |result, purpose|
       call = { purpose: purpose, tokens_in: result[:input_tokens].to_i, tokens_out: result[:output_tokens].to_i,
                cache_read: result[:cache_read_tokens].to_i, cache_write: result[:cache_write_tokens].to_i }
       call.merge(cost: result[:tokens_unknown] ? @call_bound : KeySampleDrafts.call_cost(call, routed_model(purpose))).tap do |entry|
@@ -34,13 +46,18 @@ class KeySampleDrafts
     end
     Class.new(logged) do
       define_method(:call_and_log) do |user, request, **options|
-        @call_bound = KeySampleDrafts.request_bound(request, routed_model(request.purpose))
+        @call_bound = KeySampleDrafts.request_bound(request, route_for(request.purpose))
         cap&.check!(@call_bound)
         super(user, request, **options)
       end
       define_method(:capped?) { !cap.nil? }
       define_method(:check_section!) { |bound| cap&.check!(bound, what: "section") }
-      define_method(:route_for) { |purpose| purpose == KeyTriage::PURPOSE ? solver_route : super(purpose) }
+      define_method(:route_for) do |purpose|
+        next solver_route if purpose == KeyTriage::PURPOSE
+
+        model ? super(purpose).merge(model: model) : super(purpose)
+      end
+      define_method(:spend_route) { |purpose| route_for(purpose) }
       define_method(:solve_section) do |user, kind, section|
         result = call_and_log(user, AiService::Request.build(purpose: KeyTriage::PURPOSE, **KeyTriage.solve_prompt(kind, section)))
         KeyTriage.reply(parse_json_object(result[:text], subject: "#{kind.key} solve", log_raw: false))
@@ -56,7 +73,13 @@ class KeySampleDrafts
 
   def self.call_cost(call, model)
     ClaudeService.cost_usd(model: model, input_tokens: call[:tokens_in], output_tokens: call[:tokens_out],
-                           cache_read_tokens: call[:cache_read], cache_write_tokens: call[:cache_write])
+                           cache_read_tokens: call[:cache_read], cache_write_tokens: call[:cache_write]) || openai_cost(call, model)
+  end
+
+  def self.openai_cost(call, model)
+    price = OPENAI_MODELS.dig(model, :price) or return
+    ((call[:tokens_in] * price.input) + (call[:tokens_out] * price.output) + (call[:cache_read] * price.cache_read) +
+      (call[:cache_write] * price.cache_write)) / 1_000_000
   end
 
   # Three characters a token errs high for code, so the bound stays a ceiling the plan and the cap share.
@@ -66,9 +89,17 @@ class KeySampleDrafts
     cost.to_f
   end
 
-  def self.request_bound(request, model)
+  def self.output_ceiling(route, max_tokens)
+    return max_tokens + route.fetch(:reasoning_allowance, 0) if max_tokens
+
+    OPENAI_MODELS.dig(route[:model], :max_output) || ClaudeService::MAX_TOKENS
+  end
+
+  def self.route_bound(route, input_chars, max_tokens) = bound(route[:model], input_chars, output_ceiling(route, max_tokens))
+
+  def self.request_bound(request, route)
     text = [ request.system, request.prompt, request.response_schema&.to_json, *request.history.map { |turn| turn[:content] } ]
-    bound(model, text.compact.sum(&:size), request.max_tokens || ClaudeService::MAX_TOKENS)
+    route_bound(route, text.compact.sum(&:size), request.max_tokens)
   end
 
   def self.refuse_production!(env = Rails.env)
@@ -266,7 +297,7 @@ class KeySampleDrafts
   def chars(*texts) = texts.sum(&:size)
 
   def purpose_bound(purpose, input_chars)
-    output_cap = (CallProfiles.fetch(purpose)[:max_tokens] unless purpose == KeyTriage::PURPOSE) || ClaudeService::MAX_TOKENS
-    self.class.bound(@service.model_for(purpose), input_chars, output_cap)
+    output_cap = (CallProfiles.fetch(purpose)[:max_tokens] unless purpose == KeyTriage::PURPOSE)
+    self.class.route_bound(@service.spend_route(purpose), input_chars, output_cap)
   end
 end

@@ -112,6 +112,31 @@ on a 429, a 5xx or, for a call that isn't long-running, a timeout goes
 through no override, so it isn't checked again. A failed request is rarely
 billed.
 
+## An OpenAI key
+
+`.service` builds on the provider the key belongs to (`.provider_for`, through
+`AiProvider.detect`), so a run can measure OpenAI as well as Claude. Any other
+provider is refused, because the cap needs a price for every call. With
+`model:`, every route but the triage solver's sends that model and keeps its
+own effort and reasoning allowance. `#spend_route` exposes the route a bound
+is computed from.
+
+The app prices only Anthropic rows (`AiService.prices_usage?`), so OpenAI
+prices live here in `OPENAI_MODELS`, for the cap and the report alone. They
+are list prices from third-party trackers, checked 2026-12-19 and not
+confirmed on OpenAI's own pricing page, which is why they stay out of the app:
+the Account page would show them as fact. A model missing from the table
+raises "no price", as an unpriced Claude model does.
+
+`.output_ceiling` gives the output a bound assumes. A capped call writes its
+cap plus its route's reasoning allowance, since `OpenaiService` adds the
+allowance to `max_output_tokens`. An uncapped call is capped by nothing on
+OpenAI, so its bound is the model's own output limit (128,000 tokens for
+`gpt-6.2-sol`). Claude always sends `ClaudeService::MAX_TOKENS`, so an
+uncapped Claude call keeps that bound. One PR Review section's worst case on
+`gpt-6.2-sol` is then about $5, so a run with a small cap stops between
+sections early; the real cost of a section is far lower.
+
 ## The plan
 
 Without `--run` it prints the most calls it can make, before

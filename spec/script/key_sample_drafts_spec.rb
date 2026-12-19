@@ -460,6 +460,41 @@ RSpec.describe KeySampleDrafts do
     expect { described_class.bound("claude-unpriced", 300, 100) }.to raise_error(ArgumentError, /no price/)
   end
 
+  describe "an OpenAI key" do
+    let(:openai) { described_class.service("sk-proj-test", usage, model: "gpt-6.2-sol") }
+
+    it "builds the service on the key's own provider, and refuses a provider it can't price" do
+      expect(openai).to be_a(OpenaiService)
+      expect(described_class.service("sk-ant-test", usage)).to be_a(ClaudeService)
+      expect { described_class.service("AIza-test", usage) }.to raise_error(ArgumentError, /Anthropic or OpenAI key/)
+    end
+
+    it "sends --model on every route and keeps each route's effort and reasoning allowance" do
+      judge = openai.send(:request_body, AiService.request_for("judge_section", system: "s", prompt: "p", response_schema: { type: "object" }))
+      draft = openai.send(:request_body, AiService.request_for("retry_section", system: "s", prompt: "p"))
+
+      expect(judge).to include(model: "gpt-6.2-sol", reasoning: { effort: "low" },
+                               max_output_tokens: CallProfiles::JUDGE_MAX_TOKENS + OpenaiService.judge_reasoning_allowance)
+      expect(draft).to include(model: "gpt-6.2-sol", reasoning: { effort: "high" })
+      expect(draft).not_to have_key(:max_output_tokens)
+    end
+
+    it "bounds an uncapped call at the model's output limit and a capped one at its cap plus reasoning allowance" do
+      judge_route = openai.spend_route("judge_section")
+
+      expect(described_class.output_ceiling(openai.spend_route("retry_section"), nil)).to eq(128_000)
+      expect(described_class.output_ceiling(judge_route, 2_000)).to eq(2_000 + OpenaiService.judge_reasoning_allowance)
+      expect(described_class.output_ceiling(ClaudeService::MODEL_FOR_PURPOSE.fetch("judge_section"), nil)).to eq(ClaudeService::MAX_TOKENS)
+    end
+
+    it "prices a call from the script's list price, since the app prices no OpenAI row" do
+      call = { tokens_in: 1_000_000, tokens_out: 1_000_000, cache_read: 1_000_000, cache_write: 0 }
+
+      expect(described_class.call_cost(call, "gpt-6.2-sol")).to eq(BigDecimal("12.1"))
+      expect { described_class.bound("gpt-6.1-sol", 300, 100) }.to raise_error(ArgumentError, /no price/)
+    end
+  end
+
   it "refuses to run in production" do
     expect { described_class.refuse_production!(ActiveSupport::EnvironmentInquirer.new("production")) }
       .to raise_error(ArgumentError, /never in production/)

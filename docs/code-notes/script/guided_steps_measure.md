@@ -76,6 +76,15 @@ before. It exists so the paid rerun after the PR Review limits fix
 (2026-12-16) can measure about 5 Independent and 5 Guided PR Reviews in
 the same run style and compare them.
 
+## `--model` and an OpenAI key
+
+With only `OPENAI_API_KEY` set, the run bills that key, through the same
+`KeySampleDrafts.service_class` as a Claude run. `--model` drafts and judges
+on one model in place of each route's own, keeping each route's effort and
+reasoning allowance; an OpenAI run needs a model `KeySampleDrafts::OPENAI_MODELS`
+prices. "An OpenAI key" in `docs/code-notes/script/key_sample_drafts.md` says
+where those prices come from and how the bound treats an uncapped call.
+
 ## The path
 
 Each section is made the way a judged day would make one learner's

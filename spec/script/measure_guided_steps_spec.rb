@@ -2,8 +2,8 @@ require "rails_helper"
 require "open3"
 
 RSpec.describe "script/measure_guided_steps.rb" do
-  def run(*args, key: "sk-ant-test")
-    env = { "ANTHROPIC_API_KEY" => key, "RAILS_ENV" => "test" }
+  def run(*args, key: "sk-ant-test", openai_key: nil)
+    env = { "ANTHROPIC_API_KEY" => key, "OPENAI_API_KEY" => openai_key, "RAILS_ENV" => "test" }
     Open3.capture2e(env, "bin/rails", "runner", "script/measure_guided_steps.rb", *args, chdir: Rails.root.to_s)
   end
 
@@ -21,7 +21,7 @@ RSpec.describe "script/measure_guided_steps.rb" do
   end
 
   it "refuses --run without a key, and --out without --run" do
-    expect(run("--run", "--max-cost", "1", key: "").first).to include("Set ANTHROPIC_API_KEY")
+    expect(run("--run", "--max-cost", "1", key: "").first).to include("Set ANTHROPIC_API_KEY or OPENAI_API_KEY")
     expect(run("--out", "/tmp/unused.json").first).to include("--out needs --run.")
   end
 
@@ -53,6 +53,16 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(status).to be_success
     expect(output).to include("plan: code_review pr_review independent, ruby_rails", "1 independent sections each")
     expect(run("--kinds", "code_review", "--support", "solo").first).to include("--support must be guided or independent")
+  end
+
+  it "plans on an OpenAI key with --model, and refuses a model with no price" do
+    output, status = run("--kinds", "code_review", "--review-type", "pr_review", "--count", "1", "--model", "gpt-6.2-sol",
+                         key: "", openai_key: "sk-proj-test")
+
+    expect(status).to be_success
+    expect(output).to match(/total bound: \$\d+\.\d\d/)
+    expect(run("--kinds", "code_review", "--count", "1", "--model", "gpt-6.1-sol", key: "", openai_key: "sk-proj-test").first)
+      .to include("gpt-6.1-sol has no price")
   end
 
   it "plans the kinds --kinds names, offered or not" do
