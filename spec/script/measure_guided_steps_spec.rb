@@ -67,6 +67,16 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(run("--kinds", "code_review", "--count", "1", "--model", "gpt-6.1-sol").first).to include("gpt-6.1-sol has no price")
   end
 
+  it "refuses, before planning, a route it can't price or run" do
+    openai_only = run("--kinds", "code_review", "--review-type", "pr_review", "--count", "1", key: "", openai_key: "sk-proj-test")
+    opus = run("--kinds", "code_review", "--review-type", "pr_review", "--count", "1", "--model", "claude-opus-5-5")
+
+    expect(openai_only.last).not_to be_success
+    expect(openai_only.first).to include("gpt-6.1-sol has no price in this script")
+    expect(opus.last).not_to be_success
+    expect(opus.first).to include("claude-opus-5-5 can't run judge_section")
+  end
+
   it "plans the kinds --kinds names, offered or not" do
     output, status = run("--kinds", "system_design", "--count", "1")
 

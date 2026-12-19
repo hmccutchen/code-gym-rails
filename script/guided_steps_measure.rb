@@ -8,6 +8,7 @@ class GuidedStepsMeasure
   SUPPORTS = ExerciseSection::SupportModes::MODES
   OUTCOMES = [ "kept first try", "kept after retry", "kept unjudged", "dropped", "first draft refused", "first draft failed" ].freeze
   KEPT = OUTCOMES.first(3).freeze
+  PURPOSES = %w[retry_section judge_section].freeze
   Stopped = Class.new(StandardError)
 
   def self.guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
@@ -255,7 +256,7 @@ class GuidedStepsMeasure
       draft = draft_for(kind, rung)
       system, prompt = retry_prompt(draft, kind, concept_for(kind, 0, draft))
       judge = SectionJudgePrompt.generate(kind: kind, section: fake_section(kind, draft.plan, system, prompt), rung: rung, locked: true)
-      judge_cost = purpose_bound("judge_section", [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size))
+      judge_cost = purpose_bound(PURPOSES.last, [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size))
       ((1 + draft.plan.judge_retries(kind)) * (purpose_bound("retry_section", system.size + prompt.size) + judge_cost)) +
         (edit_checks(kind, draft.plan) * judge_cost)
     end.max

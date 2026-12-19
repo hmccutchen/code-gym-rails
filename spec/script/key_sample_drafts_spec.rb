@@ -519,6 +519,16 @@ RSpec.describe KeySampleDrafts do
       ])
     end
 
+    it "refuses, before any call, a route the script can't price or the provider can't build" do
+      native = described_class.service_class(usage, provider: OpenaiService).new("sk-proj-test")
+      opus   = described_class.service_class(usage, model: "claude-opus-5-5").new("sk-ant-test")
+
+      expect(openai.check_routes!(%w[retry_section judge_section])).to be_nil
+      expect { native.check_routes!(%w[retry_section judge_section]) }.to raise_error(ArgumentError, /gpt-6.1-sol has no price in this script/)
+      expect { opus.check_routes!(%w[retry_section judge_section]) }.to raise_error(ArgumentError, /claude-opus-5-5 can't run judge_section/)
+      expect(usage).to be_empty
+    end
+
     context "when the capped service calls OpenAI" do
       let(:requests) { [] }
       let(:user)     { User.new }

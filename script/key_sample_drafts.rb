@@ -83,6 +83,17 @@ class KeySampleDrafts
       define_method(:spend_bound) do |purpose, input_chars, max_tokens|
         KeySampleDrafts.route_bound(route_for(purpose), input_chars, max_tokens, provider: provider)
       end
+      define_method(:check_routes!) do |purposes|
+        purposes.each do |purpose|
+          name = route_for(purpose)[:model]
+          raise ArgumentError, "#{name} has no price in this script, so #{purpose} has no spend bound" unless KeySampleDrafts.models(provider).key?(name)
+
+          request_body(AiService.request_for(purpose, system: "", prompt: ""))
+        rescue ProviderError::UnsupportedRouteError => e
+          raise ArgumentError, "#{name} can't run #{purpose}: #{e.message}"
+        end
+        nil
+      end
       define_method(:rates_lines) do |purposes|
         purposes.map { |purpose| route_for(purpose)[:model] }.uniq.map { |name| KeySampleDrafts.rates_line(provider, name) }
       end

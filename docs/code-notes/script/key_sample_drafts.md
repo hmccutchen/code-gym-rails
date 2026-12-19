@@ -125,7 +125,13 @@ table (Gemini) are refused before any call. `.key_from` reads the key
 variable of the provider `--model` names, so with both keys set an OpenAI
 model bills the OpenAI key; without `--model` the Anthropic key wins. With
 `model:`, every route but the triage solver's sends that model and keeps
-its own effort and reasoning allowance.
+its own effort and reasoning allowance. `#check_routes!(purposes)` is the
+preflight: for each purpose it refuses a routed model the provider's table
+doesn't price, then builds the request through the provider's own
+`request_body` with the purpose's call profile, so a route the provider
+would refuse (`UnsupportedRouteError`, such as a capped call on a model
+with no thinking-off setting) is refused before any call. It copies no
+provider's list of supported models.
 
 Prices and output limits are looked up in one table per provider
 (`MODELS`), never by guessing the provider from a model name. Claude's is

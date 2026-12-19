@@ -20,7 +20,8 @@ USAGE = <<~TEXT.freeze
   (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call
   --run       draft each section on the production retry route in the --support mode and run production's judged loop
               (judge, then the judged retries a rejection earns), billed to the key of the provider --model names, or
-              without --model to ANTHROPIC_API_KEY, else OPENAI_API_KEY. A first draft the
+              without --model to ANTHROPIC_API_KEY. A route the script can't price or the provider can't build is
+              refused before any call, so an OpenAI key needs --model. A first draft the
               boundary refuses is its own outcome, left out of the kept rate; its judged retries still run, to count
               how many they would have saved
   --max-cost DOLLARS  required with --run: before each section and each call, stop if its estimated worst case could
@@ -75,7 +76,8 @@ begin
                                     usage: usage, out: $stdout, review_type: GuidedStepsMeasure.review_type(options[:review_type], kinds),
                                     support: GuidedStepsMeasure.support(options[:support]))
   path     = KeySampleDrafts.reserve_out_path!(options[:out]) if options[:out]
-  puts service.rates_lines(%w[retry_section judge_section]).map { |line| "rates: #{line}" }
+  service.check_routes!(GuidedStepsMeasure::PURPOSES)
+  puts service.rates_lines(GuidedStepsMeasure::PURPOSES).map { |line| "rates: #{line}" }
 rescue ArgumentError => e
   abort(e.message)
 end
