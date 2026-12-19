@@ -1346,7 +1346,8 @@ answers of 2026-12-16 split it in three:
   "PR Review judge agreement (2026-12-16)", "PR Review judge's own
   results (2026-12-17)" and "The third rerun, on OpenAI (2026-12-19)"
   below.
-- **E3, the offer. Pending the owner's reading of the third rerun.** `.guided_format?` says yes to both formats,
+- **E3, the offer. Pending the owner's reading of the third rerun.**
+  `.guided_format?` says yes to both formats,
   the automatic limit goes, and Setup's note and these docs change with it.
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
   measurement script reads, are removed at the offer, since
