@@ -34,6 +34,30 @@ RSpec.describe SectionJudgePrompt do
     end
   end
 
+  describe "ordinary Coding Challenge checks" do
+    {
+      "contradictory_prices" => [ "reasoning_failure if contradictory requirements make the task impossible" ],
+      "rounding_boundary" => [ "underdetermined only when a missing rule changes which observable outcomes are defensible", "Never invent that rule" ],
+      "concurrent_reservations" => [ "Trace a possible implementation", "including side effects", "constraints that interact in the same case" ],
+      "equivalent_implementations" => [ "Allow equivalent implementations", "details that do not affect correctness need no extra specification" ],
+      "padded_task" => [ "incidental complexity add no demand", "level mismatch alone is not grounds for rejection" ]
+    }.each do |name, checks|
+      it "supplies the checks for #{name} without exposing an expected answer" do
+        fixture = JSON.parse(Rails.root.join("spec/fixtures/judge/challenge_#{name}.json").read)
+        section = fixture.fetch("section").merge("answer_key" => { "solution" => "PRIVATE SOLUTION" })
+        request = described_class.generate(kind: ExerciseSection.for(fixture.fetch("kind")), section: section,
+          rung: fixture.fetch("rung"), locked: fixture.fetch("locked"), assess_demand: true, demand_mode: :challenge)
+        instructions, artifact = request.fetch(:prompt).split("The section as delivered:", 2)
+
+        expect(instructions).to include(*checks)
+        expect(instructions).to include("Pitched at: #{fixture.fetch("rung")}")
+        expect(JSON.parse(artifact)).to eq(fixture.fetch("section"))
+        expect(request.values.to_json).not_to include("PRIVATE SOLUTION")
+        expect(request.fetch(:response_schema).to_json).to include("demand")
+      end
+    end
+  end
+
   it "renders demand validation bounds from their shared authority" do
     stub_const("DemandJudgment::MIN_TEXT_LENGTH", 10)
     stub_const("DemandJudgment::MAX_QUOTE_LENGTH", 200)

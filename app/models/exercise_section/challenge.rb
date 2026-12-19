@@ -31,7 +31,16 @@ class ExerciseSection::Challenge < ExerciseSection
   end
 
   def self.judge_task
-    "Implement what the question asks from the starter code."
+    "Implement the stated behavior using any starter code provided."
+  end
+
+  def self.judge_guidance
+    <<~GUIDANCE.chomp
+      Trace a possible implementation through a normal input and any material boundary case, including side effects. Check the question, scenario and any starter code together.
+      Reject as reasoning_failure if contradictory requirements make the task impossible. Reject as underdetermined only when a missing rule changes which observable outcomes are defensible and cannot be inferred. Never invent that rule in an edit.
+      Allow equivalent implementations that meet the stated requirements. Omitted details that do not affect correctness need no extra specification.
+      Assess reasoning against the level meaning. Look for constraints that interact in the same case and costs that affect decisions. Description length and incidental complexity add no demand. A level mismatch alone is not grounds for rejection.
+    GUIDANCE
   end
 
   # Answered in code, so the textarea gets the monospace treatment.
@@ -45,6 +54,8 @@ class ExerciseSection::Challenge < ExerciseSection
 
   def self.generation_guidance(vocabulary:, label:, **)
     <<~GUIDANCE.chomp
+      - State observable behavior for typical inputs and the edge cases where a choice changes the correct result or side effects. Keep simple tasks brief. Leave the implementation open unless the learning objective requires a specific technique.
+      - When the level calls for interacting constraints, give a case where they meet and say which guarantees must hold together. Make any system cost the learner must consider concrete.
       - The challenge starter_code should give enough scaffold to get started without giving away the answer.
       - Choose the challenge concept from this vocabulary, exactly one: #{vocabulary.join(", ")}
     GUIDANCE

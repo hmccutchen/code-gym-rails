@@ -1,0 +1,16 @@
+{
+  "kind": "challenge",
+  "rung": "senior",
+  "locked": true,
+  "expected": "keep",
+  "principle": null,
+  "section": {
+    "title": "Reserve a ticket",
+    "scenario": "One process shares a ticket pool across threads. It starts with a nonnegative ticket count. Requests have stable string IDs and can arrive concurrently.",
+    "question": "Implement reserve(id). For a new ID, take one ticket and return true if one remains, otherwise return false. A retry must return the original result without taking another ticket. This must hold even when retries race with new requests for the last ticket. State only needs to last for the life of the pool.",
+    "starter_code": "class Pool\n  def initialize(count)\n  end\n\n  def reserve(id)\n  end\nend",
+    "teaching_note": "Trace what each caller could observe while another request is still running.",
+    "concept": "concurrency",
+    "diagram": ""
+  }
+}

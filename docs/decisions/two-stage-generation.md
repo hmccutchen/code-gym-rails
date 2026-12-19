@@ -335,3 +335,31 @@ a level is what it measures against. `SectionJudgePrompt::SYSTEM` enumerates the
 rejection principles and issue types from `JudgeVerdict`'s own constants
 rather than restating them, so the prompt cannot offer a verdict the
 boundary would refuse.
+
+## Coding Challenge behavior checks (CG-06.1)
+
+A Challenge should tell the learner what callers can observe and leave room
+for different implementations. State an edge case when it changes which
+answers work. For example, rounding tax per line and rounding the invoice
+total give different answers for two six-cent lines taxed at ten percent.
+A requirement to match accounting needs to say which rule accounting uses.
+A simple list operation needs no policy for inputs outside its stated domain.
+
+The ordinary judge traces the question, scenario and optional starter
+together. A missing rule that changes correctness and cannot be inferred
+is `underdetermined`. Mutually exclusive requirements that make a solution
+impossible are a `reasoning_failure`. A prose edit may clarify an implied
+fact. Inventing a policy would change the exercise.
+
+Use the existing level definition to assess the work. Concurrent retries
+competing for the last ticket require reasoning about two guarantees at
+once. Describing a distributed platform around a local sort adds no such
+work. A level mismatch alone remains descriptive under the
+[delivered demand decision](delivered-demand-observations.md).
+
+The Challenge kind supplies generation guidance on drafts and retries and
+judge guidance on ordinary sections. Finding judgments keep their own
+criterion. The existing retry receives only the fixed cause line. The
+`challenge_*.json` judge fixtures record expected outcomes for comparison.
+Prompt specs check what the model sees. Measuring its decisions requires
+a separate model run.

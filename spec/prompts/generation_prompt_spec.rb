@@ -46,6 +46,14 @@ RSpec.describe GenerationPrompt do
                          retention_annotation: generation_retention_annotation)
   end
 
+  it "asks for observable Challenge requirements on the draft and on a fixed-concept retry" do
+    retry_prompt = build.render(only: ExerciseSection::Challenge, fixed_concept: "memoization")
+    [ build.render, retry_prompt ].each do |prompt|
+      expect(prompt.downcase).to include("observable behavior", "edge cases", "interacting constraints", "leave the implementation open")
+    end
+    expect(build.render(only: ExerciseSection::PlanReview).downcase).not_to include("leave the implementation open")
+  end
+
   describe "the optional scenario theme" do
     let(:plan) { plan_for(assignments: assignments) }
     let(:assignments) { {} }

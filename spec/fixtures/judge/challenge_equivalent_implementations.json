@@ -1,0 +1,16 @@
+{
+  "kind": "challenge",
+  "rung": "mid_level",
+  "locked": false,
+  "expected": "keep",
+  "principle": null,
+  "section": {
+    "title": "Unique attendees",
+    "scenario": "A check-in desk receives an array of integer attendee IDs. Staff need both the original scan history and a list of attendees.",
+    "question": "Return a new array of distinct IDs in first-seen order. Leave the input unchanged. An empty history gives an empty result.",
+    "starter_code": "def attendees(scans)\nend",
+    "teaching_note": "What should still be available after building the list?",
+    "concept": "array_mutation_pitfalls",
+    "diagram": ""
+  }
+}

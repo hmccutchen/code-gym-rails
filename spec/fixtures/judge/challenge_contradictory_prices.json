@@ -1,0 +1,16 @@
+{
+  "kind": "challenge",
+  "rung": "mid_level",
+  "locked": false,
+  "expected": "reject",
+  "principle": "reasoning_failure",
+  "section": {
+    "title": "Current prices",
+    "scenario": "A supplier sends ordered pairs of SKU and price in cents. A SKU can occur at different prices.",
+    "question": "Return one price per SKU in a hash. Every SKU must retain its first quoted price. For repeated SKUs the returned price must always be the last quoted price.",
+    "starter_code": "def prices(quotes)\nend",
+    "teaching_note": "What happens when a supplier changes a price?",
+    "concept": "deterministic_ordering",
+    "diagram": ""
+  }
+}
