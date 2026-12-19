@@ -982,10 +982,11 @@ RSpec.describe ExerciseSection do
   end
 
   describe ".judge_guidance" do
-    it "is absent for every kind but design_comparison and system_design" do
+    it "asks for a design solve or an implementation trace only on the relevant kinds" do
       solved = [ ExerciseSection::DesignComparison, ExerciseSection::SystemDesign ]
-      expect((described_class.all - solved).map(&:judge_guidance)).to all(be_nil)
+      expect((described_class.all - solved - [ ExerciseSection::Challenge ]).map(&:judge_guidance)).to all(be_nil)
       expect(solved.map(&:judge_guidance)).to all(include("Solve it before judging"))
+      expect(ExerciseSection::Challenge.judge_guidance).to include("Trace a possible implementation")
     end
   end
 
