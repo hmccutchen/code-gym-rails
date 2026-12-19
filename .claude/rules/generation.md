@@ -119,6 +119,10 @@ read it before changing that area.
   with no concept history, answer keys, `SERVER_STAMPS` or the kind's
   `.judge_hidden_fields`, plus the kind's `.judge_attachment` (a multi-file
   code review's files, every line numbered).
+- **Coding Challenge** ([behavior checks](../../docs/decisions/two-stage-generation.md#coding-challenge-behavior-checks-cg-061)):
+  Keep observable requirements and material edge cases in the kind's generation
+  and ordinary judge guidance. Preserve equivalent solutions and keep demand
+  observations descriptive.
 - **JSONB problem sets**: `problem_set` column stores `{ code_review: {...}, pattern: {...}, challenge: {...} }`. Accessed via convenience methods on `DailyExercise`.
 - **Closed concept vocabulary**: each section is tagged with one concept from a fixed per-language list (`ConceptVocabulary::RAILS_CONCEPTS` / `JS_CONCEPTS`), narrowed further at generation time for a schema-review `code_review` day (see below); anything a provider invents is normalized to `"other"` so concept history stays aggregatable.
 - **Kind difficulty expectations**

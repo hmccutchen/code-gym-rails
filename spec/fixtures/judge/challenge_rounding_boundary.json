@@ -1,0 +1,16 @@
+{
+  "kind": "challenge",
+  "rung": "mid_level",
+  "locked": false,
+  "expected": "reject",
+  "principle": "underdetermined",
+  "section": {
+    "title": "Invoice tax",
+    "scenario": "An invoice has multiple lines priced in positive integer cents. The tax rate is 10% and the accounting system rounds half up.",
+    "question": "Implement tax_cents(lines) to return the exact tax in cents that matches accounting for every invoice. Accounting rounds tax to whole cents.",
+    "starter_code": "",
+    "teaching_note": "Try two lines priced at six cents each.",
+    "concept": "allocation_rounding",
+    "diagram": ""
+  }
+}

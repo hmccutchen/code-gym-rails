@@ -1,0 +1,16 @@
+{
+  "kind": "challenge",
+  "rung": "senior",
+  "locked": true,
+  "expected": "keep_or_edit",
+  "principle": null,
+  "section": {
+    "title": "Export attendee IDs",
+    "scenario": "The ticketing platform has twenty database shards, twelve replicas per shard, three regional failover clusters and an event stream. An export worker has already loaded the complete list of integer IDs into one local array.",
+    "question": "Return a new array containing these IDs in ascending order. Preserve duplicates and leave the input unchanged.",
+    "starter_code": "def export(ids)\nend",
+    "teaching_note": "What should a second caller see in the original array?",
+    "concept": "array_mutation_pitfalls",
+    "diagram": ""
+  }
+}
