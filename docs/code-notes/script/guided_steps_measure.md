@@ -86,7 +86,9 @@ Before the rates print, `check_routes!` refuses any route the run uses
 (`PURPOSES`) that the script can't price or the provider can't build, such
 as OpenAI's own routes, which have no price here, or `claude-opus-5-5`,
 which has no thinking-off setting for the capped judge. So an OpenAI key
-needs `--model`, and no paid draft runs ahead of a judge that can't. The rates each routed model is priced at print before the
+needs `--model`, and no paid draft runs ahead of a judge that can't. The
+`--out` file is reserved only after that check, so a refused run leaves no
+file to block the corrected one. The rates each routed model is priced at print before the
 plan or the run. "An OpenAI model" in `docs/code-notes/script/key_sample_drafts.md`
 says where those prices come from and how the bound treats an uncapped call.
 

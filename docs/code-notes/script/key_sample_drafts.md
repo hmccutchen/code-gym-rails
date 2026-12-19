@@ -119,7 +119,10 @@ solver routes only Claude models. `GuidedStepsMeasure.service` builds through
 `.service_class(provider:, model:)` on the provider `.provider_for` returns,
 which the owner decided on 2026-12-19 (PR #1022): `--model` picks the
 provider, and the key must belong to it. With no `--model` the key picks, as
-`AiProvider.detect` says, and Claude when there is no key, as for a plan. A
+`AiProvider.detect` says, and Claude when there is no key, as for a plan
+(`PLAN_ONLY_KEY`). Any other key `AiProvider.detect` doesn't recognize, such
+as one with a stray space, is refused, naming its variable and never the
+key, so it can't reach another provider's authorization header. A
 key of the other provider, a model neither table prices and a provider with no
 table (Gemini) are refused before any call. `.key_from` reads the key
 variable of the provider `--model` names, so with both keys set an OpenAI

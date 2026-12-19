@@ -70,14 +70,15 @@ begin
   usage    = []
   recorder = GuidedStepsMeasure::Recorder.new
   cap      = SpendCap.new(options[:max_cost], $stdout) if options[:max_cost]
-  service  = GuidedStepsMeasure.service(api_key.presence || "plan-only", usage, recorder, cap: cap, model: options[:model])
+  service  = GuidedStepsMeasure.service(api_key.presence || KeySampleDrafts::PLAN_ONLY_KEY, usage, recorder, cap: cap, model: options[:model])
   kinds    = GuidedStepsMeasure.kinds(options[:kinds])
   measure  = GuidedStepsMeasure.new(kinds: kinds, language: options[:language], count: options[:count], service: service, recorder: recorder,
                                     usage: usage, out: $stdout, review_type: GuidedStepsMeasure.review_type(options[:review_type], kinds),
                                     support: GuidedStepsMeasure.support(options[:support]))
-  path     = KeySampleDrafts.reserve_out_path!(options[:out]) if options[:out]
   service.check_routes!(GuidedStepsMeasure::PURPOSES)
-  puts service.rates_lines(GuidedStepsMeasure::PURPOSES).map { |line| "rates: #{line}" }
+  rates    = service.rates_lines(GuidedStepsMeasure::PURPOSES)
+  path     = KeySampleDrafts.reserve_out_path!(options[:out]) if options[:out]
+  puts rates.map { |line| "rates: #{line}" }
 rescue ArgumentError => e
   abort(e.message)
 end

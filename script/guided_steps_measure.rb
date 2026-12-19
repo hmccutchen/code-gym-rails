@@ -267,7 +267,7 @@ class GuidedStepsMeasure
       define_method(:generate_problem_set) do |_user, _purpose, language, prompt, **|
         throw :retry_prompt, [ build_system_prompt(language), prompt ]
       end
-    end.new("plan-only")
+    end.new(KeySampleDrafts::PLAN_ONLY_KEY)
     catch(:retry_prompt) { measuring.send(:retry_section, draft, kind, concept) }
   end
 

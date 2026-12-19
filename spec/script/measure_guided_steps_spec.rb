@@ -77,6 +77,25 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(opus.first).to include("claude-opus-5-5 can't run judge_section")
   end
 
+  it "refuses a malformed key before any call, naming its variable and never the key" do
+    output, status = run("--kinds", "code_review", "--count", "1", "--model", "gpt-6.2-sol", key: "", openai_key: "sk-ant-x ")
+
+    expect(status).not_to be_success
+    expect(output).to include("The key in OPENAI_API_KEY isn't a key any provider recognizes")
+    expect(output).not_to include("sk-ant-x")
+  end
+
+  it "reserves no --out file when the route check refuses the run" do
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "out.json")
+      output, status = run("--kinds", "code_review", "--count", "1", "--model", "claude-opus-5-5", "--run", "--max-cost", "1", "--out", path)
+
+      expect(status).not_to be_success
+      expect(output).to include("can't run judge_section")
+      expect(File.exist?(path)).to be(false)
+    end
+  end
+
   it "plans the kinds --kinds names, offered or not" do
     output, status = run("--kinds", "system_design", "--count", "1")
 

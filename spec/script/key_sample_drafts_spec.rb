@@ -466,13 +466,25 @@ RSpec.describe KeySampleDrafts do
     it "lets --model pick the provider, and refuses a key, model or provider that doesn't fit" do
       expect(described_class.provider_for("sk-ant-test")).to eq(ClaudeService)
       expect(described_class.provider_for("sk-proj-test")).to eq(OpenaiService)
-      expect(described_class.provider_for("plan-only", "gpt-6.2-sol")).to eq(OpenaiService)
+      expect(described_class.provider_for(described_class::PLAN_ONLY_KEY, "gpt-6.2-sol")).to eq(OpenaiService)
       expect(described_class.provider_for("sk-proj-test", "gpt-6.2-sol")).to eq(OpenaiService)
-      expect(described_class.provider_for("plan-only", "claude-sonnet-5-5")).to eq(ClaudeService)
+      expect(described_class.provider_for(described_class::PLAN_ONLY_KEY, "claude-sonnet-5-5")).to eq(ClaudeService)
       expect { described_class.provider_for("sk-ant-test", "gpt-6.2-sol") }.to raise_error(ArgumentError, /set OPENAI_API_KEY/)
       expect { described_class.provider_for("sk-proj-test", "claude-sonnet-5-5") }.to raise_error(ArgumentError, /set ANTHROPIC_API_KEY/)
       expect { described_class.provider_for("sk-proj-test", "gpt-6.1-sol") }.to raise_error(ArgumentError, /no price/)
       expect { described_class.provider_for("AIza-test") }.to raise_error(ArgumentError, /Anthropic or OpenAI key/)
+      expect(described_class.provider_for(described_class::PLAN_ONLY_KEY)).to eq(ClaudeService)
+    end
+
+    [ "sk-ant-test ", " sk-proj-test", "sk-proj-test\n", "", "sk-ant-#{'a' * AiProvider::MAX_KEY_LENGTH}", "sk-ant-tést", "not-a-key" ].each do |key|
+      [ nil, "gpt-6.2-sol" ].each do |model|
+        it "refuses the unrecognized key #{key.inspect} with model #{model.inspect}, naming its variable and never the key" do
+          expect { described_class.provider_for(key, model) }.to raise_error(ArgumentError) { |error|
+            expect(error.message).to include("isn't a key any provider recognizes", described_class.key_variables(model).first)
+            expect(error.message).not_to include("sk-") if key.include?("sk-")
+          }
+        end
+      end
     end
 
     it "reads the key of the provider --model names, and the Anthropic key first without one" do

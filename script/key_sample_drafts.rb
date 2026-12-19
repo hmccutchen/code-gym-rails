@@ -17,6 +17,7 @@ class KeySampleDrafts
     "gpt-6.2-sol" => { max_output: 128_000, source: "unconfirmed third-party list price",
                        price: AiService::Price.new(input: 2, output: 10, cache_write: 2.5, cache_read: 0.1, checked_on: Date.new(2026, 12, 19)) }
   }.freeze
+  PLAN_ONLY_KEY = "plan-only".freeze
   KEY_VARIABLES = { ClaudeService => "ANTHROPIC_API_KEY", OpenaiService => "OPENAI_API_KEY" }.freeze
 
   Tally = Struct.new(:entries, :rejected, :keyless, :failed, :stopped)
@@ -39,6 +40,9 @@ class KeySampleDrafts
 
   def self.provider_for(api_key, model = nil)
     key_provider = AiProvider.find(AiProvider.detect(api_key).to_s)
+    if !key_provider && api_key != PLAN_ONLY_KEY
+      raise ArgumentError, "The key in #{key_variables(model).join(' or ')} isn't a key any provider recognizes; check it for stray spaces"
+    end
     provider = model ? model_provider(model) : (key_provider || ClaudeService)
     models(provider)
     if key_provider && key_provider != provider
@@ -331,7 +335,7 @@ class KeySampleDrafts
       define_method(:generate_problem_set) do |_user, _purpose, language, prompt, **|
         throw :retry_prompt, build_system_prompt(language) + prompt
       end
-    end.new("plan-only")
+    end.new(PLAN_ONLY_KEY)
     chars(catch(:retry_prompt) do
       measuring.send(:retry_section, draft_for(rung, mode_for(0), gotcha_for(0)), @kind, concept_for(0, rung, mode_for(0)))
     end)
