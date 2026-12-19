@@ -31,8 +31,8 @@ the predicate went, and then the single-stage path itself (#703).
 first generation does.
 Regeneration is the way to get a saved pair of daily kinds into today, so it
 should not ship sections first generation would have rejected. A judged day
-can take `JUDGED_GENERATION_BUDGET`, 2,302 s, and a claim window that long
-would let a crashed worker block `/regenerate` for 38 minutes. So the job
+can take `JUDGED_GENERATION_BUDGET`, 2,357 s, and a claim window that long
+would let a crashed worker block `/regenerate` for 39 minutes. So the job
 runs under a `GenerationDeadline` measured from the claim, not from job
 start, so a slow pickup comes out of the same budget.
 
@@ -41,8 +41,8 @@ start, so a slow pickup comes out of the same budget.
   1,187 s, about 20 minutes. When the job starts within the pickup margin,
   that is room for one draft and one judge even if both run to their worst
   case. A slower pickup, or a draft that runs long, can leave too little for
-  the judge; the draft then ships unjudged with judge fallback `deadline`,
-  as any judge failure keeps the draft. `REGENERATION_STALE_AFTER` adds
+  the public judge. Ordinary fallback rules still apply. A section requiring
+  a private check drops if less than 55 seconds remain for that check. `REGENERATION_STALE_AFTER` adds
   `WRITE_MARGIN` (60 s) for the work after the last call, 1,247 s in all, up
   from 1,006 s.
 - **The rule.** `AiService#call_and_log` takes the deadline and checks it
@@ -363,3 +363,30 @@ criterion. The existing retry receives only the fixed cause line. The
 `challenge_*.json` judge fixtures record expected outcomes for comparison.
 Prompt specs check what the model sees. Measuring its decisions requires
 a separate model run.
+
+## Private reference check (CG-06.2)
+
+The owner authorized one additional paid Judging request per eligible exercise.
+The public judge has to sketch a design or discover plan flaws independently.
+Giving it a reference, even at the end of the same prompt, would disclose the
+answer before it solves. Its verdict and demand assessment remain public-input
+only.
+
+After public judgment, edits and ordinary retries, check each surviving System
+Design or Plan Review section with a stored reference once. Immediate finding
+tasks have no reference. A missing optional Plan Review key needs no check.
+The sensitive request pairs the final public task with its own cleaned key,
+excluding Guided choice answers. Check material contradictions, consequences
+and failures against stated constraints. The design remains illustrative.
+Plan Review grading still works from the public task.
+
+Only a keep permits delivery. Reject, invalid output or transient failure drops
+that section. Existing fatal route errors still abort. This check cannot edit,
+supply a retry reason, start a creative second pass or contribute demand or
+grading evidence. Record usage under judge_section and keep raw content out of
+logs. Ordinary cause-only retries and public fallback rules stay in force.
+
+Checks run concurrently across sections, without transport retries. The
+first-set concurrency and stale-claim windows account for one extra call in
+the longest chain. Existing hard deadlines still cap Add and regeneration.
+The offline guided steps measurement retains its public-judge-only budget.

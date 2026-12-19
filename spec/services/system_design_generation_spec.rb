@@ -74,6 +74,7 @@ RSpec.describe "Generating a System Design section through the fake provider" do
     let(:quote) { "may send the same event again" }
     let(:service) { AiService.for(user) }
     let(:judged) { [] }
+    let(:references) { [] }
 
     before do
       user.update!(skill_level: "junior", section_kind_variants: { "system_design" => "system_design_guided" })
@@ -83,6 +84,10 @@ RSpec.describe "Generating a System Design section through the fake provider" do
       allow(service).to receive(:fresh_service).and_return(service)
       allow(service).to receive(:call).and_wrap_original do |original, request|
         next original.call(request) unless request.purpose == "judge_section" && request.sensitive?
+        if JSON.parse(request.prompt).key?("public_task")
+          references << request
+          next original.call(request)
+        end
 
         judged << request
         verdict = { "status" => "keep", "criterion" => source.criterion, "artifact_quote" => quote }
@@ -98,6 +103,7 @@ RSpec.describe "Generating a System Design section through the fake provider" do
       expect(section).to include("support_mode" => "independent", "concept" => source.concept)
       expect(result.finding_target).to include("criterion" => source.criterion, "artifact_quote" => quote,
         "artifact_digest" => FindingCriterion.digest(section))
+      expect(JSON.parse(references.sole.prompt).fetch("reference")).to eq(PlantedKey.read!(section))
       shown = JSON.parse(judged.sole.prompt).fetch("proposed_exercise")
       expect(shown).to include("functional_requirements", "constraints")
       expect(shown).not_to include("answer_key")

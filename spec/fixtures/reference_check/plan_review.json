@@ -1,0 +1,20 @@
+{
+  "public_task": {
+    "title": "Archive closed accounts",
+    "scenario": "Archive closed accounts only. Keep every open account active. An account can reopen while a worker is processing it.",
+    "plan_excerpt": "Read the account status. If closed, archive by ID without checking status again. Add a dashboard of archived accounts.",
+    "question": "What would you push back on before approving this plan?"
+  },
+  "keep": {
+    "flaws": [
+      {"category": "technical_anti_pattern", "flaw": "An account can reopen between the read and the instruction to `archive by ID`, so an open account could be archived.", "pushback": "Make the write conditional on the account still being closed."},
+      {"category": "scope_creep", "flaw": "The step `Add a dashboard` adds reporting work outside the request.", "pushback": "Move reporting to a separate request."}
+    ]
+  },
+  "reject": {
+    "flaws": [
+      {"category": "technical_anti_pattern", "flaw": "The step `Read the account status` deletes the account history.", "pushback": "Back up history before each read."},
+      {"category": "scope_creep", "flaw": "The step `Add a dashboard` adds reporting work outside the request.", "pushback": "Move reporting to a separate request."}
+    ]
+  }
+}

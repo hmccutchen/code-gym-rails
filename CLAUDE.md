@@ -311,7 +311,9 @@ rather than only catching it afterward:
     user's own reference) and `#generate_recognition_guide` no exercise or
     response; their signatures hold this. `ConceptReference::REFERENCE_FIELDS` stays unwidened.
   - Answer-key fields (`ExerciseSection.all_answer_key_fields`) never reach
-    the page, a pre-submission AI context or a log before review.
+    the page, assistance, blind judges or logs before review. Only the
+    dedicated sensitive reference check may read a System Design or Plan
+    Review key during generation (CG-06.2).
   - A Debugging section's later stages, their hints and case key sit under
     `answer_key`; before review they reach only the Debugging judge and
     grading, and the page, the duck and the explanation request read a stage

@@ -426,6 +426,16 @@ RSpec.describe ExerciseDraft do
     expect(section).to include("concept" => "service_objects", "pitched_at" => "senior")
   end
 
+  it "reserves both judgments before retrying an eligible kind" do
+    ends_at = 1.hour.from_now
+    plan = ExerciseSection::PlanReview
+    concept = reply.fetch(plan.key).fetch("concept")
+    described_class.retry_section(draft_for, plan, concept, provider: provider, deadline: GenerationDeadline.new(ends_at))
+
+    reserved = CallProfiles.worst_case_seconds_for("judge_section") + CallProfiles::REFERENCE_CHECK_SECONDS
+    expect(generated.sole.fetch(:deadline).ends_at).to eq(ends_at - reserved)
+  end
+
   it "hands the retry prompt the recorded cause of the rejection, when there is one" do
     draft = described_class.call(user, language: "ruby_rails", provider: provider)
     rendered.clear

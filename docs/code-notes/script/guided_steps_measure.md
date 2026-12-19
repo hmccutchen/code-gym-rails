@@ -254,3 +254,6 @@ callables on their own threads and connections, so `#read_only_provider`
 wraps each one, and the first draft's call, in
 `ReviewBaselineExport.read_only`. The draft user is unsaved, and
 `KeySampleDrafts.refuse_production!` stops the runner in production.
+
+The measurement covers public judgment and retries only. It skips the CG-06.2
+private check so a previously approved sample cannot incur extra paid calls.

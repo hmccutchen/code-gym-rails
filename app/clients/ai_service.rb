@@ -342,6 +342,12 @@ class AiService
     end
   end
 
+  def check_reference(user, kind, section, deadline: GenerationDeadline::NONE)
+    request = AiService.request_for("judge_section", **ReferenceCheckPrompt.generate(kind: kind, section: section))
+    sensitive = SensitiveRequest.new(**request.to_h, **CallProfiles::REFERENCE_CHECK)
+    call_and_read(user, sensitive, deadline: deadline) { |result| reference_verdict(result) }
+  end
+
   def judge_review_prose(user, kind, review, coach:)
     projection = ReviewProseVerdict.project(review)
     call_and_read(user, AiService.request_for("judge_review",
@@ -434,12 +440,22 @@ class AiService
   def judged_generation_provider(deadline = GenerationDeadline::NONE, finding: nil)
     JudgedGeneration::Provider.new(
       judge_section: ->(*args, **options) { judge_section(*args, **options, deadline: deadline) },
+      check_reference: ->(user, kind, section) { check_reference(user, kind, section, deadline: deadline) },
       retry_section: ->(draft, kind, concept, cause) { retry_with_model(draft, kind, concept, cause, deadline: deadline, finding: finding) },
       judge_identity: -> { { judge_provider: provider_for("judge_section").provider_key, judge_model: @last_model || model_for("judge_section") } }
     )
   end
 
   private
+
+  def reference_verdict(result)
+    raw = parse_json_object(result[:text], reply: result, subject: "reference verdict", log_raw: false)
+    raise JudgeVerdict::Invalid unless raw.keys == [ "status" ] && ReferenceCheckPrompt::STATUSES.include?(raw["status"])
+
+    raw["status"] == "keep"
+  rescue ProviderError::InvalidResponseError
+    raise JudgeVerdict::Invalid, cause: nil
+  end
 
   def retry_with_model(draft, kind, concept, cause, deadline:, finding: nil)
     section = retry_section(draft, kind, concept, cause, deadline: deadline, finding: finding)

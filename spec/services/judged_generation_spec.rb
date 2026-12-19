@@ -83,12 +83,34 @@ RSpec.describe JudgedGeneration do
   context "with an ordinary plan review alongside code review" do
     let(:kinds) { super() + [ ExerciseSection::PlanReview ] }
 
-    it "captures each kind's own mode and public evidence in the final set" do
+    before do
       drafted["plan_review"] = { "plan_excerpt" => "Copy private records into the public database before removing sensitive fields.",
         "question" => "Evaluate the proposed sequence.", "concept" => "unflagged_behavior_change", "answer_key" => { "flaws" => [ { "flaw" => "PRIVATE KEY" } ] } }
       verdicts["plan_review"] = [ { "status" => "keep", "demand" => { "status" => "matches", "artifact_quote" => "public database",
         "reason" => "The task requires tracing the privacy consequence of the proposed sequence." } } ]
+    end
+
+    it "skips the extra call when ingest omitted the optional key" do
+      drafted.fetch("plan_review").delete("answer_key")
+      expect(run.problem_set).to have_key("plan_review")
+      expect(checked).to be_empty
+    end
+
+    context "when the plan reference fails" do
+      let(:reference_result) { false }
+
+      it "drops only the plan and discards its demand observation" do
+        result = run
+        expect(result.dropped_sections).to eq([ "plan_review" ])
+        expect(result.problem_set.keys).to contain_exactly("challenge", "pattern", "code_review")
+        expect(result.plan_notes.dig("demand_judgments", "plan_review")).to be_nil
+        expect(result.outcomes.fetch("plan_review")).to include(reference_check: :reject, dropped: true)
+      end
+    end
+
+    it "captures each kind's own mode and public evidence in the final set" do
       result = run
+      expect(checked).to eq([ drafted.fetch("plan_review") ])
       saved = result.plan_notes.fetch("demand_judgments").fetch("plan_review")
       expect(result.plan_notes.fetch("demand_modes")).to eq("plan_review" => "plan_review")
       expect(DemandJudgment.verified(saved, kind: ExerciseSection::PlanReview, section: result.problem_set.fetch("plan_review"), rung: "senior", notes: result.plan_notes)).to eq(saved)
@@ -145,9 +167,61 @@ RSpec.describe JudgedGeneration do
     expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior", notes: result.plan_notes)).to be_nil
   end
 
+  let(:checked) { [] }
+  let(:reference_result) { true }
+
+  describe "private reference checks" do
+    let(:kinds) { [ ExerciseSection::SystemDesign ] }
+    let(:original) { { "concept" => "failure_recovery", "question" => "Design a receipt service.",
+      "answer_key" => { "reference_design" => "Record the receipt before acknowledging it." } } }
+    let(:drafted) { { "system_design" => original } }
+
+    it "checks only the final replacement after the public judge edits it" do
+      verdicts["system_design"] = [ reject, { "status" => "edit", "issues" => [ { "type" => JudgeVerdict::ISSUE_TYPES.first,
+        "evidence" => "Retried" } ], "fields" => { "question" => "Design the receipt service." } } ]
+      result = run
+      expect(checked).to eq([ result.problem_set.fetch("system_design") ])
+      expect(checked.sole.fetch("question")).to eq("Design the receipt service.")
+      expect(judged_calls.size).to eq(2)
+      expect(retry_calls.size).to eq(1)
+    end
+
+    it "avoids paying for a reference when public judgment exhausts its retries" do
+      verdicts["system_design"] = [ reject ]
+      expect { run }.to raise_error(ProviderError::AllSectionsRejectedError)
+      expect(checked).to be_empty
+    end
+
+    [ false, JudgeVerdict::Invalid.new("private response"), ProviderError::TimeoutError.new("private timeout") ].each do |failure|
+      context "when the reference fails with #{failure.class}" do
+        let(:reference_result) { failure }
+
+        it "drops the candidate without starting another generation cycle" do
+          expect { run }.to raise_error(ProviderError::AllSectionsRejectedError)
+          expect(checked).to eq([ original ])
+          expect(retry_calls).to be_empty
+        end
+      end
+    end
+
+    context "with a denied model" do
+      let(:reference_result) { ProviderError::BillingError.new("billing") }
+
+      it "propagates an explicit route failure" do
+        expect { run(explicit_routes: true) }.to raise_error(ProviderError::BillingError)
+      end
+    end
+  end
+
   let(:providers) do
     lambda do
       JudgedGeneration::Provider.new(
+        check_reference: lambda { |_, _, section|
+          checked << section
+          raise reference_result if reference_result.is_a?(Exception)
+
+          reference_result
+        },
         judge_section: lambda { |judged_user, kind, section, rung:, locked:, assess_demand: false, demand_mode: nil|
           judged_calls << [ judged_user, kind.key, section, rung, locked ]
           demand_requests << kind.key if assess_demand

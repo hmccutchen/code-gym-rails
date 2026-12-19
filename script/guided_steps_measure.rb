@@ -282,9 +282,11 @@ class GuidedStepsMeasure
     KeySampleDrafts.bound(@service.model_for(purpose), input_chars, CallProfiles.fetch(purpose)[:max_tokens] || ClaudeService::MAX_TOKENS)
   end
 
-  # Production's judged loop, but a dropped only section is counted here instead of ending the run.
+  # Measure only the public judge and its retries, counting an empty result as a drop.
   class KeptOnEmpty < JudgedGeneration
     private
+
+    def check_references(*) = nil
 
     def reject_empty_day!(*) = nil
   end
