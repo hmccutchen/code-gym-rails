@@ -460,6 +460,136 @@ RSpec.describe KeySampleDrafts do
     expect { described_class.bound("claude-unpriced", 300, 100) }.to raise_error(ArgumentError, /no price/)
   end
 
+  describe "an OpenAI model" do
+    let(:openai) { described_class.service_class(usage, provider: OpenaiService, model: "gpt-6.2-sol").new("sk-proj-test") }
+
+    it "lets --model pick the provider, and refuses a key, model or provider that doesn't fit" do
+      expect(described_class.provider_for("sk-ant-test")).to eq(ClaudeService)
+      expect(described_class.provider_for("sk-proj-test")).to eq(OpenaiService)
+      expect(described_class.provider_for(described_class::PLAN_ONLY_KEY, "gpt-6.2-sol")).to eq(OpenaiService)
+      expect(described_class.provider_for("sk-proj-test", "gpt-6.2-sol")).to eq(OpenaiService)
+      expect(described_class.provider_for(described_class::PLAN_ONLY_KEY, "claude-sonnet-5-5")).to eq(ClaudeService)
+      expect { described_class.provider_for("sk-ant-test", "gpt-6.2-sol") }.to raise_error(ArgumentError, /set OPENAI_API_KEY/)
+      expect { described_class.provider_for("sk-proj-test", "claude-sonnet-5-5") }.to raise_error(ArgumentError, /set ANTHROPIC_API_KEY/)
+      expect { described_class.provider_for("sk-proj-test", "gpt-6.1-sol") }.to raise_error(ArgumentError, /no price/)
+      expect { described_class.provider_for("AIza-test") }.to raise_error(ArgumentError, /Anthropic or OpenAI key/)
+      expect(described_class.provider_for(described_class::PLAN_ONLY_KEY)).to eq(ClaudeService)
+    end
+
+    [ "sk-ant-test ", " sk-proj-test", "sk-proj-test\n", "", "sk-ant-#{'a' * AiProvider::MAX_KEY_LENGTH}", "sk-ant-tést", "not-a-key" ].each do |key|
+      [ nil, "gpt-6.2-sol" ].each do |model|
+        it "refuses the unrecognized key #{key.inspect} with model #{model.inspect}, naming its variable and never the key" do
+          expect { described_class.provider_for(key, model) }.to raise_error(ArgumentError) { |error|
+            expect(error.message).to include("isn't a key any provider recognizes", described_class.key_variables(model).first)
+            expect(error.message).not_to include("sk-") if key.include?("sk-")
+          }
+        end
+      end
+    end
+
+    it "reads the key of the provider --model names, and the Anthropic key first without one" do
+      both = { "ANTHROPIC_API_KEY" => "sk-ant-test", "OPENAI_API_KEY" => "sk-proj-test" }
+
+      expect(described_class.key_from(both, "gpt-6.2-sol")).to eq("sk-proj-test")
+      expect(described_class.key_from(both, nil)).to eq("sk-ant-test")
+      expect(described_class.key_from(both.merge("ANTHROPIC_API_KEY" => ""), nil)).to eq("sk-proj-test")
+      expect(described_class.key_from({ "ANTHROPIC_API_KEY" => "sk-ant-test" }, "gpt-6.2-sol")).to be_nil
+    end
+
+    it "keeps the key-sample service on Claude, and refuses a model its provider doesn't price" do
+      expect(described_class.service("sk-proj-test", usage)).to be_a(ClaudeService)
+      expect { described_class.service_class(usage, provider: ClaudeService, model: "gpt-6.2-sol") }
+        .to raise_error(ArgumentError, /gpt-6.2-sol has no anthropic price/)
+    end
+
+    it "sends --model on every route and keeps each route's effort and reasoning allowance" do
+      judge = openai.send(:request_body, AiService.request_for("judge_section", system: "s", prompt: "p", response_schema: { type: "object" }))
+      draft = openai.send(:request_body, AiService.request_for("retry_section", system: "s", prompt: "p"))
+
+      expect(judge).to include(model: "gpt-6.2-sol", reasoning: { effort: "low" },
+                               max_output_tokens: CallProfiles::JUDGE_MAX_TOKENS + OpenaiService.judge_reasoning_allowance)
+      expect(draft).to include(model: "gpt-6.2-sol", reasoning: { effort: "high" })
+      expect(draft).not_to have_key(:max_output_tokens)
+    end
+
+    it "bounds an uncapped call at the model's output limit and a capped one at its cap plus reasoning allowance" do
+      judge_route = OpenaiService::MODEL_FOR_PURPOSE.fetch("judge_section").merge(model: "gpt-6.2-sol")
+
+      expect(described_class.output_ceiling({ model: "gpt-6.2-sol" }, nil, provider: OpenaiService)).to eq(128_000)
+      expect(described_class.output_ceiling(judge_route, 2_000, provider: OpenaiService)).to eq(2_000 + OpenaiService.judge_reasoning_allowance)
+      expect(described_class.output_ceiling(ClaudeService::MODEL_FOR_PURPOSE.fetch("judge_section"), nil)).to eq(ClaudeService::MAX_TOKENS)
+    end
+
+    it "prices a call from the provider's own table, and names the rates a run assumes" do
+      call = { tokens_in: 1_000_000, tokens_out: 1_000_000, cache_read: 1_000_000, cache_write: 0 }
+
+      expect(described_class.call_cost(call, "gpt-6.2-sol", provider: OpenaiService)).to eq(BigDecimal("12.1"))
+      expect(described_class.call_cost(call, "gpt-6.2-sol")).to be_nil
+      expect(openai.rates_lines(%w[retry_section judge_section])).to eq([
+        "gpt-6.2-sol: $2.0 in / $10.0 out / $0.1 cached per million tokens, uncapped output up to 128000 tokens " \
+        "(unconfirmed third-party list price, checked 2026-12-19)"
+      ])
+    end
+
+    it "refuses, before any call, a route the script can't price or the provider can't build" do
+      native = described_class.service_class(usage, provider: OpenaiService).new("sk-proj-test")
+      opus   = described_class.service_class(usage, model: "claude-opus-5-5").new("sk-ant-test")
+
+      expect(openai.check_routes!(%w[retry_section judge_section])).to be_nil
+      expect { native.check_routes!(%w[retry_section judge_section]) }.to raise_error(ArgumentError, /gpt-6.1-sol has no price in this script/)
+      expect { opus.check_routes!(%w[retry_section judge_section]) }.to raise_error(ArgumentError, /claude-opus-5-5 can't run judge_section/)
+      expect(usage).to be_empty
+    end
+
+    context "when the capped service calls OpenAI" do
+      let(:requests) { [] }
+      let(:user)     { User.new }
+      let(:cap)      { SpendCap.new(limit, out) }
+      let(:limit)    { 5.0 }
+      let(:capped)   { described_class.service_class(usage, cap: cap, provider: OpenaiService, model: "gpt-6.2-sol").new("sk-proj-test") }
+      let(:judge)    { AiService.request_for("judge_section", system: "s", prompt: "p", response_schema: { type: "object" }) }
+      let(:reply) do
+        { "status" => "completed", "usage" => { "input_tokens" => 1_000, "output_tokens" => 2_000 },
+          "output" => [ { "type" => "message", "role" => "assistant", "content" => [ { "type" => "output_text", "text" => "{}" } ] } ] }
+      end
+
+      def stub_openai(&answer)
+        seen = requests
+        connection = Faraday.new { |f| f.adapter(:test) { |stub| stub.post(OpenaiService::API_URL) { |env| seen << env.body && answer.call } } }
+        allow_any_instance_of(OpenaiService).to receive(:build_connection).and_return(connection)
+      end
+
+      it "adds the reply's reported tokens at the list price to the cap's spending" do
+        stub_openai { [ 200, {}, reply.to_json ] }
+
+        capped.send(:call_and_log, user, judge)
+
+        expect(usage.sole).to include(purpose: "judge_section", tokens_in: 1_000, tokens_out: 2_000, cost: BigDecimal("0.022"))
+        expect(cap.spent).to be_within(1e-9).of(0.022)
+      end
+
+      it "counts a timed-out call at the request's full bound" do
+        stub_openai { raise Faraday::TimeoutError, "read timeout" }
+
+        expect { capped.send(:call_and_log, user, judge) }.to raise_error(ProviderError::TimeoutError)
+        expect(cap.spent).to be_within(1e-9).of(described_class.request_bound(judge, capped.send(:route_for, "judge_section"), provider: OpenaiService))
+        expect(out.string).to include("(judge_section, timed out: counted at its worst case)")
+      end
+
+      context "when the remaining cap can't cover the call's bound" do
+        let(:limit) { 0.10 }
+
+        it "stops before sending anything" do
+          stub_openai { [ 200, {}, reply.to_json ] }
+
+          expect { capped.send(:call_and_log, user, judge) }.to raise_error(SpendCap::Reached, /\$0\.10 cap/)
+          expect(requests).to be_empty
+          expect(cap.spent).to eq(0)
+        end
+      end
+    end
+  end
+
   it "refuses to run in production" do
     expect { described_class.refuse_production!(ActiveSupport::EnvironmentInquirer.new("production")) }
       .to raise_error(ArgumentError, /never in production/)

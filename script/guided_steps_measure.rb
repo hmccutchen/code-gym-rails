@@ -8,6 +8,7 @@ class GuidedStepsMeasure
   SUPPORTS = ExerciseSection::SupportModes::MODES
   OUTCOMES = [ "kept first try", "kept after retry", "kept unjudged", "dropped", "first draft refused", "first draft failed" ].freeze
   KEPT = OUTCOMES.first(3).freeze
+  PURPOSES = %w[retry_section judge_section].freeze
   Stopped = Class.new(StandardError)
 
   def self.guided = ExerciseSection.all.select { |kind| kind.singleton_class.include?(ExerciseSection::GuidedSteps::Kind) }
@@ -57,8 +58,8 @@ class GuidedStepsMeasure
   def self.reply_own_failure?(error) = DesignComparisonReplay::OWN_FAILURES.include?(AiService.judge_fallback_reason(error))
 
   # The run's provider: KeySampleDrafts' billed, capped service, with each draft, refusal, verdict and call noted in the tally.
-  def self.service(api_key, usage, recorder, cap: nil)
-    Class.new(KeySampleDrafts.service_class(usage, cap: cap)) do
+  def self.service(api_key, usage, recorder, cap: nil, model: nil)
+    Class.new(KeySampleDrafts.service_class(usage, cap: cap, provider: KeySampleDrafts.provider_for(api_key, model), model: model)) do
       define_method(:generate_problem_set) do |*args, **options, &reader|
         super(*args, **options) do |reply|
           recorder.tally&.draft(reply)
@@ -255,7 +256,7 @@ class GuidedStepsMeasure
       draft = draft_for(kind, rung)
       system, prompt = retry_prompt(draft, kind, concept_for(kind, 0, draft))
       judge = SectionJudgePrompt.generate(kind: kind, section: fake_section(kind, draft.plan, system, prompt), rung: rung, locked: true)
-      judge_cost = purpose_bound("judge_section", [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size))
+      judge_cost = purpose_bound(PURPOSES.last, [ judge[:system], judge[:prompt], judge[:response_schema].to_json ].sum(&:size))
       ((1 + draft.plan.judge_retries(kind)) * (purpose_bound("retry_section", system.size + prompt.size) + judge_cost)) +
         (edit_checks(kind, draft.plan) * judge_cost)
     end.max
@@ -266,7 +267,7 @@ class GuidedStepsMeasure
       define_method(:generate_problem_set) do |_user, _purpose, language, prompt, **|
         throw :retry_prompt, [ build_system_prompt(language), prompt ]
       end
-    end.new("plan-only")
+    end.new(KeySampleDrafts::PLAN_ONLY_KEY)
     catch(:retry_prompt) { measuring.send(:retry_section, draft, kind, concept) }
   end
 
@@ -279,7 +280,7 @@ class GuidedStepsMeasure
   end
 
   def purpose_bound(purpose, input_chars)
-    KeySampleDrafts.bound(@service.model_for(purpose), input_chars, CallProfiles.fetch(purpose)[:max_tokens] || ClaudeService::MAX_TOKENS)
+    @service.spend_bound(purpose, input_chars, CallProfiles.fetch(purpose)[:max_tokens])
   end
 
   # Measure only the public judge and its retries, counting an empty result as a drop.
