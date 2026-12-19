@@ -75,8 +75,9 @@ boundary check's `support_mode:`, and ingest stamps it on the section.
   the whole design away, and an Independent section that names the design.
   It never sees the answer key, so it cannot check the reference design or
   a choice step's keyed option.
-- Nothing checks the reference design or the keyed options before
-  delivery. Plan §4 gave the judge that check; this is a departure from
+- Originally nothing checked the reference design or the keyed options
+  before delivery. CG-06.2 supersedes only the reference design part with
+  a [separate check](two-stage-generation.md#private-reference-check-cg-062). Plan §4 gave the judge that check; this is a departure from
   it, decided by the owner on 2026-12-11. Grading is written so a wrong key
   cannot cost a grade by itself: the reference is one viable design, each
   keyed option is the sample design's choice, and a different choice is a

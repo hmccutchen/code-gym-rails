@@ -1,10 +1,12 @@
 # Design notes: docs/code-notes/app/services/judged_generation.md
 class JudgedGeneration
+  include ReferenceChecks
+
   # judge_identity reads the identity of the last judge call from this worker.
-  Provider = Data.define(:judge_section, :retry_section, :judge_identity) do
-    def initialize(judge_identity:, **)
+  Provider = Data.define(:judge_section, :retry_section, :judge_identity, :check_reference) do
+    def initialize(judge_identity:, check_reference: nil, **)
       identify = judge_identity.respond_to?(:call) ? judge_identity : -> { judge_identity }
-      super(judge_identity: identify, **)
+      super(judge_identity: identify, check_reference: check_reference, **)
     end
   end
 
@@ -45,6 +47,7 @@ class JudgedGeneration
       section ? set[key] = section : set.delete(key)
     end
 
+    check_references(set, outcomes) unless @draft.plan.is_a?(ImmediateFindingPlan)
     dropped = outcomes.select { |_, outcome| outcome[:dropped] }.keys
     reject_empty_day!(set, dropped)
     finish(set, dropped, outcomes) if @finish
@@ -298,9 +301,7 @@ class JudgedGeneration
     JudgeVerdict.new(status: :reject, principle: "underdetermined", solve: verdict.solve)
   end
 
-  def rung_for(kind)
-    @draft.kind_rungs.fetch(kind.key)
-  end
+  def rung_for(kind) = @draft.kind_rungs.fetch(kind.key)
 
   def judge_with_fallback(kind, section)
     started  = Process.clock_gettime(Process::CLOCK_MONOTONIC)

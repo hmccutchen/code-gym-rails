@@ -44,7 +44,7 @@ a 429 or 5xx after a full 300 s read (946 s), then one judge call (181 s), plus
 the 60 s the old six-minute value allowed for a worker to pick the job up. It
 comes to 1,187 s, about 20 minutes. The deadline refuses any call whose worst
 case would end after it, so no healthy job outlives the claim, and a judged
-day's full budget (2,302 s) never has to fit in the window.
+day's full budget (2,357 s) never has to fit in the window.
 
 The deadline bounds provider calls only. After the last one, the job still
 ingests (which includes `CodeFormat`, whose Prettier

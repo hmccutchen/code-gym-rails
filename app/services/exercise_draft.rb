@@ -102,7 +102,7 @@ class ExerciseDraft
     rendered = GenerationPrompt.for_finding(rendered, finding.criterion) if finding
     ingested = provider.generate.call(user, "retry_section", language, rendered,
                                       subject: "#{kind.key} retry",
-                                      deadline: deadline.leaving(CallProfiles.worst_case_seconds_for("judge_section"))) do |reply|
+                                      deadline: deadline.leaving(judgment_reserve(kind))) do |reply|
       ProblemSetIngest.call(reply, language: language,
         expected_keys: [ kind.key ], daily: draft.plan.daily_kinds, fixed_concepts: { kind.key => concept },
         code_review_source: draft.plan.code_review_source, code_review_files: files,
@@ -117,6 +117,11 @@ class ExerciseDraft
                                                                   code_review_files: files)
     ingested.problem_set[kind.key]
   end
+
+  def self.judgment_reserve(kind)
+    CallProfiles.worst_case_seconds_for("judge_section") + (kind.reference_check_guidance ? CallProfiles::REFERENCE_CHECK_SECONDS : 0)
+  end
+  private_class_method :judgment_reserve
 
   def self.finish(draft, set, provider:, dropped_concepts:, judge:, unhosted:)
     record_suggested_concepts(draft.suggested_concepts, provider)

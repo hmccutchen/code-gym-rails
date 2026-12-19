@@ -79,6 +79,13 @@ class ExerciseSection::SystemDesign < ExerciseSection
 
     def judge_task = "Design a small system that meets the stated requirements within the stated constraints."
 
+    def reference_check_guidance
+      <<~TEXT.chomp
+        Trace how the reference design and its key decisions meet each functional requirement and each constraint.
+        Reject if the design omits an essential capability, violates a limit or relies on incompatible decisions. Trace material failure conditions implied by the task and check whether the parts can work together as claimed.
+      TEXT
+    end
+
     def judge_guidance = judge_guidance_with(INDEPENDENT_JUDGE_LINE)
 
     def judge_guidance_for(section)

@@ -152,6 +152,21 @@ RSpec.describe "Explicit AI model routing" do
     expect(owner.api_usages.count).to eq(1)
   end
 
+  it "sends the private check to the selected judge only once even on a retryable HTTP error" do
+    install_catalog("anthropic", "future-claude", { "judging" => { "thinking" => { "type" => "disabled" } } })
+    install_transport(ClaudeService, "x-api-key") { [ 503, {}, '{"error":{"message":"PRIVATE"}}' ] }
+    service = AiService.for(owner)
+    expect(Rails.logger).not_to receive(:error).with(/PRIVATE/)
+
+    expect { service.check_reference(owner, ExerciseSection::SystemDesign, FakeService::SystemDesign::INDEPENDENT) }
+      .to raise_error(ProviderError) do |error|
+        expect(error.message).not_to include("PRIVATE")
+        expect(error).to have_attributes(provider: "anthropic", purpose: "judge_section")
+      end
+    expect(requests.map(&:first)).to eq([ "anthropic" ])
+    expect(owner.api_usages.sole).to have_attributes(purpose: "judge_section", provider: "anthropic", requested_model: "future-claude", http_status: 503)
+  end
+
   it "preserves the explicit judge's authentication error after a successful draft" do
     install_catalog("openai", "future-openai", { "generation" => { "effort" => "none" } })
     install_catalog("anthropic", "future-claude", { "judging" => { "thinking" => { "type" => "disabled" } } })

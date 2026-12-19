@@ -1,0 +1,17 @@
+{
+  "public_task": {
+    "title": "Reserve a seat",
+    "scenario": "Two ticket agents can try to reserve the same seat at once.",
+    "functional_requirements": ["Reserve an open seat for a customer.", "Show the current holder of any reserved seat."],
+    "constraints": ["At most one customer can hold a seat.", "Confirmed reservations survive restarts."],
+    "question": "How would you design the reservation system?"
+  },
+  "keep": {
+    "reference_design": "The booking service writes a reservation to a durable database. A unique seat index allows only one insert to succeed. The service confirms only after commit. Lookups read the holder from the same table.",
+    "key_decisions": ["Enforce uniqueness in storage to handle concurrent bookings.", "Commit before confirming to survive restarts."]
+  },
+  "reject": {
+    "reference_design": "Each booking request checks the reservations table for an existing holder. If it finds none it inserts a new row with a unique booking ID. The service confirms after commit. Lookups return the first row for the seat.",
+    "key_decisions": ["Use a separate read before inserting, without locking or a unique seat constraint.", "Commit before confirming to survive restarts."]
+  }
+}

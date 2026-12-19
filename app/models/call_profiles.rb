@@ -112,9 +112,13 @@ module CallProfiles
     call_worst_case_seconds(read_timeout: profile.fetch(:read_timeout, READ_TIMEOUT), single_attempt: profile.fetch(:single_attempt, false))
   end
 
+  REFERENCE_CHECK = { single_attempt: true }.freeze
+  REFERENCE_CHECK_SECONDS = call_worst_case_seconds(read_timeout: fetch("judge_section").fetch(:read_timeout, READ_TIMEOUT), **REFERENCE_CHECK)
+
   JUDGED_GENERATION_BUDGET = worst_case_seconds_for("generate_exercise") +
                              worst_case_seconds_for("judge_section") +
                              ([ DailyPlan::DAILY_JUDGE_RETRIES, DailyPlan::ROTATED_JUDGE_RETRIES ].max *
                                (worst_case_seconds_for("retry_section") + worst_case_seconds_for("judge_section"))) +
+                             REFERENCE_CHECK_SECONDS +
                              (ExerciseSection.all.any?(&:rejudge_edits?) ? worst_case_seconds_for("judge_section") : 0)
 end

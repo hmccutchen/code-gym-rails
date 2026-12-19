@@ -257,3 +257,10 @@ by the spec's estimate. The owner decided on 2026-10-28 to measure it from
 the `generate_exercise` usage rows of the week before and the week after this
 PR deploys, rather than with extra billed calls. The second PR waits for that
 measurement.
+
+## Plan Review reference validation (CG-06.2)
+
+The [separate private check](two-stage-generation.md#private-reference-check-cg-062)
+can read the final cleaned Plan Review key to check the claimed flaws and
+their consequences before delivery. An unusable or absent key still leaves
+the public exercise intact. The blind judge and grader receive no key.

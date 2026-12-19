@@ -50,8 +50,9 @@ RSpec.describe AiService do
 
       expect(retry_cycles).to eq(2)
       expect(ExerciseSection.all.select(&:rejudge_edits?)).to eq([ ExerciseSection::DesignComparison ])
+      expect(CallProfiles::REFERENCE_CHECK_SECONDS).to eq(CallProfiles::OPEN_TIMEOUT + CallProfiles::READ_TIMEOUT)
       expect(CallProfiles::JUDGED_GENERATION_BUDGET)
-        .to be >= stages.sum { |timeout| CallProfiles.worst_case_call_seconds(timeout) }
+        .to be >= stages.sum { |timeout| CallProfiles.worst_case_call_seconds(timeout) } + CallProfiles::REFERENCE_CHECK_SECONDS
     end
 
     it "keeps a generation's claim window shorter than the interval between hand-out ticks, so the next tick never finds a live job's claim stale" do

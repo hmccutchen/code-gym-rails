@@ -8,6 +8,10 @@ The `finish` callable is called exactly once, as `finish.(set, dropped_concepts:
 
 `ProblemSetIngest.prune_to_expected_keys` prunes a deep copy. The draft keeps every section's concept, which the finish step's logs and the unhosted-concepts list read.
 
+## `#check_references`
+
+After edits and retries settle, check each remaining eligible reference once. Workers read the final sections. The caller records the closed result and removes failed sections before collecting demand evidence, solving receipts and finding targets. [Decision and call limits](../../../decisions/two-stage-generation.md#private-reference-check-cg-062).
+
 ## `#judge_all`
 
 No thread writes to the set. Each thread returns `[key, outcome, section, retry_cause]` from `#judge_outcome`, and `#judge_all` assembles the results after joining them.

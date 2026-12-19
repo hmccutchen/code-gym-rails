@@ -72,6 +72,13 @@ class ExerciseSection::PlanReview < ExerciseSection
     "Find the planted flaws across levels and say what to push back on before approving."
   end
 
+  def self.reference_check_guidance
+    <<~TEXT.chomp
+      Trace each flaw to the plan excerpt and the stated request. Check that the quoted step exists, that the claimed consequence follows and that the pushback addresses it.
+      Reject invented defects, unsupported scope or behavior claims, and fixes that leave the problem in place or break a stated constraint.
+    TEXT
+  end
+
   def self.discovery?
     true
   end

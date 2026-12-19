@@ -3,6 +3,9 @@ paths:
   - "app/models/practice_adjustment.rb"
   - "app/models/{finding_judgment,finding_criterion}.rb"
   - "app/models/immediate_finding_plan.rb"
+  - "app/prompts/reference_check_prompt.rb"
+  - "spec/prompts/reference_check_prompt_spec.rb"
+  - "spec/fixtures/reference_check/**"
   - "app/prompts/immediate_finding_prompt.rb"
   - "spec/**/*{finding_generation,finding_judgment}*"
   - "app/services/practice_generation.rb"
@@ -378,8 +381,8 @@ read it before changing that area.
   `PlantedKey::Kind`. `ProblemSetIngest#clean_planted_keys!`, its own step
   after the unusable check, stores every keyed section's key cleaned (a slot's loser
   too, since a judged day can ship it) or deletes an unusable one and keeps
-  the section. Nothing reads it yet: not the grader, the page, the
-  judge or any prompt, and specs pin each place. `ProblemSetIngest` notes
+  the section. Keep keys out of the page, blind judgment and assistance.
+  Plan Review allows the separate CG-06.2 check below. `ProblemSetIngest` notes
   every keyed section that won its slot, last, as `ok`, `missing`, `too_long` (a field past
   `PlantedKey::MAX_LENGTH`, which drops the whole key, never cuts it), a reason the kind's
   `.unusable_key_reason` names (dropping the key too), or `quote_missing` (a
@@ -424,3 +427,5 @@ arranged public A/B tasks. Capture only unchanged keeps with an agreeing blind
 solve. Edit checks, including restored originals, contribute no observations.
 Preserve ordinary solve-mismatch acceptance and private solve receipts. See
 [Delivered demand observations](../../docs/decisions/delivered-demand-observations.md).
+
+For [CG-06.2](../../docs/decisions/two-stage-generation.md#private-reference-check-cg-062), keep private reference checks separate from blind judges. Only a sensitive, single-attempt Judging request may validate the final System Design or Plan Review reference. Never send its output to generation or assistance.

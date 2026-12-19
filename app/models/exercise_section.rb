@@ -292,11 +292,11 @@ class ExerciseSection
       %w[title scenario question teaching_note]
     end
 
-    def judge_guidance
-      nil
-    end
+    def judge_guidance = nil
 
     def judge_task_for(_section) = judge_task
+
+    def reference_check_guidance = nil
 
     def judge_guidance_for(_section) = judge_guidance
 
