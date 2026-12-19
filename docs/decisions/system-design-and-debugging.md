@@ -1341,14 +1341,14 @@ answers of 2026-12-16 split it in three:
 - **E2, the paid measurement. Run, with three PR Review reruns.**
   About 10 Guided sections of each format, run with the owner's key, as
   slice C did for the single-file types. Multi-file passed. PR Review kept
-  none in the first run, and each rerun's counts are in the subsections
-  named here: "PR Review limits stated in the prompt (2026-12-16)",
-  "PR Review judge agreement (2026-12-16)", "PR Review judge's own
-  results (2026-12-17)" and "The third rerun, on OpenAI (2026-12-19)"
-  below.
+  none in the first run, and the first run's and each rerun's counts are
+  in the subsections named here: "PR Review limits stated in the prompt
+  (2026-12-16)", "PR Review judge agreement (2026-12-16)", "PR Review
+  judge's own results (2026-12-17)" and "The third rerun, on OpenAI
+  (2026-12-19)" below.
 - **E3, the offer. Pending the owner's reading of the third rerun.**
-  `.guided_format?` says yes to both formats,
-  the automatic limit goes, and Setup's note and these docs change with it.
+  `.guided_format?` will then say yes to both formats, the automatic
+  limit goes, and Setup's note and these docs change with it.
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
   measurement script reads, are removed at the offer, since
   `.guided_format?` then gives the same answer. Before the offer, check
