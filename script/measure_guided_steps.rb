@@ -19,7 +19,8 @@ USAGE = <<~TEXT.freeze
               with rungs in turn, each drafted for a user at that rung, and concepts spread across the kind's vocabulary
   (no --run)  plan only: the most calls and a cost bound at the output cap, with no provider call
   --run       draft each section on the production retry route in the --support mode and run production's judged loop
-              (judge, then the judged retries a rejection earns), billed to ANTHROPIC_API_KEY, or OPENAI_API_KEY when only it is set. A first draft the
+              (judge, then the judged retries a rejection earns), billed to the key of the provider --model names, or
+              without --model to ANTHROPIC_API_KEY, else OPENAI_API_KEY. A first draft the
               boundary refuses is its own outcome, left out of the kept rate; its judged retries still run, to count
               how many they would have saved
   --max-cost DOLLARS  required with --run: before each section and each call, stop if its estimated worst case could
@@ -28,8 +29,9 @@ USAGE = <<~TEXT.freeze
               each kept section in full, answer keys included, and each boundary refusal with its code, message,
               the failed check it names and the refused draft as the provider sent it. It holds an empty list from
               the start and is rewritten after each section; delete it after the read. The terminal shows counts only
-  --model MODEL  draft and judge on MODEL in place of each route's own model, keeping each route's effort. An OpenAI key
-              needs one of #{KeySampleDrafts::OPENAI_MODELS.keys.join(', ')}, whose list price and output limit bound the cap
+  --model MODEL  draft and judge on MODEL in place of each route's own model, keeping each route's effort. The model picks
+              the provider and its key; an OpenAI model is one of #{KeySampleDrafts::OPENAI_MODELS.keys.join(', ')}, whose list
+              price and output limit bound the cap and print before the run
   --language  #{LanguagePrompts::ALL.keys.join(' or ')} (default ruby_rails)
 
   Run it against a local database. It writes no day, history or usage row: writes are refused on this thread,
@@ -54,8 +56,13 @@ end.parse!(ARGV)
 abort(USAGE) if ARGV.any?
 abort("Unknown language #{options[:language]}.\n\n#{USAGE}") unless LanguagePrompts::ALL.key?(options[:language])
 abort("--out needs --run.\n\n#{USAGE}") if options[:out] && !options[:run]
-api_key = ENV["ANTHROPIC_API_KEY"].presence || ENV["OPENAI_API_KEY"]
-abort("Set ANTHROPIC_API_KEY or OPENAI_API_KEY to a key you own before --run.") if options[:run] && api_key.blank?
+begin
+  key_names = KeySampleDrafts.key_variables(options[:model])
+rescue ArgumentError => e
+  abort(e.message)
+end
+api_key = KeySampleDrafts.key_from(ENV, options[:model])
+abort("Set #{key_names.join(' or ')} to a key you own before --run.") if options[:run] && api_key.blank?
 abort("Pass --max-cost DOLLARS with --run.\n\n#{USAGE}") if options[:run] && options[:max_cost].nil?
 begin
   KeySampleDrafts.refuse_production!
@@ -68,6 +75,7 @@ begin
                                     usage: usage, out: $stdout, review_type: GuidedStepsMeasure.review_type(options[:review_type], kinds),
                                     support: GuidedStepsMeasure.support(options[:support]))
   path     = KeySampleDrafts.reserve_out_path!(options[:out]) if options[:out]
+  puts service.rates_lines(%w[retry_section judge_section]).map { |line| "rates: #{line}" }
 rescue ArgumentError => e
   abort(e.message)
 end

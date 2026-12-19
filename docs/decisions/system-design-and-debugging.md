@@ -1600,3 +1600,30 @@ check), with two additions the owner confirmed the same day, marked below:
   - `1 SigningSecret query, headers {}` and `1 query, headers {}`
   - `renewal on cutoff excluded` and `renews_on < cutoff excludes it`, the
     one reply that named requirement 2
+
+#### The third rerun, on OpenAI (2026-12-19)
+
+The owner ran the third rerun on an OpenAI key with `gpt-6.2-sol` drafting
+and judging (`--model`, PR #1022), under a $5 cap, so it measures OpenAI's
+judge, not the Claude default the earlier runs measured. It cost $0.56 by
+unconfirmed list prices. A one-off wrapper outside the repository skipped
+the section-level cap check, since one section's honest worst case on this
+model is about $5, and kept the per-call check, so spending could not pass
+the cap.
+
+- **Guided:** 5 sections, 3 kept on the first try, 1 kept after a retry
+  (the judge rejected a synthesis prompt that pointed at "both files"), and
+  1 first draft refused at the boundary, which no retry saved
+  (`pr_review_changed_lines_unresolved`, 4 times across the section's
+  drafts). $0.35.
+- **Independent:** 5 sections, 4 kept on the first try and 1 first draft
+  refused (the same check), which a judged retry would have saved. $0.21.
+- **What E3 reads.** Of the kept acceptable replies, none gave two results
+  that differ in meaning, and none named a requirement other than 1. Every
+  kept flawed reply matched the key's requirement and results. In all 4
+  kept Guided sections, step 2's keyed option agreed with the judge's own
+  reading of the code.
+- **Against the Claude run of 2026-12-17.** No section was dropped for a
+  judge reply's wording; Guided kept 4 of 4 usable sections where Claude kept
+  1 of 5. The sample is small (3 acceptable keeps) and on another provider,
+  so whether this clears E3 is the owner's call.

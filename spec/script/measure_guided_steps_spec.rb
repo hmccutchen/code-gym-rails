@@ -55,14 +55,16 @@ RSpec.describe "script/measure_guided_steps.rb" do
     expect(run("--kinds", "code_review", "--support", "solo").first).to include("--support must be guided or independent")
   end
 
-  it "plans on an OpenAI key with --model, and refuses a model with no price" do
-    output, status = run("--kinds", "code_review", "--review-type", "pr_review", "--count", "1", "--model", "gpt-6.2-sol",
-                         key: "", openai_key: "sk-proj-test")
+  it "plans on the provider --model names, prints its assumed rates, and refuses a key or model that doesn't fit" do
+    args = %w[--kinds code_review --review-type pr_review --count 1 --model gpt-6.2-sol]
+    output, status = run(*args, key: "sk-ant-test", openai_key: "sk-proj-test")
 
     expect(status).to be_success
+    expect(output).to include("rates: gpt-6.2-sol: $2.0 in / $10.0 out", "unconfirmed third-party list price")
     expect(output).to match(/total bound: \$\d+\.\d\d/)
-    expect(run("--kinds", "code_review", "--count", "1", "--model", "gpt-6.1-sol", key: "", openai_key: "sk-proj-test").first)
-      .to include("gpt-6.1-sol has no price")
+    expect(run(*args, key: "", openai_key: "").first).to include("rates: gpt-6.2-sol")
+    expect(run(*args, "--run", "--max-cost", "1", key: "sk-ant-test").first).to include("Set OPENAI_API_KEY to a key you own")
+    expect(run("--kinds", "code_review", "--count", "1", "--model", "gpt-6.1-sol").first).to include("gpt-6.1-sol has no price")
   end
 
   it "plans the kinds --kinds names, offered or not" do

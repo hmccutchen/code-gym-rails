@@ -58,7 +58,7 @@ class GuidedStepsMeasure
 
   # The run's provider: KeySampleDrafts' billed, capped service, with each draft, refusal, verdict and call noted in the tally.
   def self.service(api_key, usage, recorder, cap: nil, model: nil)
-    Class.new(KeySampleDrafts.service_class(usage, cap: cap, provider: KeySampleDrafts.provider_for(api_key), model: model)) do
+    Class.new(KeySampleDrafts.service_class(usage, cap: cap, provider: KeySampleDrafts.provider_for(api_key, model), model: model)) do
       define_method(:generate_problem_set) do |*args, **options, &reader|
         super(*args, **options) do |reply|
           recorder.tally&.draft(reply)
@@ -279,7 +279,7 @@ class GuidedStepsMeasure
   end
 
   def purpose_bound(purpose, input_chars)
-    KeySampleDrafts.route_bound(@service.spend_route(purpose), input_chars, CallProfiles.fetch(purpose)[:max_tokens])
+    @service.spend_bound(purpose, input_chars, CallProfiles.fetch(purpose)[:max_tokens])
   end
 
   # Measure only the public judge and its retries, counting an empty result as a drop.
