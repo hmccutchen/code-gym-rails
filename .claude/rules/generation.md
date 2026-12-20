@@ -286,8 +286,9 @@ read it before changing that area.
   are built; every guided line is added only for a
   Guided mode or section, so Independent prompts stay byte for byte.
   Multi-file and PR Review have Guided steps of their own since slice E,
-  built dormant until the paid measurement and the offer
-  (`.guided_format?` still says no to both): a Guided PR Review's steps 2
+  offered since E3 (2026-12-19), when `.guided_format?` began saying yes to
+  every type but Bug Hunt and an automatic Guided day began rolling its
+  type as an Independent day does: a Guided PR Review's steps 2
   and 3 each offer one fixed "nothing blocks merging" phrase, the best
   option exactly when the case is acceptable, which ingest checks
   (`pr_review_steps_mismatch`, whose message names no case), every step

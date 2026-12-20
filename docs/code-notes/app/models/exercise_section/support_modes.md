@@ -26,9 +26,10 @@ parts) and Independent (the learner decides how to approach it).
   for every kind. A kind overrides it when a type the learner chose in Add
   or Setup has no Guided steps; `DailyPlan::SupportMode` then plans that
   section Independent. It runs before the delivery-variant roll, so it
-  never sees a rolled format: on an automatic day the mode stands and the
-  kind keeps the roll to a format with steps. Code Review overrides it
-  (`code_review/guided.md`, CG-03.4 slice B).
+  never sees a rolled format: on an automatic day the mode stands, and a
+  kind's roll must land only formats with steps. Code Review overrides it
+  for Bug Hunt, which the roll never lands (`code_review/guided.md`,
+  CG-03.4 slice B).
 - **The plan names the mode, the section records it.** `ProblemSetIngest` stamps
   `support_mode` on that kind's section and strips any provider copy, since
   it is one of `SERVER_STAMPS`. It refuses a plan that names a mode for a

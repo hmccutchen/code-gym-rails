@@ -90,4 +90,43 @@ RSpec.describe "A Guided Code Review section on the page", type: :request do
       expect(response.body).to include(*whys(section))
     end
   end
+
+  describe "on an automatic day" do
+    let(:user) { create_fake_provider_user(daily_section_count: 2) }
+
+    before do
+      pin_code_review_mode(:application_code)
+      allow(WeightedRoll).to receive(:pick).with(DailyKinds::DEFAULT.index_with { KindPreferences::DEFAULT_MULTIPLIER })
+        .and_return(ExerciseSection::CodeReview)
+    end
+
+    def generated_section
+      GenerateDailyExercisesJob.perform_now(user_id: user.id)
+      user.daily_exercises.sole.problem_set.fetch("code_review")
+    end
+
+    it "gives a junior a Guided PR Review with PR Review's steps when the roll lands it" do
+      allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
+
+      stored = generated_section
+      get root_path
+
+      expect(stored).to include("support_mode" => "guided", "review_variant" => "pr_review", "file_2_path" => be_present)
+      expect(ExerciseSection::GuidedSteps.read(stored).map(&:id)).to eq(%w[part_1 part_2 part_3 synthesis])
+      expect(response.body).to include(CGI.escapeHTML(stored["parts"].first["prompt"]))
+    end
+
+    it "gives a standing Guided choice above junior Guided multi-file steps when the roll lands files" do
+      user.update!(skill_level: "mid_level", section_kind_support_modes: { "code_review" => "guided" })
+      allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_FILE_WEIGHTS).and_return(:multi)
+
+      stored = generated_section
+      get root_path
+
+      expect(stored).to include("support_mode" => "guided", "file_2_path" => be_present)
+      expect(stored).not_to include("review_variant")
+      expect(ExerciseSection::GuidedSteps.read(stored).map(&:id)).to eq(%w[part_1 part_2 part_3 synthesis])
+      expect(response.body).to include(CGI.escapeHTML(stored["parts"].first["prompt"]))
+    end
+  end
 end

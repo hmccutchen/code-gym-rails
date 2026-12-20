@@ -60,7 +60,7 @@ The prompts say "two files" and "both files" outright.
 `pr_review_foundation_spec` fails if `PrReview::FILE_RANGE` stops being
 exactly `2..2`, so widening the range means rewording them (#954).
 
-## A Guided PR Review (CG-03.4 slice E, not offered yet)
+## A Guided PR Review (CG-03.4 slice E, offered since E3)
 
 A Guided section adds to both requests; an Independent section's text is
 byte for byte.

@@ -48,8 +48,9 @@ System Design and Debugging in CG-03.3 slice D.
 Code Review joined in CG-03.4 slice D, but its variant slot holds the
 review type, so its choice is a second select with its own keys:
 `exercise_mix.support_label.code_review` and
-`exercise_mix.support_note.code_review`. Its note also names the types that
-are always done on your own (Bug Hunt, Multi-file review and PR Review).
+`exercise_mix.support_note.code_review`. Its note also names the one type
+that is always done on your own, Bug Hunt. Multi-file review and PR Review
+left that list when CG-03.4 slice E3 offered them Guided.
 Its `sections.code_review_guided` and `_independent` entries name the
 select's options; Add doesn't list them. `sections.guided_steps.held_note`
 tells the learner that the next steps appear once step 1 has an answer.

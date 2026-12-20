@@ -1,7 +1,8 @@
 # app/models/exercise_section/code_review/guided.rb
 
-`CodeReview::Guided` is Code Review's Guided mode for the single-file types
-(application code, test file and schema review), built in CG-03.4 slice B.
+`CodeReview::Guided` is Code Review's Guided mode, built in CG-03.4 slice B
+for the single-file types (application code, test file and schema review)
+and extended to multi-file and PR Review in slice E.
 `CodeReview` extends it, so each method answers as the kind's own class
 method, as `BugHunt::KindHooks` does. It brings in
 `ExerciseSection::SupportModes` and `GuidedSteps::Kind`, so Code Review
@@ -54,7 +55,7 @@ stored exactly as before. Every reader of the planted key goes through
 `PlantedKey.read`, which leaves `parts` out; only the ingest cleaning step
 reads the raw key, and `planted_key_readers_spec` holds that.
 
-## Multi-file steps (slice E, not offered yet)
+## Multi-file steps (slice E, offered since E3)
 
 A multi-file section keeps the same three steps and synthesis, worded for
 files. `MULTI_FILE_STEP_ORDER` shares the two choice roles
@@ -96,31 +97,27 @@ section before it looks at files, since a PR Review section has two.
 sends a PR Review prompt to `PrReview::Guided.guidance` before it reads
 the file range.
 
-## Measuring a format before it is offered
-
-`.steps_built_types` and `.steps_built?(plan)` say which types have
-Guided steps built, offered or not, for `script/guided_steps_measure.rb`
-(slice E). Every standing type has them; Bug Hunt, the one type with
-none, is never a standing type, which `guided_spec` holds. They differ
-from `.guided_format?`, which says what the product offers.
-
 ## Which formats can be guided
 
 `.guided_format?(plan:)` answers before any other input to
-`DailyPlan::SupportMode`. A Bug Hunt is never guided. A type the learner
-chose (`variant_resolved`) can be guided only when it is one of
-`STEPPED_MODES` on one file; a chosen multi-file or PR Review type makes the
-section Independent until slice E. An automatic day can always be guided,
-because the mode wins over the roll there: `CodeReview.select_delivery_variant`
-runs after `SupportMode`, and for a Guided plan it returns `.stepped_roll`,
-which keeps one file and skips the PR Review roll. Slice E gives multi-file
-and PR Review steps of their own and removes the limit.
+`DailyPlan::SupportMode`: every type but Bug Hunt can be guided, whether
+the learner chose it or the day rolled it. Until slice E3 it also said no
+to a chosen multi-file or PR Review type, and
+`CodeReview.select_delivery_variant` held an automatic Guided day to one
+file with no PR Review roll. E3 (2026-12-19) removed both, so an automatic
+Guided day rolls its type exactly as an Independent day does, and the
+steps follow the format: `.steps_for` reads the file range,
+`.steps_for_section` the stored section. On Automatic only a junior is
+Guided by default, and a junior's multi-file range is one file, so a
+junior can land a Guided PR Review but not Guided steps worded for files;
+a standing Guided choice in Setup reaches those from mid-level up.
 
-The automatic path relies on the roll landing only stepped modes, and the
-demand exclusion names the same modes, so three lists must agree:
-`STEPPED_MODES`, `DailyPlan::CODE_REVIEW_MODE_WEIGHTS`'s keys and the modes
-`CodeReview.demand_supported?` accepts. One table spec in `guided_spec`
-holds them equal.
+E3 also removed `.steps_built_types`, `.steps_built?`, `.stepped_format?`,
+`.stepped_roll` and `STEPPED_MODES`. The measurement script reads
+`CodeReview.standing_variants` and `.guided_format?` in their place
+(`script/guided_steps_measure.md`). The table spec in `guided_spec` that held
+`STEPPED_MODES` equal to the automatic roll's modes still holds those modes
+equal to the ones `CodeReview.demand_supported?` accepts.
 
 ## Offered since slice D
 

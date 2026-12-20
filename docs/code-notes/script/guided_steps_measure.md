@@ -31,11 +31,11 @@ Without it, the forced plan keeps whatever Code Review format today's
 plan rolled, multi-file included. CG-03.4 slice C measures each
 single-file type on its own, so `--review-type TYPE` pins every section
 to one type. `.review_type` accepts a type in
-`CodeReview.steps_built_types`, every standing type, and only when Code
-Review is the one kind measured, so `bug_hunt` is refused before any call.
-Since CG-03.4 slice E that list includes `multi_file` and `pr_review`,
-whose Guided steps are built but not offered, so the paid run E2 can
-measure them; a junior's `multi_file` plan is one file, as in the product.
+`CodeReview.standing_variants`, and only when Code Review is the one kind
+measured, so `bug_hunt` is refused before any call. Since CG-03.4 slice E
+that list's types all have Guided steps, `multi_file` and `pr_review`
+included, which the paid run E2 measured before E3 offered them; a
+junior's `multi_file` plan is one file, as in the product.
 
 The plan comes from the route a learner's Add of that type takes:
 `ForcedConceptDrafts.todays_plan` passes `requested_kind` and
@@ -50,7 +50,7 @@ seen, and the unsaved draft user has seen none, so a run measures one
 excerpt, not the pool. The plan is built from `requested_kind` and
 `requested_variant` alone; `todays_plan` takes no other schedule key, so a
 caller can't make the context active. Each plan is checked
-with `CodeReview.steps_built?`, and a format with no steps raises
+with `CodeReview.guided_format?`, and a format with no steps raises
 before the draft. The type is named beside the kind in the plan and
 report headers.
 

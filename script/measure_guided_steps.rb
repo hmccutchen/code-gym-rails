@@ -10,7 +10,7 @@ USAGE = <<~TEXT.freeze
   --kinds     the kinds to measure (default every kind with Guided steps that offers no Guided variant yet;
               since CG-03.4 slice D every such kind offers it, so name them: #{GuidedStepsMeasure.guided.map(&:key).join(', ')})
   --review-type TYPE  with code_review alone: plan every section as that type, as a learner's Add of the type
-              does, offered in Guided mode or not: #{ExerciseSection::CodeReview.steps_built_types.join(', ')}. A junior's
+              does: #{ExerciseSection::CodeReview.standing_variants.map(&:key).join(', ')}. A junior's
               multi_file is one file. Without it, each section keeps the format its plan rolled
   --support MODE  #{GuidedStepsMeasure::SUPPORTS.join(' or ')} (default #{GuidedStepsMeasure::GUIDED}): the support mode every
               section is planned, prompted and stamped in, so --support independent measures the same kinds and types

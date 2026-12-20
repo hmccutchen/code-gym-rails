@@ -3,8 +3,6 @@ module ExerciseSection::CodeReview::Guided
   include ExerciseSection::SupportModes
   include ExerciseSection::GuidedSteps::Kind
 
-  STEPPED_MODES = %i[application_code test_file schema_review].freeze
-
   MAX_SHORT_TEXT_LENGTH = 240
 
   Role = ExerciseSection::GuidedSteps::Role
@@ -57,19 +55,7 @@ module ExerciseSection::CodeReview::Guided
     variant ? variant.graded?(review) : super
   end
 
-  def guided_format?(plan:)
-    !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode) && (!plan.variant_resolved || stepped_format?(plan))
-  end
-
-  def stepped_format?(plan) = STEPPED_MODES.include?(plan.code_review_mode) && plan.code_review_files == :single
-
-  def steps_built_types = standing_variants.map(&:key)
-
-  def steps_built?(plan) = !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode)
-
-  def guided_plan?(plan) = plan.support_modes[key] == ExerciseSection::SupportModes::GUIDED
-
-  def stepped_roll(plan) = plan.code_review_files == :single ? plan : plan.with(code_review_files: :single)
+  def guided_format?(plan:) = !ExerciseSection::CodeReview::BugHunt.mode?(plan.code_review_mode)
 
   def guided_generation_guidance(config = STEPS) = "#{super}\n#{STEPS_LINE}\n#{unpointed_line(config)}"
 

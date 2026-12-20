@@ -115,8 +115,6 @@ class ExerciseSection::CodeReview < ExerciseSection
   def self.addition_variants = [ *standing_variants, BugHunt ]
 
   def self.select_delivery_variant(plan:, language:, rung:)
-    return stepped_roll(plan) if guided_plan?(plan)
-
     target = PrReview.select_target(mode: plan.code_review_mode, language: language, rung: rung, source: plan.code_review_source)
     return plan unless target
 

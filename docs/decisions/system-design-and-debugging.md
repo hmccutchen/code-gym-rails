@@ -1334,7 +1334,7 @@ answers of 2026-12-16 split it in three:
   built: prompt, schema, ingest, stored keys, judge, grading and page.
   `CodeReview.guided_format?` still answers no for a chosen multi-file or
   PR Review type, and the automatic limit (one file, no PR Review roll on
-  a Guided day) stays, so no learner gets either format Guided yet. Specs
+  a Guided day) stayed, so no learner got either format Guided until E3. Specs
   drive the Guided path by passing `support_modes` directly, and
   `script/measure_guided_steps.rb --review-type` now takes `multi_file`
   and `pr_review`.
@@ -1346,18 +1346,32 @@ answers of 2026-12-16 split it in three:
   (2026-12-16)", "PR Review judge agreement (2026-12-16)", "PR Review
   judge's own results (2026-12-17)" and "The third rerun, on OpenAI
   (2026-12-19)" below.
-- **E3, the offer. Pending the owner's reading of the third rerun.**
-  `.guided_format?` will then say yes to both formats, the automatic
-  limit goes, and Setup's note and these docs change with it.
+- **E3, the offer. Done (2026-12-19).** The owner approved it after
+  reading the third rerun. `.guided_format?` now says yes to every type
+  but Bug Hunt, chosen or rolled. The automatic limit is gone:
+  `CodeReview.select_delivery_variant` rolls a Guided automatic day as it
+  rolls an Independent one, so the day can land multi-file or PR Review
+  and gets that format's steps. On Automatic only a junior is Guided by
+  default, and a junior's multi-file range is one file, so a junior can
+  land a Guided PR Review; Guided steps worded for files come from a
+  standing Guided choice in Setup at mid-level and up. Setup's note now
+  names Bug Hunt alone as always done on your own. The slice D decision
+  "An Automatic junior gets one file" ends with the limit: a junior's
+  waiting practice finding again waits for a day whose roll lands one
+  file, as at every other level (`DailyPlan::FindingOpportunity`).
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
-  measurement script reads, are removed at the offer, since
-  `.guided_format?` then gives the same answer. Before the offer, check
+  measurement script read, are removed, since `.guided_format?` gives the
+  same answer; `.stepped_format?`, `.stepped_roll` and `STEPPED_MODES`,
+  left with no reader, went with them. Before the offer, the plan was to check
   that a Guided PR Review's step 2 option agrees with what the code does:
   no judge sees it, and since "PR Review judge agreement (2026-12-16)" a
   key whose results are wrong can still be kept. Since "PR Review judge's
   own results (2026-12-17)" an acceptable keep also passes when the
-  judge's own two results differ, so E3 reads the third rerun's count of
-  kept acceptable replies whose results differ in meaning.
+  judge's own two results differ, so E3 read the third rerun's count of
+  kept acceptable replies whose results differ in meaning. "The third
+  rerun, on OpenAI (2026-12-19)" found none, and step 2's keyed option
+  agreed with the judge's reading of the code in all 4 kept Guided
+  sections.
 
 The owner's four decisions of 2026-12-16:
 
@@ -1628,4 +1642,5 @@ the cap.
 - **Against the Claude run of 2026-12-17.** No section was dropped for a
   judge reply's wording; Guided kept 4 of 4 usable sections where Claude kept
   1 of 5. The sample is small (3 acceptable keeps) and on another provider,
-  so whether this clears E3 is the owner's call.
+  so whether this clears E3 was the owner's call; the owner approved E3
+  on 2026-12-19.

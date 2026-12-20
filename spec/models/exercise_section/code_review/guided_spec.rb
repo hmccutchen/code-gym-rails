@@ -33,10 +33,9 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(kind.support_choice_apart?).to be(true)
     end
 
-    it "keeps the stepped modes, the automatic roll's modes and the demand-supported modes one list" do
+    it "keeps the automatic roll's modes and the demand-supported modes one list" do
       every_mode = [ *DailyPlan::CODE_REVIEW_MODES, ExerciseSection::CodeReview::PrReview::MODE ]
       lists = {
-        "Guided::STEPPED_MODES" => described_class::STEPPED_MODES,
         "DailyPlan::CODE_REVIEW_MODE_WEIGHTS" => DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys,
         "CodeReview.demand_supported?" => every_mode.select { |mode| kind.demand_supported?(stored_independent, mode: mode) }
       }
@@ -44,11 +43,10 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       lists.each { |name, modes| expect(modes).to match_array(%i[application_code test_file schema_review]), name }
     end
 
-    it "has steps built for every standing type, since Bug Hunt, the one type with none, is never a standing type" do
+    it "offers Guided for every standing type, since Bug Hunt, the one type without steps, is never a standing type" do
       expect(kind.addition_variants - kind.standing_variants).to eq([ ExerciseSection::CodeReview::BugHunt ])
-      expect(kind.steps_built_types).to eq(%w[application_code test_file schema_review multi_file pr_review])
-      expect(kind.steps_built?(plan_for(code_review_mode: :pr_review, code_review_files: :multi))).to be(true)
-      expect(kind.steps_built?(plan_for(code_review_mode: :bug_hunt))).to be(false)
+      expect(kind).not_to respond_to(:steps_built_types, :steps_built?, :stepped_format?, :stepped_roll)
+      expect(described_class.const_defined?(:STEPPED_MODES)).to be(false)
     end
 
     it "defaults to Guided at junior until the passes in a row, by the shared rule" do
@@ -89,13 +87,13 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
   end
 
   describe "which formats can be guided" do
-    it "guides a single-file type the learner chose, and makes any other chosen type Independent" do
+    it "guides every type the learner chose but Bug Hunt, which stays Independent" do
       chosen = ->(**format) { code_review_mode(plan_for(**format, variant_resolved: true, standing_support_modes: { "code_review" => "guided" })) }
 
       expect(%i[application_code test_file schema_review].map { |mode| chosen.call(code_review_mode: mode) }).to all(eq("guided"))
       expect(chosen.call(code_review_mode: :application_code, code_review_source: RealSource::APPLICATION_CODE.first)).to eq("guided")
-      expect(chosen.call(code_review_mode: :test_file, code_review_files: :multi)).to eq("independent")
-      expect(chosen.call(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed")).to eq("independent")
+      expect(chosen.call(code_review_mode: :test_file, code_review_files: :multi)).to eq("guided")
+      expect(chosen.call(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed")).to eq("guided")
       expect(chosen.call(code_review_mode: :bug_hunt)).to eq("independent")
     end
 
@@ -105,13 +103,25 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(code_review_mode(plan)).to eq("independent")
     end
 
-    it "lets the mode win over an automatic day's roll: one file, and no PR Review roll" do
-      expect(ExerciseSection::CodeReview::PrReview).not_to receive(:select_target)
+    it "rolls a junior's Guided automatic day as an Independent one, so it can land PR Review with PR Review's steps" do
+      allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
 
-      plan = plan_for(code_review_files: :multi).select_delivery_variant(language: "ruby_rails", kind_rungs: Hash.new("junior"))
+      plan = plan_for.select_delivery_variant(language: "ruby_rails", kind_rungs: Hash.new("junior"))
+      range = kind.file_range(files: plan.code_review_files, rung: "junior", mode: plan.code_review_mode)
 
       expect(plan.support_modes).to include("code_review" => "guided")
-      expect(plan).to have_attributes(code_review_mode: :application_code, code_review_files: :single, pr_review_target: nil)
+      expect(plan).to have_attributes(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed")
+      expect(range).to eq(ExerciseSection::CodeReview::PrReview::FILE_RANGE)
+    end
+
+    it "keeps a standing Guided choice's multi-file roll on an automatic day, with the steps worded for files" do
+      plan = plan_for(code_review_files: :multi, standing_support_modes: { "code_review" => "guided" })
+        .select_delivery_variant(language: "ruby_rails", kind_rungs: Hash.new("mid_level"))
+      range = kind.file_range(files: plan.code_review_files, rung: "mid_level", mode: plan.code_review_mode)
+
+      expect(plan.support_modes).to include("code_review" => "guided")
+      expect(plan).to have_attributes(code_review_mode: :application_code, code_review_files: :multi, pr_review_target: nil)
+      expect(kind.steps_for(file_range: range)).to eq(described_class::MULTI_FILE_STEPS)
     end
 
     it "leaves an Independent automatic day's roll as it was, PR Review included" do
