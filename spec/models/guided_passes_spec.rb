@@ -34,6 +34,16 @@ RSpec.describe GuidedPasses do
     expect(described_class.for(user)).to include("system_design" => 0)
   end
 
+  it "ends the run at a Guided PR Review whose grade was withheld, since it carries no rating" do
+    withheld = ExerciseSection::CodeReview::PrReview::Grading.unavailable
+    reviewed("solid", on: Date.new(2026, 12, 1), kind: "code_review")
+    reviewed(nil, on: Date.new(2026, 12, 2), kind: "code_review", review: withheld)
+    reviewed("strong", on: Date.new(2026, 12, 3), kind: "code_review")
+
+    expect(withheld).not_to have_key("rating")
+    expect(described_class.for(user)).to include("code_review" => 1)
+  end
+
   it "counts each kind's own Guided sections, so a Debugging run never moves System Design's" do
     [ "solid", "strong", "solid" ].each_with_index { |rating, days| reviewed(rating, on: Date.new(2026, 12, 1) + days, kind: "debugging") }
     reviewed("developing", on: Date.new(2026, 12, 5))

@@ -97,6 +97,24 @@ RSpec.describe ExerciseSection::CodeReview::Guided do
       expect(chosen.call(code_review_mode: :bug_hunt)).to eq("independent")
     end
 
+    it "gives a junior's Add of PR Review Guided by the shared rule, and a mid-level Add Independent" do
+      added = ->(rung) { code_review_mode(plan_for(code_review_mode: :pr_review, code_review_files: :multi, pr_review_target: "flawed", variant_resolved: true), rung: rung) }
+
+      expect(added.call("junior")).to eq("guided")
+      expect(added.call("mid_level")).to eq("independent")
+    end
+
+    it "finds Guided steps for every standing type's Guided plan, and none for Bug Hunt" do
+      kind.standing_variants.each do |variant|
+        plan = plan_for(**variant.plan_fields(roll_mode: -> { :application_code }, source_for: ->(_) { }, target: "flawed"), variant_resolved: true)
+        range = kind.file_range(files: plan.code_review_files, rung: "mid_level", mode: plan.code_review_mode)
+
+        expect(kind.guided_format?(plan: plan)).to be(true), variant.key
+        expect(kind.steps_for(file_range: range)).to be_a(ExerciseSection::GuidedSteps::Config), variant.key
+      end
+      expect(kind.guided_format?(plan: plan_for(code_review_mode: :bug_hunt))).to be(false)
+    end
+
     it "keeps a requested Guided mode off a Bug Hunt" do
       plan = plan_for(code_review_mode: :bug_hunt, variant_resolved: true, requested_support_modes: { "code_review" => "guided" })
 
