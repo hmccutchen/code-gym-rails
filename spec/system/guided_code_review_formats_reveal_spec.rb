@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# The Guided steps for files and PR Review are dormant, so each example ingests its set in Guided mode directly.
+# Each example ingests its set in Guided mode directly, so the page is tested apart from the day's roll.
 RSpec.describe "Answering a Guided multi-file or PR Review section", type: :system do
   def create_set(user, raw, **options)
     result = ProblemSetIngest.call({ "code_review" => raw.deep_dup }, language: "ruby_rails", expected_keys: [ "code_review" ],

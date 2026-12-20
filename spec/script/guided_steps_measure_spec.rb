@@ -109,7 +109,7 @@ RSpec.describe GuidedStepsMeasure do
     expect(described_class.kinds).to eq([ ExerciseSection::Pattern ])
   end
 
-  it "pins Code Review to a review type with Guided steps, offered or not, and refuses Bug Hunt or any other kind" do
+  it "pins Code Review to a review type with Guided steps, and refuses Bug Hunt or any other kind" do
     %w[test_file multi_file pr_review].each do |type|
       expect(described_class.review_type(type, [ ExerciseSection::CodeReview ])).to eq(type)
     end
@@ -132,7 +132,7 @@ RSpec.describe GuidedStepsMeasure do
     run.call("ignored")
 
     expect(plans.map { |plan| [ plan.code_review_mode, plan.code_review_files, plan.variant_resolved ] }.uniq).to eq([ [ :test_file, :single, true ] ])
-    expect(plans).to all(satisfy { |plan| ExerciseSection::CodeReview.stepped_format?(plan) })
+    expect(plans).to all(satisfy { |plan| ExerciseSection::CodeReview.guided_format?(plan: plan) })
     sections = kept.last["sections"]
     expect(sections.map { |entry| entry["outcome"] }).to eq([ "kept first try" ] * 2)
     expect(sections.map { |entry| entry["section"] }).to all(include("support_mode" => "guided", "snippet" => a_kind_of(String)))
@@ -140,7 +140,7 @@ RSpec.describe GuidedStepsMeasure do
     expect(run.report.first).to include("code_review test_file")
   end
 
-  it "drafts every pinned PR Review as a Guided PR Review, while the format is not offered" do
+  it "drafts every pinned PR Review as a Guided PR Review" do
     kept = []
     allow(File).to receive(:write) { |_path, json| kept << JSON.parse(json) }
 
@@ -167,7 +167,7 @@ RSpec.describe GuidedStepsMeasure do
     expect(ExerciseSection::GuidedSteps.read(mid_level["section"]).map(&:id)).to eq(%w[part_1 part_2 part_3 synthesis])
   end
 
-  ExerciseSection::CodeReview::Guided::STEPPED_MODES.each do |mode|
+  DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys.each do |mode|
     it "draws every pinned #{mode} section's concept from the vocabulary the #{mode} prompt prints" do
       asked = []
       allow(ExerciseDraft).to receive(:retry_section) do |draft, kind, concept, **|

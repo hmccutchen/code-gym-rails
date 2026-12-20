@@ -78,15 +78,16 @@ A `bug_hunt` section (`.bug_hunt?`, read from its `purpose` field through `CodeR
 
 `CodeReview` extends `CodeReview::Guided` (CG-03.4 slice B), which holds the
 Guided mode for the single-file types, offered since slice D, and the
-multi-file steps slice E builds while they stay unoffered. The hooks
+multi-file and PR Review steps slice E built and E3 offered. The hooks
 here call into it only for a section planned or stamped Guided:
 `.reject_unusable!` checks steps first on every shape, so steps on an
 Independent section, a Bug Hunt included, are refused as `parts_unexpected`;
 `.arrange!` stores the step keys beside the planted key; the generation
 guidance and schema add the guided lines; `.review_context` and
 `.grading_note` grade step by step; `.demand_supported?` leaves a Guided
-section out; and `.select_delivery_variant` keeps a Guided automatic day to
-one file with no PR Review roll. `code_review/guided.md` has the details.
+section out. Since slice E3, `.select_delivery_variant` rolls a Guided
+automatic day as it does an Independent one. `code_review/guided.md` has
+the details.
 
 ## Where the class methods live
 

@@ -91,7 +91,7 @@ RSpec.describe KeySampleDrafts do
   end
 
   vocabularies = ExerciseSection.all.map { |section| [ section, nil ] } +
-                 ExerciseSection::CodeReview::Guided::STEPPED_MODES.map { |mode| [ ExerciseSection::CodeReview, mode ] }
+                 DailyPlan::CODE_REVIEW_MODE_WEIGHTS.keys.map { |mode| [ ExerciseSection::CodeReview, mode ] }
   vocabularies.each do |section, mode|
     it "meets every #{section.key}#{" #{mode}" if mode} concept at every rung within the vocabulary's size times the rungs" do
       levels = KindDifficulty::LEVELS

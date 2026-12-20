@@ -1,9 +1,9 @@
 # app/models/exercise_section/code_review/pr_review/guided.rb
 
-`PrReview::Guided` holds a Guided PR Review's steps, built dormant in
-CG-03.4 slice E. `CodeReview.guided_format?` still makes every PR Review
-section Independent, and the automatic limit keeps PR Review off a Guided
-day's roll, until the paid measurement (E2) and the offer (E3). The owner's
+`PrReview::Guided` holds a Guided PR Review's steps, built in CG-03.4
+slice E1, measured in E2 and offered in E3 (2026-12-19): since then
+`CodeReview.guided_format?` lets a PR Review be Guided, and an automatic
+Guided day can roll PR Review as an Independent day does. The owner's
 decisions of 2026-12-16 are in
 [Guided Code Review](../../../../../../decisions/system-design-and-debugging.md#slice-e-multi-file-and-pr-review-2026-12-16).
 
