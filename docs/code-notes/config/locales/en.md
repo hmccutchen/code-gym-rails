@@ -50,7 +50,9 @@ review type, so its choice is a second select with its own keys:
 `exercise_mix.support_label.code_review` and
 `exercise_mix.support_note.code_review`. Its note also names the one type
 that is always done on your own, Bug Hunt. Multi-file review and PR Review
-left that list when CG-03.4 slice E3 offered them Guided.
+left that list when CG-03.4 slice E3 offered them Guided. Since then the
+note and `code_review_guided` say step 1 asks "whether and where something
+is wrong", since a PR Review may be acceptable and have no problem to find.
 Its `sections.code_review_guided` and `_independent` entries name the
 select's options; Add doesn't list them. `sections.guided_steps.held_note`
 tells the learner that the next steps appear once step 1 has an answer.

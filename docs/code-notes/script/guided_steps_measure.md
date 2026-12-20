@@ -51,7 +51,9 @@ excerpt, not the pool. The plan is built from `requested_kind` and
 `requested_variant` alone; `todays_plan` takes no other schedule key, so a
 caller can't make the context active. Each plan is checked
 with `CodeReview.guided_format?`, and a format with no steps raises
-before the draft. The type is named beside the kind in the plan and
+before the draft. Since E3 that check can't fire for a type `--review-type`
+accepts, because every standing type has steps; it stays as a tripwire,
+and `guided_spec`'s walk over the standing types holds the same rule. The type is named beside the kind in the plan and
 report headers.
 
 Before slice D, dormancy didn't block the run. `CodeReview.guided_format?`

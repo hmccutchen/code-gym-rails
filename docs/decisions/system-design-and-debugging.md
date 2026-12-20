@@ -1018,7 +1018,8 @@ Architecture. The owner's answers of 2026-12-15 set the plan:
   automatic day the mode wins over the roll: a Guided Code Review rolls
   only formats that have steps, so until slice E it is one file and is
   left out of the PR Review roll. From slice E every format an automatic
-  day can roll can be guided, and the limit goes.
+  day can roll can be guided, and the limit goes. (Done in E3,
+  2026-12-19.)
 - **Order of delivery.** The single-file types reuse the step shape
   CG-03.3 built, so they come first. Multi-file and PR Review need their
   own step wording and come last.
@@ -1187,7 +1188,8 @@ owner approved one paid run of 10 sections per type, across the four rungs.
 
 Slice D offers the Guided and Independent modes of single-file Code Review
 (application code, test file and schema review). Multi-file and PR Review
-stay Independent until slice E.
+stay Independent until slice E. (Superseded in E3, 2026-12-19: both
+are offered Guided.)
 
 - **The offer is on.** `CodeReview::Guided#guided_offered?` only ever
   answered one way once offered, so it is gone, and `.guided_format?`
@@ -1281,7 +1283,7 @@ judge:
   fails into the existing retry flow (`AllSectionsRejectedError`).
 
 Some specs moved with the default. A junior on Automatic now gets a Guided
-Code Review, which rolls no PR Review, so the specs that expect the PR
+Code Review, which rolled no PR Review until E3 (2026-12-19), so the specs that expect the PR
 Review roll at every level now use an Independent review, the specs
 that drafted a canned Independent Code Review for a junior now use a
 mid-level learner, and the system specs that type into the plain Code
@@ -1376,7 +1378,7 @@ answers of 2026-12-16 split it in three:
 The owner's four decisions of 2026-12-16:
 
 - **Measure both before the offer.** Building goes ahead either way and
-  stays switched off until E3; E2 measures multi-file and PR Review
+  stays switched off until E3 (done 2026-12-19); E2 measures multi-file and PR Review
   separately.
 - **The PR Review judge sees step 1 and the synthesis prompt only.** The
   judge solves the PR blind and compares its verdict with the key. Steps 2
@@ -1478,7 +1480,8 @@ The owner's decisions of 2026-12-16:
   and its failed check, and `--support independent` measures Independent
   PR Review in the same run style.
 - **A rerun once this merges.** About 5 Independent and 5 Guided PR
-  Reviews, pre-approved with the same key; E3 waits on it.
+  Reviews, pre-approved with the same key; E3 waits on it. (Run; E3 done
+  2026-12-19.)
 
 Review of the change (PR #1015) found that stating each limit exactly
 repeated a mistake this doc records twice: Guided steps ran 255 characters
@@ -1551,7 +1554,7 @@ The owner's decisions of 2026-12-16:
   section's step 2 option and its "why" are written to agree with the key
   and are not shown to the blind judge, so a wrong key result would show
   there as the sample choice after a graded review; E3 checks this before
-  the offer.
+  the offer. (Checked; E3 done 2026-12-19.)
 - **An unreadable judge reply names its check.** `PrReview.assessment_failure`
   runs the case, evidence and behavior checks the key uses and answers a
   `PrReview::FAILURES` name, and the judge's "invalid or ungrounded PR
@@ -1600,7 +1603,7 @@ check), with two additions the owner confirmed the same day, marked below:
 - **Nothing else changes.** No prompt text changes (`BEHAVIOR_GUIDANCE`
   still asks for matching results on an acceptable change), the key's
   checks and grading are unchanged, and the Guided offer still waits for
-  E3.
+  E3. (E3 done 2026-12-19.)
 - **The third rerun reads each kept acceptable reply.** The code no longer
   notices an acceptable reply whose two results differ. For each kept
   acceptable section, read the judge's stored reply and count the replies
