@@ -4,9 +4,11 @@
 to the section kind. Prose needs any text left after untouched scaffold
 labels are removed. A design comparison needs a valid pick or a non-blank
 reason. Parsons instead needs an explicitly saved complete permutation of its
-stored blocks, regardless of encoded length. One- and two-block exercises
-are supported; the generation prompt's five-to-eight target is not an
-ingest bound. An untouched control stays unanswered. Moving a block records
+stored blocks, regardless of encoded length. Stored one- to four-block
+exercises stay supported. Since CG-07.1, ingest holds new drafts to
+`ParsonsProblem::BLOCK_COUNT` (five to eight), because a puzzle with fewer
+blocks leaves too little to order; a refused sole section fails that
+generation, as any refusing kind does. An untouched control stays unanswered. Moving a block records
 the arrangement. A one-block exercise has nothing to move, so only it shows a
 "Use this order" button; with two or more blocks the scramble never starts in
 the correct order and every move already saves. The browser holds no copy

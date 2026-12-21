@@ -252,7 +252,7 @@ RSpec.describe ExerciseSection do
     end
 
     it "is true for every other kind" do
-      (ExerciseSection.all - [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::Debugging, ExerciseSection::ParsonsProblem ]).each do |kind|
+      (ExerciseSection.all - [ ExerciseSection::PlanReview, ExerciseSection::AmbiguityHunt, ExerciseSection::Debugging ]).each do |kind|
         expect(kind.glossary_shown_before_submission?).to be(true), "#{kind} withheld its glossary unexpectedly"
       end
     end
