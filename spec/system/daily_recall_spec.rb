@@ -168,7 +168,7 @@ RSpec.describe "Optional daily recall", type: :system do
     end
 
     def expect_one_skip_with_card_collapsed
-      expect(page).to have_no_css(".daily-recall:not([hidden])")
+      expect(page).to have_css(".daily-recall[hidden]", visible: :all)
       wait_for_js_condition("window.recallWrites.length === 1")
       expect(recall_statuses).to eq([ "skipped" ])
     end
@@ -227,7 +227,7 @@ RSpec.describe "Optional daily recall", type: :system do
       expect(start).to include("room_to_keep" => true, "short_of_end" => true)
       mouse_press(rating) { expect_card_invisible_in_place(rating, start["top"]) }
       expect(page).to have_css(%(#{rating}[aria-pressed="true"]))
-      expect(page).to have_no_css(".daily-recall:not([hidden])")
+      expect(page).to have_css(".daily-recall[hidden]", visible: :all)
       wait_for_js_condition("window.recallWrites.length === 2")
       expect(recall_statuses).to eq(%w[uncertain skipped])
       expect(rect(rating)["top"]).to be_within(1).of(start["top"])
@@ -249,7 +249,7 @@ RSpec.describe "Optional daily recall", type: :system do
       expect(rect(rating)["top"]).to be_within(1).of(later["top"])
     end
 
-    it "folds a section with one tap at the top of the page, and the section moves up once the card collapses" do
+    it "folds a section with one tap at the top of the page, with the section still where it was when the click arrives" do
       show_recall
       before = rect(summary)["top"]
       page.execute_script(<<~JS)
