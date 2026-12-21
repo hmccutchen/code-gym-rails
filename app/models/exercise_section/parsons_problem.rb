@@ -4,6 +4,8 @@ class ExerciseSection::ParsonsProblem < ExerciseSection
 
   TOKEN_LENGTH = 16
 
+  BLOCK_COUNT = (5..8).freeze
+
   RUNG_GUIDANCE = {
     "junior" => "Order the supplied coherent blocks by direct data dependencies; no written explanation is required.",
     "mid_level" => "Order the supplied blocks by following control flow: trace state rather than matching labels.",
@@ -23,6 +25,20 @@ class ExerciseSection::ParsonsProblem < ExerciseSection
 
     def improved_code?
       false
+    end
+
+    def refusal_codes = %w[blocks_missing blocks_count]
+
+    def reject_unusable!(section, **)
+      blocks = section["blocks"]
+      refuse!("blocks_missing", "Parsons problem returned no usable blocks list") unless usable_blocks?(blocks)
+      return if BLOCK_COUNT.cover?(blocks.size)
+
+      refuse!("blocks_count", "Parsons problem returned #{blocks.size} blocks, not #{BLOCK_COUNT.min} to #{BLOCK_COUNT.max}")
+    end
+
+    private def usable_blocks?(blocks)
+      blocks.is_a?(Array) && blocks.any? && blocks.all? { |block| usable_text?(block) }
     end
 
     def arrange!(section, **)
@@ -111,7 +127,7 @@ class ExerciseSection::ParsonsProblem < ExerciseSection
 
     def generation_guidance(vocabulary:, label:, **)
       <<~GUIDANCE.chomp
-        - The "#{key}" section is a PARSONS PROBLEM: return "blocks" as 5 to 8 short code blocks IN THE CORRECT FINAL ORDER — the app shuffles them for display, you must never shuffle them yourself. Each block should be one coherent unit (a full line, or a short logically-grouped set of lines) — never a single token or a bare punctuation mark, since reordering individual tokens is busywork rather than the exercise.
+        - The "#{key}" section is a PARSONS PROBLEM: return "blocks" as #{BLOCK_COUNT.min} to #{BLOCK_COUNT.max} short code blocks IN THE CORRECT FINAL ORDER — the app shuffles them for display, you must never shuffle them yourself. Each block should be one coherent unit (a full line, or a short logically-grouped set of lines) — never a single token or a bare punctuation mark, since reordering individual tokens is busywork rather than the exercise.
         - Choose the parsons_problem concept from this vocabulary, exactly one: #{vocabulary.join(", ")}
       GUIDANCE
     end
@@ -122,7 +138,7 @@ class ExerciseSection::ParsonsProblem < ExerciseSection
             "title":    "string",
             "scenario": "string — the concrete business-domain framing, e.g. 'inventory restocking service'",
             "question": "string — e.g. 'Arrange these blocks into the correct working solution'",
-            "blocks":   ["string — one logical line or short cohesive group of lines, IN THE CORRECT FINAL ORDER", "string — the next block in correct order", "... (5-8 blocks total)"],
+            "blocks":   ["string — one logical line or short cohesive group of lines, IN THE CORRECT FINAL ORDER", "string — the next block in correct order", "... (#{BLOCK_COUNT.min}-#{BLOCK_COUNT.max} blocks total)"],
             "teaching_note": "string — 1-2 sentence hint toward the key insight, never the answer",
             "concept": "string — exactly one concept from the provided vocabulary"
           }

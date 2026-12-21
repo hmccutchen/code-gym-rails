@@ -273,7 +273,7 @@ RSpec.describe ProblemSetIngest do
 
   # Generation declines to ask for this, but an arriving tag is real; rewriting it would destroy history.
   it "keeps a data-modeling concept tagged on parsons_problem" do
-    result = ingest({ "parsons_problem" => { "concept" => "missing_index" } })
+    result = ingest({ "parsons_problem" => { "concept" => "missing_index", "blocks" => %w[a b c d e] } })
 
     expect(result.problem_set["parsons_problem"]["concept"]).to eq("missing_index")
     expect(result.suggested_concepts).to be_empty
@@ -314,16 +314,13 @@ RSpec.describe ProblemSetIngest do
       end
     end
 
-    it "leaves a single-block section alone rather than looping forever" do
-      set = step({ "parsons_problem" => { "blocks" => %w[only] } })
+    it "shuffles the fewest and the most blocks the contract allows" do
+      [ 5, 8 ].each do |count|
+        set = step({ "parsons_problem" => { "blocks" => Array.new(count) { |i| "block #{i}" } } })
 
-      expect(set["parsons_problem"]["display_order"]).to eq([ 0 ])
-    end
-
-    it "ignores a parsons section with no blocks array" do
-      set = step({ "parsons_problem" => { "question" => "q" } })
-
-      expect(set["parsons_problem"]).not_to have_key("display_order")
+        expect(set["parsons_problem"]["display_order"]).to match_array((0...count).to_a)
+        expect(set["parsons_problem"]["display_order"]).not_to eq((0...count).to_a)
+      end
     end
 
     it "leaves a parsons alternate that loses the third slot unarranged" do
@@ -948,6 +945,18 @@ RSpec.describe ProblemSetIngest, "refusal codes" do
     result = ingest("code_review" => { "concept" => "n_plus_one", "snippet" => " " }, "design_comparison" => comparison)
 
     expect(result.unusable_sections.sole).to have_attributes(key: "code_review", code: "code_review.snippet_missing")
+  end
+
+  it "records an undersized Parsons draft with its code, before any shuffle" do
+    result = ingest("parsons_problem" => { "concept" => "idempotency", "blocks" => %w[a b c d] }, "design_comparison" => comparison)
+
+    expect(result.unusable_sections.sole).to have_attributes(key: "parsons_problem", code: "parsons_problem.blocks_count")
+    expect(result.problem_set).not_to have_key("parsons_problem")
+  end
+
+  it "raises with a Parsons draft's code when it has no blocks list and nothing usable is left" do
+    expect { ingest("parsons_problem" => { "concept" => "idempotency", "question" => "q" }) }
+      .to raise_error(ProviderError::UnusableSectionError) { |error| expect(error.code).to eq("parsons_problem.blocks_missing") }
   end
 
   it "raises with the refused section's code when nothing usable is left" do

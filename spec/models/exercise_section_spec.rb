@@ -959,7 +959,7 @@ RSpec.describe ExerciseSection do
 
       (described_class.all - [ ExerciseSection::AmbiguityHunt, ExerciseSection::PseudocodeToCode, ExerciseSection::CodeReview,
                                ExerciseSection::SecurityReview, ExerciseSection::DesignComparison, ExerciseSection::SystemDesign,
-                               ExerciseSection::Debugging ]).each do |kind|
+                               ExerciseSection::Debugging, ExerciseSection::ParsonsProblem ]).each do |kind|
         expect { kind.reject_unusable!(section) }.not_to change { section }
       end
     end

@@ -82,6 +82,9 @@ module GenerationPrompt::RetryReasons
     "code_review.parts_unexpected" => "it broke the review into steps, and this section asks the engineer to do that.",
     "security_review.snippet_missing" => "it had no code snippet.",
     "security_review.snippet_too_long" => "its code snippet ran past #{ExerciseSection::SecurityReview::MAX_SNIPPET_LINES} lines.",
+    "parsons_problem.blocks_missing" => "its blocks list was missing, was not a list, was empty, or held a blank or non-text block.",
+    "parsons_problem.blocks_count" => "it did not have #{ExerciseSection::ParsonsProblem::BLOCK_COUNT.min} to " \
+                                      "#{ExerciseSection::ParsonsProblem::BLOCK_COUNT.max} blocks.",
     "design_comparison.piece_missing" => "one of its two pieces of code was missing.",
     "design_comparison.piece_too_long" => "one of its two pieces of code ran past #{ExerciseSection::DesignComparison::MAX_PIECE_LINES} lines.",
     "design_comparison.answer_key_incomplete" => "its answer_key was missing one of its fields.",

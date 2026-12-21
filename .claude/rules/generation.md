@@ -229,6 +229,10 @@ read it before changing that area.
   such a section to still hold one findable issue, and
   `AiService#annotate_retention_concept` names hosts through `DayHosts`,
   which reads `ConceptVocabulary.selectable_for_section`.
+- **Parsons block count** (`docs/decisions/one-answered-authority.md`):
+  ingest refuses a new Parsons draft without 5 to 8 usable blocks
+  (`ParsonsProblem::BLOCK_COUNT`; `blocks_missing`, `blocks_count`). Stored
+  shorter sets still render, submit and grade, because no reader calls the check.
 - **The fourth slot** (`docs/decisions/the-fourth-slot.md`): An optional
   fourth key (`plan_review`, `ambiguity_hunt`, `pseudocode_to_code`) with its
   own language-independent vocabularies and buckets, planned on a separate

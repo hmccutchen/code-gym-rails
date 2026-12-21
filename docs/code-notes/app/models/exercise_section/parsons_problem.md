@@ -8,6 +8,12 @@ Blocks are stored in their correct order, so a correct answer is the identity pe
 
 Sixteen characters is long enough that guessing a token isn't worth trying, and short enough to read in a DOM inspector.
 
+## `BLOCK_COUNT` and `.reject_unusable!`
+
+`BLOCK_COUNT` is the one statement of the five-to-eight-block contract. The generation guidance and the schema read it for their wording, and `.reject_unusable!` refuses a new draft outside it, so the prompt and the check cannot disagree. Fewer than five blocks leaves little to order, and more than eight turns the task into busywork on a phone. A draft with no list, an empty list or a blank or non-text block is refused as `blocks_missing`; a usable list of the wrong size as `blocks_count`. When Parsons is the draft's only section, as on a normal one-exercise day, the refusal leaves nothing usable: ingest raises `UnusableSectionError` and the generation fails as `invalid_response`, the same path every refusing kind takes. The section retry, whose line lives in `GenerationPrompt::RetryReasons`, is reached only when another section survives the draft or a judge retry comes back malformed.
+
+The check runs only at ingest. A stored set from before it, which may hold fewer blocks, still renders, saves, submits and grades, because no reader calls `.reject_unusable!`.
+
 ## `.arrange!`
 
 The scramble is rolled once at ingest and persisted as `display_order`, so every view shows the same scramble. It is never the identity order, which would be pre-solved.
