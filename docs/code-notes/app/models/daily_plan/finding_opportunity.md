@@ -7,22 +7,19 @@ maintenance turn first, or stays the ordinary plan.
 `docs/code-notes/app/models/daily_plan/code_review_format.md` says which
 Code Review format each pass is planned in.
 
-## The checked variant
+## Checking a candidate
 
-`#eligible?` checks each candidate on a plan in the format the finding
-would be planned with (`CodeReviewFormat#for([kind], finding_kind:)`),
-resolved through `Result#select_delivery_variant`, and keeps that
-variant per kind. `#resolved_variant` copies it onto the plan it returns,
-so a planted finding ships in exactly the variant that was checked, with
-no second PR Review roll at draft time.
+`#eligible?` builds each candidate's plan in the format the finding would
+be planted in (`CodeReviewFormat#for([kind], finding_kind:)`), resolves it
+through `Result#select_delivery_variant` and asks the kind's
+`.finding_host?`. A candidate its variant can't host is skipped at planning
+time, before the plan carries a `finding_source`.
 
-It copies the variant only onto a plan that carries the same format fields
-the variant was checked in. Since 2026-12-21 an automatic learner's Code
-Review finding is checked in the host format (one application code file,
-no excerpt) while the ordinary return and both maintenance returns carry
-the day's roll. Copying the checked variant onto those plans would turn
-every automatic Code Review day with a finding due into the host format,
-and ordinary rotation would quietly stop. A plan whose format differs is
-left unresolved, and the draft resolves it as on any other day.
-`spec/models/finding_schedule_spec.rb` holds this with an automatic test
-file roll that owes a maintenance turn.
+The resolved plan is used only for that check and then dropped. The plan
+`#select` returns is the one `DailyPlan.for` built, and the draft resolves
+it as on any other day. A planted Code Review finding needs nothing more:
+its host format is already resolved, so no PR Review roll happens at draft
+time. Until 2026-12-21 the checked variant was kept and copied onto the
+returned plan. Once the host format came resolved, that copy changed
+nothing for Code Review, and for other kinds it only set
+`variant_resolved`, so it was removed.

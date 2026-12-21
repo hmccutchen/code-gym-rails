@@ -203,68 +203,36 @@ RSpec.describe DailyPlan, "scheduled findings" do
         retention_interval_days: 7, next_retention_check_on: 10.days.ago.to_date)
     end
 
-    %w[test_file pr_review].each do |type|
-      it "serves the maintenance turn in a standing #{type} and plants the finding in the host format afterwards" do
-        user.update!(skill_level: "senior", section_kind_variants: { "code_review" => type })
-        due_check("memoization")
+    host = { code_review_mode: :application_code, code_review_source: nil, code_review_files: :single, pr_review_target: nil,
+      variant_resolved: true }
+
+    [
+      [ {}, :application_code, "memoization", :maintenance ],
+      [ {}, :test_file, "memoization", :maintenance ],
+      [ {}, :schema_review, "missing_index", :maintenance ],
+      [ {}, :schema_review, "memoization", :planted ],
+      [ {}, :application_code, "missing_index", :planted ],
+      [ { skill_level: "senior", section_kind_variants: { "code_review" => "test_file" } }, :test_file, "memoization", :maintenance ],
+      [ { skill_level: "senior", section_kind_variants: { "code_review" => "pr_review" } }, :pr_review, "memoization", :maintenance ],
+      [ { section_kind_variants: { "code_review" => "schema_review" } }, :schema_review, "missing_index", :maintenance ],
+      [ { section_kind_variants: { "code_review" => "schema_review" } }, :schema_review, "memoization", :planted ]
+    ].each do |settings, format, owed, outcome|
+      standing = settings.key?(:section_kind_variants)
+      setting = standing ? "a standing #{format}" : "an automatic #{format} roll"
+
+      it "#{outcome == :maintenance ? 'serves' : 'skips'} the owed #{owed} check in #{setting}, then plants the finding in the host format" do
+        user.update!(settings) if standing
+        allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_return(format) unless standing
+        due_check(owed)
         seed = owing_code_review
+        served = { finding_source: nil, finding_maintenance: review.finding_key, code_review_mode: format, variant_resolved: standing }
+        planted = { finding_source: review, finding_maintenance: nil, **host }
 
-        kept = plan(review, note: seed)
-        expect(kept.finding_source).to be_nil
-        expect(kept.finding_maintenance).to eq(review.finding_key)
-        expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
-        expect(kept).to have_attributes(code_review_mode: type.to_sym, variant_resolved: true)
-
-        planted = plan(review, note: seed, served_finding_maintenance: [ review.finding_key ])
-        expect(planted.finding_source).to eq(review)
-        expect(planted).to have_attributes(code_review_mode: :application_code, code_review_files: :single, code_review_source: nil)
+        first = plan(review, note: seed)
+        expect(first).to have_attributes(outcome == :maintenance ? served : planted)
+        expect(first.assignments.fetch("code_review")).to include(outcome == :maintenance ? { reason: "retention", concept: owed } : { concept: review.concept })
+        expect(plan(review, note: seed, served_finding_maintenance: [ review.finding_key ])).to have_attributes(planted)
       end
-    end
-
-    it "keeps a standing schema review for a maintenance turn its data-modeling hosts can serve" do
-      user.update!(section_kind_variants: { "code_review" => "schema_review" })
-      due_check("missing_index")
-
-      kept = plan(review, note: owing_code_review)
-      expect(kept.finding_source).to be_nil
-      expect(kept.finding_maintenance).to eq(review.finding_key)
-      expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "missing_index")
-      expect(kept).to have_attributes(code_review_mode: :schema_review, variant_resolved: true)
-    end
-
-    it "plants the finding when the standing schema review cannot serve the owed check" do
-      user.update!(section_kind_variants: { "code_review" => "schema_review" })
-      due_check("memoization")
-
-      planted = plan(review, note: owing_code_review)
-      expect(planted.finding_source).to eq(review)
-      expect(planted.finding_maintenance).to be_nil
-      expect(planted.assignments.fetch("code_review")).to include(concept: review.concept)
-      expect(planted).to have_attributes(code_review_mode: :application_code, code_review_files: :single)
-    end
-
-    it "gives an automatic learner the maintenance turn in the day's roll, as before" do
-      due_check("memoization")
-
-      kept = plan(review, note: owing_code_review)
-      expect(kept.finding_source).to be_nil
-      expect(kept.finding_maintenance).to eq(review.finding_key)
-      expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
-      expect(kept).to have_attributes(code_review_mode: :application_code, code_review_files: :single)
-    end
-
-    it "serves the maintenance turn in an automatic learner's incompatible roll and plants the finding afterwards" do
-      allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_return(:test_file)
-      due_check("memoization")
-      seed = owing_code_review
-
-      kept = plan(review, note: seed)
-      expect(kept).to have_attributes(finding_source: nil, finding_maintenance: review.finding_key, code_review_mode: :test_file,
-        code_review_files: :single, pr_review_target: nil, variant_resolved: false)
-      expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
-
-      planted = plan(review, note: seed, served_finding_maintenance: [ review.finding_key ])
-      expect(planted).to have_attributes(finding_source: review, code_review_mode: :application_code, variant_resolved: true)
     end
   end
 end

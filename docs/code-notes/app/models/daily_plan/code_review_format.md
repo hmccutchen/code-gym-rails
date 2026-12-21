@@ -48,11 +48,10 @@ request as its first input.
 
 `FindingOpportunity` asks `#for([kind], finding_kind: kind.key)` for each
 candidate, so a candidate's eligibility is checked in the format the
-finding would be planned with. Its `resolved_variant` leaves an already
-resolved plan alone, and copies a checked variant only onto a plan that
-carries the format it was checked in, so neither a standing type nor the
-automatic roll is overwritten with the host format on a day whose finding
-was checked but not planted (`docs/code-notes/app/models/daily_plan/finding_opportunity.md`).
+finding would be planned with. It uses the resolved candidate only for
+that check, so neither a standing type nor the automatic roll is
+overwritten with the host format on a day whose finding was checked but
+not planted (`docs/code-notes/app/models/daily_plan/finding_opportunity.md`).
 
 ## The day the finding is planted
 
@@ -77,7 +76,12 @@ more in the host format with the maintenance treated as spent, and plants
 the finding there. Reaching that second pass means the day's format had no
 maintenance turn to give, either because Code Review owed none or because
 its hosts could not tag the owed check; the check stays owed for a later
-Code Review day. For a finding on another kind, the first pass is the only
+Code Review day. The rule is the same for a standing type and the
+automatic roll: a rolled schema review, like a standing one, serves an
+owed check on a data-modeling concept first, and plants the finding over
+an owed memoization check (`docs/decisions/multi-file-code-review.md`,
+"Every level"). `spec/models/finding_schedule_spec.rb` holds both in one
+table. For a finding on another kind, the first pass is the only
 one, with the same hosts and format as before.
 
 A roll that could already host the finding ends in the same plan as

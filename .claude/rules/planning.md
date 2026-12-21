@@ -274,8 +274,10 @@ that holds its kind, so a day, Add or regeneration of another kind carries
 the automatic format; the format is asked again once the final kinds are
 known, on both of `.for`'s exits. The standing choice, and since
 2026-12-21 the automatic roll, gives way only on the day the finding is
-planted: a maintenance turn the finding waits behind is selected and
-carried in the standing format or the day's roll. On any other day a
+planted. One owed maintenance turn goes ahead of the finding only when
+the day's own format, standing or rolled, can serve it, and it is carried
+in that format; a check the format can't host stays owed and the finding
+is planted. On any other day a
 learner with no choice plans exactly as before
 ([Every level](../../docs/decisions/multi-file-code-review.md)). A chosen type sets
 `variant_resolved`, so draft time never turns it into PR Review. The
