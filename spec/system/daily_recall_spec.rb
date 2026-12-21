@@ -95,6 +95,8 @@ RSpec.describe "Optional daily recall", type: :system do
       resize(390, height: 844)
       visit_as(user)
       expect(page).to have_text("Which operation preserves the original collection?")
+      # Mermaid measures a diagram in a tall node at the end of the page, so a position taken mid-render shifts later.
+      expect(page).to have_no_css(".mermaid-diagram:empty", visible: :all)
       page.execute_script("document.documentElement.style.overflowAnchor = 'none'") unless scroll_anchoring
     end
 
