@@ -22,6 +22,10 @@ The editable section can explain that the learner scheduled a follow-up from an 
 ## The optional guide link
 
 A kind with a hand-written reasoning guide (`LearnLessons.for_kind`) gets a
-plain link to it under the About disclosure. The card asks by kind key, not by
-naming a kind, so a new guide needs no change here. The link carries no
+plain link to it under the About disclosure. An unsubmitted Guided section of
+a kind a lesson lists in `guided_kinds:` gets the same link to that lesson,
+except on a section practising a scheduled finding
+(`SectionKindGuideHelper#section_guide_lesson`); the card computes
+`scheduled` once for both that check and the follow-up line. The card asks
+by kind key, not by naming a kind, so a new guide needs no change here. The link carries no
 action and nothing records a visit, since reading the guide is optional.

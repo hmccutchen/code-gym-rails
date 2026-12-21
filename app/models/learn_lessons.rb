@@ -2,6 +2,7 @@
 module LearnLessons
   READING_UNFAMILIAR_CODE = {
     group: "meta_skill",
+    guided_kinds: %w[code_review],
     summary: "How to find your way through code you didn't write, in a few quick passes.",
     sections: [
       {
@@ -328,6 +329,10 @@ module LearnLessons
 
   def self.for_kind(kind)
     LESSONS.find { |_key, lesson| lesson.fetch(:kinds, []).include?(kind.to_s) }&.first
+  end
+
+  def self.for_guided_kind(kind)
+    LESSONS.find { |_key, lesson| lesson.fetch(:guided_kinds, []).include?(kind.to_s) }&.first
   end
 
   def self.section?(key, heading)

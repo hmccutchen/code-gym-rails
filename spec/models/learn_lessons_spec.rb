@@ -23,6 +23,22 @@ RSpec.describe LearnLessons do
     end
   end
 
+  describe ".for_guided_kind" do
+    it "names the reading lesson for a Guided Code Review section and nothing for other kinds" do
+      expect(described_class.for_guided_kind("code_review")).to eq("reading_unfamiliar_code")
+      expect(described_class.for_guided_kind(:system_design)).to be_nil
+    end
+
+    it "lists only registered kinds, and never a kind that already has a guide, so a card shows at most one link" do
+      guided = described_class::LESSONS.values.flat_map { |lesson| lesson.fetch(:guided_kinds, []) }
+      always = described_class::LESSONS.values.flat_map { |lesson| lesson.fetch(:kinds, []) }
+
+      expect(guided - ExerciseSection.keys.map(&:to_s)).to eq([])
+      expect(guided).to eq(guided.uniq)
+      expect(guided & always).to eq([])
+    end
+  end
+
   describe ".section?" do
     it "finds a heading only in its own lesson" do
       expect(described_class.section?("debugging_from_symptoms", "Common mistakes")).to be(true)

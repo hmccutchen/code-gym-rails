@@ -27,6 +27,25 @@ it. A spec keeps each kind linked to at most one guide and every listed kind
 registered. The worked example stays away from the fake provider's fixtures,
 so a guide never reads as a hint for a section the learner may meet.
 
+**A Guided Code Review section links the reading lesson (CG-07.4,
+2026-12-21).** `reading_unfamiliar_code` lists `guided_kinds:
+%w[code_review]`, and `LearnLessons.for_guided_kind` names it. The section
+card shows the same "Optional guide: Reading unfamiliar code" link to the
+whole lesson, with no `#read-in-passes` anchor, on an unsubmitted section
+whose stored `support_mode` is Guided. That covers single-file, multi-file,
+and both acceptable and flawed PR Review, with the same wording on each, so
+the link never hints at whether the change has a problem. The lesson's
+`kinds:` stays empty, so an Independent or submitted Code Review section
+shows no link: the lesson is a starting aid for a learner who still follows
+steps, not a guide for every review. A section practising a scheduled
+finding never shows it, since a finding's own teaching link points at the
+same lesson and the follow-up must not hint at the earlier reasoning
+(`FindingReviewEvidence.scheduled_section?`). Planning already makes such a
+section Independent, and the card checks again rather than rely on that.
+Like the other guides, opening it records no help used, adds no step, and
+nothing reads whether it was opened. A kind appears in at most one lesson's
+`kinds:` or `guided_kinds:`, so a card shows at most one guide link.
+
 **Hand-written Learn text meets the plain-language standard through a
 spec.** Generated lessons get `PLAIN_LANGUAGE_STANDARD` through their
 prompt; text written into code has no prompt.
