@@ -95,16 +95,17 @@ class FakeService < AiService
       }
     },
     "parsons_problem" => {
-      "title" => "Build a safe divide",
-      "scenario" => "a pricing calculator that divides a total by a quantity",
+      "title" => "Charge an order only once",
+      "scenario" => "a checkout service whose payment request can be retried after a timeout",
       "question" => "Arrange these blocks into the correct working solution",
       "blocks" => [
-        "def safe_divide(total, quantity)",
-        "  return 0 if quantity.zero?",
-        "  total / quantity.to_f",
+        "def charge(order, idempotency_key)",
+        "  existing = Payment.find_by(idempotency_key: idempotency_key)",
+        "  return existing if existing",
+        "  Payment.create!(order: order, amount: order.total, idempotency_key: idempotency_key)",
         "end"
       ],
-      "teaching_note" => "Think about what should happen before any division is attempted.",
+      "teaching_note" => "Think about what a retried request should find before it charges anything.",
       "concept" => "idempotency"
     },
     "plan_review" => {

@@ -310,6 +310,36 @@ RSpec.describe "Responses", type: :request do
     end
   end
 
+  describe "POST /responses (parsons_problem at the block count bounds)" do
+    def ingested_parsons(count)
+      section = { "title" => "T", "question" => "Q", "concept" => "idempotency",
+                  "blocks" => Array.new(count) { |i| "step_#{i} = #{i}" } }
+      ProblemSetIngest.call({ "parsons_problem" => section }, language: "ruby_rails", daily: DailyKinds::DEFAULT,
+                                                              expected_keys: [ "parsons_problem" ]).problem_set
+    end
+
+    [ 5, 8 ].each do |count|
+      it "answers and submits a freshly ingested #{count}-block puzzle shown shuffled" do
+        exercise = create_exercise(ingested_parsons(count))
+        section = exercise.problem_set["parsons_problem"]
+        tokens = (0...count).map { |id|
+          ExerciseSection::ParsonsProblem.block_token(id, exercise: exercise, key: "parsons_problem", section_data: section)
+        }
+
+        expect(section["display_order"]).not_to eq((0...count).to_a)
+        post responses_path, params: { response: {
+          answers: { "parsons_problem" => "order:#{tokens.join(',')}" },
+          section_ratings: { "parsons_problem" => "right_level" }, **submission_metadata, submit: "1"
+        } }, as: :json
+
+        saved = DailyResponse.find_by(user: user, daily_exercise: exercise)
+        expect(saved).to be_submitted
+        expect(saved.answers["parsons_problem"]).to eq("order:#{(0...count).to_a.join(',')}")
+        expect(ExerciseSection::ParsonsProblem.fixed_rating(section: section, answer: saved.answers["parsons_problem"])).to eq("strong")
+      end
+    end
+  end
+
   describe "POST /responses draft scope" do
     let!(:exercise) { create_exercise("code_review" => { "title" => "T", "question" => "Q", "code" => "x" }) }
     let(:answer) { "A real answer about the query plan." }

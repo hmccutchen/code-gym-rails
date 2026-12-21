@@ -137,6 +137,50 @@ RSpec.describe ExerciseSection::ParsonsProblem do
     end
   end
 
+  describe ".reject_unusable!" do
+    def blocks(count) = Array.new(count) { |i| "step_#{i} = #{i}" }
+
+    def refusal_code(section)
+      described_class.reject_unusable!(section)
+      nil
+    rescue ProviderError::UnusableSectionError => e
+      e.code
+    end
+
+    it "refuses a draft with no usable blocks list" do
+      [ {}, { "blocks" => nil }, { "blocks" => "a\nb\nc\nd\ne" }, { "blocks" => [] } ].each do |section|
+        expect(refusal_code(section)).to eq("parsons_problem.blocks_missing")
+      end
+    end
+
+    it "refuses a draft with a blank or non-text block" do
+      [ blocks(4) + [ "  \n " ], blocks(4) + [ "" ], blocks(4) + [ 5 ], blocks(4) + [ nil ] ].each do |list|
+        expect(refusal_code("blocks" => list)).to eq("parsons_problem.blocks_missing")
+      end
+    end
+
+    it "refuses a draft with fewer or more blocks than the generation contract asks for" do
+      expect(described_class::BLOCK_COUNT).to eq(5..8)
+      [ 1, 4, 9 ].each { |count| expect(refusal_code("blocks" => blocks(count))).to eq("parsons_problem.blocks_count") }
+    end
+
+    it "names the measured count in the refusal message" do
+      expect { described_class.reject_unusable!({ "blocks" => blocks(4) }) }
+        .to raise_error(ProviderError::UnusableSectionError, /4 blocks.*5 to 8/)
+    end
+
+    it "accepts exactly the fewest and the most blocks the contract allows" do
+      [ 5, 8 ].each { |count| expect(refusal_code("blocks" => blocks(count))).to be_nil }
+    end
+
+    it "states the same bounds in the generation guidance and the schema" do
+      guidance = described_class.generation_guidance(vocabulary: %w[idempotency], label: "Ruby")
+
+      expect(guidance).to include("5 to 8 short code blocks")
+      expect(described_class.schema_fragment(label: "Ruby")).to include("(5-8 blocks total)")
+    end
+  end
+
   describe ".answered?" do
     it "still needs a complete arrangement, since a short answer counts only for prose" do
       expect(described_class.answered?("order:0,1", { "blocks" => %w[a b c] })).to be(false)
