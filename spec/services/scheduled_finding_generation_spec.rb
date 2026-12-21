@@ -76,12 +76,13 @@ RSpec.describe "Scheduled finding generation" do
     end
 
     %w[junior mid_level].each do |rung|
-      it "leaves the finding waiting for an automatic #{rung}, whose Guided or Independent day can roll PR Review alike" do
+      it "plants the finding as one application code file with no excerpt for an automatic #{rung}" do
         user.update!(skill_level: rung)
         judged = generate(capture)
 
-        expect(judged.finding_target).to be_nil
-        expect(judged.plan.finding_source).to be_nil
+        expect(judged.finding_target).to include("finding_key" => source.finding_key)
+        expect(judged.plan).to have_attributes(finding_source: source, code_review_mode: :application_code,
+          code_review_files: :single, code_review_source: nil, pr_review_target: nil)
       end
     end
   end

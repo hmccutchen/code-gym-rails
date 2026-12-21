@@ -18,15 +18,21 @@ RSpec.describe DailyPlan::CodeReviewFormat do
     expect(ExerciseSection.all.select { |kind| (kind.standing_variants - kind.support_variants).any? }).to eq([ described_class::KIND ])
   end
 
-  it "gives an automatic learner the one roll for every kind and every finding" do
+  it "gives an automatic learner the one roll for every kind, and gives way to a planted Code Review finding" do
     format = format_for
 
     expect(format.mode).to eq(:test_file)
-    expect(format.mode(finding_kind: "code_review")).to eq(:test_file)
-    [ [ code_review ], [ challenge ] ].each do |kinds|
-      expect(format.for(kinds, finding_kind: "code_review")).to eq(code_review_mode: :test_file, code_review_source: nil,
-        code_review_files: :single, pr_review_target: nil, variant_resolved: false, requested_support_modes: {})
-    end
+    expect(format.mode(finding_kind: "challenge")).to eq(:test_file)
+    expect(format.mode(finding_kind: "code_review")).to eq(:application_code)
+    expect(format.gives_way?("code_review")).to be(true)
+    expect(format.gives_way?("challenge")).to be(false)
+    expect(format.gives_way?(nil)).to be(false)
+    automatic = { code_review_mode: :test_file, code_review_source: nil, code_review_files: :single, pr_review_target: nil,
+      variant_resolved: false, requested_support_modes: {} }
+    expect(format.for([ code_review ])).to eq(automatic)
+    expect(format.for([ code_review ], finding_kind: "challenge")).to eq(automatic)
+    expect(format.for([ challenge ], finding_kind: "code_review")).to eq(automatic)
+    expect(format.for([ code_review ], finding_kind: "code_review")).to eq(described_class::UNSET.merge(code_review.finding_host_fields))
     expect([ rolls, automatic_calls ]).to eq([ [ :test_file ], [ :test_file ] ])
     expect(format.requested?).to be(false)
   end
@@ -35,6 +41,8 @@ RSpec.describe DailyPlan::CodeReviewFormat do
     format = format_for(stored: { "code_review" => "test_file" }, requested_kind: "code_review", requested_variant: "schema_review")
 
     expect(format.requested?).to be(true)
+    expect(format.gives_way?("code_review")).to be(false)
+    expect(format.for([ code_review ], finding_kind: "code_review")).to include(code_review_mode: :schema_review, variant_resolved: true)
     expect(format.for([ code_review ])).to include(code_review_mode: :schema_review, variant_resolved: true)
     expect(format.for([ challenge ])).to include(code_review_mode: :test_file, variant_resolved: false)
   end

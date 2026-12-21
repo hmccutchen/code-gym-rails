@@ -1360,7 +1360,9 @@ answers of 2026-12-16 split it in three:
   names Bug Hunt alone as always done on your own. The slice D decision
   "An Automatic junior gets one file" ends with the limit: a junior's
   waiting practice finding again waits for a day whose roll lands one
-  file, as at every other level (`DailyPlan::FindingOpportunity`).
+  file, as at every other level (`DailyPlan::FindingOpportunity`). Since
+  2026-12-21 no level waits: the roll gives way on the day the finding is
+  planted (`docs/decisions/multi-file-code-review.md`, "Every level").
   `CodeReview.steps_built_types` and `.steps_built?`, which only the
   measurement script read, are removed, since `.guided_format?` gives the
   same answer; `.stepped_format?`, `.stepped_roll` and `STEPPED_MODES`,
