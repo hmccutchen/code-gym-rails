@@ -168,10 +168,11 @@ read it before changing that area.
   always two files (`PrReview::FILE_RANGE`, through `CodeReview.file_range`'s
   `mode:`), Ruby only, at every level since the owner's decision of
   2026-12-10; generation's depth comes from `PrReview::RUNG_GUIDANCE`, and
-  the judge and grading get only the level's name (open in #851). A Code
-  Review finding waits on an automatic PR Review day at every level, and
-  a standing type gives way on the day one is planted
-  (`docs/decisions/multi-file-code-review.md`, "Every level"). A PR Review
+  the judge and grading get only the level's name (open in #851). On the
+  day a Code Review finding is planted, the automatic roll or a standing
+  type gives way to one application code file with no excerpt, so no PR
+  Review is rolled for it (revised 2026-12-21;
+  `docs/decisions/multi-file-code-review.md`, "Every level"). A PR Review
   judge's keep agrees with the key on the case alone when acceptable, and
   for a flawed case also on the requirement number and one evidence line,
   never the results' wording; only the key is held to the case rule on its

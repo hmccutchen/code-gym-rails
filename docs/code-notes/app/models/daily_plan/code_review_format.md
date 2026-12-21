@@ -8,8 +8,8 @@ The format is the plan's `code_review_mode`, `code_review_source`,
 ## The order
 
 1. A type requested through Add, for the requested kind.
-2. A planted Code Review finding, when the learner has a standing type. The
-   finding gets `CodeReview.finding_host_fields`: one application code file
+2. A planted Code Review finding, unless a type was requested through Add.
+   The finding gets `CodeReview.finding_host_fields`: one application code file
    with no `RealSource` excerpt, already resolved, which is the format
    `CodeReview.finding_host?` accepts. The fields live on `CodeReview` beside
    that check so the two cannot disagree.
@@ -37,10 +37,10 @@ request as its first input.
 
 ## Asked twice
 
-- Before selection, `#mode` gives the mode the hosts use. With a standing
-  type, `#mode(finding_kind: "code_review")` is the host mode, so a
-  standing schema review does not narrow the vocabulary a Code Review
-  finding is checked against.
+- Before selection, `#mode` gives the mode the hosts use. Without an Add
+  request, `#mode(finding_kind: "code_review")` is the host mode, so
+  neither a standing schema review nor a rolled one narrows the vocabulary
+  a Code Review finding is checked against.
 - Once the final kinds are known, `#for(kinds, finding_kind:)` gives the
   plan's fields, on both exits of `.for`: the plan built after the first
   selection, and the plan the finding block builds after re-selection. The
@@ -49,41 +49,54 @@ request as its first input.
 `FindingOpportunity` asks `#for([kind], finding_kind: kind.key)` for each
 candidate, so a candidate's eligibility is checked in the format the
 finding would be planned with. Its `resolved_variant` leaves an already
-resolved plan alone, so a standing type is not overwritten on a day whose
-finding was checked but not planted.
+resolved plan alone, and copies a checked variant only onto a plan that
+carries the format it was checked in, so neither a standing type nor the
+automatic roll is overwritten with the host format on a day whose finding
+was checked but not planted (`docs/code-notes/app/models/daily_plan/finding_opportunity.md`).
 
 ## The day the finding is planted
 
-The standing type gives way only on the day the finding is planted
-(the owner's rule of 2026-12-10). `#gives_way?(finding_kind)` says whether
-it would: a standing type and a Code Review finding. `FindingOpportunity`
-first re-selects with the finding in the standing format, with hosts
-built for that format. When that turn is maintenance (a retention check or
-a drill on Code Review), it keeps the standing format and marks
-`finding_maintenance`, so the assignment always fits the hosts of the
-format the plan carries; a standing schema review's turn stays on
-data-modeling concepts. Otherwise, when `#gives_way?` holds, it re-selects
-once more in the host format with the maintenance treated as spent, and
-plants the finding there. Reaching that second pass means the standing
-format had no maintenance turn to give, either because Code Review owed
-none or because its hosts could not tag the owed check (a standing schema
-review and a check on a concept outside data modeling); the check stays
-owed for a later Code Review day. Without a standing type, or for a
-finding on another kind, the first pass is the only one, with the same
-hosts and format the single pass used before, so nothing changes there.
+The chosen or rolled format gives way only on the day the finding is
+planted. For a standing type that is the owner's rule of 2026-12-10; for
+the automatic roll, the owner's decision of 2026-12-21 (CG-07.3) that
+Automatic gets the same treatment, so a finding no longer waits for a day
+whose roll happens to be one application code file with no excerpt and no
+PR Review. `#gives_way?(finding_kind)` says whether it would: a Code Review
+finding and no type requested through Add. Add never reaches it anyway,
+since `FindingOpportunity.due?` is false for a requested kind, so the
+`requested?` guard only keeps the answer true to its name.
+
+`FindingOpportunity` first re-selects with the finding in the day's own
+format, the standing type or the automatic roll, with hosts built for that
+format. When that turn is maintenance (a retention check or a drill on
+Code Review), it keeps that format and marks `finding_maintenance`, so the
+assignment always fits the hosts of the format the plan carries; a
+standing schema review's turn stays on data-modeling concepts, and a
+rolled test file's turn stays a test file. Otherwise it re-selects once
+more in the host format with the maintenance treated as spent, and plants
+the finding there. Reaching that second pass means the day's format had no
+maintenance turn to give, either because Code Review owed none or because
+its hosts could not tag the owed check; the check stays owed for a later
+Code Review day. For a finding on another kind, the first pass is the only
+one, with the same hosts and format as before.
+
+A roll that could already host the finding ends in the same plan as
+before: the host format's hosts are the rolled hosts, the second pass
+picks the same kind and the same finding assignment, and the plan carries
+the same three fields. The one difference is that no PR Review target is
+rolled for the planted section, since the host format is already
+resolved; before, a PR Review roll there made the finding wait.
 
 ## What an automatic learner sees
 
-Nothing changes. With no chosen type the object rolls the mode once
-(`#mode`, at the same point `.for` rolled it before) and builds the
-automatic fields once, memoized, so the same fields come back for every
-kind list and every finding. The hosts are keyed by mode as well as
-gotcha and featured concept, and the mode is the same rolled one in every
-call, so `.for` builds the same hosts it did before. `FindingOpportunity`
-evaluates each candidate on a plan with those same fields, through
-`Result#select_delivery_variant`, which for an unresolved plan is the
-kind-by-kind selection it called before. A Code Review finding therefore
-still waits for a day whose roll can host it.
+With no chosen type the object rolls the mode once (`#mode`, at the same
+point `.for` rolled it before) and builds the automatic fields once,
+memoized, so the same fields come back for every kind list and for every
+call that is not planting a Code Review finding. The hosts are keyed by
+mode as well as gotcha and featured concept, so the host-format hosts a
+Code Review finding is checked against are built once beside the rolled
+ones. On a day with no Code Review finding planted, the plan carries the
+rolled format and is resolved at draft time as it always was.
 
 ## Only Code Review
 

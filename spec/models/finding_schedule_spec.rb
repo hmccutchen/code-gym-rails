@@ -48,15 +48,42 @@ RSpec.describe DailyPlan, "scheduled findings" do
     expect(plan(review, challenge, date: day.next_occurring(:saturday)).finding_source).to eq(review)
   end
 
-  it "does not use a real source, multi-file or PR Review as a finding's simple snippet" do
+  it "plants a finding in the host format when the automatic roll is a real source, multi-file or PR Review" do
+    host = { code_review_mode: :application_code, code_review_source: nil, code_review_files: :single, pr_review_target: nil,
+      variant_resolved: true }
     allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:real)
-    expect(plan(review, challenge).finding_source).to eq(challenge)
+    expect(plan(review, challenge)).to have_attributes(finding_source: review, **host)
     allow(WeightedRoll).to receive(:pick).with(RealSource::WEIGHTS).and_return(:toy)
     allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_FILE_WEIGHTS).and_return(:multi)
-    expect(plan(review, challenge, kind_rungs: user.kind_rungs.merge("code_review" => "senior")).finding_source).to eq(challenge)
+    expect(plan(review, challenge, kind_rungs: user.kind_rungs.merge("code_review" => "senior"))).to have_attributes(finding_source: review, **host)
     allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_FILE_WEIGHTS).and_return(:single)
     allow(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).and_return("flawed")
-    expect(plan(review, challenge, kind_rungs: user.kind_rungs.merge("code_review" => "mid_level")).finding_source).to eq(challenge)
+    expect(plan(review, challenge, kind_rungs: user.kind_rungs.merge("code_review" => "mid_level"))).to have_attributes(finding_source: review, **host)
+  end
+
+  context "when an automatic learner's roll is a test file" do
+    let(:rolled) { { code_review_mode: :test_file, code_review_source: nil, code_review_files: :single, pr_review_target: nil, variant_resolved: false } }
+
+    before { allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_return(:test_file) }
+
+    it "plants the Code Review finding as one application code file with no excerpt" do
+      expect(plan(review, challenge)).to have_attributes(kinds: [ ExerciseSection::CodeReview ], finding_source: review,
+        code_review_mode: :application_code, code_review_source: nil, code_review_files: :single, pr_review_target: nil, variant_resolved: true)
+    end
+
+    it "keeps the rolled format when no finding is due or the finding is planted on another kind" do
+      expect(plan).to have_attributes(finding_source: nil, **rolled)
+      expect(plan(challenge)).to have_attributes(finding_source: challenge, **rolled.except(:variant_resolved))
+    end
+
+    it "keeps the rolled format while a finding today's hosts cannot take waits" do
+      expect(plan(review, language: "javascript")).to have_attributes(finding_source: nil, **rolled)
+    end
+
+    it "lets an explicit Code Review type in Add win over the finding" do
+      expect(plan(review, requested_kind: "code_review", requested_variant: "test_file"))
+        .to have_attributes(kinds: [ ExerciseSection::CodeReview ], finding_source: nil, code_review_mode: :test_file, variant_resolved: true)
+    end
   end
 
   it "keeps actual protected adjustments until an assessed eased finding requires normal demand" do
@@ -130,13 +157,13 @@ RSpec.describe DailyPlan, "scheduled findings" do
     expect(served.practice_schedule.fetch("sequence")).to eq(first.practice_schedule.fetch("sequence") + 2)
   end
 
-  it "uses the eligible variant it checked even when a second roll would produce an incompatible PR" do
+  it "plants a compatible automatic roll's finding in that same format, with no PR Review roll to undo it" do
     rungs = user.kind_rungs.merge("code_review" => "mid_level")
-    expect(WeightedRoll).to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS).once.and_return("ordinary")
+    expect(WeightedRoll).not_to receive(:pick).with(ExerciseSection::CodeReview::PrReview::SELECTION_WEIGHTS)
     result = plan(review, kind_rungs: rungs)
     shipped = result.select_delivery_variant(language: "ruby_rails", kind_rungs: rungs)
-    expect(shipped.finding_source).to eq(review)
-    expect(shipped.code_review_mode).to eq(:application_code)
+    expect(shipped).to have_attributes(finding_source: review, code_review_mode: :application_code, code_review_source: nil,
+      code_review_files: :single, pr_review_target: nil, variant_resolved: true)
   end
 
   it "never redirects a requested addition or an existing replacement" do
@@ -224,6 +251,20 @@ RSpec.describe DailyPlan, "scheduled findings" do
       expect(kept.finding_maintenance).to eq(review.finding_key)
       expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
       expect(kept).to have_attributes(code_review_mode: :application_code, code_review_files: :single)
+    end
+
+    it "serves the maintenance turn in an automatic learner's incompatible roll and plants the finding afterwards" do
+      allow(WeightedRoll).to receive(:pick).with(DailyPlan::CODE_REVIEW_MODE_WEIGHTS).and_return(:test_file)
+      due_check("memoization")
+      seed = owing_code_review
+
+      kept = plan(review, note: seed)
+      expect(kept).to have_attributes(finding_source: nil, finding_maintenance: review.finding_key, code_review_mode: :test_file,
+        code_review_files: :single, pr_review_target: nil, variant_resolved: false)
+      expect(kept.assignments.fetch("code_review")).to include(reason: "retention", concept: "memoization")
+
+      planted = plan(review, note: seed, served_finding_maintenance: [ review.finding_key ])
+      expect(planted).to have_attributes(finding_source: review, code_review_mode: :application_code, variant_resolved: true)
     end
   end
 end

@@ -1,3 +1,4 @@
+# Design notes: docs/code-notes/app/models/daily_plan/finding_opportunity.md
 class DailyPlan::FindingOpportunity
   Choice = Data.define(:source, :maintenance_spent, :normal_retry) do
     def practice_entry(entries)
@@ -53,16 +54,21 @@ class DailyPlan::FindingOpportunity
     hosts = @hosts_for.call(kind.key)
     return false unless @pool.include?(kind) && hosts.can_tag?(kind, source.concept, source.bucket)
 
-    variant = @variants[kind] ||= @plan.with(selected_kinds: [ kind ], **@format.for([ kind ], finding_kind: kind.key))
-      .select_delivery_variant(language: hosts.language, kind_rungs: @rungs)
+    variant = checked_variant(kind, hosts.language)
     files = ExerciseSection::CodeReview.file_range(files: variant.code_review_files, rung: @rungs.fetch(ExerciseSection::CodeReview.key),
                                                    mode: variant.code_review_mode)
     kind.finding_host?(variant, files: files)
   end
 
+  def checked_variant(kind, language)
+    fields = @format.for([ kind ], finding_kind: kind.key)
+    @variants[kind] ||= [ fields, @plan.with(selected_kinds: [ kind ], **fields).select_delivery_variant(language: language, kind_rungs: @rungs) ]
+    @variants[kind].last
+  end
+
   def resolved_variant(plan)
-    variant = @variants[plan.kinds.sole]
-    return plan unless variant && !plan.variant_resolved
+    fields, variant = @variants[plan.kinds.sole]
+    return plan unless variant && !plan.variant_resolved && plan.to_h.slice(*fields.keys) == fields
 
     plan.with(code_review_mode: variant.code_review_mode, code_review_files: variant.code_review_files,
       pr_review_target: variant.pr_review_target, variant_resolved: true)

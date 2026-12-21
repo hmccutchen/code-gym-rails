@@ -68,7 +68,8 @@ multi-file or Authentic PR Review. Security Review and Bug Hunt stay their
 own choices. The learner can choose per exercise in Add, or as a standing
 choice in Setup's exercise mix. Automatic stays the default, and an
 Automatic day plans exactly as before: the mode roll above, the files roll,
-the `RealSource` roll and the late PR Review selection.
+the `RealSource` roll and the late PR Review selection. The one exception,
+since 2026-12-21, is the day a Code Review finding is planted (item 2).
 
 Each type is a `CodeReview::ReviewType` (or `PrReview`), listed in
 `CodeReview.standing_variants`. Add stores the chosen key in
@@ -84,8 +85,10 @@ kind so a later kind with its own formats can share the column.
    Review is planted, the standing choice gives way: the finding is planned
    as one application code file with no `RealSource` excerpt, the format
    `CodeReview.finding_host?` accepts. On every other day the standing
-   choice holds. A learner with no standing choice keeps the automatic
-   roll, so their finding still waits for a day the roll can host it.
+   choice holds. Since 2026-12-21 (CG-07.3) the automatic roll gives way
+   the same way, so a learner with no standing choice no longer waits for
+   a day the roll can host the finding
+   (`docs/decisions/multi-file-code-review.md`, "Every level").
 3. The standing choice, when the type fits that day. A type that does not
    fit falls back to Automatic for the day: PR Review outside Ruby on Rails,
    multi-file at a level that shows one file, or a key no longer offered.

@@ -14,7 +14,7 @@ class DailyPlan::CodeReviewFormat
 
   def requested? = @chosen.present? && !@standing
 
-  def gives_way?(finding_kind) = @standing && finding_kind == KIND.key
+  def gives_way?(finding_kind) = finding_kind == KIND.key && !requested?
 
   def mode(finding_kind: nil)
     return KIND.finding_host_fields.fetch(:code_review_mode) if gives_way?(finding_kind)

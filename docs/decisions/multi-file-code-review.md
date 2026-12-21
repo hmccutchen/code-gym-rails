@@ -248,11 +248,21 @@ file-path and parse check exists.
 The mid-level generation, judge and grading prompts are byte for byte what
 they were; prompt snapshots for every level hold that.
 
-- **A Code Review finding waits on PR Review days at every level.** A
-  finding needs an ordinary single-file application excerpt
-  (`CodeReview.finding_host?`), and `DailyPlan::FindingOpportunity` checks
-  the delivery variant the day would get. When that variant is PR Review, the
-  finding waits for another day, as it already did at mid-level.
+- **A Code Review finding takes the day's Code Review format when it is
+  planted (revised 2026-12-21).** A finding needs one application code
+  file with no `RealSource` excerpt (`CodeReview.finding_host?`). Until
+  2026-12-21 an automatic learner's finding waited for a day whose roll
+  landed that format, so a PR Review, test file, schema review, multi-file
+  or excerpt roll kept it waiting at every level. The owner decided on
+  2026-12-21 (CG-07.3) that Automatic gets the treatment a standing type
+  already had: on the day `DailyPlan::FindingOpportunity` plants a Code
+  Review finding, the automatic roll gives way to
+  `CodeReview.finding_host_fields`, and no PR Review is rolled for that
+  section. Nothing else about the choice changes. Owed maintenance still
+  comes first and keeps the day's roll, a type chosen in Add still wins,
+  and a finding that no host can take still waits. On a finding day an
+  automatic learner sees fewer test file, schema, PR Review and multi-file
+  exercises; the cap of three accepted findings bounds that.
 
 ### Generation and blind judgment
 
