@@ -85,6 +85,99 @@ RSpec.describe "Optional daily recall", type: :system do
     expect(page.evaluate_script("window.recallWrites.length")).to eq(1)
   end
 
+  describe "the first touch on practice at phone width" do
+    let(:summary) { %([data-controller~="answer-form"] summary) }
+
+    # Not every browser keeps a scroll anchor, so the page must hold the control in place itself.
+    def show_recall_without_scroll_anchoring
+      recall_transport
+      resize(390, height: 844)
+      visit_as(user)
+      expect(page).to have_text("Which operation preserves the original collection?")
+      page.execute_script("document.documentElement.style.overflowAnchor = 'none'")
+    end
+
+    def scroll_target_to(selector, from_top:)
+      page.evaluate_script(<<~JS)
+        (() => {
+          const target = document.querySelector('#{selector}'), root = document.documentElement;
+          const card = document.querySelector(".daily-recall"), maxScroll = root.scrollHeight - innerHeight;
+          const wanted = target.getBoundingClientRect().top + scrollY - #{from_top};
+          scrollTo({ top: Math.min(wanted, maxScroll - 150), behavior: "instant" });
+          const cardSpace = card.offsetHeight + parseFloat(getComputedStyle(card).marginBottom);
+          return { room_to_keep: scrollY >= cardSpace, short_of_end: scrollY <= maxScroll - 100,
+                   top: target.getBoundingClientRect().top };
+        })()
+      JS
+    end
+
+    def top_of(selector)
+      page.evaluate_script("document.querySelector('#{selector}').getBoundingClientRect().top")
+    end
+
+    def tap(selector)
+      page.driver.with_playwright_page do |pw|
+        box = pw.locator(selector).first.bounding_box
+        pw.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        pw.mouse.down
+        pw.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        pw.mouse.up
+      end
+    end
+
+    def expect_one_skip_with_card_hidden
+      expect(page).to have_no_css(".daily-recall:not([hidden])")
+      wait_for_js_condition("window.recallWrites.length === 1")
+      expect(page.evaluate_script("window.recallWrites.map(write => write.status)")).to eq([ "skipped" ])
+    end
+
+    it "presses a rating button with one tap and keeps it in place" do
+      rating = %(button[data-rating-for="code_review"][data-rating="right_level"])
+      show_recall_without_scroll_anchoring
+      start = scroll_target_to(rating, from_top: 422)
+      expect(start).to include("room_to_keep" => true, "short_of_end" => true)
+      tap(rating)
+      expect(page).to have_css(%(#{rating}[aria-pressed="true"]))
+      expect_one_skip_with_card_hidden
+      expect(top_of(rating)).to be_within(1).of(start["top"])
+    end
+
+    it "focuses the answer box with one tap and keeps it in place" do
+      answer = %(textarea[data-field="code_review"])
+      show_recall_without_scroll_anchoring
+      start = scroll_target_to(answer, from_top: 422)
+      expect(start).to include("room_to_keep" => true, "short_of_end" => true)
+      tap(answer)
+      expect_one_skip_with_card_hidden
+      expect(page.evaluate_script("document.activeElement.matches('#{answer}')")).to be(true)
+      expect(top_of(answer)).to be_within(1).of(start["top"])
+    end
+
+    it "folds a section with one tap at the top of the page before the card goes" do
+      show_recall_without_scroll_anchoring
+      before = top_of(summary)
+      page.execute_script(<<~JS)
+        window.addEventListener("click", (event) => window.summaryTopAtClick =
+          event.target.closest("summary")?.getBoundingClientRect().top, { capture: true, once: true });
+      JS
+      tap(summary)
+      expect(page).to have_css("details.section:not([open])")
+      expect(page.evaluate_script("window.summaryTopAtClick")).to be_within(1).of(before)
+      expect_one_skip_with_card_hidden
+    end
+
+    it "keeps keyboard focus in place when tabbing from the card into practice" do
+      show_recall_without_scroll_anchoring
+      start = scroll_target_to(summary, from_top: 100)
+      expect(start["room_to_keep"]).to be(true)
+      page.execute_script(%(document.querySelector('[data-action="daily-recall#uncertain"]').focus({ preventScroll: true })))
+      page.driver.with_playwright_page { |pw| pw.keyboard.press("Tab") }
+      expect_one_skip_with_card_hidden
+      expect(page.evaluate_script("document.activeElement === document.querySelector('#{summary}')")).to be(true)
+      expect(top_of(summary)).to be_within(1).of(start["top"])
+    end
+  end
+
   it "does not offer a question after typing before the recall controller connects" do
     recall_transport
     held = false

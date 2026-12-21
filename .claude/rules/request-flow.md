@@ -136,8 +136,9 @@ Editable dashboard renders:
        stays hidden unless the offer succeeds and practice is untouched.
   └→ POST /daily_recall can end the offer with an answer, uncertainty or
        skip. The service checks the current exercise before grading and
-       releasing feedback. Practice interaction hides the card and attempts
-       a skip when an offer is still open.
+       releasing feedback. Practice interaction attempts a skip at once
+       when an offer is still open, and hides the card once the touched
+       control has acted, keeping that control where it was.
 
 User interacts:
   └→ ResponsesController#create      → auto-saves answers + difficulty rating

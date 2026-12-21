@@ -10,7 +10,7 @@ export default class extends Controller {
     this.stopped = false
     this.practiceStarted = this.practiceStarted || this.alreadyPracticing()
     this.observePractice = (event) => {
-      if (event.target.closest?.('[data-controller~="answer-form"]')) this.beginPractice()
+      if (event.target.closest?.('[data-controller~="answer-form"]')) this.beginPractice(event)
     }
     this.practiceEvents = ["pointerdown", "focusin", "input", "change"]
     this.practiceEvents.forEach((name) => document.addEventListener(name, this.observePractice, true))
@@ -19,6 +19,7 @@ export default class extends Controller {
 
   disconnect() {
     this.stopped = true
+    this.activation?.abort()
     this.practiceEvents.forEach((name) => document.removeEventListener(name, this.observePractice, true))
   }
 
@@ -50,11 +51,29 @@ export default class extends Controller {
     this.element.hidden = false
   }
 
-  beginPractice() {
+  beginPractice(event) {
     if (this.practiceStarted) return
     this.practiceStarted = true
+    if (this.recall && !this.completed && !this.sending) this.complete("skipped")
+    if (event.type === "pointerdown") this.hideAfterActivation(event.target)
+    else this.hideKeepingPlace(event.target)
+  }
+
+  // A pointer press activates on its click; hiding sooner moves the control out from under the finger.
+  hideAfterActivation(target) {
+    this.activation = new AbortController()
+    const hide = () => {
+      this.activation.abort()
+      this.hideKeepingPlace(target)
+    }
+    const settled = ["click", "pointercancel", "contextmenu"]
+    settled.forEach((name) => document.addEventListener(name, hide, { capture: true, signal: this.activation.signal }))
+  }
+
+  hideKeepingPlace(target) {
+    const before = target.getBoundingClientRect().top
     this.element.hidden = true
-    if (this.recall && !this.completed && !this.sending) this.dismiss()
+    window.scrollBy({ top: target.getBoundingClientRect().top - before, behavior: "instant" })
   }
 
   answer(event) { this.complete("answered", event.currentTarget.dataset.choice) }

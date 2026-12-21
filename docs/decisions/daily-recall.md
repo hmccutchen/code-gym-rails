@@ -3,8 +3,10 @@
 Daily recall gives the learner a brief chance to retrieve a concept from
 earlier practice. After the initial engineering exercise appears on the
 dashboard, an independent request can offer a single optional question
-for the learner's local calendar date. Starting practice hides the card
-immediately and attempts to record a skip. An existing practice draft
+for the learner's local calendar date. Starting practice attempts to
+record a skip at once. The card hides after the control the learner
+touched has acted, and the page scrolls so that control stays where it
+was, so the first tap on an exercise control always works. An existing practice draft
 suppresses the card. When the server discovers saved practice on a later
 offer request, it settles any open row as skipped. Practice, Add, regeneration
 and submission can proceed while recall is unavailable or still loading.
