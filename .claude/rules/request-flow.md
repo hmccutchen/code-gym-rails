@@ -137,8 +137,11 @@ Editable dashboard renders:
   └→ POST /daily_recall can end the offer with an answer, uncertainty or
        skip. The service checks the current exercise before grading and
        releasing feedback. Practice interaction attempts a skip at once
-       when an offer is still open, and hides the card once the touched
-       control has acted, keeping that control where it was.
+       when an offer is still open. A press turns the card invisible,
+       keeping its space, and the card collapses when the press ends, at
+       the start of its click and before the control's own handlers; the
+       page scrolls by the distance the answer form moved, so it stays in
+       place.
 
 User interacts:
   └→ ResponsesController#create      → auto-saves answers + difficulty rating

@@ -4,12 +4,21 @@ Daily recall gives the learner a brief chance to retrieve a concept from
 earlier practice. After the initial engineering exercise appears on the
 dashboard, an independent request can offer a single optional question
 for the learner's local calendar date. Starting practice attempts to
-record a skip at once. The card hides after the control the learner
-touched has acted, and the page scrolls so that control stays where it
-was, so the first tap on an exercise control always works. An existing practice draft
+record a skip at once. A press on the exercise turns the card invisible
+straight away, keeping its space, so nothing moves under the finger. The
+card collapses when the press ends: at the start of its click, before
+the control's own handlers run, or on a cancelled press or a context
+menu. Focus, typing or a change without a press collapses it at once.
+Each collapse scrolls the page by the distance the answer form moved, so
+the form stays where it was whenever the page has room to scroll back.
+At the very top of the page there is no room, so the control acts and
+then moves up. A press that never ends in one of those events, such as
+one on the disabled Submit button, leaves the invisible card's space in
+place until the next click anywhere. An existing practice draft
 suppresses the card. When the server discovers saved practice on a later
-offer request, it settles any open row as skipped. Practice, Add, regeneration
-and submission can proceed while recall is unavailable or still loading.
+offer request, it settles any open row as skipped. Practice, Add,
+regeneration and submission can proceed while recall is unavailable or
+still loading.
 
 ## Evidence and selection
 

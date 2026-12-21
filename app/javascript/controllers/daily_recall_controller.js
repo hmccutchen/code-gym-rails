@@ -2,6 +2,8 @@
 import { Controller } from "@hotwired/stimulus"
 import request from "code_gym/request"
 
+const ANSWER_FORM = '[data-controller~="answer-form"]'
+
 export default class extends Controller {
   static targets = ["stem", "choices", "question", "feedback", "error", "skip", "done"]
   static values = { offerUrl: String, completeUrl: String, draftScope: String, failed: String, correct: String, incorrect: String }
@@ -10,7 +12,7 @@ export default class extends Controller {
     this.stopped = false
     this.practiceStarted = this.practiceStarted || this.alreadyPracticing()
     this.observePractice = (event) => {
-      if (event.target.closest?.('[data-controller~="answer-form"]')) this.beginPractice(event)
+      if (event.target.closest?.(ANSWER_FORM)) this.beginPractice(event)
     }
     this.practiceEvents = ["pointerdown", "focusin", "input", "change"]
     this.practiceEvents.forEach((name) => document.addEventListener(name, this.observePractice, true))
@@ -19,12 +21,12 @@ export default class extends Controller {
 
   disconnect() {
     this.stopped = true
-    this.activation?.abort()
+    this.pressEnd?.abort()
     this.practiceEvents.forEach((name) => document.removeEventListener(name, this.observePractice, true))
   }
 
   alreadyPracticing() {
-    const form = document.querySelector('[data-controller~="answer-form"]')
+    const form = document.querySelector(ANSWER_FORM)
     return Boolean(window.CodeGymEarlyEdit?.dirty || form?.contains(document.activeElement) ||
       form?.querySelector('button[data-rating-for][aria-pressed="true"]') ||
       [...(form?.querySelectorAll("textarea[data-field]") || [])].some((area) => area.value !== area.defaultValue))
@@ -54,26 +56,26 @@ export default class extends Controller {
   beginPractice(event) {
     if (this.practiceStarted) return
     this.practiceStarted = true
-    if (this.recall && !this.completed && !this.sending) this.complete("skipped")
-    if (event.type === "pointerdown") this.hideAfterActivation(event.target)
-    else this.hideKeepingPlace(event.target)
+    this.complete("skipped")
+    if (event.type === "pointerdown") this.hideUntilPressEnds()
+    else this.collapseKeepingPlace()
   }
 
-  // A pointer press activates on its click; hiding sooner moves the control out from under the finger.
-  hideAfterActivation(target) {
-    this.activation = new AbortController()
-    const hide = () => {
-      this.activation.abort()
-      this.hideKeepingPlace(target)
-    }
-    const settled = ["click", "pointercancel", "contextmenu"]
-    settled.forEach((name) => document.addEventListener(name, hide, { capture: true, signal: this.activation.signal }))
+  // Collapsing during the press moves the control out from under the finger, so the card only turns invisible.
+  hideUntilPressEnds() {
+    this.element.style.visibility = "hidden"
+    this.pressEnd = new AbortController()
+    const collapse = () => this.collapseKeepingPlace()
+    const ends = ["click", "pointercancel", "contextmenu"]
+    ends.forEach((name) => document.addEventListener(name, collapse, { capture: true, signal: this.pressEnd.signal }))
   }
 
-  hideKeepingPlace(target) {
-    const before = target.getBoundingClientRect().top
+  collapseKeepingPlace() {
+    this.pressEnd?.abort()
+    const form = document.querySelector(ANSWER_FORM)
+    const before = form.getBoundingClientRect().top
     this.element.hidden = true
-    window.scrollBy({ top: target.getBoundingClientRect().top - before, behavior: "instant" })
+    window.scrollBy({ top: form.getBoundingClientRect().top - before, behavior: "instant" })
   }
 
   answer(event) { this.complete("answered", event.currentTarget.dataset.choice) }
@@ -83,13 +85,13 @@ export default class extends Controller {
   dismiss() {
     this.dismissed = true
     this.element.hidden = true
-    if (this.recall && !this.completed && !this.sending) this.complete("skipped")
+    this.complete("skipped")
   }
 
   async complete(status, choice) {
     if (!this.recall || this.completed || this.sending) return
     this.sending = true
-    this.errorTarget.hidden = true
+    if (!this.practiceStarted) this.errorTarget.hidden = true
     this.questionTarget.querySelectorAll("button").forEach((button) => button.disabled = true)
     const result = await request.send("POST", this.completeUrlValue,
       { id: this.recall.id, date: this.recall.date, status: status, choice_id: choice }, { fallback: this.failedValue })

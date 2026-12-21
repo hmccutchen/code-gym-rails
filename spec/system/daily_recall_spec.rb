@@ -87,14 +87,15 @@ RSpec.describe "Optional daily recall", type: :system do
 
   describe "the first touch on practice at phone width" do
     let(:summary) { %([data-controller~="answer-form"] summary) }
+    let(:rating) { %(button[data-rating-for="code_review"][data-rating="right_level"]) }
 
     # Not every browser keeps a scroll anchor, so the page must hold the control in place itself.
-    def show_recall_without_scroll_anchoring
-      recall_transport
+    def show_recall(scroll_anchoring: false, fail_completion: false)
+      recall_transport(fail_completion: fail_completion)
       resize(390, height: 844)
       visit_as(user)
       expect(page).to have_text("Which operation preserves the original collection?")
-      page.execute_script("document.documentElement.style.overflowAnchor = 'none'")
+      page.execute_script("document.documentElement.style.overflowAnchor = 'none'") unless scroll_anchoring
     end
 
     def scroll_target_to(selector, from_top:)
@@ -111,70 +112,176 @@ RSpec.describe "Optional daily recall", type: :system do
       JS
     end
 
-    def top_of(selector)
-      page.evaluate_script("document.querySelector('#{selector}').getBoundingClientRect().top")
+    def two_frames(pw)
+      pw.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
     end
 
-    def tap(selector)
+    def mouse_press(selector, button: "left")
       page.driver.with_playwright_page do |pw|
         box = pw.locator(selector).first.bounding_box
         pw.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-        pw.mouse.down
-        pw.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
-        pw.mouse.up
+        pw.mouse.down(button: button)
+        two_frames(pw)
+        yield if block_given?
+        pw.mouse.up(button: button)
       end
     end
 
-    def expect_one_skip_with_card_hidden
+    def touch(type, x: nil, y: nil)
+      points = x ? [ { x: x, y: y } ] : []
+      cdp_session.send_message("Input.dispatchTouchEvent", params: { type: type, touchPoints: points })
+    end
+
+    def touch_tap(selector)
+      box = rect(selector)
+      x, y = box["left"] + box["width"] / 2, box["top"] + box["height"] / 2
+      touch("touchStart", x: x, y: y)
+      page.driver.with_playwright_page { |pw| two_frames(pw) }
+      yield if block_given?
+      touch("touchEnd")
+    end
+
+    def touch_pan(selector)
+      box = rect(selector)
+      x, y = box["left"] + box["width"] / 2, box["top"] + box["height"] / 2
+      touch("touchStart", x: x, y: y)
+      (1..8).each { |step| touch("touchMove", x: x, y: y - step * 30) }
+      touch("touchEnd")
+    end
+
+    def card_state
+      page.evaluate_script(<<~JS)
+        (() => {
+          const card = document.querySelector(".daily-recall");
+          return { collapsed: card.hidden, visible: getComputedStyle(card).visibility === "visible" };
+        })()
+      JS
+    end
+
+    def recall_statuses
+      page.evaluate_script("window.recallWrites.map(write => write.status)")
+    end
+
+    def expect_card_invisible_in_place(selector, top)
+      expect(card_state).to eq("collapsed" => false, "visible" => false)
+      expect(rect(selector)["top"]).to be_within(1).of(top)
+    end
+
+    def expect_one_skip_with_card_collapsed
       expect(page).to have_no_css(".daily-recall:not([hidden])")
       wait_for_js_condition("window.recallWrites.length === 1")
-      expect(page.evaluate_script("window.recallWrites.map(write => write.status)")).to eq([ "skipped" ])
+      expect(recall_statuses).to eq([ "skipped" ])
     end
 
-    it "presses a rating button with one tap and keeps it in place" do
-      rating = %(button[data-rating-for="code_review"][data-rating="right_level"])
-      show_recall_without_scroll_anchoring
+    { "a mouse click" => :mouse_press, "a touch tap" => :touch_tap }.each do |way, press|
+      it "presses a rating button with #{way}, hiding the card during the press and keeping the button in place" do
+        show_recall
+        start = scroll_target_to(rating, from_top: 422)
+        expect(start).to include("room_to_keep" => true, "short_of_end" => true)
+        public_send(press, rating) { expect_card_invisible_in_place(rating, start["top"]) }
+        expect(page).to have_css(%(#{rating}[aria-pressed="true"]))
+        expect_one_skip_with_card_collapsed
+        expect(rect(rating)["top"]).to be_within(1).of(start["top"])
+      end
+    end
+
+    it "keeps a rating button in place on a mouse click with scroll anchoring left on" do
+      show_recall(scroll_anchoring: true)
       start = scroll_target_to(rating, from_top: 422)
       expect(start).to include("room_to_keep" => true, "short_of_end" => true)
-      tap(rating)
+      mouse_press(rating)
       expect(page).to have_css(%(#{rating}[aria-pressed="true"]))
-      expect_one_skip_with_card_hidden
-      expect(top_of(rating)).to be_within(1).of(start["top"])
+      expect_one_skip_with_card_collapsed
+      expect(rect(rating)["top"]).to be_within(1).of(start["top"])
     end
 
-    it "focuses the answer box with one tap and keeps it in place" do
-      answer = %(textarea[data-field="code_review"])
-      show_recall_without_scroll_anchoring
-      start = scroll_target_to(answer, from_top: 422)
+    it "collapses the card when a touch that starts on practice pans the page" do
+      show_recall
+      start = scroll_target_to(rating, from_top: 422)
+      expect(start["room_to_keep"]).to be(true)
+      page.execute_script(<<~JS)
+        window.pointerCancels = 0;
+        document.addEventListener("pointercancel", () => window.pointerCancels++, true);
+      JS
+      touch_pan(rating)
+      expect_one_skip_with_card_collapsed
+      expect(page.evaluate_script("window.pointerCancels")).to be > 0
+      expect(page).to have_no_css(%(#{rating}[aria-pressed="true"]))
+    end
+
+    it "collapses the card on a right-click in practice and keeps the control in place" do
+      show_recall
+      start = scroll_target_to(rating, from_top: 422)
       expect(start).to include("room_to_keep" => true, "short_of_end" => true)
-      tap(answer)
-      expect_one_skip_with_card_hidden
-      expect(page.evaluate_script("document.activeElement.matches('#{answer}')")).to be(true)
-      expect(top_of(answer)).to be_within(1).of(start["top"])
+      mouse_press(rating, button: "right")
+      expect_one_skip_with_card_collapsed
+      expect(page).to have_no_css(%(#{rating}[aria-pressed="true"]))
+      expect(rect(rating)["top"]).to be_within(1).of(start["top"])
     end
 
-    it "folds a section with one tap at the top of the page before the card goes" do
-      show_recall_without_scroll_anchoring
-      before = top_of(summary)
+    it "keeps the card's error line during the press, so the first tap after a failed save stays in place" do
+      show_recall(fail_completion: true)
+      click_button "I'm not sure"
+      expect(page).to have_text("Recall unavailable")
+      start = scroll_target_to(rating, from_top: 422)
+      expect(start).to include("room_to_keep" => true, "short_of_end" => true)
+      mouse_press(rating) { expect_card_invisible_in_place(rating, start["top"]) }
+      expect(page).to have_css(%(#{rating}[aria-pressed="true"]))
+      expect(page).to have_no_css(".daily-recall:not([hidden])")
+      wait_for_js_condition("window.recallWrites.length === 2")
+      expect(recall_statuses).to eq(%w[uncertain skipped])
+      expect(rect(rating)["top"]).to be_within(1).of(start["top"])
+    end
+
+    it "hides the card in place on a press of the disabled Submit button and collapses it on the next click" do
+      submit = "#submit-answers"
+      show_recall
+      expect(page).to have_button(I18n.t("dashboard.exercise.submit"), disabled: true)
+      page.execute_script(%(scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })))
+      start = rect(submit)["top"]
+      mouse_press(submit)
+      wait_for_js_condition("window.recallWrites.length === 1")
+      expect_card_invisible_in_place(submit, start)
+      later = scroll_target_to(rating, from_top: 422)
+      mouse_press(rating)
+      expect(page).to have_css(%(#{rating}[aria-pressed="true"]))
+      expect_one_skip_with_card_collapsed
+      expect(rect(rating)["top"]).to be_within(1).of(later["top"])
+    end
+
+    it "folds a section with one tap at the top of the page, and the section moves up once the card collapses" do
+      show_recall
+      before = rect(summary)["top"]
       page.execute_script(<<~JS)
         window.addEventListener("click", (event) => window.summaryTopAtClick =
           event.target.closest("summary")?.getBoundingClientRect().top, { capture: true, once: true });
       JS
-      tap(summary)
+      mouse_press(summary)
       expect(page).to have_css("details.section:not([open])")
       expect(page.evaluate_script("window.summaryTopAtClick")).to be_within(1).of(before)
-      expect_one_skip_with_card_hidden
+      expect_one_skip_with_card_collapsed
+    end
+
+    it "focuses the answer box with one tap and keeps it in place" do
+      answer = %(textarea[data-field="code_review"])
+      show_recall
+      start = scroll_target_to(answer, from_top: 422)
+      expect(start).to include("room_to_keep" => true, "short_of_end" => true)
+      mouse_press(answer)
+      expect_one_skip_with_card_collapsed
+      expect(page.evaluate_script("document.activeElement.matches('#{answer}')")).to be(true)
+      expect(rect(answer)["top"]).to be_within(1).of(start["top"])
     end
 
     it "keeps keyboard focus in place when tabbing from the card into practice" do
-      show_recall_without_scroll_anchoring
+      show_recall
       start = scroll_target_to(summary, from_top: 100)
       expect(start["room_to_keep"]).to be(true)
       page.execute_script(%(document.querySelector('[data-action="daily-recall#uncertain"]').focus({ preventScroll: true })))
       page.driver.with_playwright_page { |pw| pw.keyboard.press("Tab") }
-      expect_one_skip_with_card_hidden
+      expect_one_skip_with_card_collapsed
       expect(page.evaluate_script("document.activeElement === document.querySelector('#{summary}')")).to be(true)
-      expect(top_of(summary)).to be_within(1).of(start["top"])
+      expect(rect(summary)["top"]).to be_within(1).of(start["top"])
     end
   end
 
