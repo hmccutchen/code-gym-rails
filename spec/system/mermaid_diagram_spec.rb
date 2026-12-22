@@ -88,6 +88,25 @@ RSpec.describe "Mermaid diagram failure cleanup", type: :system do
     expect(count(EMPTY_DIAGRAMS)).to eq(0)
   end
 
+  TALLEST_PAGE_SEEN = <<~JS
+    window.tallestPageSeen = 0;
+    new MutationObserver(() => {
+      window.tallestPageSeen = Math.max(window.tallestPageSeen, document.documentElement.scrollHeight);
+    }).observe(document, { childList: true, subtree: true });
+  JS
+
+  it "never makes the page taller than it ends up while a diagram renders at phone width" do
+    ps = FakeService::EXERCISE_PROBLEM_SET.deep_dup
+    ps["code_review"]["diagram"] = "flowchart TD\n  A[Job] --> B[(DB)]"
+    resize(390, height: 844)
+    page.driver.with_playwright_page { |pw| pw.add_init_script(script: TALLEST_PAGE_SEEN) }
+    start_dashboard(ps)
+
+    wait_for { count(RENDERED_DIAGRAMS) == 1 }
+    final_height = count("document.documentElement.scrollHeight")
+    expect(count("window.tallestPageSeen")).to be <= final_height
+  end
+
   # Cleanup that removes the nearest <details> unconditionally would delete a reference box the diagram doesn't own.
   it "takes out only its own div when a failed diagram sits in a box it does not own" do
     ps = FakeService::EXERCISE_PROBLEM_SET.deep_dup.except("challenge")

@@ -437,6 +437,14 @@ blocked or slow CDN) is handled separately: the module script removes the
 whole disclosure it owns, not just this div, so a failed diagram never leaves
 an empty box behind.
 
+## `.mermaid-measure`
+
+The mermaid controller hands Mermaid this box to measure diagrams in. It is
+fixed to the viewport and hidden with `visibility: hidden`, so what Mermaid
+draws there never adds to the page's scroll height but is still laid out for
+measuring. `docs/code-notes/app/javascript/controllers/mermaid_controller.md`
+has the reasoning.
+
 ## `.gloss-term::after` below 600px
 
 Below this breakpoint `.section` sets its own padding, so the panel is

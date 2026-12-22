@@ -50,3 +50,21 @@ initially had no diagrams. A render already in progress drains newly appended
 containers before finishing. Containers marked `data-mermaid-done` are never
 rendered again, preserving existing SVG and answer inputs. The same strict
 initialization and failure cleanup apply to appended diagrams.
+
+## Measuring off the page's height
+
+Mermaid draws each diagram in a temporary node so it can measure the text, then
+returns the SVG and removes the node. Called without a container, it appends
+that node to the end of `<body>`, where it adds about 158px to the page at phone
+width until it goes. Someone scrolled to the very bottom of Today while a
+diagram first rendered saw the page jump back by that much. The controller now
+passes Mermaid one reusable container, `.mermaid-measure`, appended to the
+body. The layout's stylesheet fixes it to the viewport and hides it with
+`visibility: hidden`, so its contents never add to the page's scroll height.
+It stays laid out, which Mermaid needs to measure text: `display: none` or a
+closed `<details>` would break the measurement. It sits in the body, so it
+inherits the same font settings as the old node, and the rendered SVG comes
+out the same size. Mermaid empties the container before each render and
+removes its node after, so the box is empty between renders. `disconnect()`
+removes it. `spec/system/mermaid_diagram_spec.rb` checks that the page never
+grows past its final height while a diagram renders at phone width.
