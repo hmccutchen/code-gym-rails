@@ -1,14 +1,13 @@
 ---
 paths:
   - "app/prompts/{learner_items_prompt,explanation_reply_prompt}.rb"
-  - "app/models/{learner_note,learner_item,learner_items_reply,explanation_reply,note_question,explain_question,learner_extraction,learner_day}.rb"
+  - "app/models/{learner_notes,learner_note,learner_item,learner_items_reply,explanation_reply,note_question,explain_question,learner_extraction,learner_day}.rb"
   - "app/models/learner_item/merge.rb"
   - "app/models/reminder_offer.rb"
   - "app/models/reminder_offer/readable.rb"
   - "app/prompts/generation_prompt/reminder_guidance.rb"
   - "app/services/practice_generation/reminders.rb"
   - "app/services/judged_generation/reminder_claims.rb"
-  - "app/clients/learner_notes.rb"
   - "app/jobs/{extract_learner_items,sweep_learner_notes}_job.rb"
   - "app/controllers/{learner_explanations,account_learner_items,account_learner_notes}_controller.rb"
   - "app/views/accounts/_learner_notes.html.erb"
@@ -26,12 +25,14 @@ reasoning, is `docs/decisions/learner-notes.md`; read it before changing
 this area.
 
 - **Off by default.** Nothing here runs unless `LearnerNotes.on_for?(user)`:
-  `LEARNER_NOTES` exactly `"1"`, the account's `learner_notes_enabled`
-  setting on, and the account's own key. It is the one statement of that
-  rule; the gate, the job and its queueing read it, and a view reads the
-  gate's helpers. With any of them off, every page and prompt is unchanged,
-  except that an account whose setting is on without its own key keeps the
-  Account page's turn-off control.
+  the account's `learner_notes_enabled` setting on, and the account's own
+  key. No environment variable is part of it. It is the one statement of that
+  rule; the gate, the job, its queueing and `PracticeGeneration::Reminders`
+  read it, and a view reads the gate's helpers. With the setting off, Today
+  and every prompt are as they were before learner notes. An account with its
+  own key still sees the Account page's setting, one whose setting is on
+  without a key keeps its turn-off control, and the privacy page describes
+  learner notes to everyone.
 - **What may read notes and items.** `learner_notes_isolation_spec` names
   the files that may name `LearnerNote` or `LearnerItem`, or a
   `learner_note`/`learner_item` name inside a longer one.
@@ -148,7 +149,7 @@ this area.
   The purpose is `explanation_reply` (250-token cap, the default read
   timeout, no caching, each provider's default route). The reply is the
   provider's words, so extraction and generation never read it.
-  `POST /learner_explanation/reply` makes no call with the switch or setting off or without the
+  `POST /learner_explanation/reply` makes no call with the setting off or without the
   account's own key; the key hold does not stop it, and a failure never
   counts toward the hold. A failure is worded by `ProviderFailureText` on
   the `explanation_reply` surface (`ProviderFailureRendering`, so a
@@ -212,9 +213,8 @@ this area.
   `LearnerItem::KEPT_AFTER_CLOSE` after `closed_on`, so an inactive
   account's items still go. The privacy page reads
   both, the look-back window and the open-item limit from
-  `PrivacyNotice.facts`, so a change to one changes the page. It shows the
-  learner notes lines, and `stored.body_with_learner_notes` in place of
-  `stored.body`, only while `LEARNER_NOTES` is on.
+  `PrivacyNotice.facts`, so a change to one changes the page. It
+  always shows the learner notes lines, whatever the reader's setting.
 - **Duck turns in the extraction prompt** pass through `UserText.defanged`,
   so a duck reply carrying engineer tags never reads as the engineer's words.
   They come from `DuckThread#turns_for`, role and content only, so a duck

@@ -13,7 +13,6 @@ module LearnerNotesGate
 
   # :on_without_key keeps the turn-off control for an account that lost its own key with the setting on.
   def learner_notes_setting
-    return unless LearnerNotes.enabled?
     return :on if learner_notes_on?
     return :on_without_key if current_user.learner_notes_enabled?
 

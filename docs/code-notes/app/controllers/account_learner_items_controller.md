@@ -2,8 +2,8 @@
 
 Both actions run without `require_provider`, so an account that removed its
 key and still has rows can still close and delete
-them. Neither needs `LEARNER_NOTES`: the section shows while the account has
-rows, so its buttons must work with the switch off.
+them. Neither checks the account's setting: the section shows while the
+account has rows, so its buttons must work with the setting off.
 
 `LearnerItem.dismiss!` and `.remove!` take the user row lock and look the item
 up through the account's own rows, so another account's id answers as

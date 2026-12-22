@@ -6,7 +6,6 @@ RSpec.describe "The reply to an explanation", type: :request do
   let(:replies) { [ ExplanationReply::Reply.new(sound: "You named the per-row query.", correction: "Preloading adds one query, not none.") ] }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     login_as(user)
     allow_any_instance_of(AiService).to receive(:explanation_reply) do |_service, _user, **values|
       calls << values

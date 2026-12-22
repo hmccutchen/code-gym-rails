@@ -111,7 +111,7 @@ RSpec.describe "Learner notes isolation" do
   end
 
   it "keeps ConceptMastery out of every file added for learner notes" do
-    added = %w[app/clients/learner_notes.rb app/controllers/concerns/learner_notes_gate.rb
+    added = %w[app/models/learner_notes.rb app/controllers/concerns/learner_notes_gate.rb
                app/controllers/concerns/learner_note_questions.rb
                app/models/note_question.rb app/views/shared/_learner_note.html.erb
                app/views/accounts/_learner_notes.html.erb

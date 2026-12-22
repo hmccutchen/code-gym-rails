@@ -11,7 +11,6 @@ RSpec.describe ExtractLearnerItemsJob do
   let(:reply) { LearnerItemsReply::Result.new(items: [], dropped: {}) }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     allow_any_instance_of(FakeService).to receive(:extract_learner_items) do |_service, _user, **values|
       calls << values
       reply.is_a?(Exception) ? raise(reply) : reply
@@ -90,11 +89,8 @@ RSpec.describe ExtractLearnerItemsJob do
       expect(enqueued_jobs.map { |job| job["arguments"].first["run"] }).to contain_exactly("fallback", "early")
     end
 
-    it "queues nothing with the switch or the account's setting off" do
+    it "queues nothing with the account's setting off" do
       exercise = submitted_set
-      stub_env("LEARNER_NOTES" => nil)
-      described_class.queue_for_submitted(user, exercise)
-      stub_env("LEARNER_NOTES" => "1")
       user.update!(learner_notes_enabled: false)
       described_class.queue_for_submitted(user, exercise)
 
@@ -316,12 +312,6 @@ RSpec.describe ExtractLearnerItemsJob do
 
     it "stamps the set when the account's setting was turned off before the fallback" do
       user.update!(learner_notes_enabled: false)
-
-      expect_closed_without_a_call("fallback")
-    end
-
-    it "stamps the set when the switch was turned off before the fallback" do
-      stub_env("LEARNER_NOTES" => nil)
 
       expect_closed_without_a_call("fallback")
     end

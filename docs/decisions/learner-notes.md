@@ -107,7 +107,7 @@ keeps text-free counts in `plan_notes["learner_extraction"]` on the day's
 explanation reply's attempts. It is written under the exercise row lock and
 merges only its own key, so generation's notes are untouched. It makes no
 call, and closes the set, when learner notes are off for the account
-(`LearnerNotes.on_for?`: the switch, the setting and the account's own key),
+(`LearnerNotes.on_for?`: the setting and the account's own key),
 the key is held after repeated failures, or the day has no duck turn, note
 or explanation. A run carries the response it was queued for, so a run
 queued before Start over or a regeneration stops instead of reading the new
@@ -269,16 +269,25 @@ its offer if the engineer turns the setting off during the call. A used
 reminder still open when the set is saved closes as `used`, because it did
 shape that set.
 
-## Switches and the setting
+## The setting
 
-- `LEARNER_NOTES`, exactly `"1"`, on web and worker, turns on the setting, the
-  explain question, the reply, extraction and the reminders a new daily set
-  reads.
-- `users.learner_notes_enabled`, off by default, turns all of it on for one
-  account. It is offered only to an account on its own key.
+`users.learner_notes_enabled`, off by default, turns on the explain question,
+the reply, extraction and the reminders a new daily set reads for one
+account. It is offered only to an account on its own key. With it off, Today
+and every prompt are as they were before learner notes.
 
-With either off, every page and prompt is as it was. Setting or unsetting
-the variable is the owner's call, asked each time.
+**The deployment switch is gone (2026-12-22).** Until then a `LEARNER_NOTES`
+environment variable, exactly `"1"` on web and worker, also had to be on
+before the setting was offered. It let the feature ship dark. The owner is
+the app's only user and production already ran with it on, so the owner
+decided that the account's setting and its own key are the only control.
+Production behaves as before, and the variable is no longer read. A machine
+or deployment that had it unset, such as local development, now offers the
+setting too.
+`LearnerNotes` moved from `app/clients` to `app/models`, since it reads no
+environment and is now a pure decision about an account
+(`folders-by-layer.md`). To stop learner notes, turn the setting off on
+Account.
 
 ## The Account page
 
@@ -307,11 +316,11 @@ submitting runs no merge, and its open items would otherwise be kept
 forever. Both tables are deleted with the
 account (`deleting-an-account.md`), and a waiting fallback job, which names
 the user, is discarded with it. The note, the explanation and the reply are
-filtered from logs and `inspect`. While `LEARNER_NOTES` is on, the privacy
-page states what is stored, the request that reads it, the reply's own
-request and both periods, with every number read from `PrivacyNotice.facts`.
-With the switch unset, the page is exactly as it was before learner notes,
-including the list of what is stored (owner's decision, 2026-11-18).
+filtered from logs and `inspect`. The privacy page states what is stored,
+the request that reads it, the reply's own request and both periods, with every number read from `PrivacyNotice.facts`.
+It says so to every reader, whatever their setting. Until 2026-12-22 the page
+left these lines out while the deployment switch was unset (owner's decision,
+2026-11-18); with the switch gone they always show.
 
 ## Deletion keeps no record
 

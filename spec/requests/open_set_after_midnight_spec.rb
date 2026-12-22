@@ -16,7 +16,6 @@ RSpec.describe "Requests from a running account's set left open past midnight", 
   around { |example| travel_to(after_midnight) { example.run } }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     allow_any_instance_of(AiService).to receive(:duck_response).and_return("What runs first?")
     allow_any_instance_of(AiService).to receive(:critique_pseudocode).and_return(gaps_found: false, gaps: [])
     login_as(user)
