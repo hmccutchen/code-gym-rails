@@ -20,4 +20,6 @@ limits, under `MAX_BLOCK_CHARS`.
 ## `.schema`
 
 Adds the field before the closing brace of the kind's own fragment, so no
-section kind has to know that reminders exist.
+section kind has to know that reminders exist. A fragment that does not end
+in a closing brace raises, since the model would otherwise be told to fill a
+field its schema never shows.

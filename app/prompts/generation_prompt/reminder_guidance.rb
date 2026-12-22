@@ -32,7 +32,8 @@ module GenerationPrompt::ReminderGuidance
   def self.schema(fragment, kind, offer)
     return fragment unless offer && offer.kind_key == kind.key
 
-    fragment.sub(/\s*\}\z/) { |close| %(,\n    "#{ReminderOffer::FIELD}": ["string — the reference of a saved reminder this section used"]#{close}) }
+    close = fragment[/\s*\}\z/] or raise ArgumentError, "The #{kind.key} schema has no closing brace to add #{ReminderOffer::FIELD} before"
+    %(#{fragment.delete_suffix(close)},\n    "#{ReminderOffer::FIELD}": ["string — the reference of a saved reminder this section used"]#{close})
   end
 
   def self.entry(reminder)

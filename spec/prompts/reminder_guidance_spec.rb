@@ -82,6 +82,14 @@ RSpec.describe GenerationPrompt::ReminderGuidance do
     end
   end
 
+  it "raises when the fragment has no closing brace to extend, rather than leaving the field out" do
+    [ %("pattern": {\n  "question": "string"\n},), %("pattern": "string"), "" ].each do |fragment|
+      expect { described_class.schema(fragment, pattern, ReminderOffer.new("pattern", reminders)) }
+        .to raise_error(ArgumentError, "The pattern schema has no closing brace to add reminders_used before")
+      expect(described_class.schema(fragment, pattern, nil)).to eq(fragment)
+    end
+  end
+
   it "keeps the worst case, every open reminder at its limits, within its bound" do
     concept = ConceptBucket.slice_for("mixed").flat_map { |bucket| ConceptBucket.vocabulary_for(bucket) }.max_by(&:length)
     longest = { concept: concept, label: "x" * LearnerItem::MAX_LABEL_LENGTH }
