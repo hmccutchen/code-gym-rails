@@ -316,7 +316,7 @@ GEM
     regexp_parser (2.13.4)
     reline (0.8.0)
       io-console (~> 0.9)
-    resend (1.23.1)
+    resend (1.24.0)
       base64
       httparty (>= 0.22.0)
     rotp (6.4.0)
