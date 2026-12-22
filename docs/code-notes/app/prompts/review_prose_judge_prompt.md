@@ -1,6 +1,6 @@
 # `ReviewProseJudgePrompt`
 
-The prompt for the optional second pass that rewords a graded review's prose, moved out of `AiService` (#431). `AiService#judge_review_prose` still projects the review, makes the call and parses the verdict against that same projection. Its token cap and read timeout are call settings, in `CallProfiles`. `ReviewGrading#judged_review` runs the pass whenever the grading provider's `judges_prose` is true.
+The prompt for the second pass that rewords a graded review's prose, moved out of `AiService` (#431). `AiService#judge_review_prose` still projects the review, makes the call and parses the verdict against that same projection. Its token cap and read timeout are call settings, in `CallProfiles`. `ReviewGrading#judged_review` runs the pass whenever the grading provider's `judges_prose` is true.
 
 ## `.generate`
 

@@ -188,17 +188,27 @@ be removed, and this one had passed its gate and been on in production since
 2026-10-10. The `REVIEW_PROSE_JUDGE` variable is no longer read. The judge
 now runs wherever it ran with the switch on, so production behaves as before.
 Only the web service had the variable, and grading runs only there
-(`ResponsesController#review`), so no worker path gained the call. A machine that had it unset, such as local development with a Claude
-key, now makes one more billed call for each section it judges. Turning the
-judge off now takes a code change: return false from
-`ClaudeService.judges_review_prose?` and `.explicit_review_prose?`. The
-prompt and the route did not change here, so the gate did not have to run
-again. It still governs any later change to either.
+(`ResponsesController#review`), so no worker path gained the call. A machine
+that had it unset, such as local development with a Claude key, now makes one
+more billed call for each section it judges. The prompt and the route did not
+change here, so the gate did not have to run again. It still governs any later
+change to either.
+
+Turning the judge off now takes a code change: return false from
+`ClaudeService.judges_review_prose?` and `.explicit_review_prose?`, and update
+the examples that pin them in `spec/clients/ai_service_spec.rb` and
+`spec/clients/provider_operation_spec.rb`. A failed judge call already returns
+the original grade. A rewrite that passes the boundary but reads wrong stays
+on the page until that change deploys, and the grader's own prose is kept in
+`graded_prose`.
+
+Code from before this change still reads the Railway variable. Keep it on the
+web service until a rollback past this change is unlikely, then delete it.
 
 ## Explicit model preferences
 
 Provider defaults retain the trusted route described above. With explicit
 preferences, the configured judge must match the approved Claude model
-and controls to run this optional pass. Otherwise the original grader
+and controls to run this pass. Otherwise the original grader
 feedback is returned. Independent exercise judgment still uses its
 configured mandatory route.

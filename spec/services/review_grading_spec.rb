@@ -117,6 +117,16 @@ RSpec.describe ReviewGrading do
       expect(judge).to have_received(:call)
       expect(result).to include(ok: true, provider: "openai")
     end
+
+    it "never calls the prose judge when the provider does not judge prose" do
+      exercise, response = exercise_and_response
+      judge = spy(:independent_judge, call: ReviewProseVerdict.new(status: :keep))
+
+      result = review(%w[pattern], exercise: exercise, response: response, judges_prose: false, judge_prose: judge).fetch("pattern")
+
+      expect(judge).not_to have_received(:call)
+      expect(result).to include(ok: true)
+    end
   end
 
   describe "a failed section" do
@@ -453,8 +463,10 @@ RSpec.describe ReviewGrading do
         written = DailyResponse.create!(user: user, daily_exercise: day, date: Date.current,
                                         answers: { section => answer }.compact, submitted_at: Time.current)
         prompts = []
-        svc = GeminiService.new("key")
-        allow(svc).to receive(:call).and_wrap_original do |_m, request|
+        svc = FakeService.new("key")
+        allow(svc).to receive(:call).and_wrap_original do |original, request|
+          next original.call(request) if request.system == ReviewProseJudgePrompt::SYSTEM
+
           prompts << request.prompt
           { text: grade.to_json, input_tokens: 1, output_tokens: 1 }
         end
