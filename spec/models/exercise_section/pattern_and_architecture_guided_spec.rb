@@ -20,6 +20,14 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
 
   def fixtures(kind) = FakeService.const_get(kind.name.demodulize)
 
+  # Architecture's snapshot renders a stored judge fixture, so editing FakeService's section leaves the recorded prompt alone.
+  def judge_snapshot_section(kind)
+    return delivered(kind, fixtures(kind)::GUIDED.deep_dup, mode: "guided") unless kind == ExerciseSection::Architecture
+
+    stored = JSON.parse(Rails.root.join("spec/fixtures/judge/architecture_guided_constraint_check.json").read)["section"]
+    delivered(kind, stored.except("support_mode"), mode: "guided")
+  end
+
   [ pattern, architecture ].each do |kind|
     describe kind.key do
       let(:guided) { fixtures(kind)::GUIDED.deep_dup }
@@ -187,7 +195,7 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
       it "renders its Guided judge prompt exactly as recorded" do
         Kernel.srand(3)
         expect_prompt_snapshot("judge__#{kind.key}_guided__prompt",
-          SectionJudgePrompt.generate(kind: kind, section: stored_guided, rung: "junior", locked: false)[:prompt])
+          SectionJudgePrompt.generate(kind: kind, section: judge_snapshot_section(kind), rung: "junior", locked: false)[:prompt])
       end
     end
   end

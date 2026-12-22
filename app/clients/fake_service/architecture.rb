@@ -23,26 +23,31 @@ module FakeService::Architecture
   }.freeze
 
   GUIDED = {
-    "title" => "Synchronous or async receipt emails",
+    "title" => "Receipt delivery: a job per order or a sweep",
     "scenario" => "Checkout emails a receipt before it answers, and the mail provider sometimes takes two seconds to reply. " \
                   "Checkout must answer within 300 ms at peak, and every paid order must get its receipt even when the provider is down for an hour.",
-    "question" => "Would you keep receipt delivery in the request or move it to a background job, and why?",
-    "options" => [ "Keep it in the request, with a 250 ms timeout", "Move it to a background job via Solid Queue" ],
+    "question" => "Would you send receipts from a job per order or from a scheduled sweep, and why?",
+    "options" => [
+      "Enqueue a Solid Queue job for each paid order that retries until the provider is back",
+      "Save a pending receipt with the order and send every pending receipt from a sweep that runs each five minutes"
+    ],
     "parts" => [
       { "prompt" => "Checkout must answer within 300 ms at peak. What does that rule out for the request path?" },
       { "prompt" => "Every paid order must get its receipt, even when the provider is down for an hour. What does that require?" }
     ],
     "synthesis" => "Weigh the two options against both constraints and state your decision in your own words.",
-    "teaching_note" => "Ask what each option does in the hour the mail provider is down.",
+    "teaching_note" => "Both options meet both constraints. Ask how soon each sends a receipt and what each leaves you to watch.",
     "concept" => "service_boundaries",
     "reference" => {
-      "tagline" => "Move slow, non-critical work off the request path.",
-      "explanation" => "A background job keeps checkout fast and retries delivery until the provider is back, at the cost of a failure path to watch.",
+      "tagline" => "Both keep the mail provider off the request path; they differ in delay and in what you watch.",
+      "explanation" => "A job per order sends within seconds and retries each failure on its own, but needs a retry window longer than an outage and an alert for a job that gives up. " \
+                       "A sweep is one recurring task that resends whatever is still pending, at the cost of receipts arriving up to five minutes late.",
       "tradeoffs" => [
-        "Checkout no longer waits on the mail provider",
-        "A failed delivery needs retries and an alert instead of an error page"
+        "A job sends sooner; a sweep can hold a receipt for up to five minutes",
+        "A job can run out of retries and needs an alert; a sweep keeps trying every pending receipt",
+        "After an hour-long outage a sweep sends the whole backlog at once, which can hit the provider's rate limit"
       ],
-      "senior_lens" => "A senior engineer asks what the customer must see before the response returns, and what can safely happen a minute later.",
+      "senior_lens" => "A senior engineer asks how soon the customer needs the receipt, and which failure the team would rather watch for.",
       "diagram" => ""
     }
   }.freeze
