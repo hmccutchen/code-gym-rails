@@ -20,14 +20,6 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
 
   def fixtures(kind) = FakeService.const_get(kind.name.demodulize)
 
-  # Architecture's snapshot renders a stored judge fixture, so editing FakeService's section leaves the recorded prompt alone.
-  def judge_snapshot_section(kind)
-    return delivered(kind, fixtures(kind)::GUIDED.deep_dup, mode: "guided") unless kind == ExerciseSection::Architecture
-
-    stored = JSON.parse(Rails.root.join("spec/fixtures/judge/architecture_guided_constraint_check.json").read)["section"]
-    delivered(kind, stored.except("support_mode"), mode: "guided")
-  end
-
   [ pattern, architecture ].each do |kind|
     describe kind.key do
       let(:guided) { fixtures(kind)::GUIDED.deep_dup }
@@ -195,7 +187,7 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
       it "renders its Guided judge prompt exactly as recorded" do
         Kernel.srand(3)
         expect_prompt_snapshot("judge__#{kind.key}_guided__prompt",
-          SectionJudgePrompt.generate(kind: kind, section: judge_snapshot_section(kind), rung: "junior", locked: false)[:prompt])
+          SectionJudgePrompt.generate(kind: kind, section: stored_guided, rung: "junior", locked: false)[:prompt])
       end
     end
   end
@@ -334,6 +326,53 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
 
       expect(independent).to eq(day({}))
       expect(guided.length - independent.length).to be_between(1, added)
+    end
+  end
+  describe "Architecture's options rule" do
+    options_generation_line = %(- Unless the "architecture" question asks whether a design meets a stated requirement, every option meets ) +
+      %(every requirement and constraint the scenario states, and the options differ only in their consequences, such as cost, ) +
+      %(latency, operational load or how they fail.)
+    options_judge_line = "Unless the question asks whether a design meets a stated requirement, reject as reasoning_failure when " \
+      "an offered option breaks a requirement or constraint the scenario states, since the scenario then decides the choice; " \
+      "options that all meet them and differ only in their consequences are the intended tradeoff."
+
+    def judge_prompt(kind, section) = SectionJudgePrompt.generate(kind: kind, section: section, rung: "junior", locked: false)[:prompt]
+
+    def generation_text(kind, mode)
+      user = User.new(email: "#{kind.key}-options-rule@example.com", skill_level: "junior", focus_areas: [])
+      slot = kind == ExerciseSection::Pattern ? { pattern: :pattern, third: nil } : { pattern: nil, third: :architecture }
+      render_generation_prompt(user, "ruby_rails", fourth: nil, **slot, daily_kinds: DailyKinds::DEFAULT,
+        support_modes: { kind.key => mode }, only: kind)
+    end
+
+    it "asks every option to meet every stated requirement, in both modes, right after the options line" do
+      %w[guided independent].each do |mode|
+        guidance = architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: mode).lines
+        expect(guidance[1].chomp).to eq(options_generation_line)
+        expect(guidance[0]).to include("Present 2-3 viable options")
+        expect(generation_text(architecture, mode)).to include(options_generation_line)
+      end
+    end
+
+    it "tells the judge to reject an option that breaks a stated requirement, in both modes" do
+      stored = %w[guided independent].map do |mode|
+        delivered(architecture, fixtures(architecture).const_get(mode.upcase).deep_dup, mode: mode)
+      end
+
+      stored.each { |section| expect(judge_prompt(architecture, section)).to include(options_judge_line) }
+      expect(architecture.judge_guidance).to eq(options_judge_line)
+      expect(architecture.guided_judge_guidance).to start_with("#{options_judge_line} #{architecture.guided_judge_line}")
+    end
+
+    it "leaves the rule out of every other kind's generation and judge prompts" do
+      pattern_sections = %w[guided independent].map { |mode| delivered(pattern, fixtures(pattern).const_get(mode.upcase).deep_dup, mode: mode) }
+
+      pattern_sections.each { |section| expect(judge_prompt(pattern, section)).not_to include("differ only in their consequences") }
+      %w[guided independent].each { |mode| expect(generation_text(pattern, mode)).not_to include("differ only in their consequences") }
+      (ExerciseSection.all - [ architecture ]).each do |kind|
+        guidance = [ kind.judge_guidance, (kind.guided_judge_guidance if kind.respond_to?(:guided_judge_guidance)) ]
+        expect(guidance.compact).to all(satisfy { |text| !text.include?("differ only in their consequences") })
+      end
     end
   end
 end

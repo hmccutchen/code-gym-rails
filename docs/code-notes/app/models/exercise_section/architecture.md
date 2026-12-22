@@ -82,3 +82,16 @@ and `DailyPlan::SupportMode` plans Guided at junior by the shared rule. See
   when the mode or the stored section is Guided; a Guided schema leaves
   out `answer_scaffold`, and `GuidedSteps.arrange!` drops one a provider
   sends anyway.
+
+## Every option meets the stated requirements (CG-07.5)
+
+`generation_guidance` asks, right after the options line and in both modes,
+that every option meet every requirement and constraint the scenario
+states unless the question is itself a check of one design, and that the
+options differ only in their consequences. `OPTIONS_JUDGE_LINE` is the same
+rule for the section judge: `.judge_guidance` returns it for an Independent
+section, and `.guided_judge_guidance` puts it in front of the shared Guided
+line. Both read `DESIGN_CHECK_QUESTION` and `INTENDED_TRADEOFF`, so the two
+cannot state different exceptions or different tradeoffs. A breach is a
+reject as `reasoning_failure`, never an edit, since options are not prose
+fields. See [Architecture decision quality](../../../../decisions/architecture-decision-quality.md).

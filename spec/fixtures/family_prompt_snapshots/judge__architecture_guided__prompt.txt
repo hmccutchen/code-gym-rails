@@ -7,18 +7,18 @@ Level meaning: one clearly visible instance of the concept in a small scenario. 
 Prose fields you may rewrite: title, scenario, question, teaching_note
 Every other field is the artifact and must not change.
 
-Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought. When you edit, you may reword the title, scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
+Unless the question asks whether a design meets a stated requirement, reject as reasoning_failure when an offered option breaks a requirement or constraint the scenario states, since the scenario then decides the choice; options that all meet them and differ only in their consequences are the intended tradeoff. Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought. When you edit, you may reword the title, scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
 
 The section as delivered:
 {
-  "title": "Synchronous or async receipt emails",
+  "title": "Receipt delivery: a job per order or a sweep",
   "scenario": "Checkout emails a receipt before it answers, and the mail provider sometimes takes two seconds to reply. Checkout must answer within 300 ms at peak, and every paid order must get its receipt even when the provider is down for an hour.",
-  "question": "Would you keep receipt delivery in the request or move it to a background job, and why?",
+  "question": "Would you send receipts from a job per order or from a scheduled sweep, and why?",
   "options": [
-    "Keep it in the request, with a 250 ms timeout",
-    "Move it to a background job via Solid Queue"
+    "Enqueue a Solid Queue job for each paid order that retries until the provider is back",
+    "Save a pending receipt with the order and send every pending receipt from a sweep that runs each five minutes"
   ],
-  "teaching_note": "Ask what each option does in the hour the mail provider is down.",
+  "teaching_note": "Both options meet both constraints. Ask how soon each sends a receipt and what each leaves you to watch.",
   "concept": "service_boundaries",
   "parts": [
     {

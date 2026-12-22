@@ -58,10 +58,11 @@ RSpec.describe ExerciseSection::GuidedSteps do
       guided = { "support_mode" => "guided" }
 
       expect(ExerciseSection::Architecture.judge_guidance_for(guided)).to eq(
-        "#{ExerciseSection::Architecture.guided_judge_line} When you edit, you may reword the title, scenario, question and " \
+        "#{ExerciseSection::Architecture::OPTIONS_JUDGE_LINE} #{ExerciseSection::Architecture.guided_judge_line} When you edit, you may reword the title, scenario, question and " \
         "teaching note, keeping the teaching note to #{limit} characters or fewer; never change a step or the synthesis. " \
         "If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.")
-      expect(ExerciseSection::Architecture.judge_guidance_for({ "support_mode" => "independent" })).to be_nil
+      expect(ExerciseSection::Architecture.judge_guidance_for({ "support_mode" => "independent" }))
+        .to eq(ExerciseSection::Architecture::OPTIONS_JUDGE_LINE)
     end
 
     it "names the fields from the kind's prose fields" do

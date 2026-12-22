@@ -126,6 +126,14 @@ read it before changing that area.
   Keep observable requirements and material edge cases in the kind's generation
   and ordinary judge guidance. Preserve equivalent solutions and keep demand
   observations descriptive.
+- **Architecture options are all viable**
+  ([Architecture decision quality](../../docs/decisions/architecture-decision-quality.md)):
+  unless the question asks whether a design meets a stated requirement,
+  every offered option meets every requirement and constraint the scenario
+  states and the options differ only in consequences. Generation asks for
+  it and the judge rejects a breach as `reasoning_failure`, in both modes;
+  both lines read `Architecture::DESIGN_CHECK_QUESTION` and
+  `INTENDED_TRADEOFF`, and the judge keeps or rejects, never edits options.
 - **JSONB problem sets**: `problem_set` column stores `{ code_review: {...}, pattern: {...}, challenge: {...} }`. Accessed via convenience methods on `DailyExercise`.
 - **Closed concept vocabulary**: each section is tagged with one concept from a fixed per-language list (`ConceptVocabulary::RAILS_CONCEPTS` / `JS_CONCEPTS`), narrowed further at generation time for a schema-review `code_review` day (see below); anything a provider invents is normalized to `"other"` so concept history stays aggregatable.
 - **Kind difficulty expectations**
