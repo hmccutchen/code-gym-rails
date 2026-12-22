@@ -184,6 +184,43 @@ RSpec.describe LearnerItem do
     end
   end
 
+  describe ".close_used!" do
+    let(:set_date) { Date.new(2026, 11, 18) }
+
+    it "closes the named open items on the set's date and counts them by kind" do
+      shaped = item(kind: "misconception").tap(&:save!)
+      terms = %w[STI memo].map { |term| item(kind: "term", term: term).tap(&:save!) }
+      unused = item(concept: "memoization").tap(&:save!)
+
+      expect(described_class.close_used!(user, [ shaped, *terms ].map(&:id), on: set_date)).to eq("misconception" => 1, "term" => 2)
+
+      expect([ shaped, *terms ].map(&:reload)).to all(have_attributes(status: "used", used_on: set_date, closed_on: set_date))
+      expect(unused.reload).to have_attributes(status: "open", used_on: nil, closed_on: nil)
+    end
+
+    it "leaves an item closed or deleted meanwhile, and another account's item, alone" do
+      dismissed = item(status: "dismissed", closed_on: set_date - 1).tap(&:save!)
+      deleted = item(concept: "memoization").tap(&:save!)
+      deleted.destroy!
+      other = item(user: create_user_with_key(email: "other-items@example.com")).tap(&:save!)
+
+      expect(described_class.close_used!(user, [ dismissed.id, deleted.id, other.id ], on: set_date)).to eq({})
+
+      expect(dismissed.reload).to have_attributes(status: "dismissed", used_on: nil, closed_on: set_date - 1)
+      expect(other.reload.status).to eq("open")
+    end
+  end
+
+  it "lists dismissed and used items closed in the last 30 days, newest first" do
+    today = Date.new(2026, 11, 18)
+    item(status: "dismissed", closed_on: today - 2, label: "dismissed").save!
+    item(status: "used", used_on: today - 1, closed_on: today - 1, label: "used").save!
+    item(status: "used", used_on: today - 31, closed_on: today - 31, label: "old").save!
+    item(status: "expired", closed_on: today, label: "expired").save!
+
+    expect(described_class.recently_closed(user, today: today).map(&:label)).to eq(%w[used dismissed])
+  end
+
   it "gives the extraction prompt its open items without ids" do
     travel_to(Time.utc(2026, 11, 18, 12)) do
       item.tap(&:save!)

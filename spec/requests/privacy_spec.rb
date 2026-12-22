@@ -107,8 +107,8 @@ RSpec.describe "Privacy page", type: :request do
       "explanation for that set, along with your " \
       "thinking-partner conversation and your answers for that day and your reminders from the last " \
       "#{LearnerItem::RECENT_DAYS} days, and keeps up to #{LearnerItem::MAX_OPEN} short reminders of what to practise next. " \
-      "Your Account page lists your notes and explanations, your open reminders and the ones you marked as got in the " \
-      "last #{LearnerItem::RECENT_DAYS} days, and its Delete all button deletes every note, explanation and reminder, " \
+      "Your Account page lists your notes and explanations, your open reminders and the ones you marked as got " \
+      "or that shaped a set in the last #{LearnerItem::RECENT_DAYS} days, and its Delete all button deletes every note, explanation and reminder, " \
       "including the ones it no longer lists. Notes are deleted automatically after " \
       "#{LearnerNote::KEPT_FOR.in_days.to_i} days, reminders #{LearnerItem::KEPT_AFTER_CLOSE.in_days.to_i} days after they " \
       "close, and everything is deleted with your account."

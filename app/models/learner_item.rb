@@ -74,8 +74,14 @@ class LearnerItem < ApplicationRecord
 
   def self.listed_open(user, today:) = still_open(user, today: today).order(:created_at, :id)
 
-  def self.recently_dismissed(user, today:)
-    user.learner_items.where(status: "dismissed", closed_on: (today - RECENT_DAYS)..).order(closed_on: :desc, id: :desc)
+  def self.recently_closed(user, today:)
+    user.learner_items.where(status: %w[dismissed used], closed_on: (today - RECENT_DAYS)..).order(closed_on: :desc, id: :desc)
+  end
+
+  # The caller holds the user row lock, as every writer of items does.
+  def self.close_used!(user, ids, on:)
+    open = user.learner_items.where(id: ids, status: "open")
+    open.group(:kind).count.tap { open.update_all(status: "used", used_on: on, closed_on: on, updated_at: Time.current) }
   end
 
   # No zone's date runs more than a day ahead of UTC, so this finds every owner with an item overdue where they live.

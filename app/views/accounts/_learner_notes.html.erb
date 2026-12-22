@@ -1,5 +1,5 @@
-<%# Local: lists (an AccountsController::LearnerLists of open items, recently dismissed items, written notes and whether any row exists). %>
-<% open_items, dismissed, written = lists.open, lists.dismissed, lists.written %>
+<%# Local: lists (an AccountsController::LearnerLists of open items, recently closed items, written notes and whether any row exists). %>
+<% open_items, closed, written = lists.open, lists.closed, lists.written %>
 <section class="card" id="learner-notes">
   <h2><%= t("accounts.learner_notes.heading") %></h2>
   <% setting = learner_notes_setting %>
@@ -36,12 +36,12 @@
     </div>
   <% end %>
 
-  <% if dismissed.any? %>
+  <% if closed.any? %>
     <h3><%= t("accounts.learner_notes.closed_heading") %></h3>
-    <% dismissed.each do |item| %>
+    <% closed.each do |item| %>
       <div class="learner-item learner-item-closed">
         <p class="learner-item-label"><%= item.label %></p>
-        <p class="card-note"><%= t("accounts.learner_notes.marked_got", date: learner_day(item.closed_on)) %> <%= t("accounts.learner_notes.came_up", dates: learner_days(item.came_up_dates)) %>.</p>
+        <p class="card-note"><%= learner_item_closed(item) %> <%= t("accounts.learner_notes.came_up", dates: learner_days(item.came_up_dates)) %>.</p>
         <%= button_to t("accounts.learner_notes.delete"), account_learner_item_path(item), method: :delete, class: "btn btn-ghost btn-sm",
               aria: { label: t("accounts.learner_notes.delete_item_label", label: item.label) } %>
       </div>
