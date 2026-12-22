@@ -14,7 +14,7 @@ class GenerationPrompt
   end
 
   def initialize(user, language, plan:, history:, delivered_history:, difficulty:, ladders:, retention_annotation:,
-                 kind_rungs: nil, skill_level: user.skill_level, adjustments: nil, focus_areas: user.focus_areas)
+                 kind_rungs: nil, skill_level: user.skill_level, adjustments: nil, focus_areas: user.focus_areas, reminders: nil)
     @focus_areas          = focus_areas
     @language             = language
     @plan                 = plan
@@ -26,6 +26,7 @@ class GenerationPrompt
     @ladders              = ladders
     @retention_annotation = retention_annotation
     @adjustments          = adjustments
+    @reminders            = reminders
   end
 
   def render(only: nil, fixed_concept: nil, retry_cause: nil)
@@ -75,7 +76,7 @@ class GenerationPrompt
       #{established_block}
       #{fourth_retention_block(kinds)}
       #{fourth_established_block(kinds)}#{DifficultyGuidance.render(rungs: rungs, difficulty: @difficulty, ladders: @ladders, mode: @plan.code_review_mode, assigned: !@adjustments.nil?)}
-      #{repeat_guidance}
+      #{repeat_guidance}#{ReminderGuidance.render(@reminders)}
 
       Return JSON matching this schema exactly:
       #{schema_for(kinds)}
@@ -132,7 +133,8 @@ class GenerationPrompt
     label = config[:label]
 
     sections = kinds.map do |kind|
-      kind.schema_fragment(label: label, file_range: code_review_file_range, mode: @plan.code_review_mode, support_mode: @plan.support_modes[kind.key])
+      fragment = kind.schema_fragment(label: label, file_range: code_review_file_range, mode: @plan.code_review_mode, support_mode: @plan.support_modes[kind.key])
+      ReminderGuidance.schema(fragment, kind, @reminders)
     end.join(",\n  ")
 
     <<~SCHEMA
