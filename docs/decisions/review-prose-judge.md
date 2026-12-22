@@ -198,9 +198,10 @@ Turning the judge off now takes a code change: return false from
 `ClaudeService.judges_review_prose?` and `.explicit_review_prose?`, and update
 the examples that pin them in `spec/clients/ai_service_spec.rb` and
 `spec/clients/provider_operation_spec.rb`. A failed judge call already returns
-the original grade. A rewrite that passes the boundary but reads wrong stays
-on the page until that change deploys, and the grader's own prose is kept in
-`graded_prose`.
+the original grade. The change stops new rewrites only. A rewrite that passed
+the boundary but reads wrong is stored in `ai_review`, and the page keeps
+showing it after the deploy. The grader's own prose is kept beside it in
+`graded_prose`, so correcting a stored review means restoring it from there.
 
 Code from before this change still reads the Railway variable. Keep it on the
 web service until a rollback past this change is unlikely, then delete it.
