@@ -105,12 +105,22 @@ and `miss_reason`'s "which constraint ... the decision leaves unaddressed"
 still describe real work, since every option still does better or worse
 against the constraints that set no limit. The Guided step line
 (`GUIDED_STEPS_LINE`) is unchanged for the same reason: a step can still ask
-what one constraint requires or rules out, and the synthesis still weighs
-the options against all of them.
+what one constraint requires, and the synthesis still weighs the options.
 
-The fake provider's Guided section now says so. Its synthesis asks the
-learner, once both limits are met, to weigh what each option costs, and its
-teaching note says both options meet both limits.
+A must-hold limit is the one case those words fit less well, since every
+offered option meets it by rule. Addressing such a limit now means saying
+how the chosen option meets it and what meeting it costs; a step about it
+establishes the gate rather than eliminating an offered option. The fake
+provider's Guided section is the all-limits case: both of its constraints
+are limits, so its steps establish the two gates, and its synthesis weighs
+what each option costs once both are met, such as how soon the receipt goes
+out and what the team has to watch. Its teaching note says both options
+meet both limits.
+
+If Guided Architecture sections start being rejected as
+`reasoning_failure` after this change, the first edit to consider is the
+step line's "requires or rules out", towards "requires of any design". That
+touches the owner's 2026-12-14 step decision, so it needs the owner first.
 
 ## Evidence
 
