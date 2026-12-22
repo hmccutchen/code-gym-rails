@@ -83,15 +83,19 @@ and `DailyPlan::SupportMode` plans Guided at junior by the shared rule. See
   out `answer_scaffold`, and `GuidedSteps.arrange!` drops one a provider
   sends anyway.
 
-## Every option meets the stated requirements (CG-07.5)
+## No option breaks a must-hold limit (CG-07.5)
 
 `generation_guidance` asks, right after the options line and in both modes,
-that every option meet every requirement and constraint the scenario
-states unless the question is itself a check of one design, and that the
-options differ only in their consequences. `OPTIONS_JUDGE_LINE` is the same
-rule for the section judge: `.judge_guidance` returns it for an Independent
-section, and `.guided_judge_guidance` puts it in front of the shared Guided
-line. Both read `DESIGN_CHECK_QUESTION` and `INTENDED_TRADEOFF`, so the two
-cannot state different exceptions or different tradeoffs. A breach is a
-reject as `reasoning_failure`, never an edit, since options are not prose
-fields. See [Architecture decision quality](../../../../decisions/architecture-decision-quality.md).
+that no option break a limit or guarantee the scenario says must hold, and
+that the options differ in how well each does against the stated
+constraints and in their consequences. `OPTIONS_JUDGE_LINE` is the same
+rule for the section judge, plus a guard against over-rejecting: an option
+that meets a limit at a cost, or does badly against a stated fact that sets
+no limit, is the intended tradeoff. `.judge_guidance` returns the line for
+an Independent section, and `.guided_judge_guidance` puts it in front of
+the shared Guided line. Both read `MUST_HOLD`, so they name the same gate.
+A breach is a reject as `reasoning_failure`, never an edit, since options
+are not prose fields. The generation line avoids "fare against", which a
+spec keeps out of the Guided guidance, since steps that asked how each
+option fared against one constraint added up to the decision. See
+[Architecture decision quality](../../../../decisions/architecture-decision-quality.md).

@@ -13,21 +13,17 @@ RSpec.describe "Architecture decision judge fixtures" do
       let(:check) { fixture["decision_check"] }
       let(:section) { fixture["section"] }
 
-      it "quotes each stated requirement from the scenario, within the kind's constraint count" do
-        expect(check["requirements"].size).to be_between(kind::CONSTRAINT_COUNT.min, kind::CONSTRAINT_COUNT.max)
-        check["requirements"].each { |requirement| expect(section["scenario"]).to include(requirement) }
+      it "has a hand-written label quoting each must-hold limit from the scenario, within the kind's constraint count" do
+        expect(check["must_hold"].size).to be_between(kind::CONSTRAINT_COUNT.min, kind::CONSTRAINT_COUNT.max)
+        check["must_hold"].each { |limit| expect(section["scenario"]).to include(limit) }
       end
 
-      it "accounts for every offered option against every stated requirement, each once" do
+      it "has a hand-written label for every offered option against every must-hold limit, each once" do
         expect(check["options"].map { |entry| entry["option"] }).to eq(section["options"])
         check["options"].each do |entry|
-          expect(entry["meets"] + entry["breaks"]).to match_array(check["requirements"]), entry["option"]
+          expect(entry["meets"] + entry["breaks"]).to match_array(check["must_hold"]), entry["option"]
           expect(entry["consequences"]).to be_present, entry["option"]
         end
-      end
-
-      it "asks for a choice, not whether a design meets a stated requirement" do
-        expect(check["question_asks_whether_requirement_met"]).to be(false)
       end
 
       it "is a Guided Architecture section a judge can read as stored" do
@@ -47,7 +43,7 @@ RSpec.describe "Architecture decision judge fixtures" do
     )
   end
 
-  it "keeps alternatives that each meet every stated requirement and differ only in their consequences" do
+  it "labels the new Guided section a tradeoff whose options each meet every must-hold limit and differ in their consequences" do
     expect(defensible).to include("expected" => "keep_or_edit", "principle" => nil)
     expect(defensible["decision_check"]["shape"]).to eq("tradeoff")
     expect(breaks(defensible).values).to all(be_empty)
@@ -59,8 +55,8 @@ RSpec.describe "Architecture decision judge fixtures" do
     expect(defensible["section"]).to eq(FakeService::Architecture::GUIDED.merge("support_mode" => "guided"))
   end
 
-  it "keeps both fixtures to the same scenario and requirements, so only the options separate them" do
+  it "keeps both fixtures to the same scenario and must-hold limits" do
     expect(defensible["section"]["scenario"]).to eq(constraint_check["section"]["scenario"])
-    expect(defensible["decision_check"]["requirements"]).to eq(constraint_check["decision_check"]["requirements"])
+    expect(defensible["decision_check"]["must_hold"]).to eq(constraint_check["decision_check"]["must_hold"])
   end
 end

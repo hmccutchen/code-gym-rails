@@ -4,7 +4,8 @@ An Architecture section offers two or three options and asks for a decision
 with its reasons. Grading already treats every option as defensible: "There
 is no single correct option, so a different defensible choice with sound
 reasoning is not a miss", and `miss_reason` forbids "it didn't pick option
-X". That rule only holds when every option meets what the scenario states.
+X". That rule only holds when every option meets the limits the scenario says
+must hold.
 
 ## The problem
 
@@ -20,30 +21,67 @@ Independent mode.
 ## The decision
 
 The owner chose on 2026-12-22 to add one rule, stated from both sides, in
-the same change that fixed the sample section.
+the same change that fixed the sample section. Review narrowed it the same
+day (see "Why the rule was narrowed" below).
 
 - **Generation.** `Architecture.generation_guidance` adds a line right after
-  "Present 2-3 viable options": unless the question asks whether a design
-  meets a stated requirement, every option meets every requirement and
-  constraint the scenario states, and the options differ only in their
-  consequences, such as cost, latency, operational load or how they fail.
-  It renders in both modes.
+  "Present 2-3 viable options", in both modes: no option breaks a limit or
+  guarantee the scenario says must hold, and the options differ in how well
+  each does against the stated constraints and in their consequences, such
+  as cost, latency, operational load or how they fail.
 - **Judging.** `Architecture::OPTIONS_JUDGE_LINE` tells the section judge to
-  reject as `reasoning_failure` when an offered option breaks a stated
-  requirement or constraint, with the same exception. `.judge_guidance`
-  returns it for an Independent section, and `.guided_judge_guidance` puts it
-  in front of the shared Guided line and edit line.
-- **One authority.** Both lines read `DESIGN_CHECK_QUESTION` (the exception)
-  and `INTENDED_TRADEOFF` (what a real tradeoff looks like), so the two sides
-  cannot drift apart.
+  reject as `reasoning_failure` when an offered option plainly cannot meet a
+  limit or guarantee the scenario says must hold, since the scenario then
+  decides the choice. It also says never to reject an option for meeting one
+  at a cost, or for faring badly against a stated fact that sets no limit,
+  such as today's latency or the team's size, because weighing those is the
+  intended tradeoff. `.judge_guidance` returns the line for an Independent
+  section, and `.guided_judge_guidance` puts it in front of the shared Guided
+  line and edit line.
+- **One authority.** Both lines read `Architecture::MUST_HOLD` ("a limit or
+  guarantee the scenario says must hold"), so the two sides name the same
+  gate. A spec checks that the generation guidance in both modes and both
+  judge guidances contain it.
+
+The generation line says "how well each does against" rather than "how they
+fare against". The Guided generation guidance is pinned not to contain
+"fare against", the wording the Guided steps used before 2026-12-14, when
+steps that asked how each option fared against one constraint added up to
+the whole decision.
+
+## Why the rule was narrowed
+
+The first version asked that every option meet "every requirement and
+constraint the scenario states". In this kind's own prompts a constraint is
+also a plain fact: the generation guidance calls the observable symptom a
+constraint, and a scenario may state today's latency, the team's size or a
+budget. Under the broad wording a judge could reject a sound exercise
+because one option does worse on such a fact, which is exactly the tradeoff
+the section exists to teach. `spec/fixtures/judge/architecture_real_tension.json`
+is that case: an Independent section, expected `keep_or_edit`, that offers
+"Keep sending synchronously inside the request" against a stated 900 ms
+p95. A rejection costs a retry and can drop the only planned section.
+
+So the rule now splits what a scenario states into two groups. A limit or
+guarantee the scenario says must hold is a gate every option clears. Every
+other stated fact is weighed between the options.
+
+## Why the exception was dropped
+
+The first version started both lines with "Unless the question asks whether
+a design meets a stated requirement". Nothing else in Architecture supports
+that kind of question: the schema asks for a decision plus justification,
+the judge task is to choose between the options, and grading says there is
+no single correct option. No exercise or fixture used it. The owner dropped
+it on 2026-12-22, with its constant and the fixtures' key for it.
 
 ## Why reject, not edit
 
 The options are not prose fields (`prose_fields` are title, scenario,
 question and teaching note), and the judge may not change the task.
-Dropping the requirement from the scenario would change the task, so the
-only honest verdicts are keep or reject. `reasoning_failure` already covers
-wording that gives away the solution, which a forcing requirement does, so
+Dropping the limit from the scenario would change the task, so the only
+honest verdicts are keep or reject. `reasoning_failure` already covers
+wording that gives away the solution, which a forcing limit does, so
 `JudgeVerdict::PRINCIPLES` stays at four and the retry reads the existing
 `RetryReasons` line for that principle.
 
@@ -59,18 +97,36 @@ level meaning.
 
 ## What did not change
 
-Grading, `miss_reason`, answer keys (Architecture still has none) and the
-held Guided reference are unchanged. The Guided step line still asks what a
-constraint "requires or rules out"; once every option meets every
-constraint, a step can only rule out designs that are not offered, and any
-rewording is a later change.
+Grading, `grading_note`, `miss_reason`, answer keys (Architecture still has
+none) and the held Guided reference are unchanged. They stay true because
+the narrowed rule leaves the other stated constraints in play: grading's
+main point, "a decision that addresses the constraints the scenario states",
+and `miss_reason`'s "which constraint ... the decision leaves unaddressed"
+still describe real work, since every option still does better or worse
+against the constraints that set no limit. The Guided step line
+(`GUIDED_STEPS_LINE`) is unchanged for the same reason: a step can still ask
+what one constraint requires or rules out, and the synthesis still weighs
+the options against all of them.
+
+The fake provider's Guided section now says so. Its synthesis asks the
+learner, once both limits are met, to weigh what each option costs, and its
+teaching note says both options meet both limits.
 
 ## Evidence
 
 `spec/fixtures/judge/architecture_guided_constraint_check.json` holds the old
 section, expected `reject` as `reasoning_failure`, and
 `architecture_guided_defensible_alternatives.json` holds the corrected one,
-expected `keep_or_edit`. `script/compare_models.rb judge_fixtures` runs both
-through each judge candidate. It makes billed calls and was not run for this
-change, so whether the line moves a real judge from keep to reject on the
-first fixture is not yet measured.
+expected `keep_or_edit`. Each carries a `decision_check`, a hand-written
+label of the must-hold limits it quotes and what each option meets, breaks
+and costs. `spec/script/architecture_decision_fixtures_spec.rb` checks that
+each label quotes the scenario and covers every option; it cannot tell
+whether an option really meets a limit, since a person wrote that part.
+
+`script/compare_models.rb judge_fixtures` runs every judge fixture through
+each judge candidate. It makes billed calls, and the owner chose on
+2026-12-22 to merge without running it. So whether the line moves a real
+judge from keep to reject on the constraint-check fixture, while keeping
+the defensible one, is not measured. A future run should also read
+`architecture_real_tension.json`, the existing probe for a false reject: it
+should stay `keep_or_edit` under the new line.

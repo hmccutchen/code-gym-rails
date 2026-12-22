@@ -128,12 +128,13 @@ read it before changing that area.
   observations descriptive.
 - **Architecture options are all viable**
   ([Architecture decision quality](../../docs/decisions/architecture-decision-quality.md)):
-  unless the question asks whether a design meets a stated requirement,
-  every offered option meets every requirement and constraint the scenario
-  states and the options differ only in consequences. Generation asks for
-  it and the judge rejects a breach as `reasoning_failure`, in both modes;
-  both lines read `Architecture::DESIGN_CHECK_QUESTION` and
-  `INTENDED_TRADEOFF`, and the judge keeps or rejects, never edits options.
+  no offered option breaks a limit or guarantee the scenario says must
+  hold; every other stated fact (today's latency, team size, budget) is
+  weighed as the tradeoff. Generation asks for it and the judge rejects a
+  breach as `reasoning_failure`, in both modes, and never rejects an option
+  for doing badly on a fact that sets no limit; both lines read
+  `Architecture::MUST_HOLD`, and the judge keeps or rejects, never edits
+  options.
 - **JSONB problem sets**: `problem_set` column stores `{ code_review: {...}, pattern: {...}, challenge: {...} }`. Accessed via convenience methods on `DailyExercise`.
 - **Closed concept vocabulary**: each section is tagged with one concept from a fixed per-language list (`ConceptVocabulary::RAILS_CONCEPTS` / `JS_CONCEPTS`), narrowed further at generation time for a schema-review `code_review` day (see below); anything a provider invents is normalized to `"other"` so concept history stays aggregatable.
 - **Kind difficulty expectations**

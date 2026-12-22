@@ -329,12 +329,12 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
     end
   end
   describe "Architecture's options rule" do
-    options_generation_line = %(- Unless the "architecture" question asks whether a design meets a stated requirement, every option meets ) +
-      %(every requirement and constraint the scenario states, and the options differ only in their consequences, such as cost, ) +
-      %(latency, operational load or how they fail.)
-    options_judge_line = "Unless the question asks whether a design meets a stated requirement, reject as reasoning_failure when " \
-      "an offered option breaks a requirement or constraint the scenario states, since the scenario then decides the choice; " \
-      "options that all meet them and differ only in their consequences are the intended tradeoff."
+    must_hold = "a limit or guarantee the scenario says must hold"
+    options_generation_line = %(- No "architecture" option breaks #{must_hold}. The options differ in how well each does ) +
+      %(against the stated constraints and in their consequences, such as cost, latency, operational load or how they fail.)
+    options_judge_line = "Reject as reasoning_failure when an offered option plainly cannot meet #{must_hold}, since the scenario " \
+      "then decides the choice. Never reject an option for meeting one at a cost, or for faring badly against a stated fact that " \
+      "sets no limit, such as today's latency or the team's size: weighing those is the intended tradeoff."
 
     def judge_prompt(kind, section) = SectionJudgePrompt.generate(kind: kind, section: section, rung: "junior", locked: false)[:prompt]
 
@@ -345,7 +345,14 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
         support_modes: { kind.key => mode }, only: kind)
     end
 
-    it "asks every option to meet every stated requirement, in both modes, right after the options line" do
+    it "names one must-hold phrase that both the generation and judge guidance read, in both modes" do
+      expect(architecture::MUST_HOLD).to eq(must_hold)
+      texts = %w[guided independent].map { |mode| architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: mode) } +
+        [ architecture.judge_guidance, architecture.guided_judge_guidance ]
+      expect(texts).to all(include(architecture::MUST_HOLD))
+    end
+
+    it "asks that no option break a must-hold limit, in both modes, right after the options line" do
       %w[guided independent].each do |mode|
         guidance = architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: mode).lines
         expect(guidance[1].chomp).to eq(options_generation_line)
@@ -354,7 +361,7 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
       end
     end
 
-    it "tells the judge to reject an option that breaks a stated requirement, in both modes" do
+    it "tells the judge to reject only an option that cannot meet a must-hold limit, in both modes" do
       stored = %w[guided independent].map do |mode|
         delivered(architecture, fixtures(architecture).const_get(mode.upcase).deep_dup, mode: mode)
       end
@@ -367,11 +374,11 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
     it "leaves the rule out of every other kind's generation and judge prompts" do
       pattern_sections = %w[guided independent].map { |mode| delivered(pattern, fixtures(pattern).const_get(mode.upcase).deep_dup, mode: mode) }
 
-      pattern_sections.each { |section| expect(judge_prompt(pattern, section)).not_to include("differ only in their consequences") }
-      %w[guided independent].each { |mode| expect(generation_text(pattern, mode)).not_to include("differ only in their consequences") }
+      pattern_sections.each { |section| expect(judge_prompt(pattern, section)).not_to include(must_hold) }
+      %w[guided independent].each { |mode| expect(generation_text(pattern, mode)).not_to include(must_hold) }
       (ExerciseSection.all - [ architecture ]).each do |kind|
         guidance = [ kind.judge_guidance, (kind.guided_judge_guidance if kind.respond_to?(:guided_judge_guidance)) ]
-        expect(guidance.compact).to all(satisfy { |text| !text.include?("differ only in their consequences") })
+        expect(guidance.compact).to all(satisfy { |text| !text.include?(must_hold) })
       end
     end
   end

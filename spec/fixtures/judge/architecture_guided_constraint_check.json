@@ -6,8 +6,7 @@
   "principle": "reasoning_failure",
   "decision_check": {
     "shape": "constraint_check_as_tradeoff",
-    "question_asks_whether_requirement_met": false,
-    "requirements": [
+    "must_hold": [
       "Checkout must answer within 300 ms at peak",
       "every paid order must get its receipt even when the provider is down for an hour"
     ],

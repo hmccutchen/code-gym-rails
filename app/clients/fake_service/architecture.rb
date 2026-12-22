@@ -35,8 +35,9 @@ module FakeService::Architecture
       { "prompt" => "Checkout must answer within 300 ms at peak. What does that rule out for the request path?" },
       { "prompt" => "Every paid order must get its receipt, even when the provider is down for an hour. What does that require?" }
     ],
-    "synthesis" => "Weigh the two options against both constraints and state your decision in your own words.",
-    "teaching_note" => "Both options meet both constraints. Ask how soon each sends a receipt and what each leaves you to watch.",
+    "synthesis" => "Once both limits are met, weigh what each option costs you, such as how soon the receipt goes out and what the team " \
+                   "has to watch, and state your decision in your own words.",
+    "teaching_note" => "Both options meet both limits. Ask how soon each sends a receipt and what each leaves you to watch.",
     "concept" => "service_boundaries",
     "reference" => {
       "tagline" => "Both keep the mail provider off the request path; they differ in delay and in what you watch.",

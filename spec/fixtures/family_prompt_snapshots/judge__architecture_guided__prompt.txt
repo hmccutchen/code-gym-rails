@@ -7,7 +7,7 @@ Level meaning: one clearly visible instance of the concept in a small scenario. 
 Prose fields you may rewrite: title, scenario, question, teaching_note
 Every other field is the artifact and must not change.
 
-Unless the question asks whether a design meets a stated requirement, reject as reasoning_failure when an offered option breaks a requirement or constraint the scenario states, since the scenario then decides the choice; options that all meet them and differ only in their consequences are the intended tradeoff. Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought. When you edit, you may reword the title, scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
+Reject as reasoning_failure when an offered option plainly cannot meet a limit or guarantee the scenario says must hold, since the scenario then decides the choice. Never reject an option for meeting one at a cost, or for faring badly against a stated fact that sets no limit, such as today's latency or the team's size: weighing those is the intended tradeoff. Reject as reasoning_failure if the steps add up to the whole decision so the final synthesis needs no thought. When you edit, you may reword the title, scenario, question and teaching note, keeping the teaching note to 600 characters or fewer; never change a step or the synthesis. If an issue lies only in a step or the synthesis, keep or reject the section; never send an edit with empty fields.
 
 The section as delivered:
 {
@@ -18,7 +18,7 @@ The section as delivered:
     "Enqueue a Solid Queue job for each paid order that retries until the provider is back",
     "Save a pending receipt with the order and send every pending receipt from a sweep that runs each five minutes"
   ],
-  "teaching_note": "Both options meet both constraints. Ask how soon each sends a receipt and what each leaves you to watch.",
+  "teaching_note": "Both options meet both limits. Ask how soon each sends a receipt and what each leaves you to watch.",
   "concept": "service_boundaries",
   "parts": [
     {
@@ -31,7 +31,7 @@ The section as delivered:
     },
     {
       "id": "synthesis",
-      "prompt": "Weigh the two options against both constraints and state your decision in your own words."
+      "prompt": "Once both limits are met, weigh what each option costs you, such as how soon the receipt goes out and what the team has to watch, and state your decision in your own words."
     }
   ]
 }
