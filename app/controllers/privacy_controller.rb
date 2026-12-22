@@ -5,7 +5,6 @@ class PrivacyController < ApplicationController
   # GET /privacy
   def show
     @facts = PrivacyNotice.facts
-    @learner_notes_shown = LearnerNotes.enabled?
     @dynamic_recall_shown = DynamicRecall.enabled?
   end
 end

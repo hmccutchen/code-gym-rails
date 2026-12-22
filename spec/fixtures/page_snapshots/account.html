@@ -578,6 +578,21 @@
       <form class="button_to" method="post" action="/account/toggle_generation"><input type="hidden" name="_method" value="patch" autocomplete="off" /><button class="btn btn-ghost btn-block" type="submit">Pause automatic generation</button><input type="hidden" name="paused" value="1" autocomplete="off" /></form>
   </section>
 
+    <section class="card" id="learner-notes">
+  <h2>Learner notes</h2>
+    <div id="learner-notes-setting">
+      <p class="card-note">Learner notes: off</p>
+      <p class="card-note">With learner notes on, you can explain a concept in your own words after submitting a set. Your answers, thinking-partner questions and explanations can help build reminders of what to practise next.</p>
+        <form class="button_to" method="post" action="/account/learner_notes"><input type="hidden" name="_method" value="patch" autocomplete="off" /><button class="btn btn-ghost btn-block" type="submit">Turn on learner notes</button><input type="hidden" name="enabled" value="1" autocomplete="off" /></form>
+    </div>
+
+  <h3>What to practise next</h3>
+    <p class="card-note">No open reminders. After you submit a set, any that come from it show here.</p>
+
+
+
+</section>
+
   
 
   <section class="card authenticator-settings">

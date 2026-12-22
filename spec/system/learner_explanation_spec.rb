@@ -18,7 +18,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "swaps the question's wording for another concept, and the saved box shows the chosen one" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -45,7 +44,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "asks for the reply once the explanation is saved, and shows it under the not-a-grade heading" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -76,7 +74,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "moves focus to the saved box and announces the reply through one live region outside it" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -98,7 +95,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "moves focus to the new reply after Try again" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -115,7 +111,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "re-enables Try again after the retry gets no answer" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -134,7 +129,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "shows the box as it is now when Try again names an explanation replaced since the page loaded" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -156,7 +150,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "shows the reply once another request holding the claim stores it, without asking again" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -176,7 +169,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "offers Try again beside the message when reading the reply's status gets an error" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 
@@ -194,7 +186,6 @@ RSpec.describe "The explain question", type: :system, with_csrf: true do
   end
 
   it "offers Try again when the reply asked for on load gets no answer" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 

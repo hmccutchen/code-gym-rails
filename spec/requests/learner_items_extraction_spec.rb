@@ -4,7 +4,6 @@ RSpec.describe "When learner items are extracted", type: :request do
   let(:user) { create_fake_provider_user(email: "extraction@example.com").tap { |owner| owner.update!(learner_notes_enabled: true) } }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     login_as(user)
   end
 

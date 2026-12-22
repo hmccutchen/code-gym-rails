@@ -2,7 +2,6 @@ require "rails_helper"
 
 RSpec.describe "Historical learner notes", type: :system, with_csrf: true do
   it "submits saved answers without a note request and still displays the historical note after submission" do
-    stub_env("LEARNER_NOTES" => "1")
     user = create_fake_provider_user
     user.update!(learner_notes_enabled: true)
 

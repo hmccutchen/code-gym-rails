@@ -5,8 +5,6 @@ RSpec.describe "The explain question on the submitted dashboard", type: :request
   let(:log) { StringIO.new }
   let(:capture) { ActiveSupport::Logger.new(log) }
 
-  before { stub_env("LEARNER_NOTES" => "1") }
-
   around { |example| travel_to(Time.utc(2026, 11, 18, 15)) { example.run } }
 
   def default_tags = { "code_review" => "n_plus_one", "pattern" => "service_objects", "challenge" => "callbacks" }
@@ -93,7 +91,7 @@ RSpec.describe "The explain question on the submitted dashboard", type: :request
       expect(box).to be_nil
     end
 
-    it "is absent before submission, with the setting off and with the switch off" do
+    it "is absent before submission and with the setting off" do
       exercise = submitted_set
       exercise.daily_response.update_column(:submitted_at, nil)
       login_as(user)
@@ -102,11 +100,6 @@ RSpec.describe "The explain question on the submitted dashboard", type: :request
 
       exercise.daily_response.update_column(:submitted_at, Time.current)
       user.update!(learner_notes_enabled: false)
-      get root_path
-      expect(box).to be_nil
-
-      user.update!(learner_notes_enabled: true)
-      stub_env("LEARNER_NOTES" => nil)
       get root_path
       expect(box).to be_nil
     end

@@ -46,7 +46,6 @@ RSpec.describe "The answer a Guided System Design response hands each post-revie
   end
 
   it "gives learner item extraction the steps and the chosen option in words" do
-    stub_env("LEARNER_NOTES" => "1")
     allow(LearnerItemsPrompt).to receive(:generate).and_call_original
     LearnerNote.create!(user: user, daily_exercise: exercise, explain_section: "system_design",
       explain_concept: "responsibility_assignment", explain_phrasing: "explain.first", explanation: "Each part owns one thing.")

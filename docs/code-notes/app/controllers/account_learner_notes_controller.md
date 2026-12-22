@@ -1,7 +1,7 @@
 # app/controllers/account_learner_notes_controller.rb
 
-Like the item actions, these run without `require_provider` or the
-`LEARNER_NOTES` switch, since the rows stay visible and deletable either way.
+Like the item actions, these run without `require_provider` or a
+check of the account's setting, since the rows stay visible and deletable either way.
 
 Deleting a note or an explanation empties its columns and deletes every
 item that cited it, even one that a duck question or an answer also

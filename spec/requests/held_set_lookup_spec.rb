@@ -19,7 +19,6 @@ RSpec.describe "Requests from a page left open on a paused user's held set", typ
   around { |example| travel_to(wednesday) { example.run } }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     user.update!(paused_generation_at: yesterday.in_time_zone("UTC") + 9.hours)
     allow_any_instance_of(AiService).to receive(:duck_response).and_return("What runs first?")
     allow_any_instance_of(AiService).to receive(:critique_pseudocode).and_return(gaps_found: false, gaps: [])

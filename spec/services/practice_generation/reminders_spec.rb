@@ -10,7 +10,6 @@ RSpec.describe PracticeGeneration::Reminders do
   let(:claim) { %w[R1 R3] }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     pin_code_review_mode(:application_code)
     recorded, claimed = prompts, claim
     allow_any_instance_of(FakeService).to receive(:generate_problem_set).and_wrap_original do |original, *args, **options, &reader|
@@ -69,13 +68,12 @@ RSpec.describe PracticeGeneration::Reminders do
       expect(capture.fetch(:reminders)).to eq([])
     end
 
-    it "captures none with the setting or the switch off" do
+    it "captures none with the setting off or no key of the account's own" do
       item("concept")
       user.update!(learner_notes_enabled: false)
       expect(capture.fetch(:reminders)).to eq([])
 
-      user.update!(learner_notes_enabled: true)
-      stub_env("LEARNER_NOTES" => nil)
+      user.update!(learner_notes_enabled: true, api_keys: nil, provider: nil)
       expect(capture.fetch(:reminders)).to eq([])
     end
 

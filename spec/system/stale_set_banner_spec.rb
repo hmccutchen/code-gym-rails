@@ -258,7 +258,6 @@ RSpec.describe "The out-of-date banner on a dashboard left open", type: :system,
     end
 
     it "shows the banner and stays when the explanation box holds unsaved text" do
-      stub_env("LEARNER_NOTES" => "1")
       user.update!(learner_notes_enabled: true)
 
       travel_to(a_weekday) do

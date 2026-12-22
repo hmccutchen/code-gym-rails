@@ -44,8 +44,6 @@ class AccountsController < ApplicationController
 
   # PATCH /account/learner_notes
   def learner_notes
-    return head(:not_found) unless LearnerNotes.enabled?
-
     case current_user.write_learner_notes_setting!(params[:enabled] == "1", offered: learner_notes_offered?)
     when :turned_on      then redirect_to account_path, notice: t("flash.accounts.learner_notes_on")
     when :turned_off     then redirect_to account_path, notice: t("flash.accounts.learner_notes_off")

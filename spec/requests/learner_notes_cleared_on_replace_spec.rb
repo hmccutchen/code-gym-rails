@@ -8,8 +8,6 @@ RSpec.describe "A replaced set starts with no learner note", type: :request do
     create_user_with_key(email: "replaced-note@example.com").tap { |owner| owner.update!(learner_notes_enabled: true) }
   end
 
-  before { stub_env("LEARNER_NOTES" => "1") }
-
   around { |example| travel_to(Time.utc(2026, 11, 18, 15)) { example.run } }
 
   def problem_set(question = "Find the bug")

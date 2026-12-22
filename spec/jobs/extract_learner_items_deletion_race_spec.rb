@@ -7,7 +7,6 @@ RSpec.describe ExtractLearnerItemsJob, "when the set's evidence is deleted durin
   end
   let(:during) { ->(_exercise) { } }
 
-  before { stub_env("LEARNER_NOTES" => "1") }
   around { |example| travel_to(Time.utc(2026, 11, 16, 15)) { example.run } }
 
   def submitted_set
@@ -141,8 +140,6 @@ RSpec.describe ExtractLearnerItemsJob, "when the account is deleted during the c
                  learner_notes_enabled: true)
   end
 
-  before { stub_env("LEARNER_NOTES" => "1") }
-
   it "finishes without raising" do
     exercise = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current, language: "ruby_rails",
                                      problem_set: { "code_review" => { "question" => "Q", "snippet" => "def a; end", "concept" => "n_plus_one" } })
@@ -171,7 +168,6 @@ RSpec.describe ExtractLearnerItemsJob, "when the set moves on before the run wri
   end
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     allow_any_instance_of(FakeService).to receive(:extract_learner_items)
       .and_return(LearnerItemsReply::Result.new(items: [ duck_item ], dropped: {}))
   end

@@ -3,8 +3,6 @@ require "rails_helper"
 RSpec.describe "Historical learner notes on Today", type: :request do
   let(:user) { create_user_with_key(email: "notes@example.com").tap { |owner| owner.update!(learner_notes_enabled: true) } }
 
-  before { stub_env("LEARNER_NOTES" => "1") }
-
   def create_exercise_for(owner)
     DailyExercise.create!(
       user: owner, date: Date.current, generated_at: Time.current, language: "ruby_rails",

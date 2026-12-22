@@ -5,99 +5,84 @@ RSpec.describe "The Learner notes setting on the Account page", type: :request d
 
   def setting_section = Nokogiri::HTML(response.body).at_css("#learner-notes-setting")
 
-  context "with LEARNER_NOTES on" do
-    before { stub_env("LEARNER_NOTES" => "1") }
+  it "is off by default and offered to an account on its own key" do
+    login_as(user)
 
-    it "is off by default and offered to an account on its own key" do
-      login_as(user)
+    get account_path
 
-      get account_path
-
-      expect(user.reload.learner_notes_enabled).to be(false)
-      expect(setting_section.text).to include("Learner notes: off")
-      expect(setting_section.at_css("form[action='#{learner_notes_account_path}'] input[name=enabled][value='1']")).to be_present
-    end
-
-    it "turns the setting on and off by the state the button posts" do
-      login_as(user)
-
-      patch learner_notes_account_path, params: { enabled: "1" }
-      expect(response).to redirect_to(account_path)
-      follow_redirect!
-      expect(response.body).to include("Learner notes are on.")
-      expect(setting_section.text).to include("Learner notes: on")
-      expect(user.reload.learner_notes_enabled).to be(true)
-
-      2.times { patch learner_notes_account_path, params: { enabled: "0" } }
-      follow_redirect!
-      expect(response.body).to include("Learner notes are off.")
-      expect(user.reload.learner_notes_enabled).to be(false)
-    end
-
-    it "writes the setting under the user row lock" do
-      login_as(user)
-      locked = []
-      allow_any_instance_of(User).to receive(:with_lock).and_wrap_original do |original, *args, &block|
-        locked << original.receiver.id
-        original.call(*args, &block)
-      end
-
-      patch learner_notes_account_path, params: { enabled: "1" }
-
-      expect(locked).to include(user.id)
-      expect(user.reload.learner_notes_enabled).to be(true)
-    end
-
-    it "refuses to turn on for an account with no key of its own" do
-      user.update_columns(api_keys: {}, provider: nil)
-      login_as(user)
-
-      get account_path
-      expect(setting_section).to be_nil
-
-      patch learner_notes_account_path, params: { enabled: "1" }
-      expect(response).to redirect_to(account_path)
-      follow_redirect!
-      expect(response.body).to include("Learner notes need your own API key.")
-      expect(user.reload.learner_notes_enabled).to be(false)
-    end
-
-    it "lets an account that lost its own key turn its notes off, and says nothing runs without one" do
-      user.update!(learner_notes_enabled: true)
-      user.update_columns(api_keys: {}, provider: nil)
-      login_as(user)
-
-      get account_path
-
-      expect(setting_section.text).to include(I18n.t("accounts.learner_notes.state_needs_key"))
-      expect(setting_section.at_css("form[action='#{learner_notes_account_path}'] input[name=enabled][value='0']")).to be_present
-
-      patch learner_notes_account_path, params: { enabled: "0" }
-
-      expect(user.reload.learner_notes_enabled).to be(false)
-    end
-
-    it "shows a keyless account whose setting is off no setting at all" do
-      user.update_columns(api_keys: {}, provider: nil)
-      login_as(user)
-
-      get account_path
-
-      expect(setting_section).to be_nil
-    end
+    expect(user.reload.learner_notes_enabled).to be(false)
+    expect(setting_section.text).to include("Learner notes: off")
+    expect(setting_section.at_css("form[action='#{learner_notes_account_path}'] input[name=enabled][value='1']")).to be_present
   end
 
-  context "with LEARNER_NOTES off" do
-    it "hides the setting and refuses a posted change" do
-      login_as(user)
+  it "turns the setting on and off by the state the button posts" do
+    login_as(user)
 
-      get account_path
-      expect(setting_section).to be_nil
+    patch learner_notes_account_path, params: { enabled: "1" }
+    expect(response).to redirect_to(account_path)
+    follow_redirect!
+    expect(response.body).to include("Learner notes are on.")
+    expect(setting_section.text).to include("Learner notes: on")
+    expect(user.reload.learner_notes_enabled).to be(true)
 
-      patch learner_notes_account_path, params: { enabled: "1" }
-      expect(response).to have_http_status(:not_found)
-      expect(user.reload.learner_notes_enabled).to be(false)
+    2.times { patch learner_notes_account_path, params: { enabled: "0" } }
+    follow_redirect!
+    expect(response.body).to include("Learner notes are off.")
+    expect(user.reload.learner_notes_enabled).to be(false)
+  end
+
+  it "writes the setting under the user row lock" do
+    login_as(user)
+    locked = []
+    allow_any_instance_of(User).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+      locked << original.receiver.id
+      original.call(*args, &block)
     end
+
+    patch learner_notes_account_path, params: { enabled: "1" }
+
+    expect(locked).to include(user.id)
+    expect(user.reload.learner_notes_enabled).to be(true)
+  end
+
+  it "refuses to turn on for an account with no key of its own" do
+    user.update_columns(api_keys: {}, provider: nil)
+    login_as(user)
+
+    get account_path
+    expect(setting_section).to be_nil
+
+    patch learner_notes_account_path, params: { enabled: "1" }
+    expect(response).to redirect_to(account_path)
+    follow_redirect!
+    expect(response.body).to include("Learner notes need your own API key.")
+    expect(user.reload.learner_notes_enabled).to be(false)
+  end
+
+  it "lets an account that lost its own key turn its notes off, and says nothing runs without one" do
+    user.update!(learner_notes_enabled: true)
+    user.update_columns(api_keys: {}, provider: nil)
+    login_as(user)
+
+    get account_path
+
+    expect(setting_section.text).to include(I18n.t("accounts.learner_notes.state_needs_key"))
+    expect(setting_section.at_css("form[action='#{learner_notes_account_path}'] input[name=enabled][value='0']")).to be_present
+
+    patch learner_notes_account_path, params: { enabled: "0" }
+
+    expect(user.reload.learner_notes_enabled).to be(false)
+  end
+
+  it "shows a keyless account whose setting is off, and which has no rows, no section at all" do
+    user.update_columns(api_keys: {}, provider: nil)
+    login_as(user)
+
+    get account_path
+
+    expect(response).to have_http_status(:ok)
+    expect(setting_section).to be_nil
+    expect(Nokogiri::HTML(response.body).at_css("#learner-notes")).to be_nil
   end
 
   describe "the section's lists and actions" do
@@ -106,7 +91,6 @@ RSpec.describe "The Learner notes setting on the Account page", type: :request d
     around { |example| travel_to(Time.utc(2026, 11, 18, 15)) { example.run } }
 
     before do
-      stub_env("LEARNER_NOTES" => "1")
       user.update!(learner_notes_enabled: true)
     end
 
@@ -387,8 +371,8 @@ RSpec.describe "The Learner notes setting on the Account page", type: :request d
         expect(delete_all_form).to be_present
       end
 
-      it "is offered with the switch off too, and removes what the page did not list" do
-        stub_env("LEARNER_NOTES" => nil)
+      it "is offered with the setting off too, and removes what the page did not list" do
+        user.update!(learner_notes_enabled: false)
         item(status: "used", closed_on: today - 3, used_on: today - 3)
         login_as(user)
 
@@ -408,8 +392,8 @@ RSpec.describe "The Learner notes setting on the Account page", type: :request d
       end
     end
 
-    it "shows the section with the switch off while the account has rows, without the setting" do
-      stub_env("LEARNER_NOTES" => nil)
+    it "shows a keyless account whose setting is off the section while it has rows, without the setting" do
+      user.update!(learner_notes_enabled: false, api_keys: {}, provider: nil)
       item
       login_as(user)
 

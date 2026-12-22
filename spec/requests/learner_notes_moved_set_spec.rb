@@ -13,7 +13,6 @@ RSpec.describe "Learner notes on a held set that an autosave moved", type: :requ
   around { |example| travel_to(Time.utc(2026, 11, 18, 15)) { example.run } }
 
   before do
-    stub_env("LEARNER_NOTES" => "1")
     user.update!(paused_generation_at: yesterday.in_time_zone("UTC") + 9.hours)
     login_as(user)
   end
