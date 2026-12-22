@@ -2,7 +2,7 @@ class PracticeGeneration::Findings
   def self.capture(user, date:)
     practices = user.finding_practices.scheduled.where(daily_responses: { date: ...date })
       .preload(source_response: %i[daily_exercise review_objections]).order(:scheduled_at, :id).to_a
-    paused = user.concept_masteries.tier_paused.pluck(:language, :concept).to_set unless practices.empty?
+    paused = PracticeGeneration.paused_concepts(user) unless practices.empty?
     eligible = practices.filter_map do |practice|
       source = practice.current_source
       [ practice, source ] if source && !paused.include?([ source.bucket, source.concept ])

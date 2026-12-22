@@ -65,6 +65,20 @@ RSpec.describe ReminderOffer do
     end
   end
 
+  describe "a concept mastery is resting" do
+    let(:resting) { all_kinds.map { |saved| saved.merge(paused: true) } }
+
+    it "offers only its terms, on an open section, on its own concept and outside protected practice" do
+      expect(offered_kinds(reminders: resting)).to eq(%w[term])
+      expect(offered_kinds(reminders: resting, adjustments: adjusted(concept: "memoization", bucket: "ruby_rails"))).to eq(%w[term])
+      expect(offered_kinds(reminders: resting, adjustments: nil)).to eq(%w[term])
+    end
+
+    it "still offers another concept's reminders" do
+      expect(offer(reminders: resting + [ reminder("concept", concept: "caching", id: 9) ]).entries.pluck(:id)).to eq([ 9, 1 ])
+    end
+  end
+
   describe "what a section outside protected practice may read" do
     it "offers everything when the plan targets nothing" do
       expect(offered_kinds(adjustments: nil)).to eq(%w[misconception concept term])
@@ -151,9 +165,18 @@ RSpec.describe ReminderOffer do
       expect(offered.used_in(hidden.merge("concept" => "TTL"), %w[R4])).to eq([])
     end
 
-    it "finds a term inside a nested list or reference" do
-      expect(offered.used_in({ "options" => [ "Raise the TTL" ] }, %w[R4])).to eq(%w[R4])
-      expect(offered.used_in({ "reference" => { "tradeoffs" => [ "A TTL bounds staleness" ] } }, %w[R4])).to eq(%w[R4])
+    it "counts a term in the scenario or the question, and nowhere else" do
+      expect(offered.used_in({ "scenario" => "A TTL of an hour", "question" => "Why?" }, %w[R4])).to eq(%w[R4])
+      expect(offered.used_in({ "scenario" => "A cache", "question" => "Why this TTL?" }, %w[R4])).to eq(%w[R4])
+
+      { "title" => "Pick a TTL", "reference" => { "explanation" => "A TTL bounds staleness" }, "options" => [ "Raise the TTL" ],
+        "snippet" => "TTL = 60", "teaching_note" => "Think about the TTL." }.each do |field, value|
+        expect(offered.used_in({ "scenario" => "A cache", "question" => "Why?", field => value }, %w[R4])).to eq([]), field
+      end
+    end
+
+    it "ignores a scenario or question that is not text" do
+      expect(offered.used_in({ "scenario" => [ "TTL" ], "question" => nil }, %w[R4])).to eq([])
     end
   end
 

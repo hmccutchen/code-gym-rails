@@ -59,7 +59,7 @@ RSpec.describe GenerationPrompt::ReminderGuidance do
     assigned = { "pattern" => { concept: "caching", bucket: "ruby_rails", mode: "support", reason: "support" } }
     text = generation_prompt(reminders, assigned: assigned).render
 
-    expect(text).to include("- A term: use it", "- R1. kind: term, concept: caching.")
+    expect(text).to include("- A term: use it, spelled as listed, in the section's scenario or question,", "- R1. kind: term, concept: caching.")
     expect(text).not_to include("- A misconception:", "- A concept:", "refreshes itself", "worth it")
   end
 

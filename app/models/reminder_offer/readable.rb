@@ -23,6 +23,7 @@ class ReminderOffer::Readable
   end
 
   def shapes?(reminder)
+    return false if reminder[:paused]
     return !@plan.assigned_objective? unless @adjustment
 
     @adjustment[:mode] == "normal" && @adjustment[:gap].blank? && (@adjustment[:concept].nil? || assigned?(reminder))

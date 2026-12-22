@@ -20,7 +20,7 @@ RSpec.describe PracticeGeneration::Reminders do
           next unless section.is_a?(Hash)
 
           section.merge!("concept" => "n_plus_one", "reminders_used" => claimed.dup)
-          section["teaching_note"] = "Think about what a round trip costs."
+          section["question"] = "What does each round trip cost here?"
         end
         reader.call(reply)
       end
@@ -48,8 +48,25 @@ RSpec.describe PracticeGeneration::Reminders do
 
       captured = capture.fetch(:reminders)
 
-      expect(captured).to eq([ { id: kept.id, kind: "term", concept: "n_plus_one", bucket: "ruby_rails", term: "round trip", label: kept.label, expires_on: today + 10 } ])
+      expect(captured).to eq([ { id: kept.id, kind: "term", concept: "n_plus_one", bucket: "ruby_rails", term: "round trip", label: kept.label, expires_on: today + 10, paused: false } ])
       expect(captured.first.values + [ captured, captured.first ]).to all(be_frozen)
+    end
+
+    it "marks a reminder whose concept is resting in its own bucket" do
+      %w[n_plus_one memoization caching].each { |concept| item("concept", concept: concept) }
+      user.concept_masteries.create!(concept: "n_plus_one", language: "ruby_rails", tier: :paused, cooldown_remaining: 2)
+      user.concept_masteries.create!(concept: "memoization", language: "javascript", tier: :paused, cooldown_remaining: 2)
+      user.concept_masteries.create!(concept: "caching", language: "ruby_rails", tier: :reduced)
+
+      expect(capture.fetch(:reminders).to_h { |saved| saved.values_at(:concept, :paused) })
+        .to eq("n_plus_one" => true, "memoization" => false, "caching" => false)
+    end
+
+    it "reads which concepts are resting only when a reminder is open" do
+      expect(PracticeGeneration).not_to receive(:paused_concepts)
+      item("concept", status: "dismissed", closed_on: today)
+
+      expect(capture.fetch(:reminders)).to eq([])
     end
 
     it "captures none with the setting or the switch off" do
@@ -161,6 +178,21 @@ RSpec.describe PracticeGeneration::Reminders do
       expect(lines.join("\n")).to include("[difficulty_diagnostics]")
       expect(lines.join("\n")).not_to match(/PRIVATELABEL|reminders_used/)
     end
+  end
+
+  it "leaves a resting concept's reminder open and unread, and gives the plan none of what was captured" do
+    resting = item("misconception")
+    user.concept_masteries.create!(concept: "n_plus_one", language: "ruby_rails", tier: :paused, cooldown_remaining: 2)
+    expect(DailyPlan).to receive(:for).and_wrap_original do |original, *args, **options|
+      expect(options.fetch(:schedule_context).keys.grep(/remind|paused/)).to be_empty
+      original.call(*args, **options)
+    end
+    context = capture
+    exercise = commit(context, generate(context)).exercise
+
+    expect(prompts).to all(satisfy { |prompt| prompt.exclude?("PRIVATELABEL") })
+    expect(exercise.plan_notes).not_to have_key("reminders")
+    expect(resting.reload.status).to eq("open")
   end
 
   it "omits the note when nothing was offered" do

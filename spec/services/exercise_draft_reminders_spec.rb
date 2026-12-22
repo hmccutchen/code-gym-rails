@@ -42,7 +42,7 @@ RSpec.describe ExerciseDraft, "saved reminders on every section shape" do
 
   def saved_for(kind, section)
     base = { concept: section.fetch("concept"), bucket: ConceptBucket.for(kind.key, "ruby_rails"), label: "Saved.", expires_on: Date.current }
-    [ { **base, id: 1, kind: "misconception", term: nil }, { **base, id: 2, kind: "term", term: section.values_at("question", "scenario", "problem_statement").compact.first[/\w{5,}/] } ]
+    [ { **base, id: 1, kind: "misconception", term: nil }, { **base, id: 2, kind: "term", term: section.fetch("question")[/\w{5,}/] } ]
   end
 
   def ingested(kind, plan, reminders:, claim:)
@@ -71,7 +71,8 @@ RSpec.describe ExerciseDraft, "saved reminders on every section shape" do
           .to eq(plain.map { |result| result.problem_set.fetch(kind.key) })
       end
       expect(prompts.size).to eq(4)
-      expect(prompts).to all(match(/^ *"#{kind.key}": \{\n.*^ *"reminders_used": \["string/m))
+      expect(prompts).to all(match(/^ *"#{kind.key}": \{\n.*^ *"reminders_used": \["string/m)
+        .and(match(/^ *"question": *"/)).and(match(/^ *"scenario": *"/)))
     end
   end
 

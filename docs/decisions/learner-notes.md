@@ -220,6 +220,14 @@ review gap. Practice's own diagnosis from a graded review wins. Every other
 section may read terms. A reminder never changes the kind, the assignment,
 the level, the easing, the size or the format, and the planner never sees one.
 
+**A resting concept waits.** The owner decided on 2026-12-22 that a
+misconception or concept reminder is not offered while `ConceptMastery` holds
+that concept at `paused` in that bucket. The pause exists to give an engineer
+who keeps struggling a break, and a reminder would have brought the concept
+straight back at normal demand. The reminder stays open and can be offered
+once the rest ends, if it has not expired. A term on the same concept may
+still be offered.
+
 **The model decides what fits.** There were two ways to choose: code could
 pick one reminder and require it, or the model could see the whole offer.
 Code cannot tell whether a misconception suits today's format or whether a
@@ -231,9 +239,13 @@ try to teach everything at once.
 
 **The server checks the answer.** The model returns the references it used.
 A misconception or concept counts only when the delivered section carries its
-concept, and a term only when the engineer can read it there as a whole term.
-The check runs again on the final section, because a retry replaces the draft
-and a judge's edit can remove a term. A claim that fails is ignored; it never
+concept, and a term only when it stands as a whole term in the section's
+scenario or question. The owner chose those two fields on 2026-12-22, because
+the page prints them for every kind. A term found only in a title, a
+reference, an option or code stays open, since some kinds never show those or
+hold them back until submission. The prompt asks for the term in the scenario
+or question to match. The check runs again on the final section, because a
+retry replaces the draft and a judge's edit can remove a term. A claim that fails is ignored; it never
 costs the engineer the section. The check cannot tell whether a task really
 exposes a misconception. It closes one on the model's word plus the concept,
 and new evidence opens it again.

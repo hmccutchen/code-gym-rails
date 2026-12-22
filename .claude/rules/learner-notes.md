@@ -49,7 +49,9 @@ this area.
   retention check, a section with a finding source or a bug hunt; only
   concepts the section can tag today (`DayHosts`); a misconception or a
   concept only with no assigned concept, or the same concept and bucket at
-  `normal` with no review gap; terms otherwise. A reminder never changes the
+  `normal` with no review gap, and never while that concept is `paused` in
+  mastery for that bucket (captured as `paused` on the reminder, which stays
+  open); terms otherwise. A reminder never changes the
   kind, assignment, level, easing, size or format, and `ExerciseDraft` hands
   `DailyPlan` the context without them.
 - **The model picks, the server checks.** `GenerationPrompt::ReminderGuidance`
@@ -57,7 +59,8 @@ this area.
   no offer the prompt and schema are unchanged. `ReminderOffer#used_in` is
   the one rule for a claim that holds: offered references, the section's
   concept equal to a shaping reminder's, a term present as a whole term in
-  text the engineer reads, at most one shaping reminder and two terms.
+  the section's `scenario` or `question` (`ReminderOffer::SHOWN_FIELDS`, the
+  fields the page prints for every kind), at most one shaping reminder and two terms.
   Ingest applies it to the draft or retry and `JudgedGeneration` to the
   delivered section; a bad claim never refuses the section. The field is a
   server stamp, taken off before any judge, log, solve record or stored set.

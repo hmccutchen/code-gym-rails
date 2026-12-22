@@ -7,8 +7,8 @@ module GenerationPrompt::ReminderGuidance
                        "The section's concept must be the reminder's concept.",
     "concept"       => "- A concept: give the engineer a task that practises it. When the section has no assigned concept, make the " \
                        "reminder's concept the section's concept.",
-    "term"          => "- A term: use it, spelled as listed, where it naturally belongs, with enough context for the engineer to learn " \
-                       "its meaning from the exercise."
+    "term"          => "- A term: use it, spelled as listed, in the section's scenario or question, where it naturally belongs, with " \
+                       "enough context for the engineer to learn its meaning from the exercise."
   }.freeze
 
   def self.render(offer)

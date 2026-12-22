@@ -27,6 +27,10 @@ the two kinds that shape a task, a misconception and a concept: they need a
 section with no assigned concept, or one assigned the same concept in the
 same bucket at `normal` with no review gap. Everything else reads terms only.
 
+They are also refused while `ConceptMastery` rests the concept, which the
+captured reminder carries as `paused`. A term on that concept may still be
+read, since naming it does not practise the concept.
+
 A gap counts even when a locked level suppressed its adjustment and the
 prompt leaves the gap out. The section still comes from a graded review, so
 the reminder gives way to it.
@@ -42,7 +46,10 @@ believable claim, and it runs twice: `ProblemSetIngest` applies it to the
 drafted section, and `JudgedGeneration` to the delivered one, since a judge's
 edit can take a term out of the prose.
 
-A term counts only as a whole term in text the engineer reads, so the answer
-key, the server stamps and the section's own concept tag are left out. The
-caps are applied after the delivery check, so an unusable reference never
+A term counts only as a whole term in `SHOWN_FIELDS`, the section's
+`scenario` and `question`. `responses/_section.html.erb` prints those two for
+every kind, and every kind's schema asks for both. Other fields depend on the
+kind and the moment: a Coding Challenge never prints its `title`, a Security
+Review never prints a `reference` explanation, and a Guided Architecture
+holds its `reference` back until submission. The caps are applied after the delivery check, so an unusable reference never
 takes the place of a usable one.

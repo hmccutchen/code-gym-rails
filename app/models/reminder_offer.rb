@@ -4,6 +4,8 @@ class ReminderOffer
   TERM = "term".freeze
   SHAPING_KINDS = %w[misconception concept].freeze
   KINDS = [ *SHAPING_KINDS, TERM ].freeze
+  # The two fields responses/_section.html.erb prints for every kind, before and after submission.
+  SHOWN_FIELDS = %w[scenario question].freeze
   MAX_SHAPING = 1
   MAX_TERMS = 2
 
@@ -50,16 +52,5 @@ class ReminderOffer
     shown_text(section).match?(/(?<![[:alnum:]_])#{words}(?![[:alnum:]_])/i)
   end
 
-  def shown_text(section)
-    strings(ExerciseSection.section_without_answer_keys(section).except("concept", FIELD, *ProblemSetIngest::SERVER_STAMPS)).join("\n")
-  end
-
-  def strings(value)
-    case value
-    when String then [ value ]
-    when Hash   then value.values.flat_map { |entry| strings(entry) }
-    when Array  then value.flat_map { |entry| strings(entry) }
-    else []
-    end
-  end
+  def shown_text(section) = section.values_at(*SHOWN_FIELDS).grep(String).join("\n")
 end

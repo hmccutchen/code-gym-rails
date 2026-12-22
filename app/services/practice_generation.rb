@@ -24,6 +24,8 @@ class PracticeGeneration
     end
   end
 
+  def self.paused_concepts(user) = user.concept_masteries.tier_paused.pluck(:language, :concept).to_set
+
   def self.commit_new(user, context:, judged:, language:, drafted_by:)
     new(user, context, judged, drafted_by).commit_new(language)
   end

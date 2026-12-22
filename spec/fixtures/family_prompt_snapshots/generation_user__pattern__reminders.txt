@@ -73,7 +73,7 @@ How to use the saved reminders:
 - Use at most 1 misconception or concept reminder and at most 2 terms.
 - A misconception: build a task where holding it leads to a wrong answer, so solving the task corrects it. The section's concept must be the reminder's concept.
 - A concept: give the engineer a task that practises it. When the section has no assigned concept, make the reminder's concept the section's concept.
-- A term: use it, spelled as listed, where it naturally belongs, with enough context for the engineer to learn its meaning from the exercise.
+- A term: use it, spelled as listed, in the section's scenario or question, where it naturally belongs, with enough context for the engineer to learn its meaning from the exercise.
 - The section's assigned concept, format, level and difficulty win over any reminder.
 - Never quote a reminder, mention that one exists, or give its point away in the hint, the scaffold or any other prose.
 - List the references you used in the section's "reminders_used" array, such as ["R1"]. Return [] when you used none.

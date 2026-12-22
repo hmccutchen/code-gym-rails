@@ -5,7 +5,9 @@ class PracticeGeneration::Reminders
   def self.capture(user, date:)
     return [] unless LearnerNotes.on_for?(user)
 
-    LearnerItem.listed_open(user, today: date).map { |item| FIELDS.index_with { |field| item.public_send(field) } }
+    items = LearnerItem.listed_open(user, today: date).to_a
+    paused = items.any? ? PracticeGeneration.paused_concepts(user) : []
+    items.map { |item| FIELDS.index_with { |field| item.public_send(field) }.merge(paused: paused.include?([ item.bucket, item.concept ])) }
   end
 
   # The caller holds the user row lock and is inside the transaction that saves the set.
