@@ -158,7 +158,10 @@ read it before changing that area.
   lesson that lists `kinds:` is that kind's reasoning guide
   (`designing_from_requirements` for System Design); `LearnLessons.for_kind`
   names it, the section card links to it, and nothing requires or records
-  reading it. Every
+  reading it. A lesson's `guided_kinds:` (`LearnLessons.for_guided_kind`)
+  links it only from an unsubmitted Guided section of that kind, never from
+  one practising a scheduled finding, with the same wording whatever the
+  section holds: `reading_unfamiliar_code` on Guided Code Review (CG-07.4). Every
   static reader-facing module is listed in `HandWrittenLearnText::MODULES` and
   answers `.learn_text`, which a spec holds to the plain-language standard's
   checkable rules.
