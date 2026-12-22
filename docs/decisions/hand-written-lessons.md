@@ -38,10 +38,15 @@ the link never hints at whether the change has a problem. The lesson's
 `kinds:` stays empty, so an Independent or submitted Code Review section
 shows no link: the lesson is a starting aid for a learner who still follows
 steps, not a guide for every review. A section practising a scheduled
-finding never shows it, since a finding's own teaching link points at the
-same lesson and the follow-up must not hint at the earlier reasoning
-(`FindingReviewEvidence.scheduled_section?`). Planning already makes such a
-section Independent, and the card checks again rather than rely on that.
+finding never shows it (`FindingReviewEvidence.scheduled_section?`).
+Planning never makes such a section Guided: a target makes the section
+Independent (`DailyPlan::SupportMode.choose`), and no finding is planted on
+an Add request. On a planned day the check changes nothing. The card keeps
+it so a follow-up page carries no link to this lesson, whatever order
+planning applies its rules in. The spoiler rule in
+[Targeted teaching](targeted-teaching.md) bans only a finding's "Learn the
+approach:" line. The System Design and Debugging guide links sit on every
+card of their kind and still show on a follow-up.
 Like the other guides, opening it records no help used, adds no step, and
 nothing reads whether it was opened. A kind appears in at most one lesson's
 `kinds:` or `guided_kinds:`, so a card shows at most one guide link.

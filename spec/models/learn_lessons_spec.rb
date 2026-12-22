@@ -76,6 +76,17 @@ RSpec.describe LearnLessons do
     end
   end
 
+  describe "reading_unfamiliar_code" do
+    let(:lesson) { described_class.find("reading_unfamiliar_code") }
+
+    it "uses a worked example unrelated to the Code Review fixtures" do
+      example = lesson[:sections].find { |section| section[:heading] == "Worked example" }
+      text = example[:blocks].flatten.join(" ").downcase
+
+      expect(text).not_to include("loyalty", "lifetime", "tier", "booking", "slot", "customer")
+    end
+  end
+
   describe "debugging_from_symptoms" do
     let(:lesson) { described_class.find("debugging_from_symptoms") }
 
