@@ -3,6 +3,11 @@ paths:
   - "app/prompts/{learner_items_prompt,explanation_reply_prompt}.rb"
   - "app/models/{learner_note,learner_item,learner_items_reply,explanation_reply,note_question,explain_question,learner_extraction,learner_day}.rb"
   - "app/models/learner_item/merge.rb"
+  - "app/models/reminder_offer.rb"
+  - "app/models/reminder_offer/readable.rb"
+  - "app/prompts/generation_prompt/reminder_guidance.rb"
+  - "app/services/practice_generation/reminders.rb"
+  - "app/services/judged_generation/reminder_claims.rb"
   - "app/clients/learner_notes.rb"
   - "app/jobs/{extract_learner_items,sweep_learner_notes}_job.rb"
   - "app/controllers/{learner_explanations,account_learner_items,account_learner_notes}_controller.rb"
@@ -31,9 +36,36 @@ this area.
   the files that may name `LearnerNote` or `LearnerItem`, or a
   `learner_note`/`learner_item` name inside a longer one.
   `PracticeGeneration` may call `forget_learner_note!` and nothing else of
-  either, since it deletes a replaced set's note and reads nothing. The prompt class
+  either, since it deletes a replaced set's note and reads nothing.
+  `PracticeGeneration::Reminders` reads the open items for a new automatic
+  set and closes the used ones, and reads no note. The extraction prompt
   and the reply boundary read only `LearnerItem`'s limits, never a row.
-  Generation, review, the judges, mastery and planning read neither table.
+  Review, the judges, mastery, difficulty and planning read neither table.
+- **Open reminders reach a new daily set.** Only
+  `PracticeGeneration.capture` with `automatic` and no `replacing:` reads
+  them, under the user row lock and only when `LearnerNotes.on_for?`. Add,
+  a regeneration and immediate finding practice get none. `ReminderOffer.for`
+  decides from values which ones the finished plan may read: nothing on a
+  retention check, a section with a finding source or a bug hunt; only
+  concepts the section can tag today (`DayHosts`); a misconception or a
+  concept only with no assigned concept, or the same concept and bucket at
+  `normal` with no review gap; terms otherwise. A reminder never changes the
+  kind, assignment, level, easing, size or format, and `ExerciseDraft` hands
+  `DailyPlan` the context without them.
+- **The model picks, the server checks.** `GenerationPrompt::ReminderGuidance`
+  lists the offer and asks for a `reminders_used` array in the section. With
+  no offer the prompt and schema are unchanged. `ReminderOffer#used_in` is
+  the one rule for a claim that holds: offered references, the section's
+  concept equal to a shaping reminder's, a term present as a whole term in
+  text the engineer reads, at most one shaping reminder and two terms.
+  Ingest applies it to the draft or retry and `JudgedGeneration` to the
+  delivered section; a bad claim never refuses the section. The field is a
+  server stamp, taken off before any judge, log, solve record or stored set.
+- **Used reminders close with the set.** `PracticeGeneration#commit_new`
+  closes them as `used` in its own transaction, dated by the set, only while
+  still open, and stores counts in `plan_notes["reminders"]`
+  (`{"offered" => 3, "used" => {"term" => 1}}`), no key when nothing was
+  offered. A superseded or duplicate set closes none.
 - **The explanation is decided from values.** Pure `LearnerDay` and
   `ExplainQuestion` choose the default and state of the explain box from
   values `LearnerNoteQuestions` reads once per request. `NoteQuestion`
@@ -157,7 +189,7 @@ this area.
   under the ledger's locks, so a run never writes the replacement's ledger.
 - **The Account section.** Shown while the setting is offered or the account
   has rows. Delete all shows whenever the account has any learner row,
-  including rows the lists leave out (expired, used, or dismissed more than
+  including rows the lists leave out (expired, or used or dismissed more than
   30 days ago), and the privacy page says what is listed. Every action takes the user row lock (`LearnerItem.under_owner_lock`).
   "I've got this" (`LearnerItem.dismiss!`) closes an open item as `dismissed`
   with the owner's local date and refuses a closed one. Deleting a note or an

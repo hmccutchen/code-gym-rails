@@ -374,6 +374,11 @@ read it before changing that area.
   evidence readers ask `SectionDemand`, never `eased` directly. `eased`
   reaches no prompt; `pitched_at` reaches only the review prompt, and the
   judge strips every `ProblemSetIngest::SERVER_STAMPS` field.
+- **A new daily set may read open learner reminders**
+  (`.claude/rules/learner-notes.md`, `docs/decisions/learner-notes.md`).
+  `ReminderOffer` decides which from the finished plan, the prompt lists them,
+  and `reminders_used` is a server stamp checked at ingest and again on the
+  delivered section. With nothing offered the prompt and schema are unchanged.
 - **Exercise code is re-indented once, at ingest**
   (`docs/decisions/exercise-code-is-re-indented-once-at-ingest.md`):
   `ProblemSetIngest#format_code!` runs each kind's `.code_fields` through

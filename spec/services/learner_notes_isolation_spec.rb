@@ -12,9 +12,10 @@ RSpec.describe "Learner notes isolation" do
 
   let(:limit_readers) { %w[app/prompts/learner_items_prompt.rb app/models/learner_items_reply.rb] }
 
-  it "keeps learner notes and items to their own models, the user, the set's association, the account deletion list, the sweep and the privacy numbers" do
+  it "keeps learner notes and items to their own models, the user, the set's association, the account deletion list, the sweep, the privacy numbers and the reminders a new set reads" do
     own = %w[app/models/learner_note.rb app/models/learner_item.rb app/models/learner_item/merge.rb app/jobs/extract_learner_items_job.rb app/models/user.rb app/models/account_data.rb
-             app/models/daily_exercise.rb app/jobs/sweep_learner_notes_job.rb app/models/privacy_notice.rb] + limit_readers
+             app/models/daily_exercise.rb app/jobs/sweep_learner_notes_job.rb app/models/privacy_notice.rb
+             app/services/practice_generation/reminders.rb] + limit_readers
 
     readers = (isolation_scope - own - deleters_on_replacement).select do |file|
       File.read(Rails.root.join(file)).gsub(purpose_name, "").match?(guarded)
@@ -41,9 +42,29 @@ RSpec.describe "Learner notes isolation" do
     end
   end
 
+  it "lets the reminders a new set reads take only LearnerItem's open list and its close, and no note" do
+    source = File.read(Rails.root.join("app/services/practice_generation/reminders.rb"))
+
+    expect(source.scan(/\bLearnerItem\.\w+!?/)).to contain_exactly("LearnerItem.listed_open", "LearnerItem.close_used!")
+    expect(source.scan(guarded)).to all(eq("LearnerItem"))
+  end
+
+  let(:reminder_readers) do
+    %w[app/models/problem_set_ingest.rb app/models/problem_set_ingest/server_stamps.rb app/models/reminder_offer.rb
+       app/models/reminder_offer/readable.rb app/prompts/generation_prompt.rb app/prompts/generation_prompt/reminder_guidance.rb
+       app/services/exercise_draft.rb app/services/judged_generation.rb app/services/judged_generation/reminder_claims.rb
+       app/services/practice_generation.rb app/services/practice_generation/reminders.rb]
+  end
+
+  it "keeps the offered reminders inside generation, away from planning, review, both judges, mastery and difficulty" do
+    named = isolation_scope.select { |file| File.read(Rails.root.join(file)).match?(/\bReminder(?:Offer|Guidance|Claims|s)\b|reminders_used|\[:reminders\]/) }
+
+    expect(named).to match_array(reminder_readers)
+  end
+
   it "keeps the explanation's reply, the provider's words, out of extraction and generation" do
     readers = %w[app/jobs/extract_learner_items_job.rb app/prompts/learner_items_prompt.rb app/models/learner_items_reply.rb
-                 app/models/learner_item.rb app/models/learner_item/merge.rb] +
+                 app/models/learner_item.rb app/models/learner_item/merge.rb] + reminder_readers +
               Rails.root.glob("app/**/*generat*.rb").map { |file| file.relative_path_from(Rails.root).to_s }
 
     expect(readers).to include("app/prompts/generation_prompt.rb", "app/jobs/generate_daily_exercises_job.rb")
@@ -75,7 +96,9 @@ RSpec.describe "Learner notes isolation" do
                app/jobs/extract_learner_items_job.rb app/prompts/explanation_reply_prompt.rb app/models/explanation_reply.rb
                app/views/shared/_learner_explanation_reply.html.erb app/controllers/account_learner_items_controller.rb
                app/controllers/account_learner_notes_controller.rb app/helpers/learner_notes_helper.rb
-               app/models/learner_day.rb app/models/learner_extraction.rb]
+               app/models/learner_day.rb app/models/learner_extraction.rb app/models/reminder_offer.rb
+               app/models/reminder_offer/readable.rb app/prompts/generation_prompt/reminder_guidance.rb
+               app/services/practice_generation/reminders.rb app/services/judged_generation/reminder_claims.rb]
 
     added.each { |file| expect(File.read(Rails.root.join(file))).not_to include("ConceptMastery"), file }
   end

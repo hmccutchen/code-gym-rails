@@ -59,3 +59,12 @@ If the learner cancelled or the source changed, the judged exercise can still
 be saved as ordinary practice. A mismatched judged artifact is discarded.
 Replacing the exercise removes its delivery and maintenance markers. Appending
 a different exercise preserves the initial section and its markers.
+
+## Open learner reminders
+
+A new automatic set captures the engineer's open reminders with the rest of
+the context, through `PracticeGeneration::Reminders`. Add and a replacement
+capture none. `#commit_new` closes the ones the judged set used just before
+it writes the row, in the same transaction, so a set that is superseded,
+duplicated or fails to save closes nothing. See
+`docs/code-notes/app/services/practice_generation/reminders.md`.

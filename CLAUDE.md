@@ -297,11 +297,12 @@ rather than only catching it afterward:
     use it.
   - Among models, services, jobs, prompts and clients, only the learner
     notes models, the extraction and sweep jobs, `DailyExercise`, `User`,
-    `AccountData` and `PrivacyNotice` name `LearnerNote` or `LearnerItem`;
-    the extraction prompt and its reply boundary read only `LearnerItem`'s
-    limits. Generation, review, both judges, `ConceptMastery` and
-    `KindDifficulty` never read them, and the explanation's reply never
-    reaches extraction or generation (`learner_notes_isolation_spec`).
+    `AccountData`, `PrivacyNotice` and `PracticeGeneration::Reminders` name
+    `LearnerNote` or `LearnerItem`; the extraction prompt and its reply
+    boundary read only `LearnerItem`'s limits. Review, both judges,
+    `DailyPlan`, `ConceptMastery` and `KindDifficulty` never read them, and
+    the explanation's reply never reaches extraction or generation
+    (`learner_notes_isolation_spec`).
   - Generation, review, the judges, `ConceptMastery`, `KindDifficulty` and
     provider prompts never read help used (`section_aids_isolation_spec`).
   - `SectionKindGuide` and `ConceptBookSources` never reach a provider prompt.

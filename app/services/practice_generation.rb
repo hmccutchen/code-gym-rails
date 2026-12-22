@@ -18,6 +18,7 @@ class PracticeGeneration
         kind_rungs: fresh.kind_rungs, guided_passes: GuidedPasses.for(fresh), skill_level: fresh.skill_level,
         evidence: active ? PracticeEvidence.for(fresh, before: date, kinds: KindPreferences.offered_to(fresh).map(&:key),
           initial_ready: predecessor.fetch("initial_ready", false)) : nil }
+      context[:reminders] = Reminders.capture(fresh, date: date) if automatic && !replacing
       context.merge!(Findings.capture(fresh, date: date)) if active && automatic && !replacing
       Shared.freeze_context(context)
     end
@@ -50,6 +51,7 @@ class PracticeGeneration
       notes = Findings.notes(fresh, @context, @judged, language: language)
       next outcome(:superseded) unless notes
 
+      notes = notes.merge(Reminders.close_used!(fresh, @judged.reminders, date: @context.fetch(:date)))
       exercise = fresh.daily_exercises.create!(date: @context.fetch(:date), language: language,
         **content, plan_notes: notes, generated_at: Time.current)
       record_judge_solves(exercise)
