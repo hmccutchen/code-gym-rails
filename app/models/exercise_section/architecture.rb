@@ -18,6 +18,12 @@ class ExerciseSection::Architecture < ExerciseSection
     %(without walking through the options. No step says which option to pick. The synthesis is where the learner ) +
     %(weighs the options against all the constraints. Leave out "answer_scaffold".)
 
+  MUST_HOLD = "a limit or guarantee the scenario says must hold".freeze
+
+  OPTIONS_JUDGE_LINE = "Reject as reasoning_failure when an offered option plainly cannot meet #{MUST_HOLD}, since the scenario then " \
+    "decides the choice. Never reject an option for meeting one at a cost, or for faring badly against a stated fact that sets no " \
+    "limit, such as today's latency or the team's size: weighing those is the intended tradeoff.".freeze
+
   SCAFFOLD_SCHEMA_FIELD = %(\n    "answer_scaffold": ["string — a labelled part of a complete answer to THIS decision", "string — another part"],)
 
   RUNG_GUIDANCE = {
@@ -58,6 +64,10 @@ class ExerciseSection::Architecture < ExerciseSection
 
   def self.guided_generation_guidance = "#{super}\n#{GUIDED_STEPS_LINE}"
 
+  def self.judge_guidance = OPTIONS_JUDGE_LINE
+
+  def self.guided_judge_guidance(config = guided_steps) = "#{OPTIONS_JUDGE_LINE} #{super}"
+
   def self.reference_held_until_submitted?(section) = ExerciseSection::SupportModes.guided?(section)
 
   def self.reference_opens_before_answer?(section) = !reference_held_until_submitted?(section)
@@ -85,6 +95,7 @@ class ExerciseSection::Architecture < ExerciseSection
   def self.generation_guidance(vocabulary:, label:, support_mode: nil, **)
     <<~GUIDANCE.chomp
       - The "#{key}" section is an ARCHITECTURE decision, not a coding task. Present 2-3 viable options and ask for a decision plus justification. Its reference must center on tradeoffs (plural).
+      - No "#{key}" option breaks #{MUST_HOLD}. The options differ in how well each does against the stated constraints and in their consequences, such as cost, latency, operational load or how they fail.
       - Keep the architecture scenario SHORT: 2-3 sentences, ~50 words maximum, and exactly #{constraint_range} concrete constraints total. Usually the observable symptom plus one hard technical constraint is enough — pick only the constraints the decision actually turns on, and leave the rest out. Do NOT stack scale figures, team size, infrastructure detail, budget, and timeline into one scenario.
       - Short does not mean vague: name real numbers and real systems for the #{constraint_range} constraints you do include. Fewer constraints, not fuzzier ones.
       - The architecture question itself is one sentence — do not restate the scenario in it.

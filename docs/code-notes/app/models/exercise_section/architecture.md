@@ -82,3 +82,20 @@ and `DailyPlan::SupportMode` plans Guided at junior by the shared rule. See
   when the mode or the stored section is Guided; a Guided schema leaves
   out `answer_scaffold`, and `GuidedSteps.arrange!` drops one a provider
   sends anyway.
+
+## No option breaks a must-hold limit (CG-07.5)
+
+`generation_guidance` asks, right after the options line and in both modes,
+that no option break a limit or guarantee the scenario says must hold, and
+that the options differ in how well each does against the stated
+constraints and in their consequences. `OPTIONS_JUDGE_LINE` is the same
+rule for the section judge, plus a guard against over-rejecting: an option
+that meets a limit at a cost, or does badly against a stated fact that sets
+no limit, is the intended tradeoff. `.judge_guidance` returns the line for
+an Independent section, and `.guided_judge_guidance` puts it in front of
+the shared Guided line. Both read `MUST_HOLD`, so they name the same gate.
+A breach is a reject as `reasoning_failure`, never an edit, since options
+are not prose fields. The generation line avoids "fare against", which a
+spec keeps out of the Guided guidance, since steps that asked how each
+option fared against one constraint added up to the decision. See
+[Architecture decision quality](../../../../decisions/architecture-decision-quality.md).

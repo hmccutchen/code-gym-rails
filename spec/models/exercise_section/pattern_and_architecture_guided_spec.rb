@@ -328,4 +328,58 @@ RSpec.describe "Guided steps on Pattern and Architecture" do
       expect(guided.length - independent.length).to be_between(1, added)
     end
   end
+  describe "Architecture's options rule" do
+    must_hold = "a limit or guarantee the scenario says must hold"
+    options_generation_line = %(- No "architecture" option breaks #{must_hold}. The options differ in how well each does ) +
+      %(against the stated constraints and in their consequences, such as cost, latency, operational load or how they fail.)
+    options_judge_line = "Reject as reasoning_failure when an offered option plainly cannot meet #{must_hold}, since the scenario " \
+      "then decides the choice. Never reject an option for meeting one at a cost, or for faring badly against a stated fact that " \
+      "sets no limit, such as today's latency or the team's size: weighing those is the intended tradeoff."
+
+    def judge_prompt(kind, section) = SectionJudgePrompt.generate(kind: kind, section: section, rung: "junior", locked: false)[:prompt]
+
+    def generation_text(kind, mode)
+      user = User.new(email: "#{kind.key}-options-rule@example.com", skill_level: "junior", focus_areas: [])
+      slot = kind == ExerciseSection::Pattern ? { pattern: :pattern, third: nil } : { pattern: nil, third: :architecture }
+      render_generation_prompt(user, "ruby_rails", fourth: nil, **slot, daily_kinds: DailyKinds::DEFAULT,
+        support_modes: { kind.key => mode }, only: kind)
+    end
+
+    it "names one must-hold phrase that both the generation and judge guidance read, in both modes" do
+      expect(architecture::MUST_HOLD).to eq(must_hold)
+      texts = %w[guided independent].map { |mode| architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: mode) } +
+        [ architecture.judge_guidance, architecture.guided_judge_guidance ]
+      expect(texts).to all(include(architecture::MUST_HOLD))
+    end
+
+    it "asks that no option break a must-hold limit, in both modes, right after the options line" do
+      %w[guided independent].each do |mode|
+        guidance = architecture.generation_guidance(vocabulary: [ "x" ], label: "x", support_mode: mode).lines
+        expect(guidance[1].chomp).to eq(options_generation_line)
+        expect(guidance[0]).to include("Present 2-3 viable options")
+        expect(generation_text(architecture, mode)).to include(options_generation_line)
+      end
+    end
+
+    it "tells the judge to reject only an option that cannot meet a must-hold limit, in both modes" do
+      stored = %w[guided independent].map do |mode|
+        delivered(architecture, fixtures(architecture).const_get(mode.upcase).deep_dup, mode: mode)
+      end
+
+      stored.each { |section| expect(judge_prompt(architecture, section)).to include(options_judge_line) }
+      expect(architecture.judge_guidance).to eq(options_judge_line)
+      expect(architecture.guided_judge_guidance).to start_with("#{options_judge_line} #{architecture.guided_judge_line}")
+    end
+
+    it "leaves the rule out of every other kind's generation and judge prompts" do
+      pattern_sections = %w[guided independent].map { |mode| delivered(pattern, fixtures(pattern).const_get(mode.upcase).deep_dup, mode: mode) }
+
+      pattern_sections.each { |section| expect(judge_prompt(pattern, section)).not_to include(must_hold) }
+      %w[guided independent].each { |mode| expect(generation_text(pattern, mode)).not_to include(must_hold) }
+      (ExerciseSection.all - [ architecture ]).each do |kind|
+        guidance = [ kind.judge_guidance, (kind.guided_judge_guidance if kind.respond_to?(:guided_judge_guidance)) ]
+        expect(guidance.compact).to all(satisfy { |text| !text.include?(must_hold) })
+      end
+    end
+  end
 end
