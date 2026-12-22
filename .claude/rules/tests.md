@@ -63,7 +63,9 @@ a standing Setup choice, rather than changing the level.
 table, and raises on a purpose with no entry. It answers `judge_section` with
 a canned `keep` verdict (plus a matching `better` for a kind the judge solves
 blind), so the judged path runs end to end in specs without a rejection
-unless an example stubs `judge_section` itself.
+unless an example stubs `judge_section` itself. It answers `judge_review`
+with a canned `keep` too, so a fake review makes one judge call for each
+section, blank ones included, except a PR Review one.
 A spec that stubs a provider's HTTP and uses the fake as its reply oracle has
 only the posted body, so it gets the purpose from the system prompt with
 `purpose_for` (`spec/support/fake_replies.rb`), whose marker table maps each

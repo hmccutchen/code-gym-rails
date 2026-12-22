@@ -645,24 +645,14 @@ end
       end
     end
 
-    context "with the prose judge switched on" do
-      around do |example|
-        original = ENV["REVIEW_PROSE_JUDGE"]
-        ENV["REVIEW_PROSE_JUDGE"] = "1"
-        example.run
-      ensure
-        ENV["REVIEW_PROSE_JUDGE"] = original
-      end
+    it "review grades each answered section once per candidate and never judges, Opus candidate included" do
+      response = DailyResponse.create!(user: user, daily_exercise: create_exercise, date: Date.current,
+                                       answers: { "code_review" => "The query runs once per row, so preload it." },
+                                       submitted_at: Time.current)
 
-      it "review grades each answered section once per candidate and never judges, Opus candidate included" do
-        response = DailyResponse.create!(user: user, daily_exercise: create_exercise, date: Date.current,
-                                         answers: { "code_review" => "The query runs once per row, so preload it." },
-                                         submitted_at: Time.current)
-
-        expect { comparison.review(response.id) }.not_to raise_error
-        expect(posted.size).to eq(ModelComparison::CANDIDATES.fetch("review").size)
-        expect(judge_requests).to be_empty
-      end
+      expect { comparison.review(response.id) }.not_to raise_error
+      expect(posted.size).to eq(ModelComparison::CANDIDATES.fetch("review").size)
+      expect(judge_requests).to be_empty
     end
   end
 end

@@ -109,7 +109,6 @@ RSpec.describe ReviewGrading do
 
     it "returns the grading provider with a successful section after the prose judge runs" do
       exercise, response = exercise_and_response
-      stub_env("REVIEW_PROSE_JUDGE" => "1")
       judge = spy(:independent_judge, call: ReviewProseVerdict.new(status: :keep))
 
       result = review(%w[pattern], exercise: exercise, response: response,
@@ -117,6 +116,16 @@ RSpec.describe ReviewGrading do
 
       expect(judge).to have_received(:call)
       expect(result).to include(ok: true, provider: "openai")
+    end
+
+    it "never calls the prose judge when the provider does not judge prose" do
+      exercise, response = exercise_and_response
+      judge = spy(:independent_judge, call: ReviewProseVerdict.new(status: :keep))
+
+      result = review(%w[pattern], exercise: exercise, response: response, judges_prose: false, judge_prose: judge).fetch("pattern")
+
+      expect(judge).not_to have_received(:call)
+      expect(result).to include(ok: true)
     end
   end
 
@@ -210,13 +219,6 @@ RSpec.describe ReviewGrading do
   end
 
   describe "an unanswered section" do
-    around do |example|
-      original = ENV["REVIEW_PROSE_JUDGE"]
-      example.run
-    ensure
-      ENV["REVIEW_PROSE_JUDGE"] = original
-    end
-
     def mixed_day(unanswered_answer)
       exercise = DailyExercise.create!(
         user: user, date: Date.current, generated_at: Time.current, language: "ruby_rails",
@@ -296,7 +298,6 @@ RSpec.describe ReviewGrading do
       judged = []
       judge = ->(_user, _kind, graded, **) { judged << graded; ReviewProseVerdict.new(status: :keep) }
 
-      ENV["REVIEW_PROSE_JUDGE"] = "1"
       review(%w[pattern], exercise: exercise, response: response, grade: graded_reply, judge_prose: judge, judges_prose: true)
 
       expect(judged.size).to eq(1)
@@ -305,7 +306,6 @@ RSpec.describe ReviewGrading do
 
     it "makes one grade call, one difficulty assessment and one judge call per section" do
       exercise, response = mixed_day("")
-      ENV["REVIEW_PROSE_JUDGE"] = "1"
       calls = Queue.new
       review(%w[code_review pattern], exercise: exercise, response: response, judges_prose: true,
              grade: ->(*) { calls << :grade; graded_reply.call },
@@ -421,12 +421,10 @@ RSpec.describe ReviewGrading do
 
     around do |example|
       original_logger = Rails.logger
-      original_switch = ENV["REVIEW_PROSE_JUDGE"]
       Rails.logger = ActiveSupport::Logger.new(logged)
       example.run
     ensure
       Rails.logger = original_logger
-      ENV["REVIEW_PROSE_JUDGE"] = original_switch
     end
 
     # `judge_reply` is a String, or an exception to raise.
@@ -459,8 +457,6 @@ RSpec.describe ReviewGrading do
     end
 
     describe "the prompt sent and the grade stored" do
-      before { ENV["REVIEW_PROSE_JUDGE"] = nil }
-
       def graded_with_prompts(section, section_data, answer)
         day = DailyExercise.create!(user: user, date: Date.current, generated_at: Time.current, language: "ruby_rails",
                                     problem_set: { section => section_data })
@@ -468,7 +464,9 @@ RSpec.describe ReviewGrading do
                                         answers: { section => answer }.compact, submitted_at: Time.current)
         prompts = []
         svc = FakeService.new("key")
-        allow(svc).to receive(:call).and_wrap_original do |_m, request|
+        allow(svc).to receive(:call).and_wrap_original do |original, request|
+          next original.call(request) if request.system == ReviewProseJudgePrompt::SYSTEM
+
           prompts << request.prompt
           { text: grade.to_json, input_tokens: 1, output_tokens: 1 }
         end
@@ -511,22 +509,20 @@ RSpec.describe ReviewGrading do
         "fields" => { "missed" => [ { "from" => [ 0, 1 ], "text" => "One query per row." } ] } }.to_json
     end
 
-    context "with the switch off" do
+    context "on a route that does not judge prose" do
       it "makes no judge call and returns the grade as returned" do
-        result, calls = graded
+        result, calls = graded(provider: GeminiService)
         expect(calls).to eq(0)
-        expect(result).to eq(ok: true, review: stamped, provider: "fake")
+        expect(result).to eq(ok: true, review: stamped, provider: "gemini")
       end
 
       it "removes a provider-supplied graded_prose" do
-        result, = graded(grader: grade.merge("graded_prose" => { "missed" => "forged" }))
+        result, = graded(grader: grade.merge("graded_prose" => { "missed" => "forged" }), provider: GeminiService)
         expect(result[:review]).to eq(stamped)
       end
     end
 
-    context "with the switch on" do
-      before { ENV["REVIEW_PROSE_JUDGE"] = "1" }
-
+    context "on a route that judges prose" do
       it "judges an unanswered section's walkthrough and stores it with no rating, gaps or rubric stamp" do
         response.update!(answers: {})
         result, calls = graded
@@ -594,12 +590,6 @@ RSpec.describe ReviewGrading do
         expect(result[:review]["missed"]).to eq([ "Rewritten." ])
         expect(result[:review]["graded_prose"]["missed"]).to eq("One long missed string.")
       end
-
-      it "never judges for a provider that does not judge" do
-        result, calls = graded(provider: GeminiService)
-        expect(calls).to eq(0)
-        expect(result[:review]).to eq(stamped)
-      end
     end
   end
 
@@ -627,7 +617,10 @@ RSpec.describe ReviewGrading do
     end
 
     def graded(review, section: "code_review")
-      allow(service).to receive(:call).and_return(text: review.to_json, input_tokens: 1, output_tokens: 1)
+      allow(service).to receive(:call) do |request|
+        reply = request.purpose == "judge_review" ? { "status" => "keep" } : review
+        { text: reply.to_json, input_tokens: 1, output_tokens: 1 }
+      end
       graded_by(service, section, saved_exercise, saved_response)
     end
 

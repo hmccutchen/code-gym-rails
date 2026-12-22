@@ -1,6 +1,6 @@
 # Review prose judge
 
-an optional second pass over each graded review,
+A second pass over each graded review on a route that qualifies,
 for readability only. `AiService#judge_review_prose` reads the review as the
 page renders it (`ReviewProseVerdict.project`) and may reword its prose
 fields for plain language or length; it is never shown the answer, the
@@ -53,13 +53,13 @@ retry, status retries included, and runs the call on
 `REVIEW_JUDGE_READ_TIMEOUT`. The grading stage's time budget now includes
 that one call (`OPEN_TIMEOUT + REVIEW_JUDGE_READ_TIMEOUT`), so
 `DailyResponse::REVIEW_CLAIM_STALE_AFTER` is 12 minutes, whether or not the
-switch is on. A claim window shorter than the chain would let a second
+route is judged. A claim window shorter than the chain would let a second
 review start while the first is still running.
 
 **Claude only.** `AiService.judges_review_prose?` is false on the base class
 and true on `ClaudeService` (and `FakeService`, for specs). The judge relies
-on structured output, and the comparison script that gates the switch runs
-only Claude models. `GeminiService` sends structured output now (#228), but
+on structured output, and the comparison script behind the activation gate
+runs only Claude models. `GeminiService` sends structured output now (#228), but
 nothing has compared rewrites on its route, so a Gemini user is never
 judged. Neither is an OpenAI user, whose JSON mode does not hold the reply
 to the schema.
@@ -69,10 +69,10 @@ indexes and timing, never review text, and the reply is parsed with
 `log_raw: false`. Transport-level raw-response logging in the provider
 subclass may still record the text; that path is not the judge's.
 
-**The switch and the activation gate.** `ReviewProseJudge.enabled?` is true
-only when `REVIEW_PROSE_JUDGE` is exactly `"1"`. It shipped off and was
-turned on on 2026-10-10. The gate it passed, which any later change to the
-judge's prompt or route has to pass again: run both `review_prose` modes of
+**The activation gate.** The judge shipped off, behind a `REVIEW_PROSE_JUDGE`
+switch, and was turned on on 2026-10-10. The switch was removed on
+2026-12-22, and the gate stays. Any later change to the judge's prompt or
+route has to pass it again before it merges: run both `review_prose` modes of
 `script/compare_models.rb` (`review_prose` on stored days and
 `review_prose_fixtures`), read every rewrite beside its sources, and
 confirm every claim survived. Surviving does not mean word for word: a
@@ -183,10 +183,33 @@ that constant and its section in `docs/code-notes/app/clients/ai_service.md`
 are where the number and its remaining headroom are stated, so they are not
 restated here to go stale.
 
+**The switch is gone (2026-12-22).** The owner asked for settled switches to
+be removed, and this one had passed its gate and been on in production since
+2026-10-10. The `REVIEW_PROSE_JUDGE` variable is no longer read. The judge
+now runs wherever it ran with the switch on, so production behaves as before.
+Only the web service had the variable, and grading runs only there
+(`ResponsesController#review`), so no worker path gained the call. A machine
+that had it unset, such as local development with a Claude key, now makes one
+more billed call for each section it judges. The prompt and the route did not
+change here, so the gate did not have to run again. It still governs any later
+change to either.
+
+Turning the judge off now takes a code change: return false from
+`ClaudeService.judges_review_prose?` and `.explicit_review_prose?`, and update
+the examples that pin them in `spec/clients/ai_service_spec.rb` and
+`spec/clients/provider_operation_spec.rb`. A failed judge call already returns
+the original grade. The change stops new rewrites only. A rewrite that passed
+the boundary but reads wrong is stored in `ai_review`, and the page keeps
+showing it after the deploy. The grader's own prose is kept beside it in
+`graded_prose`, so correcting a stored review means restoring it from there.
+
+Code from before this change still reads the Railway variable. Keep it on the
+web service until a rollback past this change is unlikely, then delete it.
+
 ## Explicit model preferences
 
 Provider defaults retain the trusted route described above. With explicit
 preferences, the configured judge must match the approved Claude model
-and controls to run this optional pass. Otherwise the original grader
+and controls to run this pass. Otherwise the original grader
 feedback is returned. Independent exercise judgment still uses its
 configured mandatory route.

@@ -73,7 +73,7 @@ It prints counts and `JudgeVerdict::Invalid` messages only. That class's message
 
 ## `#pinned_service`
 
-The pinned service answers `judges_review_prose?` with false, so a run measures the grader alone whatever the deployment's `REVIEW_PROSE_JUDGE` switch says.
+The pinned service answers `judges_review_prose?` with false, so a run measures the grader alone, though the same Claude route judges prose in the app.
 
 ## `#judge_prose_input`
 
