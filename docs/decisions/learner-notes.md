@@ -242,8 +242,20 @@ and new evidence opens it again.
 transaction that saves it. One the engineer dismissed or deleted during the
 call is left alone and the set still saves. Unused reminders stay open until
 they expire. `plan_notes["reminders"]` holds how many were offered and how
-many of each kind closed, with no text. An account whose reminders are never
-used shows up there as offers with an empty `used`.
+many of each kind closed, with no text. An account whose offered reminders
+are never used shows up there as offers with an empty `used`. The key is
+absent when no reminder was eligible for the section, even if some were open,
+so the record cannot tell that day from one with no open reminders.
+
+**A retry gets the same offer.** The offer is settled before the draft, and a
+rejected draft closed nothing, so the retry may use any of the same
+reminders. If using one is what caused the rejection, the retry can choose it
+again.
+
+**The setting is read once, at capture.** A set already being generated keeps
+its offer if the engineer turns the setting off during the call. A used
+reminder still open when the set is saved closes as `used`, because it did
+shape that set.
 
 ## Switches and the setting
 

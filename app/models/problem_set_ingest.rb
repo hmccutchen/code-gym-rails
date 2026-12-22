@@ -53,6 +53,7 @@ class ProblemSetIngest
   end
 
   def call
+    take_reminder_claim!
     reject_missing_sections!
     warn_unrequested_sections!
     prune_retry_extras!
@@ -74,12 +75,15 @@ class ProblemSetIngest
     ground_code_review!
     stamp_pitched_rungs!
     stamp_support_modes!
+    stamp_reminders!
 
     Result.new(problem_set: @problem_set, suggested_concepts: @suggested_concepts, unusable_sections: @unusable_sections,
                key_notes: key_notes)
   end
 
   private
+
+  def supported_mode?(key, mode) = ExerciseSection.for(key).support_mode?(mode)
 
   def intended_variant? = @variant_kind && @expected_keys.include?(@variant_kind.key)
 

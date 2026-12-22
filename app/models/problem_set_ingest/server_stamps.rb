@@ -2,11 +2,18 @@
 module ProblemSetIngest::ServerStamps
   private
 
+  # First, since PR Review's check refuses a field it does not know; held here because later steps replace @problem_set.
+  def take_reminder_claim!
+    return unless @reminders && ExerciseSection.present?(@problem_set, @reminders.kind_key)
+
+    section = @problem_set[@reminders.kind_key]
+    @reminder_claim = section[ReminderOffer::FIELD]
+    @problem_set = @problem_set.merge(@reminders.kind_key => section.except(ReminderOffer::FIELD))
+  end
+
   # Every section, since an unrequested one can win its slot; runs before ground_code_review! restamps `source`.
   def strip_server_stamps!
-    claim = reminder_section[ReminderOffer::FIELD]
     @problem_set.each_value { |section| section.except!(*ProblemSetIngest::SERVER_STAMPS) if section.is_a?(Hash) }
-    stamp_reminders!(claim)
   end
 
   # Runs after normalize_concepts!, since `eased` depends on the concept the set will carry.
@@ -30,8 +37,6 @@ module ProblemSetIngest::ServerStamps
     end
   end
 
-  def supported_mode?(key, mode) = ExerciseSection.for(key).support_mode?(mode)
-
   def stamp_support_modes!
     @support_modes.each do |key, mode|
       section = @problem_set[key]
@@ -39,13 +44,11 @@ module ProblemSetIngest::ServerStamps
     end
   end
 
-  def reminder_section
-    section = @problem_set[@reminders.kind_key] if @reminders
-    section.is_a?(Hash) ? section : {}
-  end
+  def stamp_reminders!
+    return unless @reminders
 
-  def stamp_reminders!(claim)
-    used = @reminders&.used_in(reminder_section, claim)
-    reminder_section[ReminderOffer::FIELD] = used if used.present?
+    section = @problem_set[@reminders.kind_key]
+    used = @reminders.used_in(section, @reminder_claim)
+    section[ReminderOffer::FIELD] = used if used.any?
   end
 end
