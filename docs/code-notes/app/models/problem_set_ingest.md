@@ -63,3 +63,22 @@ so is one its kind's `.unusable_key_reason` names a reason for (a multi-file
 section stays, and the reason is remembered in `@dropped_keys`, so
 `#key_notes` can tell it apart from a key that was never sent: its outcome
 is `too_long`, `files_unmatched` or `evidence_unlocated`, not `missing`.
+
+## `ServerStamps`
+
+The steps that write the fields only the server may set, in a module of their
+own because the class is near its length limit. `#strip_server_stamps!` drops
+every provider copy.
+
+The one value read from the provider is `reminders_used`, and only on the
+section that was offered reminders. `#take_reminder_claim!` takes it off as
+the first step of `#call`, because PR Review refuses a section carrying a
+field it does not know, and an offered section always returns this one, even
+empty. With no offer the prompt never asks for the field, so it stays on the
+section and PR Review refuses it like any other stray field.
+
+`#stamp_reminders!` is the last stamp, so a term is looked for in the section
+as the server finished it, with its own scenario in place of the provider's.
+`ReminderOffer#used_in` keeps the references that hold and ignores the rest,
+so a bad claim never costs the section. The kept list is a server stamp like
+the others. `JudgedGeneration` takes it off before anything is judged.

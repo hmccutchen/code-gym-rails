@@ -1,6 +1,7 @@
 # Design notes: docs/code-notes/app/services/judged_generation.md
 class JudgedGeneration
   include ReferenceChecks
+  include ReminderClaims
 
   # judge_identity reads the identity of the last judge call from this worker.
   Provider = Data.define(:judge_section, :retry_section, :judge_identity, :check_reference) do
@@ -39,7 +40,7 @@ class JudgedGeneration
   end
 
   def call
-    set = ProblemSetIngest.prune_to_expected_keys(@draft.problem_set, expected_keys: @draft.kinds.map(&:key))
+    set = take_reminder_claims(ProblemSetIngest.prune_to_expected_keys(@draft.problem_set, expected_keys: @draft.kinds.map(&:key)))
     outcomes = judge_all(set).merge(unusable_outcomes)
 
     resolve_rejections(outcomes).each do |key, section, outcome|
@@ -53,7 +54,7 @@ class JudgedGeneration
     finish(set, dropped, outcomes) if @finish
     AiService::JudgedSet.new(problem_set: set, dropped_sections: dropped, outcomes: outcomes, plan_notes: demand_notes(set),
                              solves: @chains.flat_map { |key, chain| chain.solves(dropped: dropped.include?(key)) },
-                             schedule_context: @draft.schedule_context, finding_target: @finding_target, plan: @draft.plan)
+                             schedule_context: @draft.schedule_context, finding_target: @finding_target, plan: @draft.plan, reminders: reminders_used(set))
   end
 
   private
@@ -234,7 +235,7 @@ class JudgedGeneration
   end
 
   def rejudge(kind, retry_result, outcome)
-    retried = retry_result.section
+    retried = take_reminder_claim(kind.key, retry_result.section)
     verdict, latency, pass = judge_with_fallback(kind, retried)
     verdict, extra_latency = admit_variant(kind, retried, verdict)
     outcome = outcome.merge(retries: outcome[:retries] + 1, latency_ms: outcome[:latency_ms] + latency + extra_latency)

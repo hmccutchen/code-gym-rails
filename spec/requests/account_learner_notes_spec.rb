@@ -211,6 +211,24 @@ RSpec.describe "The Learner notes setting on the Account page", type: :request d
       expect(open_item.reload.closed_on).to eq(Date.new(2026, 11, 19))
     end
 
+    it "lists an item that shaped a set with the set's date and a Delete button, and drops it after 30 days" do
+      used = item(status: "used", used_on: today - 1, closed_on: today - 1, label: "Asked what eager loading means.")
+      item(status: "used", used_on: today - 31, closed_on: today - 31, label: "Asked what a race is.")
+      login_as(user)
+
+      get account_path
+
+      closed = section.at_css(".learner-item-closed")
+      expect(section.css(".learner-item-closed").size).to eq(1)
+      expect(closed.text).to include("Asked what eager loading means.", "Shaped your set on Nov 17.", "Came up on Nov 3")
+      expect(closed.text).not_to include("marked this as got")
+      expect(closed.css("button").map(&:text)).to eq([ "Delete" ])
+
+      delete account_learner_item_path(used)
+      follow_redirect!
+      expect(section.css(".learner-item-closed")).to be_empty
+    end
+
     it "closes an item under the user row lock" do
       open_item = item
       login_as(user)

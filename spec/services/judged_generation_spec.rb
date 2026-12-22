@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Plain callables, since the pipeline reaches a provider only through JudgedGeneration::Provider.
 RSpec.describe JudgedGeneration do
-  let(:draft_type) { Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, :draft_model, keyword_init: true) }
+  let(:draft_type) { Struct.new(:problem_set, :plan, :kinds, :difficulty, :kind_rungs, :unusable_sections, :schedule_context, :draft_model, :reminders, keyword_init: true) }
   let(:due_check) { Struct.new(:concept) }
 
   let(:user) { User.new(id: 42, skill_level: "senior") }
@@ -165,6 +165,69 @@ RSpec.describe JudgedGeneration do
     expect(observation).to include("status" => "below", "artifact_quote" => "user.profile.name")
     expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: replacement, rung: "senior", notes: result.plan_notes)).to eq(observation)
     expect(DemandJudgment.verified(observation, kind: ExerciseSection::CodeReview, section: original, rung: "senior", notes: result.plan_notes)).to be_nil
+  end
+
+  describe "the reminders a section claims it used" do
+    let(:kinds) { [ ExerciseSection::Pattern ] }
+    let(:offer) do
+      ReminderOffer.new("pattern", [
+        { id: 71, kind: "misconception", concept: "service_objects", bucket: "ruby_rails", term: nil, label: "Said a service object caches.", expires_on: Date.current },
+        { id: 72, kind: "term", concept: "service_objects", bucket: "ruby_rails", term: "side effect", label: "Asked what a side effect is.", expires_on: Date.current }
+      ])
+    end
+
+    before do
+      draft.reminders = offer
+      drafted["pattern"].merge!("question" => "Which side effect moves?", "reminders_used" => %w[R1 R2])
+    end
+
+    it "hands the used reminders on beside the set, never inside it, the judge's section, the logs or the solves" do
+      result = run
+
+      expect(result.reminders).to have_attributes(offered: 2, ids: [ 71, 72 ])
+      expect(result.problem_set.fetch("pattern")).not_to have_key("reminders_used")
+      expect(judged_calls.map { |call| call[2].to_json }.join).not_to match(/reminders_used|Said a service object|R1/)
+      expect([ finished, result.outcomes, result.plan_notes ].to_json).not_to match(/reminders_used|Said a service object/)
+    end
+
+    it "replaces a rejected draft's claim with the retry's" do
+      verdicts["pattern"] = [ reject, { "status" => "keep" } ]
+      retried_sections["pattern"] = drafted["pattern"].merge("question" => "Which side effect goes?", "reminders_used" => %w[R2])
+
+      expect(run.reminders.ids).to eq([ 72 ])
+    end
+
+    it "drops the draft's claim when the retry makes none" do
+      verdicts["pattern"] = [ reject, { "status" => "keep" } ]
+      retried_sections["pattern"] = drafted["pattern"].except("reminders_used")
+
+      expect(run.reminders).to have_attributes(offered: 2, ids: [])
+    end
+
+    it "no longer counts a term the judge's edit removed" do
+      verdicts["pattern"] = [ { "status" => "edit", "issues" => [ { "type" => "padding", "evidence" => "question" } ], "fields" => { "question" => "What moves?" } } ]
+
+      expect(run.reminders.ids).to eq([ 71 ])
+    end
+
+    context "when the section is dropped beside one that ships" do
+      let(:kinds) { [ ExerciseSection::Pattern, ExerciseSection::Challenge ] }
+
+      it "counts nothing as used" do
+        verdicts["pattern"] = [ reject ]
+
+        result = run
+        expect(result.dropped_sections).to eq(%w[pattern])
+        expect(result.reminders).to have_attributes(offered: 2, ids: [])
+      end
+    end
+
+    it "carries nothing when the draft was offered nothing" do
+      draft.reminders = nil
+      drafted["pattern"].delete("reminders_used")
+
+      expect(run.reminders).to be_nil
+    end
   end
 
   let(:checked) { [] }

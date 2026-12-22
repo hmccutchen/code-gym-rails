@@ -40,7 +40,7 @@ RSpec.describe ExerciseDraft do
 
   it "keeps the draft to its user and language, planning and ingest inputs, model provenance and its optional finding judgment" do
     expect(described_class::Draft.members)
-      .to eq(%i[user skill_level language problem_set plan kinds difficulty kind_rungs ladders history delivered_history suggested_concepts unusable_sections schedule_context adjustments draft_model finding])
+      .to eq(%i[user skill_level language problem_set plan kinds difficulty kind_rungs ladders history delivered_history suggested_concepts unusable_sections schedule_context adjustments draft_model finding reminders])
   end
 
   it "omits learner-selected themes in context-free diagnostic drafts" do
@@ -87,6 +87,54 @@ RSpec.describe ExerciseDraft do
     allow(FeaturedConcept).to receive(:for).with(user).and_return(nil)
 
     expect(described_class.call(user, language: "ruby_rails", provider: provider).plan.featured_concept).to be_nil
+  end
+
+  describe "saved reminders" do
+    let(:saved) { { id: 9, kind: "misconception", concept: "n_plus_one", bucket: "ruby_rails", term: nil, label: "Said an index fixes it.", expires_on: Date.current } }
+    let(:context) { PracticeGeneration.capture(user, date: Date.current) }
+    let(:rendering) do
+      provider.with(prompt: ->(person, language, **options) { GenerationPrompt.new(person, language, **options, retention_annotation: generation_retention_annotation) })
+    end
+
+    before do
+      pin_code_review_mode(:application_code)
+      reply["code_review"].merge!("concept" => "n_plus_one", "reminders_used" => %w[R1 R7])
+    end
+
+    def draft_with(reminders) = described_class.call(user, language: "ruby_rails", provider: rendering, schedule_context: context.merge(reminders: reminders))
+
+    it "offers them to the draft and its retry, and keeps only the claims that hold" do
+      draft = draft_with([ saved ])
+      retried = described_class.retry_section(draft, ExerciseSection::CodeReview, "n_plus_one", provider: rendering)
+
+      expect(draft.kinds).to eq([ ExerciseSection::CodeReview ])
+      expect(draft.problem_set.dig("code_review", "reminders_used")).to eq(%w[R1])
+      expect(retried["reminders_used"]).to eq(%w[R1])
+      block = GenerationPrompt::ReminderGuidance.render(draft.reminders)
+      expect(generated.map { |request| request[:prompt] }).to all(include(block))
+    end
+
+    it "strips the claim and sends the prompt it always sent when nothing is offered" do
+      draft = draft_with([])
+
+      expect(draft.reminders).to be_nil
+      expect(draft.problem_set.fetch("code_review")).not_to have_key("reminders_used")
+      expect(generated.sole[:prompt]).not_to match(/reminders_used|saved reminder/i)
+    end
+
+    it "leaves the plan, rungs, adjustments and grading stamps as they are without reminders, and never shows them to the plan" do
+      allow(DailyPlan).to receive(:for).and_wrap_original do |original, *args, **options|
+        expect(options.fetch(:schedule_context)).not_to have_key(:reminders)
+        original.call(*args, **options)
+      end
+      allow(WeightedRoll).to receive(:pick).with(DailyPlan::SCENARIO_FLAVOR_WEIGHTS).and_return(:general)
+
+      plain, offered = draft_with([]), draft_with([ saved ])
+
+      expect(offered.reminders).to be_present
+      expect(offered.to_h.slice(:plan, :kinds, :kind_rungs, :adjustments, :ladders)).to eq(plain.to_h.slice(:plan, :kinds, :kind_rungs, :adjustments, :ladders))
+      expect(offered.problem_set.fetch("code_review").except("reminders_used")).to eq(plain.problem_set.fetch("code_review"))
+    end
   end
 
   it "plans a weekend Pattern retry with no trap, keeping its concept in practice, vocabulary and retry" do

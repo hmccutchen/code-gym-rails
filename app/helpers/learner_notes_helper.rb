@@ -13,5 +13,11 @@ module LearnerNotesHelper
     t("accounts.learner_notes.returned", closed: learner_day(item.returned_after), again: learner_day(item.came_up_dates.first))
   end
 
+  def learner_item_closed(item)
+    return t("accounts.learner_notes.shaped_set", date: learner_day(item.used_on)) if item.status == "used"
+
+    t("accounts.learner_notes.marked_got", date: learner_day(item.closed_on))
+  end
+
   def learner_note_question(note) = NoteQuestion.saved_text(note.question_key)
 end

@@ -5,7 +5,7 @@ the engineer to explain a concept in their own words. A saved explanation
 gets a short reply. Background extraction reads the day's duck thread,
 answers, explanation and any historical note still attached to that set.
 It keeps up to five open reminders, which the engineer reads, closes and
-deletes on Account.
+deletes on Account, and which the next new daily set may use.
 
 The original learner notes decisions were made on 2026-11-16 through
 2026-11-18. On 2026-12-01, the owner retired the optional pre-submission
@@ -190,47 +190,107 @@ The provider cannot close an item. An item closes when it shapes a set, when
 it expires, when it is displaced, when the engineer presses "I've got this",
 or when the engineer deletes it.
 
-**Strengths are not stored.** The block may do three things: nominate a
+**Strengths are not stored.** The prompt block may do three things: nominate a
 concept, aim one problem, define a term. None of them has a use for "the
 engineer is good at this". A strength could only skip a concept or raise its
 level, and both change difficulty or coverage, which belong to graded
 evidence through `ConceptMastery` and the rung ledger.
 
-## Limits for the generation stage
+## Open reminders reach the daily exercise
 
-The generation stage is not built. When it is, it takes at most one
-concept-shaping item and two terms a set, and it may only nominate a concept
-for a host slot that drills, retention checks and evidence-driven
-reinforcement left free, aim one problem at a misunderstanding, and define
-terms. It never changes difficulty: a nominated concept that mastery holds at
-a reduced tier is eased at ingest as any section with that concept is, and
-the notes add no easing of their own. A misunderstanding may ride along on a
-section practice already assigned to that concept only when that section is
-free or a normal reinforcement section; never on a retention check, an eased
-section, or a section whose practice instruction carries a review gap,
-because practice's own diagnosis from a graded review wins. Term definitions
-go anywhere but a retention check, which tests recall without help.
+Decided and built on 2026-12-22 (CG-07.6, #838). Until then nothing read the
+open items but extraction and the Account page, so a reminder said what to
+practise next and the next exercise did not know it. The owner made three
+choices: no switch of its own, the generating model picks from the saved
+reminders, and the rule that generation never reads them is gone.
+
+**When.** A new automatic daily set reads them, when `LearnerNotes.on_for?`
+holds. Add, a regeneration and immediate finding practice do not: the
+engineer asked for those, or they replace a set that had its turn. A
+reminder used by a set that is regenerated later stays closed.
+
+**Code decides what may be read.** `ReminderOffer` takes the finished plan
+and the reminders captured under the user lock, as plain values. It offers
+nothing on a retention check, which tests recall without help, on a section
+with a finding source, or on a bug hunt. It offers only concepts the section
+can tag today, from the vocabulary the prompt prints. A misconception or a
+concept can shape the task, so it needs a section with no assigned concept,
+or one assigned the same concept in the same bucket at normal demand with no
+review gap. Practice's own diagnosis from a graded review wins. Every other
+section may read terms. A reminder never changes the kind, the assignment,
+the level, the easing, the size or the format, and the planner never sees one.
+
+**A resting concept waits.** The owner decided on 2026-12-22 that a
+misconception or concept reminder is not offered while `ConceptMastery` holds
+that concept at `paused` in that bucket. The pause exists to give an engineer
+who keeps struggling a break, and a reminder would have brought the concept
+straight back at normal demand. The reminder stays open and can be offered
+once the rest ends, if it has not expired. A term on the same concept may
+still be offered.
+
+**The model decides what fits.** There were two ways to choose: code could
+pick one reminder and require it, or the model could see the whole offer.
+Code cannot tell whether a misconception suits today's format or whether a
+term belongs in the scenario, and a forced reminder makes a worse exercise.
+So the prompt lists every offered reminder with a short reference, asks the
+model to read all of them, and says using none is a good answer. At most one
+may shape the task and at most two terms may appear, so one exercise does not
+try to teach everything at once.
+
+**The server checks the answer.** The model returns the references it used.
+A misconception or concept counts only when the delivered section carries its
+concept, and a term only when it stands as a whole term in the section's
+scenario or question. The owner chose those two fields on 2026-12-22, because
+the page prints them for every kind. A term found only in a title, a
+reference, an option or code stays open, since some kinds never show those or
+hold them back until submission. The prompt asks for the term in the scenario
+or question to match. The check runs again on the final section, because a
+retry replaces the draft and a judge's edit can remove a term. A claim that fails is ignored; it never
+costs the engineer the section. The check cannot tell whether a task really
+exposes a misconception. It closes one on the model's word plus the concept,
+and new evidence opens it again.
+
+**Closing.** The reminders used close as `used`, dated by the set, in the
+transaction that saves it. One the engineer dismissed or deleted during the
+call is left alone and the set still saves. Unused reminders stay open until
+they expire. `plan_notes["reminders"]` holds how many were offered and how
+many of each kind closed, with no text. An account whose offered reminders
+are never used shows up there as offers with an empty `used`. The key is
+absent when no reminder was eligible for the section, even if some were open,
+so the record cannot tell that day from one with no open reminders.
+
+**A retry gets the same offer.** The offer is settled before the draft, and a
+rejected draft closed nothing, so the retry may use any of the same
+reminders. If using one is what caused the rejection, the retry can choose it
+again.
+
+**The setting is read once, at capture.** A set already being generated keeps
+its offer if the engineer turns the setting off during the call. A used
+reminder still open when the set is saved closes as `used`, because it did
+shape that set.
 
 ## Switches and the setting
 
 - `LEARNER_NOTES`, exactly `"1"`, on web and worker, turns on the setting, the
-  explain question, the reply and extraction.
-- `LEARNER_NOTES_SHAPE` will turn on the generation block. It is not read yet.
+  explain question, the reply, extraction and the reminders a new daily set
+  reads.
 - `users.learner_notes_enabled`, off by default, turns all of it on for one
   account. It is offered only to an account on its own key.
 
 With either off, every page and prompt is as it was. Setting or unsetting
-either variable is the owner's call, asked each time.
+the variable is the owner's call, asked each time.
 
 ## The Account page
 
 The Learner notes section shows while the setting is offered or the account
 still has rows. It lists open items with the concept, the kind in plain
 words, where each came from, the dates it came up and its expiry; a returned
-item's history as plain fact; dismissed items closed in the last 30 days; and
+item's history as plain fact; items dismissed or used by a set in the last 30
+days, a used one with the date of the set it shaped and no way to reopen it,
+since new evidence brings it back; and
 each day's note and explanation. Delete all shows whenever the account has
-any learner row, listed or not, so an expired item, one marked as got more
-than 30 days ago or a used one can always be deleted; the privacy page says
+any learner row, listed or not, so an expired item, or one marked as got
+or used more than 30 days ago, can always be deleted; the privacy page says
 what is listed and that Delete all removes everything. Every action runs
 under the user row lock.
 The page reads no `ConceptMastery`, no item leaves because a concept was

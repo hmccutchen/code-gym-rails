@@ -4,9 +4,9 @@
 otherwise requires submitted, validly assessed answers. Learner items are
 written from submitted work before any grade exists: the day's answers, duck
 turns, note and explanation. The exception is bounded by what an item may
-do once the generation stage reads it: nominate a concept for a free host
-slot, aim one problem at a stated misunderstanding, and define terms the
-engineer asked about. It never changes difficulty. Items never reach
+do when a new daily set reads it: offer a concept to a section with none
+assigned, aim one problem at a stated misunderstanding, and bring in terms
+the engineer asked about. It never changes difficulty. Items never reach
 `ConceptMastery`, `KindDifficulty`, `CompetencyGate`, `DaySize`, level
 suggestions or `User#recent_performance`, and a concept mastery already eases
 is eased at ingest as before, with no easing of the notes' own.

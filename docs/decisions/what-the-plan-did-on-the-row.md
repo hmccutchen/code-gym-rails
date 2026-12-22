@@ -37,7 +37,13 @@ The workload reader validates registry keys and rungs. Absent legacy maps
 fall back to observed section rungs; old setting changes while a kind was
 absent cannot be inferred. No current setting relabels delivered work.
 
-One key is not the plan's: `learner_extraction`, the set's learner notes
+`reminders` is not the plan's either. A new daily set that was offered open
+learner reminders records `{"offered" => 3, "used" => {"term" => 1}}`, counts
+only, written by `PracticeGeneration#commit_new` with the row
+(`learner-notes.md`). The key is absent when nothing was offered, and a
+regeneration, which is offered none, leaves the set without it.
+
+One more key is not the plan's: `learner_extraction`, the set's learner notes
 ledger (`LearnerExtraction`, `docs/decisions/learner-notes.md`). It holds
 text-free counts of the extraction and reply attempts and the time the set
 closed to extraction. It is written after generation, under the exercise
