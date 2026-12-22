@@ -140,7 +140,7 @@ class ReviewGrading
   end
 
   def judged_review(provider, section, review)
-    return review unless ReviewProseJudge.enabled? && provider.judges_prose
+    return review unless provider.judges_prose
 
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     verdict = provider.judge_prose.call(@user, ExerciseSection.for(section), review, coach: @coach)

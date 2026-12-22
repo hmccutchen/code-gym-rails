@@ -836,7 +836,7 @@ RSpec.describe ResponseReview do
         expect(daily_response.ai_review[unanswered].keys).not_to include("rating", "essential_gaps", "rubric")
         expect(daily_response.ai_review[unanswered]).to have_key("missed")
       end
-      expect(Array.new(purposes.size) { purposes.pop }.tally).to eq("review_response" => 3, "assess_difficulty" => 1)
+      expect(Array.new(purposes.size) { purposes.pop }.tally).to eq("review_response" => 3, "judge_review" => 3, "assess_difficulty" => 1)
     end
 
     it "saves the ai_review from the user's configured provider" do

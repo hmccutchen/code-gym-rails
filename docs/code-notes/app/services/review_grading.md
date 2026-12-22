@@ -2,8 +2,8 @@
 
 Grades a day's sections in parallel and assesses their difficulty beside the
 grading. It owns the fan-out and every per-section rule: Parsons' computed
-rating, the rubric check, the prose judge's switch and fallback, and where the
-essential-gap positions are stored. It reaches the provider only through
+rating, the rubric check, the prose judge's route condition and fallback, and
+where the essential-gap positions are stored. It reaches the provider only through
 `Provider`, a set of callables `AiService#review_grading_provider` builds, so
 its specs can drive it with lambdas.
 

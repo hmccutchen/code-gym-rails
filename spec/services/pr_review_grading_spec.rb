@@ -62,7 +62,6 @@ RSpec.describe "Submitted PR Review grading" do
     expect(service).not_to receive(:judge_review_prose).with(user, ExerciseSection::CodeReview, anything, coach: "Ruby/Rails")
     expect(service).to receive(:judge_review_prose).with(user, ExerciseSection::Pattern, anything, coach: "Ruby/Rails")
       .and_return(ReviewProseVerdict.new(status: :keep))
-    stub_env("REVIEW_PROSE_JUDGE" => "1")
 
     expect(grade).to eq(ok: true, provider: "fake",
       review: feedback.merge("rating" => "solid", "rubric" => ReviewedSectionResults::RUBRIC_VERSION, "ungradable" => false))

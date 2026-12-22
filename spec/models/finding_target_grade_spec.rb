@@ -70,11 +70,11 @@ RSpec.describe FindingTargetGrade do
     service = FakeService.new("local-key")
     allow(service).to receive(:fresh_service).and_return(service)
     requests = []
+    replies = { "review_response" => raw.merge("essential_gaps" => [ 0 ]), "judge_review" => { "status" => "keep" } }
     allow(service).to receive(:call_and_log) do |_user, request|
       requests << request
-      { text: (request.purpose == "review_response" ? raw.merge("essential_gaps" => [ 0 ]) : {}).to_json }
+      { text: replies.fetch(request.purpose, {}).to_json }
     end
-    stub_env("REVIEW_PROSE_JUDGE" => "0")
 
     targeted = service.review_sections(user, exercise, response, sections: [ kind ], finding_target: target).fetch(kind)
     ordinary = service.review_sections(user, exercise, response, sections: [ kind ]).fetch(kind)
@@ -94,7 +94,6 @@ RSpec.describe FindingTargetGrade do
     ProviderModelCatalog.create!(user: user, provider: "openai", credential_revision: user.provider_credential_revision("openai"),
       entries: [ { "id" => "local-grader", "status" => "compatible", "routes" => { "grading" => { "effort" => "none" } } } ],
       last_success_at: Time.current)
-    stub_env("REVIEW_PROSE_JUDGE" => "0")
     allow_any_instance_of(OpenaiService).to receive(:build_connection).and_wrap_original do |method|
       method.call.tap do |connection|
         connection.builder.adapter(:test) do |stub|

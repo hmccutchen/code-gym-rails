@@ -5,7 +5,7 @@ paths:
   - "app/prompts/{finding_source_prompt,finding_target_prompt}.rb"
   - "spec/**/*{finding_source,finding_target_grade}*"
   - "app/services/{response_review,review_grading}.rb"
-  - "app/clients/{review_prose_judge,review_miss_reason,review_takeaway_presentation,ai_service}.rb"
+  - "app/clients/{review_miss_reason,review_takeaway_presentation,ai_service}.rb"
   - "app/prompts/{review_prose_judge_prompt,review_prompt,difficulty_prompt,prompt_standards,pr_review_prompt,variant_prompts}.rb"
   - "app/models/{review_prose_verdict,rubric_check,daily_response,review_follow_up,review_short_version,review_takeaway}.rb"
   - "app/controllers/{responses,review_objections}_controller.rb"
@@ -87,16 +87,17 @@ read it before changing that area.
   answer covers". `ReviewHelper#review_badge` shows "Skipped" in place of the
   grade badge. A short answer is an answer and is graded. `RUBRIC_VERSION` is
   unchanged.
-- **Review prose judge** (`docs/decisions/review-prose-judge.md`): An optional
+- **Review prose judge** (`docs/decisions/review-prose-judge.md`): A
   second pass that may reword a graded review's prose fields for plain
   language or length (`AiService#judge_review_prose`); it is never shown the
   answer, problem or grading note. `ReviewProseVerdict.parse` is the boundary:
   a list field must cite every original entry once, in order. `graded_prose`
-  is server-owned. Any failure returns the grade unchanged, and it runs on
-  Claude only. The call is `single_attempt: true`, and
+  is server-owned. Any failure returns the grade unchanged. It runs on every
+  graded review whose route qualifies (`Provider#judges_prose`, Claude only),
+  with no deployment switch. The call is `single_attempt: true`, and
   `DailyResponse::REVIEW_CLAIM_STALE_AFTER` (12 minutes) covers it, so the
-  claim outlasts the grading chain. The switch (`REVIEW_PROSE_JUDGE`) is on;
-  any change to its prompt or route must re-pass the doc's activation gate.
+  claim outlasts the grading chain. Any change to its prompt or route must
+  re-pass the doc's activation gate.
 - **Glossary terms in a review**: the review partial renders its prose fields,
   the difficulty reason and saved alternate explanations through
   `glossary_wrap`, and `ResponsesController#explain_differently` returns a new

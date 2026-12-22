@@ -15,7 +15,7 @@ a domain decision from starting to call a provider (#436).
 | `app/services` | classes that orchestrate side effects: `ResponseReview`, `JudgedGeneration`, `ReviewGrading`, `ExerciseDraft`, `GenerationDiagnostics`, `PushDelivery`, `PreviewSeed` |
 | `app/models` | records and pure domain decisions, the moved decision objects included |
 | `app/prompts` | the prompt classes, `PromptStandards` and `SectionContext` |
-| `app/clients` | adapters to the outside: `AiService` and its provider subclasses, `WebPushCredentials`, `CodeFormat::Javascript` (Node), `SchemaWait`, `LazyCacheStore`, `CallerZoneThread`, and the environment switches `PreviewEnvironment`, `PreviewMail` and `ReviewProseJudge` |
+| `app/clients` | adapters to the outside: `AiService` and its provider subclasses, `WebPushCredentials`, `CodeFormat::Javascript` (Node), `SchemaWait`, `LazyCacheStore`, `CallerZoneThread`, and the environment switches `PreviewEnvironment` and `PreviewMail` |
 
 The moves kept every constant's name: Rails autoloads each folder under
 `app/` as a root, so `DailyPlan` is still `DailyPlan`. A namespaced domain
