@@ -22,6 +22,14 @@ RSpec.describe "Mermaid diagram failure cleanup", type: :system do
   STRUCTURE_SUMMARIES = %q{Array.from(document.querySelectorAll("summary")).filter((s) => /Structure diagram/.test(s.textContent)).length}
   EMPTY_DIAGRAMS      = %q{Array.from(document.querySelectorAll(".mermaid-diagram")).filter((e) => !e.innerHTML.trim()).length}
   RENDERED_DIAGRAMS   = %q{document.querySelectorAll(".mermaid-diagram svg").length}
+  MEASURING_BOXES     = %q{document.querySelectorAll(".mermaid-measure").length}
+  RENDERED_WIDTH      = %q{document.querySelector(".mermaid-diagram svg").viewBox.baseVal.width}
+  TALLEST_PAGE_SEEN   = <<~JS
+    window.tallestPageSeen = 0;
+    new MutationObserver(() => {
+      window.tallestPageSeen = Math.max(window.tallestPageSeen, document.documentElement.scrollHeight);
+    }).observe(document, { childList: true, subtree: true });
+  JS
 
   [ false, true ].each do |initial_diagram|
     it "renders an appended diagram without replacing existing content, initial diagram=#{initial_diagram}" do
@@ -63,6 +71,7 @@ RSpec.describe "Mermaid diagram failure cleanup", type: :system do
           expect(page.evaluate_script('window.keptDiagram === document.querySelector(".mermaid-diagram svg")')).to be(true)
         end
         expect(count(EMPTY_DIAGRAMS)).to eq(0)
+        expect(count(MEASURING_BOXES)).to eq(1)
       end
     end
   end
@@ -86,6 +95,25 @@ RSpec.describe "Mermaid diagram failure cleanup", type: :system do
     wait_for { count(RENDERED_DIAGRAMS) == 1 }
     expect(count(STRUCTURE_SUMMARIES)).to eq(1)
     expect(count(EMPTY_DIAGRAMS)).to eq(0)
+    expect(count(MEASURING_BOXES)).to eq(1)
+    expect(count(%q{document.querySelector(".mermaid-measure").children.length})).to eq(0)
+
+    page.execute_script(%q{document.body.dataset.controller = document.body.dataset.controller.split(" ").filter((name) => name !== "mermaid").join(" ")})
+    wait_for { count(MEASURING_BOXES).zero? }
+  end
+
+  it "never makes the page taller than it ends up while a diagram renders at phone width" do
+    ps = FakeService::EXERCISE_PROBLEM_SET.deep_dup
+    ps["code_review"]["diagram"] = "flowchart TD\n  A[Job that reads every pending order and writes a summary] --> B[(DB)]"
+    resize(390, height: 844)
+    page.driver.with_playwright_page { |pw| pw.add_init_script(script: TALLEST_PAGE_SEEN) }
+    start_dashboard(ps)
+
+    expect(page).to have_css("details.ref:not([open]) .mermaid-diagram", visible: :all)
+    wait_for { count(RENDERED_DIAGRAMS) == 1 }
+    final_height = count("document.documentElement.scrollHeight")
+    expect(count("window.tallestPageSeen")).to be <= final_height
+    expect(count(RENDERED_WIDTH)).to be > 200
   end
 
   # Cleanup that removes the nearest <details> unconditionally would delete a reference box the diagram doesn't own.

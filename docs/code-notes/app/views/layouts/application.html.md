@@ -433,9 +433,17 @@ the footer's gap instead of `display: none`.
 This hides only the diagram box while it is still empty, before render fills
 it. The enclosing `<details>` summary stays visible and clickable regardless,
 since that is the point of the disclosure. A genuine failure (a bad diagram, a
-blocked or slow CDN) is handled separately: the module script removes the
-whole disclosure it owns, not just this div, so a failed diagram never leaves
-an empty box behind.
+blocked or slow CDN) is handled separately: the mermaid controller removes the
+diagram, and the disclosure with it when the partial created that disclosure,
+so a failed diagram never leaves an empty box behind.
+
+## `.mermaid-measure`
+
+The mermaid controller hands Mermaid this box to measure diagrams in. It is
+fixed to the viewport and hidden with `visibility: hidden`, so what Mermaid
+draws there never adds to the page's scroll height but is still laid out for
+measuring. `docs/code-notes/app/javascript/controllers/mermaid_controller.md`
+has the reasoning.
 
 ## `.gloss-term::after` below 600px
 
