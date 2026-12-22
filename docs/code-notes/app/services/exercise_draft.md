@@ -106,3 +106,11 @@ public fields, concept and server-stamped rung. The caller receives the
 ordinary judged target and credential identities for its separate attempt.
 Daily generation diagnostics and suggested-concept writes apply only to
 daily exercises.
+
+## Saved reminders
+
+The captured context can hold the engineer's open learner reminders.
+`ReminderOffer.for` picks the ones the finished plan may read, after the
+adjustments are resolved, and the draft carries that offer so a retry reads
+the same one. `DailyPlan` is handed the context without them, so a reminder
+cannot influence the kind, the assignment, the level or the size.

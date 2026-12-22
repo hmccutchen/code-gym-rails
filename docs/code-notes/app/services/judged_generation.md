@@ -81,3 +81,13 @@ Every pass clears the earlier capture before this check. Edit checks record
 solves through their separate path and never populate demand evidence, so an
 accepted edit or a restored original has no observation. Ordinary acceptance,
 solve recording, retries and call budgets retain their existing behavior.
+
+## Reminders a section used
+
+`ReminderClaims` takes `reminders_used` off a section as soon as the draft or
+a retry arrives, so no judge prompt, log line, solve record or stored set
+carries it. The claim is kept by section key, and a retry replaces it, because
+a retried draft is never delivered. The last claim is checked once more
+against the final section, since a judge's edit can remove a term. A dropped
+section used nothing. The result travels on `AiService::JudgedSet#reminders`
+as a count and ids, or nil when nothing was offered.

@@ -63,3 +63,13 @@ so is one its kind's `.unusable_key_reason` names a reason for (a multi-file
 section stays, and the reason is remembered in `@dropped_keys`, so
 `#key_notes` can tell it apart from a key that was never sent: its outcome
 is `too_long`, `files_unmatched` or `evidence_unlocated`, not `missing`.
+
+## `ServerStamps`
+
+The steps that write the fields only the server may set, in a module of their
+own because the class is at its length limit. `#strip_server_stamps!` first
+drops every provider copy. The one value it reads from the provider is
+`reminders_used`, and only on the section that was offered reminders:
+`ReminderOffer#used_in` keeps the references that hold and ignores the rest,
+so a bad claim never costs the section. The kept list is a server stamp like
+the others. `JudgedGeneration` takes it off before anything is judged.

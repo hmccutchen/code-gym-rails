@@ -145,9 +145,9 @@ class AiService
   end
 
   JudgedSet = Data.define(:problem_set, :dropped_sections, :outcomes, :plan_notes, :solves, :schedule_context, :credential_identity,
-                         :generation_credentials, :generation_targets, :finding_target, :plan) do
+                         :generation_credentials, :generation_targets, :finding_target, :plan, :reminders) do
     def initialize(solves: [], schedule_context: nil, credential_identity: nil, generation_credentials: [], generation_targets: nil, finding_target: nil,
-                   plan: nil, **) = super
+                   plan: nil, reminders: nil, **) = super
   end
 
   def model_for(purpose) = explicit_routing? ? @provider_operation.model_for(purpose) : routed_model(purpose)
@@ -477,10 +477,10 @@ class AiService
   end
 
   def generation_prompt(user, language, plan:, history:, delivered_history:, difficulty:, ladders:,
-                        kind_rungs: nil, skill_level: user.skill_level, adjustments: nil, focus_areas: user.focus_areas)
+                        kind_rungs: nil, skill_level: user.skill_level, adjustments: nil, focus_areas: user.focus_areas, reminders: nil)
     GenerationPrompt.new(user, language, plan: plan, history: history, delivered_history: delivered_history, difficulty: difficulty, ladders: ladders,
                          retention_annotation: method(:annotate_retention_concept), kind_rungs: kind_rungs, skill_level: skill_level,
-                         adjustments: adjustments, focus_areas: focus_areas)
+                         adjustments: adjustments, focus_areas: focus_areas, reminders: reminders)
   end
 
   def normalize_optional_reference_fields!(reference)

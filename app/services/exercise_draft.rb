@@ -1,11 +1,11 @@
 # Design notes: docs/code-notes/app/services/exercise_draft.md
 class ExerciseDraft
-  # prompt(user, language, plan:, history:, delivered_history:, difficulty:, kind_rungs:, skill_level:, ladders:, adjustments:, focus_areas:) builds a GenerationPrompt; generate(user, purpose, language, prompt, subject:, deadline:) returns the parsed reply, or yields it to a supplied reader and returns its result; both raise. record_suggestion(suggestion) may raise.
+  # prompt(user, language, plan:, history:, delivered_history:, difficulty:, kind_rungs:, skill_level:, ladders:, adjustments:, focus_areas:, reminders:) builds a GenerationPrompt; generate(user, purpose, language, prompt, subject:, deadline:) returns the parsed reply, or yields it to a supplied reader and returns its result; both raise. record_suggestion(suggestion) may raise.
   Provider = Data.define(:prompt, :generate, :record_suggestion)
 
   Draft = Data.define(:user, :skill_level, :language, :problem_set, :plan, :kinds, :difficulty, :kind_rungs, :ladders, :history, :delivered_history,
-                      :suggested_concepts, :unusable_sections, :schedule_context, :adjustments, :draft_model, :finding) do
-    def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, finding: nil, **) = super
+                      :suggested_concepts, :unusable_sections, :schedule_context, :adjustments, :draft_model, :finding, :reminders) do
+    def initialize(schedule_context: nil, adjustments: nil, draft_model: nil, finding: nil, reminders: nil, **) = super
   end
 
   def self.call(user, language:, provider:, deadline: GenerationDeadline::NONE, schedule_context: nil, finding: nil, immediate_plan: nil) # rubocop:disable Metrics/MethodLength
@@ -13,7 +13,7 @@ class ExerciseDraft
 
     LanguagePrompts.for(language)
     planning_user = schedule_context ? User.find(user.id).tap { |record| record.assign_attributes(schedule_context.fetch(:settings)) } : user
-    plan       = DailyPlan.for(planning_user, language: language, featured_concept: featured_concept_name(user), schedule_context: schedule_context)
+    plan       = DailyPlan.for(planning_user, language: language, featured_concept: featured_concept_name(user), schedule_context: schedule_context&.except(:reminders))
     GenerationDiagnostics.new(user).set_size(plan.size)
     history    = user.recent_performance
     delivered_history = user.recent_delivered_content
@@ -33,9 +33,11 @@ class ExerciseDraft
     finding&.validate_plan!(plan, language: language, files: files)
     ladders    = ladders_for(user, plan, kinds, kind_rungs, language)
     focus_areas = schedule_context&.fetch(:focus_areas, []) || []
+    reminders = ReminderOffer.for(reminders: schedule_context&.fetch(:reminders, []) || [], plan: plan, language: language,
+                                  kind_rungs: kind_rungs, adjustments: adjustments)
     prompt     = provider.prompt.call(user, language, plan: plan, history: history, delivered_history: delivered_history,
                                      difficulty: difficulty, kind_rungs: kind_rungs, skill_level: skill_level, ladders: ladders,
-                                     adjustments: adjustments, focus_areas: finding ? [] : focus_areas)
+                                     adjustments: adjustments, focus_areas: finding ? [] : focus_areas, reminders: reminders)
 
     rendered = prompt.render
     rendered = GenerationPrompt.for_finding(rendered, finding.criterion) if finding
@@ -46,7 +48,7 @@ class ExerciseDraft
         code_review_files: files, code_review_mode: plan.code_review_mode, pr_review_target: plan.pr_review_target,
         pitched_at: kind_rungs, eased_for: eased_concepts_for(plan, difficulty),
         assignments: adjustments || {}, fixed_concepts: plan.assignments.transform_values { |entry| entry.fetch(:concept) },
-        support_modes: plan.support_modes
+        support_modes: plan.support_modes, reminders: reminders
       )
     end
 
@@ -56,7 +58,7 @@ class ExerciseDraft
     Draft.new(user: user, skill_level: skill_level, language: language, problem_set: ingested.problem_set, plan: plan, kinds: kinds,
               difficulty: difficulty, kind_rungs: kind_rungs, ladders: ladders, history: history, delivered_history: delivered_history,
               suggested_concepts: ingested.suggested_concepts, unusable_sections: ingested.unusable_sections,
-              schedule_context: schedule_context, adjustments: adjustments, finding: finding)
+              schedule_context: schedule_context, adjustments: adjustments, finding: finding, reminders: reminders)
   end
 
   def self.immediate_draft(user, plan, language:, deadline:, provider:)
@@ -97,7 +99,7 @@ class ExerciseDraft
     validate_variant_plan!(draft.plan, draft.kinds, language, draft.kind_rungs, files)
     prompt = provider.prompt.call(user, language, plan: draft.plan, history: draft.history, delivered_history: draft.delivered_history, difficulty: draft.difficulty,
                                   kind_rungs: draft.kind_rungs, skill_level: draft.skill_level,
-                                  ladders: ladders_for(user, draft.plan, [ kind ], draft.kind_rungs, language), adjustments: draft.adjustments)
+                                  ladders: ladders_for(user, draft.plan, [ kind ], draft.kind_rungs, language), adjustments: draft.adjustments, reminders: draft.reminders)
     rendered = prompt.render(only: kind, fixed_concept: concept, retry_cause: cause)
     rendered = GenerationPrompt.for_finding(rendered, finding.criterion) if finding
     ingested = provider.generate.call(user, "retry_section", language, rendered,
@@ -109,7 +111,7 @@ class ExerciseDraft
         code_review_mode: draft.plan.code_review_mode, pr_review_target: draft.plan.pr_review_target,
         pitched_at: draft.kind_rungs.slice(kind.key),
         eased_for: eased_concepts_for(draft.plan, draft.difficulty).slice(kind.key),
-        assignments: (draft.adjustments || {}).slice(kind.key), support_modes: draft.plan.support_modes.slice(kind.key)
+        assignments: (draft.adjustments || {}).slice(kind.key), support_modes: draft.plan.support_modes.slice(kind.key), reminders: draft.reminders
       )
     end
 

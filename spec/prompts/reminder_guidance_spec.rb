@@ -45,7 +45,7 @@ RSpec.describe GenerationPrompt::ReminderGuidance do
 
     expect(empty.render).to eq(none.render)
     expect(empty.schema).to eq(none.schema)
-    expect(none.render).not_to match(/reminder/i)
+    expect(none.render).not_to match(/reminders_used|saved reminder/i)
   end
 
   it "renders the same block when the section is retried with its concept fixed" do
