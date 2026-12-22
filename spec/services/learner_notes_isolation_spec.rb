@@ -56,10 +56,35 @@ RSpec.describe "Learner notes isolation" do
        app/services/practice_generation.rb app/services/practice_generation/reminders.rb]
   end
 
-  it "keeps the offered reminders inside generation, away from planning, review, both judges, mastery and difficulty" do
-    named = isolation_scope.select { |file| File.read(Rails.root.join(file)).match?(/\bReminder(?:Offer|Guidance|Claims|s)\b|reminders_used|\[:reminders\]/) }
+  let(:reminder_pass_throughs) { %w[app/clients/ai_service.rb] }
 
-    expect(named).to match_array(reminder_readers)
+  it "keeps the offered reminders inside generation, away from planning, review, both judges, mastery and difficulty" do
+    named = isolation_scope.select { |file| reminder_source(file).match?(reminder_names) }
+
+    expect(named).to match_array(reminder_readers + reminder_pass_throughs)
+  end
+
+  let(:reminder_names) { /\bReminder(?:Offer|Guidance|Claims|s)\b|\breminders(?:_used)?\b/ }
+
+  # User's push-notification enum takes the same word as its method prefix.
+  def reminder_source(file)
+    source = File.read(Rails.root.join(file))
+    file == "app/models/user.rb" ? source.sub(/^  enum :reminder_level, .*\K, prefix: :reminders$/, "") : source
+  end
+
+  it "matches every way a reader can name the offered reminders, and not the push-notification names" do
+    expect([ "@judged.reminders", "reminders: nil", "context.fetch(:reminders, [])", "context[:reminders]", %("reminders_used"), "ReminderOffer.for" ])
+      .to all(match(reminder_names))
+    expect([ "user.reminder_level", "reminders_none?", "push_reminders_enabled?", "SendPushReminderJob" ].grep(reminder_names)).to be_empty
+    expect(File.read(Rails.root.join("app/models/user.rb"))).to match(reminder_names)
+  end
+
+  it "lets AiService only pass the offer to the prompt and the used ones on the judged set" do
+    source = File.read(Rails.root.join("app/clients/ai_service.rb"))
+    passing = [ /^  JudgedSet = .*?^  end\n/m, /^  def generation_prompt\(.*?^  end\n/m ].map { |part| source[part] }
+
+    expect(passing).to all(match(reminder_names))
+    expect(passing.reduce(source) { |rest, part| rest.sub(part) { "" } }).not_to match(reminder_names)
   end
 
   it "keeps the explanation's reply, the provider's words, out of extraction and generation" do
