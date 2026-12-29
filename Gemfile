@@ -59,7 +59,7 @@ group :test do
   gem "capybara"
   gem "chunky_png"
   # capybara-playwright-driver's pin must move with playwright-core in spec/playwright/package.json.
-  gem "capybara-playwright-driver", "~> 0.5.16"
+  gem "capybara-playwright-driver", "~> 0.5.17"
 end
 
 gem "faraday", "~> 2.16"
